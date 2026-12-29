@@ -116,7 +116,7 @@ module.exports = async function auth(req, res, next) {
     // Log route templates, not request bodies, keys, query strings or recipient IDs.
     const route=req.route.path;
     res.once('finish',()=>pool.query('INSERT INTO cafe_ops.api_usage(uid,key_id,route,status) VALUES($1,$2,$3,$4)',[keyData.uid,keyData.id,route,res.statusCode]).catch(()=>console.error('API usage write failed')));
-    const required=require('../../lib/scopes').required(route);
+    const required=require('../../lib/scopes').required(route,req.method);
     // Legacy keys without explicit grants are read-only until replaced.
     const scopes=keyData.scopes?.length?keyData.scopes:['read'];
     if(route!=='/whoami'&&!scopes.includes(required))return res.status(403).json({success:false,error:{code:'insufficient_scope',message:'Required permission: '+required}});

@@ -138,7 +138,9 @@ router.get('/', async (req, res) => {
       }),
 
       // ── Amaksub — VTU 3 ──────────────────────────────────────────────────────
-      fetchBalance('Amaksub', 'VTU 3', async () => {
+      fetchBalance(require('../lib/twofast').key()?'2FAST':'Amaksub', 'VTU 3', async () => {
+        const fast=require('../lib/twofast');
+        if(fast.key()){const {data}=await axios.get(fast.base+'/get-wallet-balance',{headers:{Authorization:'Bearer '+fast.key()},maxRedirects:0,timeout:10000});if(data.status!=='success'||!Number.isFinite(Number(data.balance)))throw Error('Balance unavailable');return {balance:data.balance,currency:'NGN'}}
         if (!AMAKSUB_CONTRACT_ID) throw new Error('Missing AMAKSUB_CONTRACT_ID');
         const r = await axios.post(
           'https://api.amaksub.com/Info',

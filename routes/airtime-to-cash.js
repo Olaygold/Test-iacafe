@@ -212,7 +212,6 @@ router.post('/start', auth, async (req, res) => {
     }
 
     // ── Call 2FAST Step 1 ──────────────────────────────────────────────
-    console.log(`[A2C] Step 1: Requesting OTP for ${ph} on ${netInfo.name}`);
 
     let response;
     try {
@@ -227,8 +226,6 @@ router.post('/start', auth, async (req, res) => {
         msg: err.body?.message || err.message || 'Failed to request OTP. Try again.'
       });
     }
-
-    console.log('[A2C] Step 1 response:', JSON.stringify(response));
 
     // Handle standard dynamic state
     const isSkipOtp = !!response?.skip_otp;
@@ -273,7 +270,7 @@ router.post('/start', auth, async (req, res) => {
     });
 
   } catch (err) {
-    console.error('[A2C] Start error:', err);
+    console.error('[A2C] Start error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -327,7 +324,6 @@ router.post('/verify-otp', auth, async (req, res) => {
     }
 
     // ── Call 2FAST Step 2 ──────────────────────────────────────────────
-    console.log(`[A2C] Step 2: Verifying OTP for session ${session_id}`);
 
     let response;
     try {
@@ -343,8 +339,6 @@ router.post('/verify-otp', auth, async (req, res) => {
         msg: err.body?.message || err.message || 'OTP verification failed. Try again.'
       });
     }
-
-    console.log('[A2C] Step 2 response:', JSON.stringify(response));
 
     const status = String(response?.status || '').toLowerCase();
     const isVerified = status === 'success' || !!response?.identifier;
@@ -378,7 +372,7 @@ router.post('/verify-otp', auth, async (req, res) => {
     });
 
   } catch (err) {
-    console.error('[A2C] Verify OTP error:', err);
+    console.error('[A2C] Verify OTP error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -510,8 +504,6 @@ router.post('/transfer', auth, async (req, res) => {
       });
     }
 
-    console.log('[A2C] Step 3 response:', JSON.stringify(response));
-
     const outcome = pickStatus(response);
 
     if (outcome === 'success') {
@@ -635,7 +627,7 @@ router.post('/transfer', auth, async (req, res) => {
     }
 
   } catch (err) {
-    console.error('[A2C] Transfer error:', err);
+    console.error('[A2C] Transfer error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -663,7 +655,7 @@ router.get('/recent', auth, async (req, res) => {
 
     res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('[A2C] Recent error:', err);
+    console.error('[A2C] Recent error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -716,7 +708,7 @@ router.post('/check-session', auth, async (req, res) => {
 
     res.json({ success: true, has_session: false });
   } catch (err) {
-    console.error('[A2C] Check session error:', err);
+    console.error('[A2C] Check session error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });

@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getTxLabel(type) {
     const t = (type || '').toLowerCase();
+    const community={giveaway_reserve:'Giveaway reservation',giveaway_return:'Unused prize returned',referral_withdrawal:'Referral reward',ticket_purchase:'Event tickets',ticket_earning:'Ticket sale'};if(Object.hasOwn(community,t))return community[t];
     if (t.includes('airtime_cash') || t.includes('airtime2cash') || t.includes('airtime-to-cash'))
       return 'Airtime to Cash';
     if (t.includes('airtime')) return 'Airtime';
@@ -273,6 +274,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Greeting in wallet card
     const wSub = document.getElementById('wSub');
+    if (byId('userNameHeader')) byId('userNameHeader').textContent = user.full_name || 'My profile';
+    if (byId('userUIDDrawer')) byId('userUIDDrawer').textContent = user.uid || '';
     if (wSub) {
       const hour = new Date().getHours();
       const g = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';

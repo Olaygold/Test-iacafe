@@ -453,7 +453,7 @@ exports.config = async (req, res) => {
       }
     });
   } catch (e) {
-    console.error('[A2C API] config error:', e);
+    console.error('[A2C API] config error:');
     res.status(500).json({ success: false, error: { code: 'server_error', message: 'Server error' } });
   }
 };
@@ -514,7 +514,7 @@ exports.requestOTP = async (req, res) => {
       });
     }
 
-    if (!String(process.env.AMAKSUB_CONTRACT_ID || process.env.TWOFAST_API_KEY || '').trim()) {
+    if (!require('../../lib/twofast').key()) {
       return res.status(503).json({
         success: false,
         error  : { code: 'provider_unavailable', message: 'A2C service not configured' }
@@ -536,8 +536,6 @@ exports.requestOTP = async (req, res) => {
         error  : { code: 'otp_request_failed', message: A2C_MESSAGES.otp_send_failed }
       });
     }
-
-    console.log('[A2C API] Step 1 response:', JSON.stringify(response));
 
     // Handle 2FAST dynamic outputs: skip_otp or standard pending session
     const isSkipOtp = !!response?.skip_otp;
@@ -570,7 +568,7 @@ exports.requestOTP = async (req, res) => {
     });
 
   } catch (e) {
-    console.error('[A2C API] requestOTP error:', e);
+    console.error('[A2C API] requestOTP error:');
     return res.status(500).json({ success: false, error: { code: 'server_error', message: 'Server error' } });
   }
 };
@@ -642,8 +640,6 @@ exports.verifyOTP = async (req, res) => {
       });
     }
 
-    console.log('[A2C API] Step 2 response:', JSON.stringify(response));
-
     const s = String(response?.status || '').toLowerCase();
     const verified = s === 'success' || !!response?.identifier;
     const identifier = response?.identifier || response?.data?.identifier;
@@ -680,7 +676,7 @@ exports.verifyOTP = async (req, res) => {
     });
 
   } catch (e) {
-    console.error('[A2C API] verifyOTP error:', e);
+    console.error('[A2C API] verifyOTP error:');
     return res.status(500).json({ success: false, error: { code: 'server_error', message: 'Server error' } });
   }
 };
@@ -776,7 +772,7 @@ exports.transfer = async (req, res) => {
       });
     }
 
-    if (!String(process.env.AMAKSUB_CONTRACT_ID || process.env.TWOFAST_API_KEY || '').trim()) {
+    if (!require('../../lib/twofast').key()) {
       return res.status(503).json({
         success: false,
         error  : { code: 'provider_unavailable', message: 'A2C service not configured' }
@@ -846,8 +842,6 @@ exports.transfer = async (req, res) => {
         }
       });
     }
-
-    console.log('[A2C API] Step 3 response:', JSON.stringify(response));
 
     const outcome = pickProviderStatus(response);
 
@@ -965,7 +959,7 @@ exports.transfer = async (req, res) => {
     });
 
   } catch (e) {
-    console.error('[A2C API] transfer error:', e);
+    console.error('[A2C API] transfer error:');
     return res.status(500).json({ success: false, error: { code: 'server_error', message: 'Server error' } });
   }
 };
@@ -1011,7 +1005,7 @@ exports.checkSession = async (req, res) => {
     return res.json({ success: true, has_session: false, message: 'No active session. Start with step 1.' });
 
   } catch (e) {
-    console.error('[A2C API] checkSession error:', e);
+    console.error('[A2C API] checkSession error:');
     return res.status(500).json({ success: false, error: { code: 'server_error', message: 'Server error' } });
   }
 };
@@ -1041,7 +1035,7 @@ exports.recent = async (req, res) => {
     return res.json({ success: true, data: rows, count: rows.length });
 
   } catch (e) {
-    console.error('[A2C API] recent error:', e);
+    console.error('[A2C API] recent error:');
     return res.status(500).json({ success: false, error: { code: 'server_error', message: 'Server error' } });
   }
 };

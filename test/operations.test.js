@@ -27,6 +27,7 @@ test('retired services stop before purchase', async () => {
 });
 test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_SOCKET }, async (t) => {
   process.env.NODE_ENV = 'test';
+  process.env.PLAN_TEST_LEGACY_FIXTURE='true';
   process.env.JOBS_ENABLED = 'false';
   process.env.BOT_ENABLED = 'false';
   const socket = process.env.CAFE_TEST_SOCKET;
@@ -58,6 +59,9 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
  CREATE TABLE virtual_accounts_legacy(uid text,account_number text);INSERT INTO virtual_accounts_legacy VALUES('one','0123456789');
  CREATE TABLE virtual_accounts AS SELECT * FROM virtual_accounts_legacy;
  `);
+  await run(fs.readFileSync('migrations/011_mail.sql','utf8'));
+  await run(fs.readFileSync("migrations/012_plan_centre.sql","utf8"));
+  await run(fs.readFileSync('migrations/013_hub.sql','utf8'));
   const ddl9 = fs.readFileSync('migrations/009_reconciliation.sql', 'utf8');
   await run(ddl9);
   await run(ddl9);
@@ -1210,6 +1214,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       );
       const axios = require('axios');
       let body;
+      env.EMAIL_MODE='live';env.EMAIL_FROM='sender@example.test';
       env.RESEND_API_KEY = secret();
       t.mock.method(axios, 'post', async (url, payload) => {
         assert.equal(url, 'https://api.resend.com/emails');

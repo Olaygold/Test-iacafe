@@ -248,7 +248,7 @@ function formatOrderResponse(row) {
   }
 
   // ✅ Add raw meta_data for debugging (optional - can remove in production)
-  if (process.env.DEBUG_API === 'true') {
+  if (row.category!=='data'&&process.env.DEBUG_API === 'true') {
     response.meta_data = meta;
   }
 

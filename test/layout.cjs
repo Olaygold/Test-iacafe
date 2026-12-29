@@ -336,7 +336,11 @@ const fs = require('fs');
             'Service rates',
             'Staff access',
           ]) {
-            await page.getByRole('button', { name: label, exact: true }).click();
+            if (width <= 1000) await page.click('body>.ia-bar .ia-open');
+            await page
+              .locator(width <= 1000 ? '.ia-sheet' : '#tabs')
+              .getByRole('button', { name: label, exact: true })
+              .click();
             await page.locator('#notice').filter({ hasText: 'Loading' }).waitFor({ state: 'hidden' });
             await check(label);
             if (label === 'Financial report') {

@@ -88,6 +88,7 @@ router.all('/status',             auth, orders.requery);
 // ============================================
 router.all('/budget-data/plans', auth, budgetData.plans);
 router.all('/budget-data',       auth, budgetData.create);
+require('../server/hub/automation').mount(router,require('../db').pool,auth);
 
 // ============================================
 // SMM PANEL

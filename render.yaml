@@ -15,6 +15,10 @@ services:
         value: 'false'
       - key: BOT_ENABLED
         value: 'false'
+      - key: HUB_WORKER_ENABLED
+        value: 'false'
+      - key: KYC_LIVE_AUTHORIZED
+        value: 'false'
       - key: CHECKOUT_ENABLED
         value: 'false'
       - key: FULFILL_UPSTREAM
@@ -35,3 +39,7 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
+      - key: EMAIL_MODE
+        value: 'off'
+      - key: MAIL_WORKER_ENABLED
+        value: 'false'

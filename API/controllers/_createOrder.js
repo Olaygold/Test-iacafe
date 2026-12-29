@@ -208,13 +208,13 @@ async function syncLedgerStatus(client, { uid, request_id, status }) {
   if (cols.includes('request_id')) {
     await client.query(
       `UPDATE transactions SET status = $1
-       WHERE uid = $2 AND request_id = $3`,
+       WHERE uid = $2 AND request_id = $3 AND type like '%\\_api\\_%'`,
       [status, uid, request_id],
     );
   } else if (cols.includes('transaction_ref')) {
     await client.query(
       `UPDATE transactions SET status = $1
-       WHERE uid = $2 AND transaction_ref = $3`,
+       WHERE uid = $2 AND transaction_ref = $3 AND type like '%\\_api\\_%'`,
       [status, uid, request_id],
     );
   }

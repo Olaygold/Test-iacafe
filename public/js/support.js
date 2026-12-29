@@ -22,7 +22,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const WHATSAPP_INTL = '2348156108288';
   const TELEGRAM_HANDLE = 'iacafevtu1';
-  const EMAIL_ADDR = 'iaworld.ng@gmail.com';
+  let EMAIL_ADDR = 'iaworld.ng@gmail.com';
+  fetch('/api/support/address',{cache:'no-store'}).then(r=>r.json()).then(({address})=>{
+    if(typeof address!=='string'||!/^[-_.+a-z0-9]+@[-.a-z0-9]+$/i.test(address))return;
+    EMAIL_ADDR=address;document.getElementById('publicSupportAddress').textContent=address;
+    document.getElementById('btnEmail').href='mailto:'+address+'?subject=IA%20Caf%C3%A9%20Support%20Request';
+  }).catch(()=>{});
 
   // ========================================
   // HELPERS
@@ -322,7 +327,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const data = await response.json();
 
         if (response.ok && data.success) {
-          showToast('success', 'Message Sent!', 'We\'ll respond within 24 hours. Check your email.');
+          showToast('success', 'Message submitted', 'Accepted for delivery to support.');
 
           // Reset form
           contactForm.reset();
@@ -334,23 +339,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
       } catch (err) {
-        console.error('Contact form error:', err);
-
-        // Fallback: open email client with pre-filled message
-        const emailBody = `
-Name: ${name}
-Email: ${email}
-UID: ${uid || 'N/A'}
-
-${message}
-        `.trim();
-
-        const mailtoLink = `mailto:${EMAIL_ADDR}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
-
-        window.location.href = mailtoLink;
-
-        showToast('info', 'Opening Email Client', 'Your email app will open with the message pre-filled.');
-
+        showToast('error','Delivery not confirmed','Your message is still here. Check before retrying or use another support channel.');
       } finally {
         submitBtn.disabled = false;
         submitBtnText.textContent = originalText;

@@ -156,6 +156,7 @@ fixtures['/api/jossyfey/plans'] = {
   })),
 };
 fixtures['/api/rbs/plans'] = fixtures['/api/247/plans'];
+fixtures['/api/data/ck/fee-meta'] = { status: true, info: {provider: 'ClubKonnect'} };
 fixtures['/api/data/ck/plans'] = {
   success: true,
   plans: plans.map((x) => ({ ...x, price: x.user_price, category: x.data_type, plan_code: x.data_plan })),
@@ -213,3 +214,8 @@ fixtures['/api/a2c/config'] = {
   success: true,
   data: { charge_percent: 15, flat_fee: 10, flat_fee_threshold: 500, min_amount: 100, max_amount: 10000 },
 };
+fixtures['/api/community/options']={signedIn:true,items:[{key:'mtn',label:'MTN airtime',kind:'airtime',rate:2.5},{key:'plan-1',label:'MTN · 2 GB · 30 days',kind:'data',price:50000}]};
+
+fixtures['/api/support/address']={address:'support@example.test'};
+fixtures['/api/admin/email/summary']={success:true,control:{transactional:true,campaigns:false,welcome:false,revision:1,running:false},configuration:{owner:'owner@example.test',support:'support@example.test',from:'mail@example.test',mode:'test',key:true,webhook:true},categories:['receipt','ticket','withdrawal'],states:['accepted','delivered','bounced','failed'],counts:{total:5,delivered:3,issues:1,pending:1}};
+fixtures['/api/admin/email/activity']={success:true,items:[],more:false};fixtures['/api/admin/email/campaigns']={success:true,campaigns:[]};fixtures['/api/admin/email/issues']={success:true,groups:[]};

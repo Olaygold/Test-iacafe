@@ -60,11 +60,11 @@ const fs = require('node:fs'),
         await p.goto('https://local.test' + route.replace(':token', 'fixture') + '?error=Sample');
         let n = 0;
         if (await p.locator('#sidebarContainer').count()) {
-          await p.click('#menuToggle');
-          await p.waitForSelector('#sidebar.open');
+          await p.click('body>.ia-bar .ia-open');
+          await p.waitForSelector('.ia-sheet[open]');
           assert.equal(await p.locator('#sidebar .nav-link.active').getAttribute('href'), route);
           await p.keyboard.press('Escape');
-          await p.waitForSelector('#sidebar:not(.open)');
+          await p.waitForSelector('.ia-sheet', { state: 'detached' });
           await p.waitForSelector('#footerContainer a', { state: 'attached' });
           for (const tab of await p.locator('.tab[data-tab]').all()) {
             await tab.click();

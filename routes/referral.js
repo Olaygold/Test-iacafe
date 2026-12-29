@@ -116,8 +116,8 @@ router.get('/overview', authMiddleware, async (req, res) => {
     const uid = req.session.user.uid;
     await updateLastActive(uid);
 
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
-    const referralLink = `${baseUrl}/register?ref=${uid}`;
+    const origin=process.env.PUBLIC_ORIGIN||process.env.APP_BASE_URL;const baseUrl=origin?new URL(origin).origin:'';
+    const referralLink = `${baseUrl}/register?ref=${encodeURIComponent(uid)}`;
 
     // Get all referrals for this user
     const { rows: referrals } = await pool.query(`
@@ -174,7 +174,7 @@ router.get('/overview', authMiddleware, async (req, res) => {
       referrals: referrals.map(r => ({
         id: r.id,
         full_name: r.full_name,
-        phone: r.phone,
+        phone: r.phone?'••• '+String(r.phone).slice(-4):null,
         status: r.status,
         transaction_count: r.transaction_count,
         total_spent: r.total_spent,
@@ -276,6 +276,7 @@ router.post('/withdraw', authMiddleware, async (req, res) => {
 // ─────────────────────────────────────────
 router.get('/campaign/active', authMiddleware, async (req, res) => {
   try {
+    if(!(await pool.query("select to_regclass('public.campaigns') as ready")).rows[0].ready)return res.json({success:true,campaign:null});
     const uid = req.session.user.uid;
     await updateLastActive(uid);
 

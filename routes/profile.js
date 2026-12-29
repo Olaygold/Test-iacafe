@@ -157,7 +157,8 @@ router.post('/phone', auth, async (req, res) => {
     const ok = await bcrypt.compare(password, r.rows[0].password);
     if (!ok) return res.status(400).json({ success: false, msg: 'Password is incorrect' });
 
-    await pool.query('UPDATE users SET phone=$1, phone_locked=true WHERE uid=$2', [new_phone, uid]);
+    if(!/^0[789][01]\d{8}$/.test(new_phone))return res.status(400).json({msg:'Invalid number'});
+    const changed=await require('../lib/settle').atomic(pool,async c=>{await c.query('select pg_advisory_xact_lock(hashtextextended($1,2))',[new_phone]);const result=await c.query('update users set phone=$1,phone_locked=true where uid=$2 and phone_locked is not true and not exists(select 1 from users where phone=$1 and uid<>$2)',[new_phone,uid]);if(result.rowCount)await c.query("delete from cafe_ops.hub_identities where uid=$1 and provider='phone'",[uid]);return result.rowCount});if(!changed)return res.status(409).json({msg:'Phone unavailable'});
     if (req.session.user) req.session.user.phone = new_phone;
 
     res.json({ success: true, msg: 'Phone updated. Future changes require admin approval.' });

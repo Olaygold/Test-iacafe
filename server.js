@@ -36,7 +36,7 @@ const cron         = require('node-cron');
 const axios        = require('axios');
 const multer       = require('multer');
 const { pool }     = require('./db');
-const { sendEmail } = require('./email/email');
+const mailService = require('./email/email');
 
 const upload = multer();
 
@@ -223,7 +223,7 @@ app.use((req, res, next) => {
    SECTION 7: WEBHOOKS (MUST be BEFORE JSON parsers)
    ═══════════════════════════════════════════════════════════════════ */
 
-app.get('/readyz', async (_,res)=>{try{const ready=await pool.query(`SELECT 1 FROM cafe_ops.rates WHERE key='spin.web.chance' AND (SELECT count(*) FROM cafe_ops.switches)>=10 AND to_regclass('cafe_ops.reconciliation') IS NOT NULL AND to_regclass('cafe_ops.voucher_receipts') IS NOT NULL AND to_regclass('cafe_ops.social_orders') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='webhook_outbox' AND column_name='delivery_lease') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='auth_revision') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='transactions' AND column_name='last_ck_check_at')`);if(!ready.rowCount)throw Error();res.json({ready:true});}catch{res.status(503).json({ready:false});}});
+app.get('/readyz', async (_,res)=>{try{const ready=await pool.query(`SELECT 1 FROM cafe_ops.rates WHERE key='spin.web.chance' AND (SELECT count(*) FROM cafe_ops.switches)>=10 AND to_regclass('cafe_ops.hub_commands') IS NOT NULL AND to_regclass('cafe_ops.dp_plans') IS NOT NULL AND to_regclass('cafe_ops.mail_control') IS NOT NULL AND to_regclass('cafe_ops.reconciliation') IS NOT NULL AND to_regclass('cafe_ops.voucher_receipts') IS NOT NULL AND to_regclass('cafe_ops.social_orders') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='webhook_outbox' AND column_name='delivery_lease') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='auth_revision') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='transactions' AND column_name='last_ck_check_at')`);if(!ready.rowCount)throw Error();res.json({ready:true});}catch{res.status(503).json({ready:false});}});
 app.get('/healthz', (_, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).send('OK');
@@ -233,6 +233,7 @@ if (process.env.PLUZZPAY_WEBHOOK_TOKEN) app.use(webhookPath,
   express.raw({ type: '*/*' }),
   routes.deposit);
 
+app.post('/api/webhooks/resend', express.raw({type:'application/json',limit:'256kb'}), require('./email/events').handler(pool));
 app.use('/api/webhooks/aspfiy',
   express.json({limit:'64kb',verify(req,res,buf){req.rawBody=buf;}}),
   routes.aspfiyWebhook);
@@ -251,8 +252,10 @@ app.use('/airtime-callback',express.json({limit:'64kb',verify(req,res,b){req.raw
    SECTION 8: BODY PARSERS
    ═══════════════════════════════════════════════════════════════════ */
 
+app.post('/api/webhooks/identity/:mode',express.raw({type:'application/json',inflate:false,limit:'128kb'}),require('./server/hub/kyc').hook(pool));
+app.post('/api/webhooks/2fast-data',express.raw({type:'application/json',limit:'32kb',inflate:false}),require('./server/plans/webhook')(pool));
 app.use('/api/v2/airtime/webhook',express.json({limit:'32kb',verify(req,res,buf){req.rawBody=buf;}}));
-app.use(['/api/admin','/devapi','/admin/login'],express.json({limit:'256kb'}));
+app.use(['/api/admin','/api/hub','/devapi','/admin/login'],express.json({limit:'256kb'}));
 app.use(express.json({ limit: '10mb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -287,7 +290,7 @@ app.use((req,res,next)=>{
  const path=req.path.slice(0,-5);if(!/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/i.test(path))return res.sendStatus(404);
  return res.redirect(302,(path==='/landing'?'/':path==='/tickets/index'?'/tickets':path)+req.originalUrl.slice(req.path.length));
 });
-app.use(express.static(publicDir, {...staticOpts,index:false}));
+app.use(express.static(publicDir, {...staticOpts,index:false,redirect:false}));
 
 app.use('/admin/assets', express.static(
   path.join(__dirname, 'admin', 'assets'),
@@ -409,7 +412,7 @@ const sendPageWithLoader = async (res, filePath, data = null, showLoader = true)
       .replace('<body', `${cacheKiller}<body`);
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.send(html);
+    res.send(html.replace('</head>', '<script defer src="/js/hub-locales.js"></script><script defer src="/js/hub-global.js"></script></head>')); 
   } catch (err) {
     console.error('[Page] Error sending:', filePath, err.message);
     Object.entries(NO_CACHE_HEADERS).forEach(([k, v]) => res.setHeader(k, v));
@@ -433,7 +436,7 @@ const sendAdminPage = async (res, filePath) => {
         (m, a, u, b) => u.match(/^https?:|^\/\//) ? m : `${a}${u}?${ver}${b}`);
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.send(html);
+    res.send(html.replace('</head>', '<script defer src="/js/hub-locales.js"></script><script defer src="/js/hub-global.js"></script></head>')); 
   } catch (err) {
     console.error('[AdminPage] Error:', filePath, err.message);
     res.sendFile(filePath);
@@ -457,7 +460,7 @@ app.use(['/api','/admin','/spin','/login','/register','/forgot','/reset','/examp
   next();
 });
 const pinLimiter=rateLimit({windowMs:900000,max:8,skipSuccessfulRequests:true,keyGenerator:req=>String(req.session?.user?.uid||req.ip),message:{success:false,msg:'Too many attempts. Wait 15 minutes.'}});
-app.use(['/api/transactions/:id/email','/api/electricity/purchase','/exampins/purchase','/api/epins','/api/profile/password','/api/transfer/send','/api/transfer/send-external','/api/data/ck/buy','/spin/buy','/api/smm/order','/api/profile/pin','/api/set-pin','/api/v2/airtime','/api/247/purchase','/api/rbs/purchase','/api/jossyfey/purchase'],(req,res,next)=>req.method==='POST'&&req.session?.user?pinLimiter(req,res,next):next());
+app.use(['/api/hub/bulk/:batch/confirm','/api/hub/schedules','/api/hub/auth/disconnect','/api/hub/auth/start','/api/community/host','/api/tickets/purchase','/api/transactions/:id/email','/api/electricity/purchase','/exampins/purchase','/api/epins','/api/profile/password','/api/transfer/send','/api/transfer/send-external','/api/data/ck/buy','/spin/buy','/api/smm/order','/api/profile/pin','/api/set-pin','/api/v2/airtime','/api/247/purchase','/api/rbs/purchase','/api/jossyfey/purchase'],(req,res,next)=>req.method==='POST'&&req.session?.user?pinLimiter(req,res,next):next());
 app.use('/api/admin',adminApiLimiter);
 require('./lib/serviceGate')(app,pool);
 app.post('/api/data/ck/plans/upsert',requireAdmin);
@@ -475,6 +478,8 @@ app.post('/betting*',unavailable);
 app.use('/spin',              routes.spin);
 app.use('/api/electricity',   routes.electricity);
 app.use('/api/epins',         routes.epins);
+app.use('/api/hub', require('./server/hub').router(pool));
+app.use('/api/admin/hub',require('./server/hub/admin')(pool));
 app.use('/api/profile',       routes.profile);
 app.use('/api/dev',           routes.dev);
 app.use('/api/jossyfey',      routes.data2);
@@ -487,6 +492,7 @@ app.use('/api/247',           routes.api247);
 app.use('/api/notifications', routes.notifications);
 app.use('/api/announcements', routes.announcements);
 app.use('/api/tickets',       routes.tickets.router);
+app.use('/api/community', require('./routes/community')(pool));
 app.use('/api/pricing',       routes.pricing);
 app.use('/api/rbs', routes.rbs, routes.api247);
 app.use('/exampins',          routes.exampins);
@@ -521,9 +527,11 @@ app.use('/api/admin/users',            adminRoutes.users);
 app.use('/api/admin/transactions',     adminRoutes.transactions);
 app.use('/api/admin/josseyfey-data',   adminRoutes.josseyfeyData);
 app.use('/api/admin/jossyfey',         adminRoutes.josseyfeyRefund);
+app.use('/api/admin/plan-centre',require('./server/plans/admin'));
 app.use('/api/admin/email',            adminRoutes.email);
 app.use('/api/admin/smm',              adminRoutes.smm);
 app.use('/api/admin/ck',               adminRoutes.ck);
+app.use(['/api/admin/247api-plans','/api/admin/provider-sync','/api/admin/pricing'],(req,res,next)=>require('./server/plans/orders').enabled()?res.status(410).json({msg:'Use Data Plan Management.'}):next());
 app.use('/api/admin/247api-plans',     adminRoutes.api247Plans);
 app.use('/api/admin/notify',           adminRoutes.notify);
 app.use('/api/admin/users-search',     adminRoutes.usersSearch);
@@ -564,6 +572,10 @@ app.get('/register', (req, res) => {
     const ru = req.query.returnUrl;
     return res.redirect(ru && isSafeReturnUrl(ru) ? ru : '/dashboard');
   }
+  if(req.query.error && !req.query.ref && req.session.registrationRef){
+    const params=new URLSearchParams({error:String(req.query.error),ref:req.session.registrationRef});if(req.query.returnUrl)params.set('returnUrl',String(req.query.returnUrl));return res.redirect('/register?'+params);
+  }
+  if(!req.query.error)delete req.session.registrationRef;
   sendPageWithLoader(res, path.join(publicDir, 'register.html'));
 });
 
@@ -578,6 +590,7 @@ app.get('/terms',       (_, res) => sendPageWithLoader(res, path.join(publicDir,
 app.get('/forgot',      (_, res) => sendPageWithLoader(res, path.join(publicDir, 'forgot.html')));
 app.get('/about',       (_, res) => sendPageWithLoader(res, path.join(publicDir, 'about.html')));
 app.get('/landing',     (_, res) => sendPageWithLoader(res, path.join(publicDir, 'landing.html')));
+for(const page of ['giveaways','qr'])app.get('/'+page,(_,res)=>sendPageWithLoader(res,path.join(publicDir,page+'.html'),null,false));
 app.get('/pricing',     (_, res) => sendPageWithLoader(res, path.join(publicDir, 'pricing.html')));
 app.get('/maintenance', (_, res) => sendPageWithLoader(res, path.join(publicDir, 'maintenance.html'), null, false));
 app.get('/reset/:token',(_, res) => sendPageWithLoader(res, path.join(publicDir, 'resettoken.html')));
@@ -586,6 +599,9 @@ app.get('/reset/:token',(_, res) => sendPageWithLoader(res, path.join(publicDir,
    SECTION 16: PROTECTED USER PAGES
    ═══════════════════════════════════════════════════════════════════ */
 
+app.get(['/bulk','/schedules','/access','/verification','/inbox'],requireAuth,(_,res)=>sendPageWithLoader(res,path.join(publicDir,'hub.html'),null,false));
+app.get('/community',(_,res)=>sendPageWithLoader(res,path.join(publicDir,'hub.html'),null,false));
+app.get('/docs/automation',(_,res)=>sendPageWithLoader(res,path.join(docsDir,'automation.html'),null,false));
 app.get('/dashboard', requireAuth, async (req, res) => {
   try {
     const data = await getDashboardData(req.session.user.uid);
@@ -657,8 +673,8 @@ app.get('/admin', (req, res) => {
   'notifications', 'manual-funding', 'spin-chance',
   'data-plans', 'api-keys',
   'referrals', 'sessions', 'josseyfey-data',
-  'jossyfey-refund', 'emails', 'smm-pricing', 'ck-plans', 'ck-transactions',
-  '247api-plans', 'maintenance',
+  'jossyfey-refund','hub', 'plan-centre', 'emails', 'smm-pricing', 'ck-plans', 'ck-transactions',
+  'maintenance',
 ].forEach(page => {
   app.get(`/admin/${page}`, requireAdmin, (req, res) => {
     sendAdminPage(res, path.join(adminDir, `${page}.html`));
@@ -666,13 +682,7 @@ app.get('/admin', (req, res) => {
 });
 
 // ── v4.0 admin pages ──────────────────────────────────
-app.get('/admin/pricing', requireAdmin, (req, res) => {
-  sendAdminPage(res, path.join(adminDir, 'pricing.html'));
-});
-
-app.get('/admin/provider-sync', requireAdmin, (req, res) => {
-  sendAdminPage(res, path.join(adminDir, 'provider-sync.html'));
-});
+app.get(['/admin/247api-plans','/admin/pricing','/admin/provider-sync'],requireAdmin,(req,res)=>res.redirect('/admin/plan-centre'));
 
 // ── v5.0 NEW: Campaign admin page ─────────────────────
 app.get('/admin/campaign', requireAdmin, (req, res) => {
@@ -708,7 +718,9 @@ app.post('/register', authLimiter, async (req, res) => {
   const client=await pool.connect().catch(()=>null);
   if(!client)return res.redirect('/register?error=Registration%20temporarily%20unavailable');
   try {
-    const { fullName, email, phone, password, ref, returnUrl } = req.body;
+    const { fullName, email, phone, password, returnUrl } = req.body;
+    const ref=typeof req.body.ref==='string'?req.body.ref.trim().slice(0,128):'';
+    if(ref)req.session.registrationRef=ref;
 
     // ── Validate required fields ───────────────────────
     if(!['on',true].includes(req.body.terms))return res.redirect('/register?error=Please%20accept%20the%20terms');
@@ -746,6 +758,8 @@ app.post('/register', authLimiter, async (req, res) => {
 
     await client.query('BEGIN');
 
+    for(const field of [cleanEmail,cleanPhone])await client.query('select pg_advisory_xact_lock(hashtextextended($1,2))',[field]);
+    if((await client.query('select uid from users where lower(email)=$1 or phone=$2',[cleanEmail,cleanPhone])).rowCount)throw Object.assign(Error('Duplicate account'),{code:'23505'});
     // ── Create new user ────────────────────────────────
     const hashed   = await bcrypt.hash(password, 12);
     const { rows } = await client.query(
@@ -757,76 +771,13 @@ app.post('/register', authLimiter, async (req, res) => {
     );
 
     const newUser = rows[0];
+    await require('./server/hub/identity').completeRegistration(client,req,newUser);
 
-    // ── v5.0: Register referral if ref is provided ─────
-    // This runs in the SAME transaction as user creation
-    // so if anything fails, both roll back together
-    if (ref && ref !== newUser.uid) {
-
-      // Validate referrer exists and is not a dummy
-      const { rows: referrer } = await client.query(
-        'SELECT uid FROM users WHERE uid=$1 AND is_dummy=FALSE',
-        [ref]
-      );
-
-      if (referrer[0]) {
-        // Set 30-day expiry for qualification window
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + 30);
-
-        // Insert into referrals table
-        await client.query(
-          `INSERT INTO referrals
-             (referrer_uid, referred_uid, status, expires_at)
-           VALUES ($1,$2,'pending',$3)
-           ON CONFLICT (referrer_uid, referred_uid) DO NOTHING`,
-          [ref, newUser.uid, expiresAt]
-        );
-
-        // Save referred_by on the new user record
-        await client.query(
-          'UPDATE users SET referred_by=$1 WHERE uid=$2',
-          [ref, newUser.uid]
-        );
-
-        // ── Also add to campaign referrals if referrer
-        //    has joined an active campaign ────────────────
-        const { rows: activeCamp } = await client.query(`
-          SELECT id FROM campaigns
-          WHERE status='active'
-            AND start_date<=NOW()
-            AND end_date>=NOW()
-          LIMIT 1
-        `);
-
-        if (activeCamp[0]) {
-          const campId = activeCamp[0].id;
-
-          // Check referrer joined this campaign
-          const { rows: campParticipant } = await client.query(
-            `SELECT id FROM campaign_participants
-             WHERE campaign_id=$1 AND uid=$2 AND is_dummy=FALSE`,
-            [campId, ref]
-          );
-
-          if (campParticipant[0]) {
-            // Record in campaign_referrals
-            await client.query(
-              `INSERT INTO campaign_referrals
-                 (campaign_id, referrer_uid, referred_uid)
-               VALUES ($1,$2,$3)
-               ON CONFLICT (campaign_id, referred_uid) DO NOTHING`,
-              [campId, ref, newUser.uid]
-            );
-          }
-        }
-
-        console.log(`[Referral] ${newUser.uid} referred by ${ref}`);
-      }
-    }
+    await require('./lib/rewards').attribute(client,newUser.uid,ref);
 
     await client.query('COMMIT');
 
+    mailService.welcome?.(newUser).catch(()=>console.warn('Welcome email unavailable'));
     // ── Set session ────────────────────────────────────
     await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
     req.session.user = {
@@ -845,7 +796,7 @@ app.post('/register', authLimiter, async (req, res) => {
 
   } catch (err) {
     await client.query('ROLLBACK');
-    console.error('[Register]', err.message);
+    console.error('[Register]', err.code||err.name);
     const msg = err.code === '23505'
       ? 'Unable to register. Check your details or sign in.'
       : 'Registration failed';
@@ -930,15 +881,15 @@ app.post('/forgot', authLimiter, async (req, res) => {
     // Always show success to prevent email enumeration
     if (!rows.length) {
       return res.redirect('/forgot?success=' +
-        encodeURIComponent('If that email exists, a reset link was sent'));
+        encodeURIComponent('If the account exists, check your inbox and spam folder for a reset link.'));
     }
 
     await require('./lib/reset').send(pool,rows[0].uid,rows[0].email);
 
-    res.redirect('/forgot?success=' + encodeURIComponent('If that email exists, a reset link was sent'));
+    res.redirect('/forgot?success=' + encodeURIComponent('If the account exists, check your inbox and spam folder for a reset link.'));
   } catch (err) {
     console.error('[Forgot]', err.message);
-    res.redirect('/forgot?success=' + encodeURIComponent('If that email exists, a reset link was sent'));
+    res.redirect('/forgot?success=' + encodeURIComponent('If the account exists, check your inbox and spam folder for a reset link.'));
   }
 });
 
@@ -1240,7 +1191,12 @@ app.get('/keep-alive', async (req, res) => {
    SECTION 21: SCHEDULED TASKS
    ═══════════════════════════════════════════════════════════════════ */
 
+if(require.main===module&&process.env.HUB_WORKER_ENABLED==='true'&&process.env.NODE_ENV!=='test')require('./server/hub').start(pool);
+// Email processing never starts wallet jobs. Run this on exactly one instance.
+if(require.main===module && process.env.MAIL_WORKER_ENABLED==='true' && process.env.NODE_ENV!=='test')require('./email/worker').start(pool);
 if(require.main===module && require('./lib/jobs')){
+let communityBusy=false;
+setInterval(async()=>{if(communityBusy)return;communityBusy=true;try{await require('./lib/gifts').tick(pool)}catch{console.error('Community processing deferred')}finally{communityBusy=false}},15000);
 // ── Webhook drain ─────────────────────────────────────
 setInterval(() => {
   webhooks.drain(50).catch(() => {});
@@ -1253,7 +1209,7 @@ if(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPI
 
 // ── v4.0: Provider sync scheduler ────────────────────
 try {
-  require('./server/pricing/services/sync-scheduler');
+  require('./server/plans/orders').start(pool);
   console.log('🔄 [Sync] Provider sync scheduler started');
 } catch (err) {
   console.warn('⚠️  [Sync] Scheduler not started:', err.message);

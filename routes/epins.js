@@ -13,13 +13,12 @@ const crypto = require('crypto');
 const PDFDocument = require('pdfkit');
 const bcrypt = require('bcrypt');
 const { pool } = require('../db');
-const { Resend } = require('resend');
+const { sendEmail } = require('../email/email');
 
 // ============================================
 // CONFIGURATION
 // ============================================
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 const API247_BASE = 'https://247api.com.ng/api';
 const API247_KEY =
@@ -32,7 +31,6 @@ if (!API247_KEY) {
   console.warn('⚠️  WARNING: API247_KEY is not set');
 }
 
-const EMAIL_FROM = process.env.MAIL_FROM || process.env.MAIL_USER || 'no-reply@iacafe.ng';
 const BUSINESS_NAME = process.env.BUSINESS_NAME || 'IA Café';
 const DENOMS_ALLOWED = [100, 200, 500, 1000];
 const MAX_QUANTITY = 200;
@@ -845,7 +843,7 @@ router.post('/purchase', async (req, res) => {
     let emailSent = false;
     const recipientEmail = req.body.email_copy === false ? '' : user.user_email;
 
-    if (recipientEmail && isValidEmail(recipientEmail) && process.env.RESEND_API_KEY) {
+    if (recipientEmail && isValidEmail(recipientEmail)) {
       try {
         const vouchersResult = await pool.query(
           `
@@ -872,8 +870,8 @@ router.post('/purchase', async (req, res) => {
           generatedAt: new Date(),
         });
 
-        const delivery = await resend.emails.send({
-          from: `${BUSINESS_NAME} <${EMAIL_FROM}>`,
+        const delivery = await sendEmail({ category:'epin',
+          
           to: recipientEmail,
           subject: `Your ${networkConfig.name} ePINs - ${formatMoney(denom)} × ${insertedCount}`,
           html: `
@@ -919,7 +917,7 @@ router.post('/purchase', async (req, res) => {
           ],
         });
 
-        emailSent = Boolean(delivery?.data?.id && !delivery.error);
+        emailSent = Boolean(delivery?.id && !delivery.error);
       } catch (emailErr) {
         console.error('Email error:');
       }
@@ -1177,9 +1175,7 @@ router.post('/email', async (req, res) => {
       return res.status(401).json({ success: false, msg: 'Please log in' });
     }
 
-    if (!process.env.RESEND_API_KEY) {
-      return res.status(500).json({ success: false, msg: 'Email service not configured' });
-    }
+
 
     const uid = req.session.user.uid;
     const { request_id, layout, per_sheet, pin, to, business_name } = req.body || {};
@@ -1243,8 +1239,8 @@ router.post('/email', async (req, res) => {
       generatedAt: new Date(head.created_at),
     });
 
-    const delivery = await resend.emails.send({
-      from: `${BUSINESS_NAME} <${EMAIL_FROM}>`,
+    const delivery = await sendEmail({ category:'epin',
+      
       to: recipientEmail,
       subject: `Your ${networkConfig.name} ePINs - ${formatMoney(head.value)} × ${head.quantity}`,
       html: `
@@ -1281,7 +1277,7 @@ router.post('/email', async (req, res) => {
       ],
     });
 
-    if (!delivery?.data?.id || delivery.error)
+    if (!delivery?.id || delivery.error)
       return res.status(502).json({ success: false, msg: 'Email delivery not confirmed' });
     res.json({ success: true, msg: 'PDF accepted for email delivery' });
   } catch (err) {

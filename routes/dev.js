@@ -186,7 +186,7 @@ router.post('/webhooks', auth, async (req, res) => {
     if (!url || !delivery.valid(url)) {
       return res.status(400).json({ success: false, msg: 'Public HTTPS URL required' });
     }
-    if (!Array.isArray(events)||!events.length||events.some(event=>!['transaction.created','transaction.status_changed'].includes(event))) {
+    if (!Array.isArray(events)||!events.length||events.some(event=>!['transaction.created','transaction.status_changed','batch.accepted','batch.item','schedule.changed','schedule.executed'].includes(event))) {
       return res.status(400).json({ success: false, msg: 'At least one event is required' });
     }
     if (!secret) {

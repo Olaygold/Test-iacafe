@@ -396,3 +396,174 @@
     });
   });
 })();
+
+// Shared destinations for surfaces outside the signed-in customer shell.
+// Staff actions proxy only the tabs that operations.js granted this session.
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.querySelector('ia-navigation')) return;
+  const root = document.documentElement.classList;
+  const owner = root.contains('workspace'),
+    ops = root.contains('admin-operations');
+  const docs = root.contains('ui-docs') || document.body.classList.contains('guide');
+  const { make, link } = Atlas;
+  const dock = make('nav', 'ia-dock');
+  dock.setAttribute('aria-label', 'Quick navigation');
+  const publicLinks = [
+    ['Home', '/', 'house'],
+    ['Prices', '/pricing', 'tags'],
+    ['About', '/about', 'info-circle'],
+    ['API', '/developer', 'code-slash'],
+    ['Sign in', '/login', 'person-circle'],
+  ];
+  const audience = docs
+    ? [
+        ['Guide', '/developer', 'book'],
+        ['Wallet', '/docs/wallet', 'wallet2'],
+        ['Orders', '/docs/orders', 'receipt'],
+        ['Keys', '/profile#developer', 'key'],
+        ['Support', '/support', 'headset'],
+      ]
+    : publicLinks;
+  const ownerLinks = [
+    ['Overview', '/admin/dashboard', 'grid'],
+    ['Activity', '/admin/transactions', 'receipt'],
+    ['Users', '/admin/user', 'people'],
+    ['PINs', '/admin/vouchers', 'ticket'],
+    ['Tools', '/admin/operations', 'sliders'],
+  ];
+  function button(text, fn) {
+    const b = make('button', '', text);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+  function shortcut([title, href, icon]) {
+    const a = typeof href === 'string' ? link(title, href, '') : button(title, href);
+    const i = make('i', 'bi bi-' + icon);
+    i.setAttribute('aria-hidden', 'true');
+    a.prepend(i);
+    if (a.pathname === location.pathname) a.setAttribute('aria-current', 'page');
+    return a;
+  }
+  const opener = button('☰', openMenu);
+  opener.className = 'ia-open';
+  opener.setAttribute('aria-label', 'Open navigation menu');
+  opener.setAttribute('aria-expanded', 'false');
+  opener.setAttribute('aria-haspopup', 'dialog');
+  const bar = make('div', 'ia-bar');
+  bar.append(
+    opener,
+    link('IA Café', ops || owner ? '/admin/operations' : '/', 'ia-wordmark'),
+    make('small', '', ops || owner ? 'Operations' : docs ? 'Developer guide' : ''),
+  );
+  const front = document.querySelector('.frontbar > div');
+  if (front) {
+    front.querySelector('details')?.remove();
+    front.prepend(opener);
+  } else {
+    if (document.body.matches('.guide,.access')) document.querySelector('body > header')?.remove();
+    document.body.prepend(bar);
+  }
+  function openMenu() {
+    const d = make('dialog', 'ia-sheet');
+    d.setAttribute('aria-label', 'Navigation menu');
+    const close = button('×', () => d.close());
+    close.className = 'ia-open';
+    close.setAttribute('aria-label', 'Close menu');
+    const head = make('div', 'ia-bar');
+    head.append(make('strong', '', 'IA Café'), close);
+    const list = make('nav', 'ia-index');
+    if (ops) {
+      document.querySelectorAll('#tabs button').forEach((t) => {
+        const a = button(t.textContent.trim(), () => {
+          d.close();
+          t.click();
+        });
+        if (t.getAttribute('aria-pressed') === 'true') a.setAttribute('aria-current', 'page');
+        list.append(a);
+      });
+      document.querySelectorAll('#links a').forEach((a) => list.append(link(a.textContent, a.href, '')));
+      list.append(link('Sign out', '/admin/logout', ''));
+    } else if (owner) {
+      for (const a of document.querySelectorAll('#workNav nav a'))
+        list.append(link(a.textContent.trim(), a.href, ''));
+      list.append(link('Sign out', '/admin/logout', ''));
+    } else {
+      if (docs)
+        for (const [label, dest] of [
+          ['Developer guide', '/developer'],
+          ['Quick start', '/docs/getting-started'],
+          ['Wallet', '/docs/wallet'],
+          ['Airtime', '/docs/airtime'],
+          ['Budget data', '/docs/budget-data'],
+          ['Electricity', '/docs/electricity'],
+          ['Recharge PINs', '/docs/epins'],
+          ['Social', '/docs/smm'],
+          ['Airtime to cash', '/docs/a2c'],
+          ['Verify customer', '/docs/verify'],
+          ['Orders', '/docs/orders'],
+          ['Webhooks', '/docs/webhooks'],
+          ['API keys', '/profile#developer'],
+        ])
+          list.append(link(label, dest, ''));
+      for (const [label, dest] of [
+        ['Home', '/'],
+        ['All services', '/#services'],
+        ['Pricing', '/pricing'],['Join giveaway','/giveaways'],['Host giveaway','/giveaways?tab=host'],['QR generator','/qr'],
+        ['About us', '/about'],
+        ['Developer API', '/developer'],
+        ['Common questions', '/#faq'],
+        ['Contact', '/about#contact'],
+        ['Terms & privacy', '/terms'],
+        ['Sign in', '/login'],
+        ['Create account', '/register'],
+        ['Dashboard', '/dashboard'],
+      ])
+        if (!list.querySelector(`a[href="${dest}"]`)) list.append(link(label, dest, ''));
+    }
+    for (const a of list.querySelectorAll('a')) {
+      if (a.pathname === location.pathname && !a.hash) a.setAttribute('aria-current', 'page');
+      a.addEventListener('click', () => d.close());
+    }
+    list.prepend(head);
+    d.append(list);
+    document.body.append(d);
+    opener.setAttribute('aria-expanded', 'true');
+    d.onclose = () => {
+      opener.setAttribute('aria-expanded', 'false');
+      d.remove();
+      opener.focus({ preventScroll: true });
+    };
+    d.onclick = (e) => {
+      if (e.target === d) d.close();
+    };
+    d.showModal();
+    close.focus();
+  }
+  function fill() {
+    if (!ops) {
+      dock.replaceChildren(...(owner ? ownerLinks : audience).map(shortcut));
+      return;
+    }
+    const tabs = [...document.querySelectorAll('#tabs button')];
+    const buttons = tabs.slice(0, 4).map((t, i) => {
+      const b = shortcut([
+        t.textContent.trim(),
+        () => t.click(),
+        ['grid', 'people', 'receipt', 'sliders'][i],
+      ]);
+      if (t.getAttribute('aria-pressed') === 'true') b.setAttribute('aria-current', 'page');
+      return b;
+    });
+    dock.replaceChildren(...buttons, shortcut(['Menu', openMenu, 'list']));
+  }
+  if (ops)
+    new MutationObserver(fill).observe(document.getElementById('tabs'), {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['aria-pressed'],
+    });
+  fill();
+  document.body.append(dock);
+  document.body.classList.add('has-ia-dock');
+});

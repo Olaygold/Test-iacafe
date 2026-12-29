@@ -160,7 +160,6 @@ async function alreadySucceeded(request_id) {
 // PROVIDER CALLERS
 // ─────────────────────────────────────────────────────────────────────────────
 async function callVTU2(providerRequestId, phone, serviceId, amount) {
-  console.log(`[${PROVIDERS.VTU2}] phone=${phone}, network=${serviceId}, amount=${amount}`);
   const networkId = NETWORK_IDS_247[serviceId];
   const response  = await a247.airtime({
     network      : networkId,
@@ -170,7 +169,6 @@ async function callVTU2(providerRequestId, phone, serviceId, amount) {
     'request-id' : providerRequestId,
     bypass       : false
   });
-  console.log(`[${PROVIDERS.VTU2}] Response:`, JSON.stringify(response));
   return {
     provider : PROVIDERS.VTU2,
     raw      : response,
@@ -192,19 +190,18 @@ async function callAmaksubProvider(providerRequestId, phone, serviceId, amount) 
     type       : airtimeType
   };
 
-  console.log(`[${PROVIDERS.AMAKSUB}] phone=${phone}, network=${serviceId}, amount=${amount}, type=${airtimeType}`);
-  console.log(`[${PROVIDERS.AMAKSUB}] Request payload:`, JSON.stringify(payload));
 
-  const response = await amaksub.airtime(payload);
+  // No automatic failover after a request to 2FAST, including an HTTP 400 duplicate.
+  let response;
+  try { response = await amaksub.airtime(payload); } catch { response = null; }
 
-  console.log(`[${PROVIDERS.AMAKSUB}] Response:`, JSON.stringify(response));
 
-  const status = pickStatusFromAmaksub(response);
+  const status = response?.reference===providerRequestId && pickStatusFromAmaksub(response)==='success'?'success':'pending';
   return {
     provider : PROVIDERS.AMAKSUB,
-    raw      : response,
+    raw      : { status, reference:providerRequestId },
     status,
-    message  : response?.message || 'Amaksub response',
+    message  : status==='success'?'Delivered':'Checking delivery',
     order_id : providerRequestId
   };
 }
@@ -271,7 +268,7 @@ async function callWithFallback(providerRequestId, phone, sid, amt) {
       }
 
       // ── Clear fail → safe to try next ────────────────────────────────
-      console.warn(`[Fallback] ❌ Clear fail: ${name} — ${result.message}`);
+      console.warn(`[Fallback] ❌ Clear fail: ${name} `);
       errors.push({ provider: name, reason: result.message, safe: true });
 
     } catch (e) {
@@ -295,7 +292,7 @@ async function callWithFallback(providerRequestId, phone, sid, amt) {
 
       // ── Ambiguous error (timeout / 5xx / network) → STOP ─────────────
       // We do NOT know if provider sent airtime — must NOT fallback
-      console.error(`[Fallback] ⚠️  AMBIGUOUS: ${name} (${e.message}) — STOPPING chain`);
+      console.error(`[Fallback] ⚠️  AMBIGUOUS: ${name} — STOPPING chain`);
       errors.push({
         provider  : name,
         reason    : pe.displayMessage || e.message,
@@ -572,7 +569,7 @@ exports.create = async (req, res) => {
       );
 
     } catch (e) {
-      console.error(`[${selectedProvider}] Error:`, e.message);
+      console.error(`[${selectedProvider}] Error:`, e.code||e.name);
       const pe = parseProviderError(e);
 
       // ── Safe 4xx error → refund ────────────────────────────────────────
@@ -643,7 +640,7 @@ exports.create = async (req, res) => {
     );
 
   } catch (e) {
-    console.error('[Airtime API] create error:', e);
+    console.error('[Airtime API] create error:', e.code||e.name);
     res.status(500).json({
       success: false,
       error  : { code: 'server_error', message: 'Server error' }

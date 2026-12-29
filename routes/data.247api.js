@@ -1,3 +1,4 @@
+const catalogue=require('../server/plans/orders');
 
 // routes/data.247api.js
 // Multi-provider Data – session user flow
@@ -89,16 +90,16 @@ router.get('/plans', ensureAuth, limiter, async (req, res) => {
     }
 
     const { rows } = await pool.query(
-      `SELECT id, network_id, name, user_price, network_name, data_type, validity, provider
-         FROM api247_data_plans
+      `SELECT id, network_id, name, user_price, network_name, data_type, validity, provider${catalogue.extra()}
+         FROM ${catalogue.relation()} t
         WHERE ${conds.join(' AND ')}
-        ORDER BY network_id ASC, user_price ASC, name ASC`,
+        ORDER BY network_id ASC, ${catalogue.enabled()?"priority,":""} user_price ASC, name ASC`,
       params
     );
 
     res.json({
       success: true,
-      data: rows.filter(r=>isProviderConfigured(r.provider)).map(r => ({
+      data: rows.filter(catalogue.valid).filter(r=>isProviderConfigured(r.provider)).map(r => ({
         data_plan   : r.id,
         network_id  : r.network_id,
         name        : r.name,
@@ -156,7 +157,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     let productName      = '';
     let providerName     = '';
     let providerPlanCode = '';
-    let netId            = 0;
+    let netId = 0, managed;
 
     try {
       await client.query('BEGIN');
@@ -196,16 +197,8 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       }
 
       // Look up plan
-      const planRes = await client.query(
-        `SELECT id, name, user_price, network_id, data_plan, provider
-           FROM api247_data_plans
-          WHERE id=$1 AND active=TRUE
-          LIMIT 1 FOR SHARE`,
-        [planId]
-      );
-      if (!planRes.rows.length) throw new Error('Plan not found or inactive');
-
-      const plan       = planRes.rows[0];
+      const plan=await catalogue.lookup(client,planId,true);
+      if(!plan||req.legacyPlan&&(plan.provider!=='VTU 2'||String(plan.data_plan)!==String(req.legacyPlan)))throw Error('Plan not found or inactive');
       providerName     = plan.provider;
       providerPlanCode = plan.data_plan;
       netId            = plan.network_id;
@@ -248,6 +241,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
         ]
       );
       txId = ins.rows[0].id;
+      if(plan.managed)managed=await catalogue.reserve(client,{id:planId,uid,request:request_id,channel:'web',reference:catalogue.ref(),amount:Math.round(amount*100),provider:providerName,code:providerPlanCode,network:netId,phone,bypass});
 
       // Debit wallet
       await client.query(
@@ -280,6 +274,10 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     // ══════════════════════════════════════════════════════
     //  PHASE 2: Call Provider with Timeout Protection
     // ══════════════════════════════════════════════════════
+    if(managed){const result=await catalogue.send(managed);const ok=await catalogue.finish(pool,{uid,request:request_id,channel:'web',amount:Math.round(amount*100),snapshot:managed},result);
+      if(ok&&result.state==='delivered')return res.json({success:true,status:'SUCCESS',request_id,msg:'Data purchase successful'});
+      if(ok&&result.state==='refunded')return res.status(400).json({success:false,status:'FAILED',request_id,msg:'Verified refund credited.'});
+      return res.status(202).json({success:false,status:'PROCESSING',request_id,msg:'Order is being verified. Do not resend.'});}
     let providerJson = null;
     let httpStatus   = 0;
     let providerMsg  = 'OK';
@@ -491,7 +489,7 @@ async function runDataWatchdog() {
     const { rows } = await client.query(`
       SELECT id, uid, request_id, amount, provider, phone, service_id
         FROM public.transactions
-       WHERE type       = 'data'
+       WHERE type       = 'data' ${catalogue.enabled()?`and not exists(select 1 from cafe_ops.dp_orders d where d.channel='web' and d.request=transactions.request_id::text and d.uid=transactions.uid::text)`:''}
          AND status     = 'PROCESSING'
          AND created_at < now() - (($1) * interval '1 millisecond')
          AND updated_at < now() - (($1) * interval '1 millisecond')

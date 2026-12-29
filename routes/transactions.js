@@ -2,7 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const { pool } = require('../db');
-const nodemailer = require('nodemailer');
+
 const crypto = require('crypto');
 const PDFDocument = require('pdfkit');
 const { sendEmail } = require('../email/email');
@@ -25,11 +25,6 @@ const toMoney = (n) => {
   return Number.isFinite(x) ? Math.round(x * 100) / 100 : 0;
 };
 const EMAIL_FROM = process.env.MAIL_USER;
-
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASS },
-});
 
 // ePIN decrypt support (for reprint)
 function getEpinKey() {
@@ -513,9 +508,9 @@ router.post('/:id/email', auth, async (req, res) => {
     if (tx.type === 'epin' && req.body?.include_epins && !mail.attachments?.length)
       return res.status(409).json({ success: false, message: 'No PINs available for reprint.' });
     await sendEmail(mail);
-    res.json({ success: true, message: `Receipt sent to ${toEmail}` });
+    res.json({ success: true, message: `Receipt accepted for delivery to ${toEmail}` });
   } catch (err) {
-    console.error('Email transaction error:', err);
+    console.error('Receipt email unavailable');
     res.status(500).json({ success: false, message: 'Failed to send receipt' });
   }
 });

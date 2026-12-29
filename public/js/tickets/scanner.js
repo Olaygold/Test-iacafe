@@ -128,7 +128,6 @@ import {BrowserQRCodeReader,importJWK as importKey,jwtVerify} from '/vendor/tool
 
   async function verifyTokenOffline(token){
     const verified = await jwtVerify(token, publicKey, { issuer:'iacafe' });
-    console.log('[Scanner] jwt ok payload', verified.payload);
     return verified.payload; // { tid, eid, jti, ttype }
   }
 

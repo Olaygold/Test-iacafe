@@ -1,3 +1,4 @@
+const catalogue=require('../../server/plans/orders');
 
 // /API/controllers/budget_data.js
 //
@@ -322,23 +323,23 @@ exports.plans = async (req, res) => {
     if (providerFilter) {
       query = `
         SELECT id, network_id, data_plan, name,
-               api_user_price, validity, data_type, network_name, provider
-          FROM api247_data_plans
+               api_user_price, validity, data_type, network_name, provider${catalogue.extra()}
+          FROM ${catalogue.relation()} t
          WHERE active = TRUE AND network_id = $1 AND provider = $2
          ORDER BY api_user_price ASC, name ASC`;
       params = [networkId, providerFilter];
     } else {
       query = `
         SELECT id, network_id, data_plan, name,
-               api_user_price, validity, data_type, network_name, provider
-          FROM api247_data_plans
+               api_user_price, validity, data_type, network_name, provider${catalogue.extra()}
+          FROM ${catalogue.relation()} t
          WHERE active = TRUE AND network_id = $1
          ORDER BY provider ASC, api_user_price ASC, name ASC`;
       params = [networkId];
     }
 
     const plans=await pool.query(query,params);
-    const rows=plans.rows.filter(p=>isProviderConfigured(p.provider)&&Number(p.api_user_price)>0&&Number(p.api_user_price)<=200000);
+    const rows=plans.rows.filter(catalogue.valid).filter(p=>isProviderConfigured(p.provider)&&Number(p.api_user_price)>0&&Number(p.api_user_price)<=200000);
 
     return res.json({
       success      : true,
@@ -384,9 +385,9 @@ exports.create = async (req, res) => {
     const bypassFlag = bypass || bypass_validation;
 
     const missing = [];
-    if (!request_id)                            missing.push('request_id');
+    if (typeof request_id!=='string'||!request_id.trim()||request_id.length>128) missing.push('request_id');
     if (!phone)                                 missing.push('phone');
-    if (!Number.isFinite(planId) || planId < 1) missing.push('data_plan');
+    if (!Number.isSafeInteger(planId) || planId < 1 || planId>2147483647) missing.push('data_plan');
 
     if (missing.length > 0) {
       return res.status(400).json({
@@ -425,15 +426,8 @@ exports.create = async (req, res) => {
       });
     }
 
-    const planRes = await pool.query(
-      `SELECT id, network_id, data_plan, name, api_user_price, provider
-         FROM api247_data_plans
-        WHERE active = TRUE AND id = $1
-        LIMIT 1`,
-      [planId]
-    );
-
-    if (!planRes.rows.length) {
+    const plan=await catalogue.lookup(pool,planId);
+    if(!plan){
       return res.status(400).json({
         success     : false,
         status      : 'rejected',
@@ -444,7 +438,7 @@ exports.create = async (req, res) => {
       });
     }
 
-    const plan             = planRes.rows[0];
+    let managed;
     const providerName     = plan.provider;
     const providerPlanCode = plan.data_plan;
     const netId            = plan.network_id;
@@ -462,13 +456,14 @@ exports.create = async (req, res) => {
     }
 
     const amt = Number(plan.api_user_price);
+    if(plan.managed&&((input.network_id!=null&&Number(input.network_id)!==netId)||(input.quoted_price!=null&&Number(input.quoted_price)!==amt)))return badRequest(res,'plan_changed','Refresh plans before submitting an order.');
     if (!Number.isFinite(amt) || amt <= 0) return badRequest(res, 'invalid_pricing', 'Plan price not available');
     if (amt > 200000)                      return badRequest(res, 'invalid_pricing', 'Plan price exceeds maximum allowed');
 
     const service_id        = serviceIdByNetwork[netId]   || 'mtn-budget';
     const service_name      = serviceNameByNetwork[netId] || 'MTN';
     const providerNetworkId = mapNetwork(providerName, netId);
-    const providerRequestId = makeProviderRequestId(uid, request_id);
+    const providerRequestId = plan.managed?catalogue.ref():makeProviderRequestId(uid, request_id);
 
     const r = await createOrder({
       uid,
@@ -477,6 +472,8 @@ exports.create = async (req, res) => {
       service_id,
       request_id,
       baseAmount   : amt,
+      discountPercent:plan.managed?0:undefined,
+      reserve:plan.managed?async(c,amount)=>{managed=await catalogue.reserve(c,{id:plan.id,channel:'api',uid,request:request_id,reference:providerRequestId,amount:Math.round(amount*100),provider:providerName,code:providerPlanCode,network:netId,phone:ph,bypass:Boolean(bypassFlag)})}:undefined,
       customer_id  : ph,
       meta_data    : {
         phone               : ph,
@@ -496,6 +493,10 @@ exports.create = async (req, res) => {
 
     const successData = buildSuccessData(r, plan, ph, service_name, request_id);
 
+    if(managed){const result=await catalogue.send(managed);const ok=await catalogue.finish(pool,{uid,request:request_id,channel:'api',snapshot:managed},result);
+     if(ok&&result.state==='delivered')return res.json({success:true,status:'completed',message:'Data delivered successfully.',request_id,data:successData,next_action:'none'});
+     if(ok&&result.state==='refunded')return res.status(422).json({success:false,status:'failed',request_id,message:'Verified refund credited.',data:buildFailedData(r,plan,ph,service_name,true),next_action:'none'});
+     return res.status(202).json({success:true,status:'processing',request_id,data:successData,message:'Check status. Do not resend.',next_action:'check_status'})}
     if (!isProviderConfigured(providerName)) {
       await refund(uid, request_id, 'provider_not_configured', { provider: providerName });
       return res.status(503).json({
@@ -691,7 +692,7 @@ exports.create = async (req, res) => {
     });
 
   } catch (e) {
-    console.error('[Budget Data] Unhandled error in create:', e);
+    if(e.publicStatus)return res.status(409).json({success:false,status:'rejected',message:'Refresh plans.'});console.error('[Budget Data] Unhandled error in create:',e.code||e.name);
     return res.status(500).json({
       success     : false,
       status      : 'error',

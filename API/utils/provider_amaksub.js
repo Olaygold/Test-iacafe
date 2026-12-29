@@ -15,19 +15,11 @@ const AbortCtrl = globalThis.AbortController;
 const DEBUG = String(process.env.DEVAPI_DEBUG || '').toLowerCase() === 'true';
 
 // Auto-route to 2FAST API
-let configuredBase = process.env.TWOFAST_BASE || process.env.AMAKSUB_BASE || 'https://2fast.com.ng/api';
-if (configuredBase.includes('supabase.co')) {
-  configuredBase = 'https://2fast.com.ng/api';
-}
-const TWOFAST_BASE = configuredBase.replace(/\/+$/, '');
+const fast=require('../../lib/twofast');
+const TWOFAST_BASE=fast.base;
+const DEFAULT_TIMEOUT_MS=25000;
+function getApiKey(){const key=fast.key();if(!key)throw Error('2FAST unavailable');return key}
 
-const TWOFAST_API_KEY = (process.env.TWOFAST_API_KEY || process.env.AMAKSUB_API_KEY || process.env.AMAKSUB_CONTRACT_ID || '').trim();
-const DEFAULT_TIMEOUT_MS = parseInt(process.env.AMAKSUB_TIMEOUT_MS || '60000', 10);
-
-function getApiKey() {
-  if (!TWOFAST_API_KEY) throw new Error('2FAST API Key not configured');
-  return TWOFAST_API_KEY;
-}
 
 function makeUpstreamError({ status, code, message, body, url, method, isTimeout, isNetwork, shouldRefund }) {
   const err = new Error(message);
@@ -67,10 +59,9 @@ async function call2Fast(method, path, body, timeoutMs = DEFAULT_TIMEOUT_MS) {
 
   let res;
   try {
-    console.log(`[2FAST Request] ${method} ${url}`, body ? JSON.stringify(body) : '');
 
     res = await f(url, {
-      method,
+      method,redirect:'error',
       headers,
       body   : body && method !== 'GET' ? JSON.stringify(body) : undefined,
       signal : controller.signal,
@@ -104,7 +95,6 @@ async function call2Fast(method, path, body, timeoutMs = DEFAULT_TIMEOUT_MS) {
   try { json = text ? JSON.parse(text) : null; } catch { json = { raw: text }; }
 
   if (!res.ok) {
-    console.error(`[2FAST Error ${res.status}] Response body:`, JSON.stringify(json));
     const is5xx = res.status >= 500;
     throw makeUpstreamError({
       status: res.status,

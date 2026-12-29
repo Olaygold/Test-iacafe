@@ -77,6 +77,7 @@ const fallback = {
         );
         await p.evaluate(() => document.fonts.ready);
         await p.waitForTimeout(230);
+        result.navigation = [];
         result.links = await p.evaluate(() => [
           ...new Set([...document.links].filter((a) => a.origin === location.origin).map((a) => a.pathname)),
         ]);
@@ -140,10 +141,94 @@ const fallback = {
               quality: 70,
               animations: 'disabled',
             });
+          if (!file.includes('/components/') && !file.includes('/partials/')) {
+            const check = await p.evaluate(async (width) => {
+              const visible = (s) =>
+                [...document.querySelectorAll(s)].filter(
+                  (el) =>
+                    el.offsetWidth && el.offsetHeight && el.checkVisibility({ visibilityProperty: true }),
+                );
+              const problems = [],
+                docks = visible('.dock,.ia-dock'),
+                triggers = visible(
+                  '.baymenu,#workOpen,body>.ia-bar .ia-open,.frontbar .ia-open,.public-offline summary',
+                );
+              const dock = docks[0],
+                btn = triggers[0];
+              if (docks.length !== 1 || getComputedStyle(dock).position !== 'fixed')
+                problems.push('dock count ' + docks.length);
+              if (triggers.length !== 1) problems.push('menu count ' + triggers.length);
+              const measure = () => {
+                if (dock) {
+                  const r = dock.getBoundingClientRect();
+                  if (r.bottom > innerHeight + 1 || r.bottom < innerHeight - 23) problems.push('bottom gap');
+                  for (const a of dock.children) {
+                    const b = a.getBoundingClientRect();
+                    if (
+                      b.width < 40 ||
+                      b.height < 39 ||
+                      !a.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+                    )
+                      problems.push('obstructed ' + a.textContent.trim().slice(0, 10));
+                  }
+                }
+                if (btn) {
+                  const r = btn.getBoundingClientRect();
+                  if (
+                    r.y < 0 ||
+                    r.y > 90 ||
+                    !btn.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+                  )
+                    problems.push('menu position ' + Math.round(r.y));
+                }
+              };
+              measure();
+              scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+              await new Promise(requestAnimationFrame);
+              measure();
+              scrollTo({ top: 0, behavior: 'instant' });
+              return { width, problems: [...new Set(problems)] };
+            }, width);
+            if ([320, 1280].includes(width)) {
+              const open = p
+                .locator(
+                  '.baymenu:visible,#workOpen:visible,body>.ia-bar .ia-open:visible,.frontbar .ia-open:visible,.public-offline summary:visible',
+                )
+                .first();
+              try {
+                await open.click({ timeout: 1600 });
+                const menu = p
+                  .locator(
+                    '#baydrawer[open],.ia-sheet[open],#adminMenu.expanded #workNav,.public-offline details[open] nav',
+                  )
+                  .first();
+                await menu.waitFor({ state: 'visible', timeout: 1000 });
+                const total = await menu.locator('a,button').count();
+                if (total < 2) check.problems.push('empty drawer');
+                if (width === 320)
+                  await p.screenshot({
+                    path: `${dir}/${slug}-menu.jpg`,
+                    type: 'jpeg',
+                    quality: 66,
+                    animations: 'disabled',
+                  });
+                if (file === 'public/offline.html') await open.click({ timeout: 1200 });
+                else await p.keyboard.press('Escape');
+                await menu.waitFor({ state: 'hidden', timeout: 1000 });
+                check.drawer = 'opened and closed';
+              } catch (e) {
+                check.problems.push('drawer ' + e.message.split('\n')[0]);
+                await p.keyboard.press('Escape');
+              }
+            }
+            result.navigation.push(check);
+          }
         }
       } catch (e) {
         result.errors.push(e.message.slice(0, 115));
       }
+      let badNav = result.navigation?.filter((x) => x.problems.length);
+      if (badNav?.length) console.log('NAV', file, JSON.stringify(badNav[0]), JSON.stringify(badNav.at(-1)));
       result.errors = [...new Set(result.errors)];
       result.stub = [...new Set(result.stub)];
       if (result.overflow.length || result.errors.length)

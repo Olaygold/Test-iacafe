@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en-NG" class="atlas front studio-kit community">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Giveaways · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/atlas.js"></script>
+    <script defer src="/js/community.js"></script>
+  </head>
+  <body class="studio">
+    <header class="frontbar">
+      <div class="clubbar">
+        <a href="/"><img width="34" height="34" src="/images/cafe.svg" alt="" />IA Café</a
+        ><a href="/dashboard">Dashboard ↗</a>
+      </div>
+    </header>
+    <main class="club">
+      <section class="clubhero">
+        <div>
+          <small>IA CAFÉ &nbsp; / &nbsp; COMMUNITY</small>
+          <h1>Giveaways</h1>
+          <p>Share airtime and data with your community.</p>
+        </div>
+        <svg viewBox="0 0 200 150" width="200" aria-hidden="true" fill="none">
+          <g stroke="#A5ECCA" stroke-width="2">
+            <circle cx="102" cy="77" r="70" opacity=".2" />
+            <circle cx="102" cy="77" r="57" opacity=".3" />
+            <path d="M15 58l10 -10m-10 0 10 10M152 15v16m-8-8h16M172 104l10 10m-10 0 10-10" />
+          </g>
+          <g transform="rotate(-10 100 77)">
+            <path d="M57 64h90v58H57z" fill="#68d9ae" />
+            <rect x="49" y="52" width="106" height="20" rx="4" fill="#baf4d9" />
+            <path d="M93 52h18v70H93z" fill="#ffcf74" />
+            <path
+              d="M102 50Q54 50 74 29Q88 19 102 50Q116 19 130 29Q150 50 102 50Z"
+              stroke="#ffcf74"
+              stroke-width="8"
+              stroke-linejoin="round"
+            />
+          </g>
+        </svg>
+      </section>
+      <nav class="clubtabs" aria-label="Giveaway tools">
+        <button data-tab="join">Join giveaway</button><button data-tab="host">Host</button
+        ><button data-tab="mine">My giveaways</button>
+      </nav>
+      <section id="join" class="clubbox">
+        <h2>Enter a giveaway code</h2>
+        <p>Anyone can join. No account or payment required.</p>
+        <form id="lookup" class="clubline">
+          <input
+            required
+            id="code"
+            placeholder="Paste your code"
+            aria-label="Giveaway code"
+            maxlength="32"
+            autocapitalize="characters"
+          /><button>Find giveaway</button>
+        </form>
+        <div id="detail" hidden>
+          <div class="clubtotal">
+            <strong id="prize"></strong>
+            <p id="timing"></p>
+          </div>
+          <form id="claim">
+            <label
+              >Your mobile number<input
+                required
+                type="tel"
+                id="mobile"
+                placeholder="0801 234 5678"
+                maxlength="18"
+            /></label>
+            <p>
+              Check the network first. We send the prize to this number through our provider. One entry per
+              number.
+            </p>
+            <button>Join giveaway</button>
+          </form>
+        </div>
+        <div id="result" hidden>
+          <h3 id="outcome"></h3>
+          <p>Keep this page link private. Bookmark it to check your result.</p>
+          <button id="refresh">Check status</button>
+        </div>
+      </section>
+      <div id="member" hidden class="clubbox">
+        <h2>Use your wallet</h2>
+        <p>Sign in or create an account to fund and manage giveaways.</p>
+        <div class="clubline">
+          <a href="/login?returnUrl=%2Fgiveaways%3Ftab%3Dhost">Sign in →</a
+          ><a href="/register?returnUrl=%2Fgiveaways%3Ftab%3Dhost">Create account</a>
+        </div>
+      </div>
+      <section id="host" class="clubbox" hidden>
+        <h2>Choose your prize</h2>
+        <p id="availability">Checking available products…</p>
+        <form id="setup" hidden>
+          <label
+            >Product<select id="kind">
+              <option value="airtime">Airtime</option>
+              <option value="data">Data</option>
+            </select></label
+          ><label>Network or bundle<select id="item"></select></label>
+          <div class="clubpair">
+            <label id="amountLabel"
+              >Airtime per winner (₦)<input
+                id="amount"
+                type="number"
+                min="50"
+                max="50000"
+                step="1"
+                required
+                value="500" /></label
+            ><label>Winners<input id="slots" type="number" min="1" max="100" required value="5" /></label>
+          </div>
+          <label
+            >How to choose winners<select id="mode">
+              <option value="instant">First come, first served</option>
+              <option value="draw">Random draw at closing time</option>
+            </select></label
+          ><label>Closing time · your local time<input type="datetime-local" id="ends" required /></label>
+          <div class="clubtotal">
+            <small>WALLET RESERVATION</small><strong id="cost"></strong>
+            <p id="breakdown"></p>
+          </div>
+          <p>
+            We reserve the full amount now. Unclaimed places and confirmed failures return to your wallet at
+            closing or after verification. Uncertain deliveries stay on hold.
+          </p>
+          <label
+            >Wallet PIN<input
+              id="pin"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              required
+              maxlength="4"
+              autocomplete="off"
+              placeholder="4 digits" /></label
+          ><button>Review giveaway</button>
+        </form>
+      </section>
+      <section id="mine" hidden class="clubbox">
+        <div class="clubline">
+          <h2>My giveaways</h2>
+          <button id="reload">Refresh</button>
+        </div>
+        <p>Latest 100 hosted giveaways. Only recipients can view their own result.</p>
+        <div id="historyList"></div>
+      </section>
+      <p id="notice" role="status"></p>
+      <div class="clubfoot">
+        <a href="/giveaways">Giveaways</a><a href="/qr">QR studio</a><a href="/pricing">Pricing</a
+        ><a href="/terms">Privacy</a>
+      </div>
+    </main>
+  </body>
+</html>

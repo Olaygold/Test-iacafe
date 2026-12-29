@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-NG" class="atlas front studio-kit community">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>QR studio · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/atlas.js"></script>
+    <script defer src="/vendor/tools/qr.js"></script>
+    <script defer src="/js/community.js"></script>
+  </head>
+  <body class="studio">
+    <header class="frontbar">
+      <div class="clubbar">
+        <a href="/"><img width="34" height="34" src="/images/cafe.svg" alt="" />IA Café</a
+        ><a href="/dashboard">Dashboard ↗</a>
+      </div>
+    </header>
+    <main class="club">
+      <section class="clubhero">
+        <div>
+          <small>IA CAFÉ &nbsp; / &nbsp; COMMUNITY</small>
+          <h1>QR studio</h1>
+          <p>Turn a link, picture or message into a QR code.</p>
+        </div>
+        <i aria-hidden="true" class="bi bi-qr-code"></i>
+      </section>
+      <nav class="clubtabs" aria-label="Content type">
+        <button data-format="link">Link</button><button data-format="picture">Picture</button
+        ><button data-format="text">Text</button>
+      </nav>
+      <section class="clubbox qrpanel">
+        <form id="qrForm">
+          <h2 id="qrTitle">Website link</h2>
+          <label id="urlLabel"
+            >Full address<input id="url" type="url" placeholder="https://example.com" required /></label
+          ><label hidden id="wordsLabel"
+            >Your message<textarea id="words" rows="5" placeholder="Write a note…"></textarea>
+          </label>
+          <div id="picLabel" hidden>
+            <label
+              >JPEG, PNG or WebP · up to 8 MB<input
+                type="file"
+                id="picture"
+                accept="image/png,image/webp,image/jpeg"
+            /></label>
+            <p>Already have an online picture? Use Link instead for a lasting code.</p>
+            <label class="consent"
+              ><input type="checkbox" id="consent" />I agree to upload a resized copy for 7 days. Anyone with
+              the QR or link can see it.</label
+            >
+          </div>
+          <p id="privacy"></p>
+          <button id="generate">Generate QR</button>
+        </form>
+        <aside>
+          <div id="placeholder">Your QR will appear here</div>
+          <canvas hidden id="canvas" aria-label="Generated QR code"></canvas
+          ><a hidden class="clubsave" id="save" download="IA-Cafe-QR.png">Save PNG ↓</a>
+        </aside>
+      </section>
+      <p id="notice" role="status"></p>
+      <div class="clubfoot">
+        <a href="/giveaways">Giveaways</a><a href="/qr">QR studio</a><a href="/pricing">Pricing</a
+        ><a href="/terms">Privacy</a>
+      </div>
+    </main>
+  </body>
+</html>

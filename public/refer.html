@@ -87,11 +87,11 @@
       <div class="rf-link-box">
         <div class="rf-link-url" id="rfLinkText">Loading...</div>
         <button class="rf-copy-btn" id="copyLinkBtn" title="Copy link">
-          <i class="bi bi-copy" id="copyLinkIco"></i>
+          <i class="bi bi-copy" id="copyLinkIco" aria-hidden="true"></i>
         </button>
       </div>
 
-      <div class="rf-share-row">
+      <a id="inviteQr" href="/qr">Save invitation as QR →</a><div class="rf-share-row">
         <button class="rf-share-btn rf-share-wa" id="shareWa">
           <i class="bi bi-whatsapp"></i> WhatsApp
         </button>
@@ -480,7 +480,8 @@
   let hasJoinedCamp    = false;
 
   // ── Helpers ───────────────────────────────────
-  const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
+  const safeText=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
     minimumFractionDigits: 2, maximumFractionDigits: 2
   });
 
@@ -555,10 +556,10 @@
     try {
       const res  = await fetch('/api/referral/overview');
       const data = await res.json();
-      if (!data.success) return;
+      if (!data.success) throw Error();
 
       document.getElementById('bonusRate').textContent=fmt(data.reward);
-      referralLink     = data.referral_link;
+      referralLink = new URL(data.referral_link,location.origin).href;document.getElementById('inviteQr').href='/qr#'+encodeURIComponent(referralLink);
       availableBalance = data.available_balance || 0;
 
       // Update link display
@@ -574,6 +575,7 @@
       document.getElementById('heroEarned').textContent  = fmt(data.total_earned);
 
       // Show withdraw card if balance > 0
+      document.getElementById('withdrawCard').style.display='none';
       if (availableBalance > 0) {
         document.getElementById('withdrawCard').style.display = 'block';
         document.getElementById('withdrawBal').textContent    = balFmt;
@@ -583,7 +585,7 @@
       renderReferralList(data.referrals || []);
 
     } catch (e) {
-      console.error('[Referral] load error:', e);
+      document.getElementById('rfLinkText').replaceChildren(Atlas.link('Unavailable · Retry','/refer'));
     }
   }
 
@@ -608,7 +610,7 @@
     refs.forEach(ref => {
       const color  = avColor(ref.full_name);
       const init   = avInit(ref.full_name);
-      const pct    = Math.min(100, Math.round((ref.transaction_count / 10) * 100));
+      const pct    = Math.min(100, (Number(ref.transaction_count)||0)*10,Math.floor((Number(ref.total_spent)||0)/10));
       const status = ref.status || 'pending';
 
       const badgeMap = {
@@ -626,11 +628,11 @@
       const el = document.createElement('div');
       el.className = 'rf-item';
       el.innerHTML = `
-        <div class="rf-av">${init}</div>
+        <div class="rf-av">${safeText(init)}</div>
         <div class="rf-item-info">
-          <div class="rf-item-name">${ref.full_name || 'Unknown'}</div>
+          <div class="rf-item-name">${safeText(ref.full_name || 'Unknown')}</div>
           <div class="rf-item-sub">
-            ${ref.phone || '—'} ·
+            ${safeText(ref.phone || '—')} ·
             Joined ${new Date(ref.joined_at).toLocaleDateString('en-NG')}
           </div>
           ${status === 'pending' ? `
@@ -639,7 +641,7 @@
                 <progress aria-label="Qualifying purchases" max="100" value="${pct}"></progress>
               </div>
               <div class="rf-progress-lbl">
-                <span>${ref.transaction_count || 0}/10 transactions</span>
+                <span>${Number(ref.transaction_count)||0}/10 purchases · ${fmt(ref.total_spent)} / ₦1,000</span>
                 <span>${expiresText}</span>
               </div>
             </div>` : ''}
@@ -805,9 +807,9 @@
         row.className = `lb-row ${rowClass} ${isMe ? 'is-me' : ''}`;
         row.innerHTML = `
           <div class="lb-pos ${posClass}">${posIcon}</div>
-          <div class="lb-av">${init}</div>
+          <div class="lb-av">${safeText(init)}</div>
           <div class="lb-info">
-            <div class="lb-name">${entry.name}${isMe ? ' <span data-ui="sa805525b">(You)</span>' : ''}</div>
+            <div class="lb-name">${safeText(entry.name)}${isMe ? ' <span data-ui="sa805525b">(You)</span>' : ''}</div>
             <div class="lb-refs">${entry.qualified_count} qualified refs</div>
             ${isMe ? '<span class="lb-me-tag">Your Position</span>' : ''}
           </div>
@@ -873,8 +875,7 @@
 
   // ── Boot ───────────────────────────────────────
   (async () => {
-    await loadDashboard();
-    await Promise.all([
+    await Promise.all([loadDashboard(),
       loadReferrals(),
       loadCampaign()
     ]);

@@ -316,6 +316,9 @@ async function handleManualAction(req, res, transactionId) {
     }
 
     const t = txRes.rows[0];
+    if(String(t.type).startsWith('hub_')||require('./plans/orders').enabled()&&(await client.query('select 1 from cafe_ops.dp_orders where request=$1 and uid=$2',[t.request_id,t.uid])).rowCount){
+      await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Use Data Plan Management → Price Monitoring → Transaction evidence.'})
+    }
     const currentStatus = String(t.status || '');
 
     if (!isPendingStatus(currentStatus)) {
@@ -786,6 +789,9 @@ router.post('/:request_id/auto-verify', requireAdmin, async (req, res) => {
     }
 
     const t = txRes.rows[0];
+    if(String(t.type).startsWith('hub_')||require('./plans/orders').enabled()&&(await client.query('select 1 from cafe_ops.dp_orders where request=$1 and uid=$2',[t.request_id,t.uid])).rowCount){
+      await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Use Data Plan Management → Price Monitoring → Transaction evidence.'})
+    }
 
     if (!isPendingStatus(t.status)) {
       await client.query('ROLLBACK');

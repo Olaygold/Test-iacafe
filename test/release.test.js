@@ -47,6 +47,7 @@ test('production checkout hold stops every registered purchase group before quer
     '/spin/buy',
     '/api/smm/order',
     '/devapi/v1/epins',
+    '/api/community/host',
     '/api/tickets/purchase',
     '/api/referral/withdraw',
     '/spin/spin',

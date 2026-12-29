@@ -11,11 +11,11 @@ const bcrypt = require("bcrypt");
 const rateLimit = require("express-rate-limit");
 
 // centralized email service
+const {escape:mailEscape}=require('../email/templates');
 const { sendEmail } = require("../email/email");
 
 /* =============== Config =============== */
 const APP_NAME = process.env.APP_NAME || "IA Café";
-const FROM_EMAIL = process.env.EMAIL_FROM || `${APP_NAME} <support@iacafe.com.ng>`;
 const PLUZZPAY_API_KEY = process.env.PLUZZPAY;
 const TOKEN_PEPPER = process.env.TOKEN_PEPPER || "change_me";
 
@@ -192,26 +192,26 @@ router.post("/save-account-init", auth, limiter, async (req, res) => {
       const html = `
         <div style="font-family:Poppins,Arial; max-width:600px; margin:auto; padding:20px;">
           <h3>Verify Bank Account</h3>
-          <p>Hello ${req.session.user.full_name || "there"},</p>
+          <p>Hello ${mailEscape(req.session.user.full_name || "there")},</p>
           <p>Use this code within 15 minutes:</p>
           <div style="text-align:center;font-size:30px;font-weight:700;letter-spacing:4px;margin:16px 0;color:#ffd700;">
             ${code}
           </div>
           <ul>
-            <li><b>Account Name:</b> ${account_name}</li>
-            <li><b>Account Number:</b> ${account_number}</li>
-            <li><b>Bank:</b> ${b.rows[0].bank_name}</li>
+            <li><b>Account Name:</b> ${mailEscape(account_name)}</li>
+            <li><b>Account ending:</b> ${mailEscape(String(account_number).slice(-4))}</li>
+            <li><b>Bank:</b> ${mailEscape(b.rows[0].bank_name)}</li>
           </ul>
           <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
         </div>
       `;
       try {
         await sendEmail({
-          from: FROM_EMAIL,
+          
           to: req.session.user.email,
           subject: `Verify Bank Account – ${APP_NAME}`,
           html,
-          tags: ['withdrawal', 'verify-account']
+          category:'bank-verification'
         });
       } catch (e) {
         return res.status(500).json({ success: false, msg: "Failed to send verification email" });
@@ -275,18 +275,18 @@ router.post("/verify-account-token", auth, limiter, async (req, res) => {
     const html = `
       <div style="font-family:Poppins,Arial;max-width:600px;margin:auto;padding:20px;">
         <h3>Bank Account Verified</h3>
-        <p>Hello ${req.session.user.full_name || "there"}, your bank account is verified and ready.</p>
+        <p>Hello ${mailEscape(req.session.user.full_name || "there")}, your bank account is verified and ready.</p>
         <ul>
-          <li><b>Account Name:</b> ${acc.account_name}</li>
-          <li><b>Account Number:</b> ${account_number}</li>
-          <li><b>Bank:</b> ${bank.rows[0]?.bank_name || "Bank"}</li>
+          <li><b>Account Name:</b> ${mailEscape(acc.account_name)}</li>
+          <li><b>Account ending:</b> ${mailEscape(String(account_number).slice(-4))}</li>
+          <li><b>Bank:</b> ${mailEscape(bank.rows[0]?.bank_name || "Bank")}</li>
         </ul>
         <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
       </div>
     `;
     try {
       await sendEmail({
-        from: FROM_EMAIL,
+        
         to: req.session.user.email,
         subject: `Bank Account Verified – ${APP_NAME}`,
         html,
@@ -462,22 +462,22 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
     await client.query('COMMIT');
     if(state==='processing')return res.status(202).json({success:true,processing:true,msg:'Awaiting bank confirmation. Do not resubmit.',requestId,fee,totalDeduction:total});
     if(state==='success'){
-      try{await sendEmail({to:req.session.user.email,subject:'Withdrawal completed',html:`<p>Your withdrawal of ${toNaira(amt)} is complete. Fee: ${toNaira(fee)}.</p><p>Reference: ${requestId}</p>`});}catch{console.warn('Withdrawal receipt unavailable');}
+      try{await sendEmail({category:'withdrawal',to:req.session.user.email,subject:'Withdrawal completed',html:`<p>Your withdrawal of ${toNaira(amt)} is complete. Fee: ${toNaira(fee)}.</p><p>Reference: ${requestId}</p>`});}catch{console.warn('Withdrawal receipt unavailable');}
       return res.json({success:true,msg:'Transfer completed',requestId,fee,totalDeduction:total});
     }
     // Email: failed + refunded
     try {
       await sendEmail({
-        from: FROM_EMAIL,
+        
         to: req.session.user.email,
         subject: `Withdrawal Failed – Refunded (${APP_NAME})`,
         html: `
           <div style="font-family:Poppins,Arial;max-width:600px;margin:auto;padding:20px;">
             <h3>Withdrawal Failed</h3>
             <p>Your withdrawal of <b>${toNaira(amt)}</b> could not be processed.</p>
-            <p>Reason: ${providerMsg}</p>
+            <p>Reason: ${mailEscape(providerMsg)}</p>
             <p>We refunded your total deduction of <b>${toNaira(amt + fee)}</b> back to your wallet.</p>
-            <p>Ref: ${providerRef}</p>
+            <p>Ref: ${mailEscape(providerRef)}</p>
             <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
           </div>
         `,

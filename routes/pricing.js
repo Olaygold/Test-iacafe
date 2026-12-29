@@ -1,3 +1,4 @@
+const catalogue=require('../server/plans/orders');
 const express = require('express');
 const { pool } = require('../db');
 const router = express.Router();
@@ -55,11 +56,11 @@ router.get('/budget-data/plans', async (req, res) => {
     }
     const where = `WHERE ${conds.join(' AND ')}`;
     const { rows } = await pool.query(
-      `SELECT provider,id, network_id, data_plan, name, user_price, api_user_price, network_name, data_type, validity FROM api247_data_plans ${where} ORDER BY network_id ASC, user_price ASC, name ASC`,
+      `SELECT provider,id, network_id, data_plan, name, user_price, to_jsonb(p)->>'api_user_price' as api_user_price, network_name, data_type, validity${catalogue.extra()} FROM ${catalogue.relation()} p ${where} ORDER BY network_id ASC, user_price ASC, name ASC`,
       params,
     );
     const items = rows
-      .filter((r) => isProviderConfigured(r.provider) && Number(r.user_price) > 0)
+      .filter(catalogue.valid).filter((r) => r.data_plan && isProviderConfigured(r.provider) && Number(r.user_price) > 0)
       .map((r) => ({
         id: r.id,
         network_id: r.network_id,
@@ -71,7 +72,7 @@ router.get('/budget-data/plans', async (req, res) => {
         user_price: Number(r.user_price || 0),
         api_price: Number(r.api_user_price) > 0 ? Number(r.api_user_price) : null,
       }));
-    res.json({ success: true, items, updatedAt: new Date().toISOString() });
+    res.set('Cache-Control','no-store').json({ success: true, items, updatedAt: new Date().toISOString() });
   } catch (e) {
     console.error('pricing/budget-data/plans', e);
     res.status(500).json({ success: false, msg: 'Failed to load plans' });

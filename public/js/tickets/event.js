@@ -116,9 +116,11 @@
     const total=quantity*Number(sel.dataset.price);
     if(!Number.isFinite(total)||total<0)return;
     if(!await Atlas.confirm(`${eventData.name}\n${sel.textContent}\nQuantity: ${quantity}\nPlatform fee (included): ${Atlas.money(total*.02)}\nTotal debit: ${Atlas.money(total)}`,'Review ticket purchase'))return;
-    buyBtn.disabled=true;buyMsg.textContent='Processing…';buyMsg.setAttribute('role','status');
+    const field=document.getElementById('ticketPin'),pin=field.value;
+    if(total>0&&!/^\d{4}$/.test(pin)){buyMsg.textContent='Enter your 4-digit wallet PIN.';field.focus();return}
+    field.value='';buyBtn.disabled=true;buyMsg.textContent='Processing…';buyMsg.setAttribute('role','status');
     try{
-      const r=await fetch('/api/tickets/purchase',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({ticket_type_id,quantity,quoted_price:Number(sel.dataset.price)})});
+      const r=await fetch('/api/tickets/purchase',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({nonce:crypto.randomUUID(),pin,ticket_type_id,quantity,quoted_price:Number(sel.dataset.price)})});
       const j=await r.json();
       if(r.ok&&r.status!==202&&j.success===true&&j.tickets?.length===quantity){buyMsg.replaceChildren(Atlas.link(`${quantity} ticket(s) issued. Open My Tickets →`,'/tickets/mine'));return}
       if(r.status>=400&&r.status<500){buyMsg.textContent=j.msg||'Check your ticket details.';buyBtn.disabled=false;return}

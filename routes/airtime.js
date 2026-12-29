@@ -125,6 +125,11 @@ async function callVtu2Api(request_id, phone, service_id, amount) {
 }
 
 async function callAmaksubApi(request_id, phone, service_id, amount) {
+  if(require('../lib/twofast').key()){
+    try{const result=await require('../API/utils/provider_amaksub').airtime({networkId:Number(NETWORK_IDS_AMAKSUB[service_id]),amount,phoneNumber:phone,reference:request_id,type:process.env.AMAKSUB_AIRTIME_TYPE||'Share & Sell'});
+    const success=result?.status==='success'&&result.reference===request_id;
+    return {provider:PROVIDERS.AMAKSUB,raw:{status:success?'success':'pending'},status:success?'success':'pending',message:success?'Delivered':'Checking delivery',order_id:request_id,data:{}}}catch{return {provider:PROVIDERS.AMAKSUB,status:'pending',message:'Checking delivery',order_id:request_id,data:{}}}
+  }
   const AMAKSUB_BASE        = (process.env.AMAKSUB_BASE || '').replace(/\/+$/, '');
   const AMAKSUB_CONTRACT_ID = (process.env.AMAKSUB_CONTRACT_ID || '').trim();
   if (!AMAKSUB_CONTRACT_ID) throw new Error('AMAKSUB_CONTRACT_ID not set');
@@ -229,7 +234,7 @@ async function callWithFallback(request_id, phone, service_id, amount) {
   for (let i = 0; i < chain.length; i++) {
     const { name, call, credKey } = chain[i];
 
-    if ((name===PROVIDERS.AMAKSUB && !process.env.AMAKSUB_BASE?.trim()) || !String(process.env[credKey] || '').trim()) {
+    if (name===PROVIDERS.AMAKSUB ? !(require('../lib/twofast').key()||require('../lib/twofast').legacy()) : !String(process.env[credKey]||'').trim()) {
       console.warn(`[Fallback] Skipping ${name} — credentials not configured`);
       errors.push({ provider: name, reason: 'credentials not configured', safe: true });
       continue;
@@ -269,7 +274,7 @@ async function callWithFallback(request_id, phone, service_id, amount) {
         return { result, triedProviders, errors, stoppedReason: 'pending' };
       }
 
-      console.warn(`[Fallback] ❌ Clear fail: ${name} — ${result.message}`);
+      console.warn(`[Fallback] ❌ Clear fail: ${name} `);
       errors.push({ provider: name, reason: result.message, safe: true });
 
     } catch (e) {
@@ -281,7 +286,7 @@ async function callWithFallback(request_id, phone, service_id, amount) {
         continue;
       }
 
-      console.error(`[Fallback] ⚠️  AMBIGUOUS error: ${name} (${e.message}) — STOPPING chain`);
+      console.error(`[Fallback] ⚠️  AMBIGUOUS error: ${name} — STOPPING chain`);
       errors.push({
         provider  : name,
         reason    : e.message,
@@ -399,7 +404,7 @@ router.post('/', auth, async (req, res) => {
     const discount = rates.discount(Math.round(amount*100),rate)/100;
     const amount_charged  = Number((amount - discount).toFixed(2));
 
-    if (DEFAULT_PROVIDER !== 'amaksub' || !process.env.AMAKSUB_CONTRACT_ID?.trim() || !process.env.AMAKSUB_BASE?.trim()) {
+    if (DEFAULT_PROVIDER !== 'amaksub' || !(require('../lib/twofast').key()||require('../lib/twofast').legacy())) {
       if (!String(process.env.A247_API_KEY || '').trim()) {
         return res.status(503).json({
           code: 'provider_unavailable', message: 'Provider not configured'
@@ -659,7 +664,7 @@ router.post('/', auth, async (req, res) => {
     });
 
   } catch (err) {
-    console.error('[Airtime] Route error:', err);
+    console.error('[Airtime] Route error:', err.code||err.name);
     return res.status(500).json({ code: 'server_error', message: 'Server error' });
   }
 });
@@ -698,3 +703,5 @@ require('../lib/settle').register(router,pool,recordReferralTransaction);
 // );
 
 module.exports = router;
+// One provider call per reserved prize. Never fall back or debit the recipient.
+module.exports.sendGift=(provider,...args)=>(provider==='amaksub'?callAmaksubApi:callVtu2Api)(...args);

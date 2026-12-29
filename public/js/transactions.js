@@ -229,7 +229,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       'epin': 'Recharge PINs', 'exampin': 'Exam PINs',
       'fund': 'Wallet Funding',
       'withdrawal': 'Withdrawal',
-      'spin': 'Spin & Win','deposit':'Wallet funding','transfer_in':'Money received','transfer_out':'Money sent','transfer_external':'External transfer','airtime_cash':'Airtime to cash'
+      'giveaway_reserve':'Giveaway reservation','giveaway_return':'Unused prize returned','ticket_purchase':'Event tickets','ticket_earning':'Ticket sale','referral_withdrawal':'Referral reward','spin': 'Spin & Win','deposit':'Wallet funding','transfer_in':'Money received','transfer_out':'Money sent','transfer_external':'External transfer','airtime_cash':'Airtime to cash'
     };
     return labels[(t || '').toLowerCase()] || 'Transaction';
   };
@@ -303,7 +303,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const label=document.createElement('h3');label.className='tx-day';label.textContent=key===today?'Today':key===yesterday?'Yesterday':key;cardsGrid.append(label);previous=key;
       }
       const type=String(tx.type||'').toLowerCase(),status=statusClass(tx.status),config=getStatusConfig(tx.status);
-      const incoming=['fund','deposit','wallet_funding','transfer_in','refund','credit'].includes(type);
+      const incoming=['giveaway_return','ticket_earning','referral_withdrawal','fund','deposit','wallet_funding','transfer_in','refund','credit'].includes(type);
       const credit=incoming||status.startsWith('refund');
       const isFinal=status==='success'||status==='completed-api';
       const icon=type.startsWith('transfer')?(incoming?'bi-arrow-down-left':'bi-arrow-up-right'):typeIcon(type);

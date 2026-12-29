@@ -99,10 +99,10 @@ const PROVIDER_SYNC_CONFIG = {
     providerName: 'VTU 3',
     displayName: '2FAST',
     internalName: 'twofast',
-    baseUrl: (process.env.TWOFAST_BASE || 'https://2fast.com.ng/api').replace(/\/+$/, ''),
+    baseUrl: require('../../lib/twofast').base,
     timeoutMs: parseInt(process.env.TWOFAST_TIMEOUT_MS || '25000', 10),
     getAuthHeaders() {
-      const key = (process.env.AMAKSUB_CONTRACT_ID || process.env.VTU3_API_KEY || '').trim();
+      const key = require('../../lib/twofast').key();
       if (!key) throw new Error('TWOFAST_API_KEY or VTU3_API_KEY not configured');
       return {
         'Authorization': `Bearer ${key}`,

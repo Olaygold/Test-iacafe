@@ -42,6 +42,7 @@ router.post('/subscribe', async (req, res) => {
     }
 
     const { endpoint, keys } = subscription;
+    if(!require('../server/hub/channels').allowedEndpoint(endpoint))return res.status(400).json({success:false,msg:'Unsupported push service'});
     const { p256dh, auth } = keys;
 
     // Insert or update subscription
@@ -140,7 +141,7 @@ router.post('/send-notification', async (req, res) => {
   try {
     // Check if admin or system call
     const isAdmin = req.session?.admin?.role === 'admin';
-    const isSystem = req.headers['x-api-key'] === process.env.PUSH_API_KEY;
+    const isSystem = !!process.env.PUSH_API_KEY && req.headers['x-api-key'] === process.env.PUSH_API_KEY;
     
     if (!isAdmin && !isSystem) {
       return res.status(403).json({ 
