@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
   );
   function filter() {
     const results = candidates.filter((a) =>
-      a.textContent.toLowerCase().includes(search.value.trim().toLowerCase()),
+      (a.textContent+' '+({'/bulk':'bulk airtime bulk data csv','/schedules':'schedule scheduled transactions scheduled airtime scheduled data recurring','/giveaways':'join giveaway host giveaway'}[a.pathname]||'')).toLowerCase().includes(search.value.trim().toLowerCase()),
     );
     byId('matches').replaceChildren(...results.map((a) => a.cloneNode(true)));
     if (!results.length) byId('matches').textContent = 'No matching services';

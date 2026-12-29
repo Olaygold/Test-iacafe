@@ -1,22 +1,21 @@
 'use strict';
 const {
-    features,
-    languages,
-    one,
-    rows,
-    check,
-    number,
-    text,
-    uuid,
-    audit,
-    config,
-    gate,
-    wrap,
-    web,
-    id,
-    atomic,
-  } = require('./core'),
-  kyc = require('./kyc');
+  features,
+  languages,
+  one,
+  rows,
+  check,
+  number,
+  text,
+  uuid,
+  audit,
+  config,
+  gate,
+  wrap,
+  web,
+  id,
+  atomic,
+} = require('./core');
 const urls = (s, local = false) => {
   if (!s) return null;
   const raw = text(s, 500);
@@ -52,20 +51,11 @@ module.exports = (pool) => {
       languages,
       groups: await rows(pool, 'select name,blocked from cafe_ops.hub_groups order by name'),
       auth: require('./identity').ready(),
-      providers: { sandbox: kyc.ready('sandbox'), live: kyc.ready('live') },
       worker: process.env.HUB_WORKER_ENABLED === 'true',
       links: await rows(pool, 'select * from cafe_ops.hub_links order by position,label'),
       campaigns: await rows(
         pool,
         `select c.*,count(i.uid)::int recipients,count(i.seen)::int seen,count(i.ack)::int acknowledged,count(*) filter(where mailed='accepted')::int accepted,count(*) filter(where i.sms='accepted')::int sms_accepted,count(*) filter(where i.push='accepted')::int push_accepted from cafe_ops.hub_campaigns c left join cafe_ops.hub_inbox i on c.id=i.campaign group by c.id order by c.created desc limit 100`,
-      ),
-      kyc: await rows(
-        pool,
-        'select id,uid,mode,level,state,created,updated,cost,retry from cafe_ops.hub_kyc order by created desc limit 100',
-      ),
-      usage: await rows(
-        pool,
-        'select mode,state,count(*)::int n,sum(cost) estimate from cafe_ops.hub_kyc group by mode,state',
       ),
       queue: await rows(
         pool,
@@ -84,18 +74,10 @@ module.exports = (pool) => {
       return {
         people: await rows(
           pool,
-          `select u.uid,u.full_name,coalesce(p.tier,0) tier,p.group_name,p.blocked from users u left join cafe_ops.hub_people p on p.uid=u.uid where u.uid=$1 or lower(u.email)=lower($1) or u.phone=$1 or strpos(lower(u.full_name),lower($1))>0 order by u.uid limit 20`,
+          `select u.uid,u.full_name,p.group_name,p.blocked from users u left join cafe_ops.hub_people p on p.uid=u.uid where u.uid=$1 or lower(u.email)=lower($1) or u.phone=$1 or strpos(lower(u.full_name),lower($1))>0 order by u.uid limit 20`,
           q,
         ),
       };
-    }),
-  );
-  r.post(
-    '/levels',
-    wrap(async (req) => {
-      const mode = choice(req.body.mode, ['sandbox', 'live']);
-      await audit(pool, req.session.admin.email, 'test', mode, 'Check provider levels');
-      return { levels: await kyc.levels(mode) };
     }),
   );
   r.post(
@@ -119,15 +101,13 @@ module.exports = (pool) => {
             batchLimit: number(b.batchLimit, 1, 500),
             dailyLimit: number(b.dailyLimit, 1, 5000),
             maxKobo: number(b.maxKobo, 5000, 100000000),
-            level: text(b.level || '', 100, 0),
-            kycMode: choice(b.kycMode, ['sandbox', 'live']),
-            tier: number(b.tier, 0, 3),
-            cost: number(b.cost),
-            retention: number(b.retention, 1, 365),
+            level: x.level,
+            kycMode: x.kycMode,
+            tier: x.tier,
+            cost: x.cost,
+            retention: x.retention,
           };
           check(next.languages.includes('en') && next.dailyLimit >= next.batchLimit);
-          if (next.kycMode === 'live')
-            check(kyc.ready('live') && b.authorized === true, 'Live authorization and credentials required.');
           check(
             (
               await c.query(
@@ -148,26 +128,11 @@ module.exports = (pool) => {
           );
         } else if (op === 'person') {
           target = text(b.uid);
-          const tier = number(b.tier, 0, 3);
-          if (tier)
-            check(
-              await one(
-                c,
-                "select 1 from cafe_ops.hub_kyc where uid=$1 and state='verified' and mode='live' for share",
-                target,
-              ),
-              'A live verified result is required.',
-            );
-          details = { tier, blocked: subset(b.blocked, features), group: text(b.group, 50) };
+          details = { blocked: subset(b.blocked, features), group: text(b.group, 50) };
           await c.query(
-            'insert into cafe_ops.hub_people(uid,tier,blocked,group_name) values($1,$2,$3,$4) on conflict(uid) do update set tier=$2,blocked=$3,group_name=$4',
-            [target, tier, details.blocked, details.group],
+            'insert into cafe_ops.hub_people(uid,blocked,group_name) values($1,$2,$3) on conflict(uid) do update set blocked=$2,group_name=$3',
+            [target, details.blocked, details.group],
           );
-        } else if (op === 'reference') {
-          target = uuid(b.id);
-          const k = await one(c, 'select mode,ref_enc from cafe_ops.hub_kyc where id=$1', target);
-          check(k);
-          result = { reference: kyc.decrypt(k.mode, k.ref_enc) };
         } else if (op === 'removeLink') {
           target = uuid(b.id);
           check(

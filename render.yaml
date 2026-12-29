@@ -17,7 +17,7 @@ services:
         value: 'false'
       - key: HUB_WORKER_ENABLED
         value: 'false'
-      - key: KYC_LIVE_AUTHORIZED
+      - key: GIVEAWAYS_ENABLED
         value: 'false'
       - key: CHECKOUT_ENABLED
         value: 'false'

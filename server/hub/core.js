@@ -9,7 +9,6 @@ const features = [
   'apple',
   'google',
   'phone',
-  'kyc',
   'community',
   'notices',
   'mail',
@@ -72,7 +71,7 @@ async function config(c, uid, lock = false) {
     lang: u?.lang,
     channels: u?.channels || [],
     rank: u?.tier || 0,
-    features: x.features.filter((f) => !u?.blocked.includes(f) && !group?.blocked.includes(f)),
+    features: x.features.filter((f) => features.includes(f) && !u?.blocked.includes(f) && !group?.blocked.includes(f)),
   };
 }
 function gate(x, f) {

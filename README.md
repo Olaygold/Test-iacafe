@@ -1,6 +1,6 @@
-# IA CAFÉ · deployment candidate · Atlas · staging handoff 11
+# IA Café · Atlas 13 — customer services
 
-**Do not deploy this snapshot to a live wallet.** This is a staging candidate based on `5f5d8fd`, not a production release. No live database, credentials, customer funds, repository settings or hosting were changed. This snapshot omits Git history; keep the existing private repository as the source of version history. Use a clean checkout to compare the complete tree. Do not overlay these files onto an old running installation: the retired provider modules must stay deleted.
+[Start here: database checks, Render settings and go-live gates](START-HERE.md). This is source code, not a deployed service.
 
 **Release 11: read the [Data Plan Centre staging guide](docs/Data-Plan-Centre.md) before cutover.** Apply migration 012 after 011. Managed plans start disabled. Live provider contracts and actual charges are not certified.
 

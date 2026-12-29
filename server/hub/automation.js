@@ -39,7 +39,7 @@ async function allowed(c, a, kind, sched, execute = false) {
           "select 1 from cafe_ops.hub_kyc where uid=$1 and mode='live' and state='verified'",
           a.uid,
         )),
-      'Identity verification required.',
+      'Account not eligible. Contact support.',
       403,
     );
   if (a.channel === 'api') {

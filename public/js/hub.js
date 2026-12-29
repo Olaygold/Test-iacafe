@@ -8,14 +8,13 @@ addEventListener('DOMContentLoaded', async () => {
     busy = false,
     plans = [],
     items = [],
-    kind = 'airtime',
+    kind = new URLSearchParams(location.search).get('kind') === 'data' ? 'data' : 'airtime',
     poll,
     edit;
   const names = {
     bulk: 'Bulk transactions',
-    schedules: 'Scheduled transactions',
+    schedules: 'Scheduler',
     inbox: 'Notifications',
-    verification: 'Verification',
     access: 'Account access',
     community: 'Community',
   };
@@ -39,13 +38,12 @@ addEventListener('DOMContentLoaded', async () => {
   const intro = {
     bulk: 'Review every recipient and the exact wallet debit before sending.',
     schedules: 'Set a time, check the price and decide what happens if funds run low.',
-    verification: 'Your identity checks and account tier in one place.',
-    access: 'Manage how you sign in and the language of your account.',
+    access: 'Manage your sign-in methods and notification preferences.',
     inbox: 'Official notices, service updates and announcements.',
     community: 'Find the right place for help, conversation and developer support.',
   };
   const hero = () =>
-    `<div class="hhero hrow"><div><small>IA CAFÉ   /   ${context.signed ? 'MY ACCOUNT' : 'HELP DESK'}</small><h1>${names[path]}</h1><p>${intro[path]}</p></div><svg viewBox="0 0 120 92" fill="none" aria-hidden="true"><g stroke="#8bd4b7" stroke-width="1.5"><path d="M10 46 60 9l50 37-50 37z"/><path d="M10 46h100M60 9v74" stroke-dasharray="3 4"/><circle cx="60" cy="46" r="25" fill="#195f51"/><path d="m49 46 8 8 15-17" stroke="#c5ffa0" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="46" r="6" fill="#c5ffa0"/><circle cx="110" cy="46" r="6" fill="#c5ffa0"/><circle cx="60" cy="9" r="6" fill="#0a463d"/><circle cx="60" cy="83" r="6" fill="#0a463d"/></g></svg></div>`;
+    `<div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><div><h1>${names[path]}</h1><p>${intro[path]}</p></div></div>`;
   async function guard(fn) {
     if (busy) return;
     busy = true;
@@ -78,9 +76,11 @@ addEventListener('DOMContentLoaded', async () => {
         'category',
         'Category',
         Object.fromEntries(a.map((p) => [p.data_type, p.data_type])),
-        q.category,
+        q.category || a.find((p) => Number(p.data_plan) === Number(q.plan))?.data_type,
       );
       const show = () => {
+        f.querySelector('button').disabled =
+          !a.length || !context.features.includes((path === 'bulk' ? 'bulk' : 'scheduled') + '-data');
         $('#hplan').innerHTML =
           select(
             'plan',
@@ -112,7 +112,7 @@ addEventListener('DOMContentLoaded', async () => {
         )
         .join('') || empty('Add recipients above or import a CSV file.');
     $('#hcount').textContent = number(items.length) + ' / ' + context.limit;
-    $('#reviewOrder').disabled = !items.length;
+    $('#reviewOrder').disabled = !items.length || !context.features.includes('bulk-' + kind);
   }
   function importList(raw) {
     const lines = raw.trim().split(/\r?\n/);
@@ -137,7 +137,7 @@ addEventListener('DOMContentLoaded', async () => {
     let d = $('dialog[open] #hbReport');
     if (!d) d = dialog('Order progress', '<div id="hbReport"></div>').querySelector('#hbReport');
     d.innerHTML =
-      `<bdi>${e(ref)}</bdi><p>${r.processed} of ${r.count} processed · ${r.counts.pending_verification} awaiting verification</p><progress max="${r.count}" value="${r.processed}"></progress>` +
+      `<bdi>${e(ref)}</bdi><p>${r.processed} of ${r.count} processed · ${r.counts.pending_verification} awaiting delivery confirmation</p><progress max="${r.count}" value="${r.processed}"></progress>` +
       r.items
         .map(
           (x) =>
@@ -207,10 +207,15 @@ addEventListener('DOMContentLoaded', async () => {
     const mode = path === 'bulk' ? 'bulk' : 'scheduled';
     if (['bulk', 'schedules'].includes(path)) {
       if (kind === 'data') {
-        const r = await fetch('/api/247/plans');
-        const payload = await r.json();
-        if (!r.ok || !payload.success) throw Error('Could not load plans.');
-        plans = payload.data.filter((p) => ['VTU 2', 'VTU 3'].includes(p.provider));
+        plans = [];
+        try {
+          const r = await fetch('/api/247/plans');
+          const payload = await r.json();
+          if (!r.ok || !payload.success || !Array.isArray(payload.data)) throw Error();
+          plans = payload.data.filter((p) => ['VTU 2', 'VTU 3'].includes(p.provider));
+        } catch {
+          $('#hubAlert').textContent = 'Data plans could not be loaded. Retry before ordering.';
+        }
       }
       if (path === 'schedules') schedules = (await api('/schedules')).schedules;
       const enabled = context.features.includes(mode + '-' + kind);
@@ -232,7 +237,10 @@ addEventListener('DOMContentLoaded', async () => {
         renderItems();
         f.onsubmit = (ev) => {
           ev.preventDefault();
-          if (edit == null && items.length >= context.limit) return;
+          if (edit == null && items.length >= context.limit) {
+            $('#hubAlert').textContent = 'Recipient limit reached.';
+            return;
+          }
           const r = entryData(data(f));
           if (edit != null) items[edit] = r;
           else items.push(r);
@@ -248,7 +256,10 @@ addEventListener('DOMContentLoaded', async () => {
                 `<article>${date(b.created)}<p>${b.successful}/${b.count} successful · ${money(b.total)}</p>${button('View results', 'report', b.id)}</article>`,
             )
             .join('') || empty('No confirmed orders.');
-        if (!enabled) $('#reviewOrder').disabled = true;
+        if (!enabled) {
+          $('#reviewOrder').disabled = true;
+          $('[data-do=paste]').disabled = true;
+        }
       } else {
         f.onsubmit = (ev) => {
           ev.preventDefault();
@@ -316,13 +327,6 @@ addEventListener('DOMContentLoaded', async () => {
           ),
         );
     }
-    if (path === 'verification') {
-      const k = await api('/kyc'),
-        current = k.attempts.find((a) => a.mode === k.mode);
-      page.innerHTML =
-        hero() +
-        `<div class="hpair">${card('Tier ' + k.tier, `<span class="hstep">${e(k.mode)} · ${e(current?.state || 'Not started')}</span><p>Follow the secure verification provider’s instructions. Do not upload documents to chat. ${k.mode === 'sandbox' ? 'Testing only. Do not submit real identity data. Sandbox results cannot unlock payments.' : ''}</p>` + (k.available && (!current || current.retry || current.state === 'pending') ? `<label><input type="checkbox" id="consent">I agree to continue to Sumsub for verification.</label>${button(current?.state === 'pending' ? 'Continue' : 'Start verification', 'kyc', '', 'go')}` : empty(k.available ? 'No action available. Contact support for a review.' : 'Verification is not configured.')))}${card('History', k.attempts.map((a) => `<article>${date(a.created)} · ${e(a.mode)} · ${e(a.state)}</article>`).join('') || empty('No attempts.'))}</div>`;
-    }
   }
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-do]');
@@ -336,6 +340,7 @@ addEventListener('DOMContentLoaded', async () => {
         return;
       }
       if (op === 'kind') {
+        if (v === kind && (kind !== 'data' || plans.length)) return;
         if (items.length && !confirm('Clear current recipients?')) return;
         items = [];
         edit = null;
@@ -415,19 +420,15 @@ addEventListener('DOMContentLoaded', async () => {
         $('#hubAlert').textContent = 'Preferences saved.';
       }
       if (op === 'read') message(context.inbox[v]);
-      if (op === 'kyc') {
-        const r = await api('/kyc', { consent: $('#consent').checked });
-        location.assign(r.url);
-      }
     });
   });
   await guard(async () => {
     context = await ready;
-    $('#hubNav').innerHTML = Object.entries(names)
-      .filter(([k]) => context.signed || k === 'community')
-      .map(([k, n]) => `<a href="/${k}" ${k === path ? 'aria-current="page"' : ''}>${n}</a>`)
-      .join('');
+    if (['bulk', 'schedules'].includes(path)) {
+      const m = path === 'bulk' ? 'bulk' : 'scheduled';
+      if (!context.features.includes(m + '-' + kind) && context.features.includes(m + '-data')) kind = 'data';
+    }
+    document.title = names[path] + ' · IA Café';
     await render();
-    $('#hubNav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   });
 });

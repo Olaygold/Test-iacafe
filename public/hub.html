@@ -1,19 +1,16 @@
 <!doctype html>
-<html lang="en-NG" class="atlas">
+<html lang="en-NG" class="atlas bs ui-kit bay">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>IA Café · My workspace</title>
+    <title>IA Café · Services</title>
     <link rel="stylesheet" href="/style.css" />
+    <script src="/js/atlas.js"></script>
     <script defer src="/js/hub.js"></script>
   </head>
-  <body class="hubShell">
-    <main id="hub" class="hc">
-      <header class="hrow">
-        <a class="hcBrand" href="/"><img src="/images/cafe.svg" width="34" height="34" alt="" />IA Café</a>
-        <div class="htools"><span data-lang></span><a href="/dashboard">Dashboard</a></div>
-      </header>
-      <nav id="hubNav" aria-label="Workspace"></nav>
+  <body>
+    <ia-navigation data-page="more"></ia-navigation><script src="/js/navigation.js"></script>
+    <main id="hub" class="baymain hc">
       <div id="hubAlert" role="status"></div>
       <section id="hubPage" aria-live="polite">Loading…</section>
     </main>

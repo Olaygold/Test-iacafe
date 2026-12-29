@@ -360,10 +360,15 @@ async function loadRecentActivity() {
   if (!list) return;
 
   try {
-    const res = await fetch('/api/profile/activity');
+    const res = await fetch('/api/dashboard', { cache: 'no-store' });
     const data = await res.json();
-
-    if (!data.success || !data.activities?.length) {
+    if (!res.ok || !data.success || !Array.isArray(data.transactions)) throw Error('Activity unavailable');
+    const activities = data.transactions.map(t => ({
+      type: 'transaction', created_at: t.created_at,
+      title: String(t.type || 'Transaction').replace(/^hub_/, '').replace(/_/g, ' '),
+      description: String(t.status || '').replace(/_/g, ' ')
+    }));
+    if (!activities.length) {
       list.innerHTML = `
         <div class="activity-item">
           <div class="activity-icon login"><i class="bi bi-info-circle"></i></div>
@@ -376,7 +381,7 @@ async function loadRecentActivity() {
       return;
     }
 
-    list.innerHTML = data.activities.slice(0, 5).map(a => {
+    list.innerHTML = activities.slice(0, 5).map(a => {
       const iconClass = getActivityIconClass(a.type);
       const icon = getActivityIcon(a.type);
       const timeAgo = formatTimeAgo(a.created_at);

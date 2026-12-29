@@ -36,10 +36,6 @@ Object.assign(process.env, {
   AIRTIME_DEFAULT_PROVIDER: 'amaksub',
   TWOFAST_API_KEY: rnd(),
   TWOFAST_WEBHOOK_SECRET: rnd(),
-  SUMSUB_SANDBOX_TOKEN: rnd(),
-  SUMSUB_SANDBOX_WEBHOOK: rnd(),
-  SUMSUB_SANDBOX_SECRET: rnd(),
-  KYC_AES_KEY: crypto.randomBytes(32).toString('hex'),
   CHECKOUT_ENABLED: 'true',
   FULFILL_UPSTREAM: 'true',
   HUB_WORKER_ENABLED: 'true',
@@ -54,9 +50,7 @@ stub('node-fetch', global.fetch);
 const worker = require('../server/hub/automation'),
   app = express(),
   hub = require('../server/hub'),
-  kyc = require('../server/hub/kyc'),
   identity = require('../server/hub/identity');
-app.post('/kyc/:mode', express.raw({ type: 'application/json' }), kyc.hook(pool));
 app.post('/fast', express.raw({ type: 'application/json' }), require('../server/plans/webhook')(pool));
 app.use(express.json(), session({ secret: rnd(), resave: false, saveUninitialized: false }));
 app.use((req, res, next) => {
@@ -65,18 +59,13 @@ app.use((req, res, next) => {
     req.session.admin = { role: 'admin', email: process.env.ADMIN_EMAIL, loginTime: Date.now() };
   next();
 });
-let kycID;
+
 app.use(
   '/api/hub',
   hub.router(pool, {
     identity: {
       sms: async (n, code) => !code || code === '123456',
       exchange: async () => ({ sub: 'subject-one', email: 'one@example.test' }),
-    },
-    kyc: async (mode, path, b) => {
-      assert.equal(mode, 'sandbox');
-      kycID = b.userId;
-      return { url: 'https://api.sumsub.com/websdk/test' };
     },
   }),
 );
@@ -253,38 +242,8 @@ async function main() {
     console.log(
       'PASS mocked OTP link/recovery and replay, Apple/Google JOSE signature + nonce, callback state consumption and login',
     );
-    await ok(auth('/kyc', { consent: true }));
-    const hook = (answer, invalid = false) => {
-      const raw = JSON.stringify({
-        externalUserId: kycID,
-        levelName: 'qa-check',
-        sandboxMode: true,
-        createdAtMs: new Date().toISOString(),
-        applicantId: 'redacted-test-id',
-        type: 'applicantReviewed',
-        reviewStatus: 'completed',
-        reviewResult: { reviewAnswer: answer, reviewRejectType: 'RETRY' },
-      });
-      const sig = crypto.createHmac('sha256', process.env.SUMSUB_SANDBOX_WEBHOOK).update(raw).digest('hex');
-      return request(app)
-        .post('/kyc/sandbox')
-        .set('Content-Type', 'application/json')
-        .set('x-payload-digest-alg', 'HMAC_SHA256_HEX')
-        .set('x-payload-digest', invalid ? '00' : sig)
-        .send(raw);
-    };
-    await hook('GREEN', true).expect(401);
-    await hook('RED').expect(200);
-    assert((await ok(customer.get('/api/hub/kyc'))).attempts[0].retry);
-    await ok(auth('/kyc', { consent: true }));
-    await hook('GREEN').expect(200);
-    const k = await ok(customer.get('/api/hub/kyc'));
-    assert.equal(k.tier, 0);
-    assert.equal(k.attempts[0].state, 'verified');
-    assert(!JSON.stringify(k).includes('redacted-test-id'));
-    console.log(
-      'PASS simulated hosted sandbox, signed rejection, retry, approval, private reference, no live tier',
-    );
+    await auth('/kyc', { consent: true }).expect(404);
+    console.log('PASS no public verification endpoint');
     const recipient = { phone: n, amount: 500, network: 'mtn' },
       bulk = {
         kind: 'airtime',
@@ -540,16 +499,7 @@ async function browser() {
   try {
     app.use('/admin/assets', express.static('admin/assets'));
     app.get(
-      [
-        '/bulk',
-        '/access',
-        '/schedules',
-        '/verification',
-        '/inbox',
-        '/community',
-        '/admin/hub',
-        '/docs/automation',
-      ],
+      ['/bulk', '/access', '/schedules', '/inbox', '/community', '/admin/hub', '/docs/automation'],
       (req, res) => {
         const f =
           req.path === '/admin/hub'
@@ -600,17 +550,16 @@ async function browser() {
         '/bulk',
         '/access',
         '/schedules',
-        '/verification',
         '/inbox',
         '/community',
         '/docs/automation',
         '/admin/hub',
       ]) {
         await p.goto(base + route);
-        await p.waitForSelector('.hcLang', { state: 'attached' });
+        await p.waitForFunction(() => Boolean(window.Hub));
         if (route === '/admin/hub') {
           await p.waitForSelector('#controlTabs button');
-          for (let i = 0; i < 6; i++) {
+          for (let i = 0; i < 5; i++) {
             await p.locator('#controlTabs button').nth(i).click();
             await check(route + i);
           }
@@ -619,7 +568,7 @@ async function browser() {
         await check(route);
       }
     }
-    console.log('PASS isolated browser, 6 owner tabs, 6 customer pages and developer guide at 360 and 1280');
+    console.log('PASS isolated browser, 5 owner tabs, 5 customer pages and developer guide at 360 and 1280');
   } finally {
     await b?.close();
     server.close();

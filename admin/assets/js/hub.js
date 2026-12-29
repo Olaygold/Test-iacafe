@@ -6,7 +6,6 @@ addEventListener('DOMContentLoaded', async () => {
       'Feature settings',
       'Notification centre',
       'Community & support',
-      'KYC management',
       'Customer restrictions',
       'Order queue',
     ];
@@ -56,7 +55,7 @@ addEventListener('DOMContentLoaded', async () => {
         'Feature settings',
         form(
           'settings',
-          `<p>Disabling a feature keeps its history. Paused checkout prevents new debits. Worker: ${info.worker ? 'configured' : 'off'}.</p>${list('features', info.features, x.features)}<h3>Languages</h3>${list('languages', info.languages, x.languages)}<p>English is the fallback. Publish translations only after review.</p>${fields(field('batchLimit', 'Batch recipients', x.batchLimit, 'number') + field('dailyLimit', '24-hour recipient limit', x.dailyLimit, 'number') + field('maxKobo', 'Per-order maximum · ₦', x.maxKobo / 100, 'number'))}<h3>Identity policy</h3>${fields(pick('kycMode', 'Sumsub mode', ['sandbox', 'live'], x.kycMode) + field('level', 'Exact hosted level', x.level) + field('tier', 'Minimum tier for automation (0–3)', x.tier, 'number') + field('cost', 'Estimated verification cost · ₦', x.cost / 100, 'number') + field('retention', 'Reference retention · days', x.retention, 'number'))}${check('authorized', 'I confirm authorization to use the live service.')}<p>Credentials stay in the deployment environment. ${Object.entries(
+          `<p>Disabling a feature keeps its history. Paused checkout prevents new debits. Worker: ${info.worker ? 'configured' : 'off'}.</p>${list('features', info.features, x.features)}<h3>Languages</h3>${list('languages', info.languages, x.languages)}<p>English is the fallback. Publish translations only after review.</p>${fields(field('batchLimit', 'Batch recipients', x.batchLimit, 'number') + field('dailyLimit', '24-hour recipient limit', x.dailyLimit, 'number') + field('maxKobo', 'Per-order maximum · ₦', x.maxKobo / 100, 'number'))}<p>Credentials stay in the deployment environment. ${Object.entries(
             info.auth,
           )
             .map(([k, v]) => k + ': ' + (v ? 'configured' : 'not configured'))
@@ -68,21 +67,6 @@ addEventListener('DOMContentLoaded', async () => {
     if (current === 2)
       out = `<div class="hpair">${card('Community & support settings', link())}${card('Official links', info.links.map((l, i) => `<article>${e(l.label)} · ${l.enabled ? e(l.audience) : 'Disabled'}<small>${e(l.url)}</small>${button('Edit', 'link', i)}${l.enabled ? '' : button('Delete', 'removeLink', i)}</article>`).join('') || note)}</div>`;
     if (current === 3)
-      out =
-        card(
-          'Hosted verification',
-          `<p>Only a signed live approval can unlock a tier. No identity document or biometric image is collected here. Costs are estimates, not invoices.</p>${['sandbox', 'live'].map((m) => `<article>${m} · ${info.providers[m] ? button('Test connection', 'levels', m) : 'Not configured'}</article>`).join('')}${info.usage.map((u) => `<p>${u.mode} · ${e(u.state)} · ${u.n} attempts · ${money(u.estimate)}</p>`).join('')}`,
-        ) +
-        card(
-          'Verification history',
-          info.kyc
-            .map(
-              (k, i) =>
-                `<article><bdi>${e(k.uid)}</bdi> · ${e(k.state)} · ${e(k.mode)}<small>${date(k.created)} · ${e(k.level)}</small>${button('View reference', 'reference', i)}</article>`,
-            )
-            .join('') || note,
-        );
-    if (current === 4)
       out =
         card('Account restrictions', search()) +
         card(
@@ -97,14 +81,14 @@ addEventListener('DOMContentLoaded', async () => {
               .map((g) => `<p>${e(g.name)}: ${e(g.blocked.join(', ') || 'No restrictions')}</p>`)
               .join(''),
         );
-    if (current === 5)
+    if (current === 4)
       out =
         card(
           'Order queue',
           info.queue.map((r) => `<article>${e(r.kind)} · ${e(r.state)} · ${r.n}</article>`).join('') || note,
         ) +
         card(
-          'Awaiting verification',
+          'Awaiting delivery confirmation',
           info.pending
             .map(
               (p) =>
@@ -142,20 +126,17 @@ addEventListener('DOMContentLoaded', async () => {
         await load();
       }
       if (op === 'link') dialog('Edit link', link(info.links[i]));
-      if (op === 'stop' || op === 'reference' || op === 'removeLink') {
-        const id =
-          op === 'removeLink' ? info.links[i].id : op === 'stop' ? info.campaigns[i].id : info.kyc[i].id;
+      if (op === 'stop' || op === 'removeLink') {
+        const id = op === 'removeLink' ? info.links[i].id : info.campaigns[i].id;
         dialog(op, form(op, field('id', '', id, 'hidden'), 'Continue'));
       }
-      if (op === 'levels')
-        dialog('Available levels', e((await call('/levels', { mode: i })).levels.join(', ')));
       if (op === 'find') {
         people = (await call('/people?q=' + encodeURIComponent($('personQuery').value))).people;
         $('found').innerHTML =
           people
             .map(
               (p, j) =>
-                `<article>${e(p.full_name)} · <bdi>${e(p.uid)}</bdi>${button(current === 4 ? 'Manage' : chosen.has(p.uid) ? 'Remove' : 'Select', 'person', j)}</article>`,
+                `<article>${e(p.full_name)} · <bdi>${e(p.uid)}</bdi>${button(current === 3 ? 'Manage' : chosen.has(p.uid) ? 'Remove' : 'Select', 'person', j)}</article>`,
             )
             .join('') || 'No matches.';
       }
@@ -172,7 +153,6 @@ addEventListener('DOMContentLoaded', async () => {
               'person',
               field('uid', '', p.uid, 'hidden') +
                 field('group', 'Group', p.group_name || 'standard') +
-                field('tier', 'Approved tier', p.tier, 'number') +
                 '<p>Block features for this account:</p>' +
                 list('blocked', info.features, p.blocked),
             ),
@@ -187,10 +167,9 @@ addEventListener('DOMContentLoaded', async () => {
     guard(async () => {
       const f = new FormData(ev.target),
         b = Object.fromEntries(f);
-      for (const k of ['tier', 'batchLimit', 'dailyLimit', 'retention', 'priority', 'position'])
-        if (k in b) b[k] = +b[k];
-      for (const k of ['cost', 'maxKobo']) if (k in b) b[k] = Math.round(+b[k] * 100);
-      for (const k of ['enabled', 'mail', 'push', 'sms', 'authorized', 'confirm']) b[k] = f.has(k);
+      for (const k of ['batchLimit', 'dailyLimit', 'priority', 'position']) if (k in b) b[k] = +b[k];
+      for (const k of ['maxKobo']) if (k in b) b[k] = Math.round(+b[k] * 100);
+      for (const k of ['enabled', 'mail', 'push', 'sms', 'confirm']) b[k] = f.has(k);
       if (op === 'person' || op === 'group') b.blocked = f.getAll('blocked');
       if (op === 'settings')
         Object.assign(b, {
@@ -206,7 +185,6 @@ addEventListener('DOMContentLoaded', async () => {
       }
       const r = await call('/' + op, b);
       document.querySelector('dialog[open]')?.close();
-      if (op === 'reference') return dialog('Provider reference', e(r.reference || 'Not available'));
       chosen.clear();
       await load();
       $('hubAlert').textContent = r.recipients

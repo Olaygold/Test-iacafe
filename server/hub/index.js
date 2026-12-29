@@ -1,8 +1,7 @@
 'use strict';
 const { rows, one, config, gate, wrap, web, login, check, uuid, atomic } = require('./core'),
   automation = require('./automation'),
-  identity = require('./identity'),
-  kyc = require('./kyc');
+  identity = require('./identity');
 async function context(pool, req) {
   const uid = req.session.user?.uid,
     x = await config(pool, uid),
@@ -91,7 +90,7 @@ function router(pool, io) {
   );
   require('./channels').mount(r, pool);
   identity.mount(r, pool, io?.identity);
-  kyc.mount(r, pool, io?.kyc);
+
   automation.mount(r, pool, login);
   return r;
 }

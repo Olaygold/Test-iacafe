@@ -161,15 +161,20 @@ app.use((req, res, next) => {
   next();
 });
 
-// ── Global rate limiter ───────────────────────────────
-app.use(rateLimit({
+// Separate fixed public asset paths from application requests. API and auth limits are unchanged.
+const assetRequests=rateLimit({windowMs:60000,max:1200,standardHeaders:true,legacyHeaders:false});
+const applicationRequests=rateLimit({
   windowMs:        60_000,
   max:             200,
   standardHeaders: true,
   legacyHeaders:   false,
   message:         { success: false, msg: 'Too many requests, please slow down' },
-  skip: (req)   => req.path === '/healthz',
-}));
+  skip: (req) => req.path === '/healthz',
+});
+app.use((req,res,next)=>{
+  const asset = ['GET','HEAD'].includes(req.method) && (req.path==='/style.css' || /^\/(?:js|images|fonts|vendor|admin\/assets)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:js|css|svg|png|webp|jpg|woff2?)$/.test(req.path));
+  return (asset ? assetRequests : applicationRequests)(req,res,next);
+});
 
 // ── Strict limiter for auth routes ────────────────────
 const authLimiter = rateLimit({
@@ -252,7 +257,6 @@ app.use('/airtime-callback',express.json({limit:'64kb',verify(req,res,b){req.raw
    SECTION 8: BODY PARSERS
    ═══════════════════════════════════════════════════════════════════ */
 
-app.post('/api/webhooks/identity/:mode',express.raw({type:'application/json',inflate:false,limit:'128kb'}),require('./server/hub/kyc').hook(pool));
 app.post('/api/webhooks/2fast-data',express.raw({type:'application/json',limit:'32kb',inflate:false}),require('./server/plans/webhook')(pool));
 app.use('/api/v2/airtime/webhook',express.json({limit:'32kb',verify(req,res,buf){req.rawBody=buf;}}));
 app.use(['/api/admin','/api/hub','/devapi','/admin/login'],express.json({limit:'256kb'}));
@@ -384,6 +388,15 @@ const sendPageWithLoader = async (res, filePath, data = null, showLoader = true)
     let html  = await fs.readFile(filePath, 'utf8');
     const ver = `v=${BUILD_HASH}`;
 
+    // Keep the public claim link guest-friendly. Signed-in customers use the standard service shell.
+    if (filePath===path.join(publicDir,'giveaways.html') && res.req?.session?.user?.uid) {
+      html=html.replace('atlas front studio-kit community','atlas bs ui-kit bay community')
+        .replace('<body class="studio">','<body>')
+        .replace(/<header class="frontbar">[\s\S]*?<\/header>/,'<ia-navigation data-page="giveaways"></ia-navigation><script src="/js/navigation.js"></script>')
+        .replace('<main class="club">','<main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><div><h1>Giveaways</h1><p>Share airtime and data or claim a giveaway.</p></div></div><div class="club">')
+        .replace(/<section class="clubhero">[\s\S]*?<\/section>/,'')
+        .replace(/<div class="clubfoot">[\s\S]*?<\/div>/,'</div>');
+    }
     // Version local assets
     html = html
       .replace(/(<link[^>]+href=["'])([^"'?#]+\.css)([^"']*["'])/gi,
@@ -599,7 +612,7 @@ app.get('/reset/:token',(_, res) => sendPageWithLoader(res, path.join(publicDir,
    SECTION 16: PROTECTED USER PAGES
    ═══════════════════════════════════════════════════════════════════ */
 
-app.get(['/bulk','/schedules','/access','/verification','/inbox'],requireAuth,(_,res)=>sendPageWithLoader(res,path.join(publicDir,'hub.html'),null,false));
+app.get(['/bulk','/schedules','/access','/inbox'],requireAuth,(_,res)=>sendPageWithLoader(res,path.join(publicDir,'hub.html'),null,false));
 app.get('/community',(_,res)=>sendPageWithLoader(res,path.join(publicDir,'hub.html'),null,false));
 app.get('/docs/automation',(_,res)=>sendPageWithLoader(res,path.join(docsDir,'automation.html'),null,false));
 app.get('/dashboard', requireAuth, async (req, res) => {
@@ -1233,7 +1246,7 @@ app.use((req, res) => {
   if (req.xhr || req.headers.accept?.includes('application/json')) {
     return res.status(404).json({ success: false, msg: 'Not found' });
   }
-  sendPageWithLoader(res, path.join(publicDir, '404.html'));
+  sendPageWithLoader(res.status(404), path.join(publicDir, '404.html'));
 });
 
 // ── 500 handler ───────────────────────────────────────

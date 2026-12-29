@@ -22,6 +22,20 @@ async function main() {
       },
     });
     if (missing.length) {
+      const needed = [
+        ['010_community', 'gifts|entries|qr_images'],
+        ['011_mail', 'mail_'],
+        ['012_plan_centre', 'dp_'],
+        ['013_hub', 'hub_'],
+      ]
+        .filter(([, prefix]) => missing.some((m) => new RegExp('cafe_ops[.](?:' + prefix + ')').test(m)))
+        .map(([name]) => name + '.sql');
+      if (needed.length)
+        console.error(
+          'Check the Render database target and backend role. Missing or inaccessible objects for:',
+          needed.join(', '),
+          'See START-HERE.md.',
+        );
       console.error('Missing runtime requirements:', missing.join(', '));
       process.exitCode = 1;
       return;

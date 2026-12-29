@@ -63,6 +63,8 @@ Price|Farashi|Iye owó|Ọnụ ahịa|Prix|السعر|Precio|Preço|价格
 Bulk transactions|Ma'amaloli da yawa|Ìṣòwò lọ́pọ̀|Ọtụtụ azụmahịa|Transactions groupées|المعاملات الجماعية|Transacciones en lote|Transações em lote|批量交易
 Bulk airtime|Katin waya da yawa|Káàdì ìpè lọ́pọ̀|Ego oku maka ọtụtụ|Crédit en lot|شحن جماعي|Recargas en lote|Recargas em lote|批量充值
 Bulk data|Dāta da yawa|Dátà lọ́pọ̀|Data maka ọtụtụ|Données en lot|بيانات جماعية|Datos en lote|Dados em lote|批量流量
+Scheduler|Mai tsara lokaci|Olùṣètò àkókò|Nhazi oge|Planificateur|الجدولة|Programador|Agendador|定时任务
+Giveaways|Kyaututtuka|Àwọn ẹ̀bùn|Onyinye|Cadeaux|الهدايا|Regalos|Presentes|赠礼
 Scheduled transactions|Ma'amalolin da aka tsara|Ìṣòwò tí a ṣètò|Azụmahịa ahaziri|Transactions programmées|المعاملات المجدولة|Transacciones programadas|Transações agendadas|定时交易
 Schedules|Jadawali|Àwọn ìṣètò|Usoro oge|Programmations|الجدولة|Programaciones|Agendamentos|计划
 Recipients|Masu karɓa|Olùgbà|Ndị nnata|Destinataires|المستلمون|Destinatarios|Destinatários|收款人

@@ -57,7 +57,7 @@
   }
   function access(c, where, purpose) {
     const providers = ['phone', 'google', 'apple'].filter(
-      (k) => c.features.includes(k) || c.linked.includes(k),
+      (k) => (c.features.includes(k) && c.ready[k]) || c.linked.includes(k),
     );
     where.innerHTML = providers
       .map(
@@ -133,15 +133,7 @@
     const html = document.documentElement;
     html.lang = lang;
     html.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    const host =
-      $('[data-lang]') ||
-      $('#baydrawer nav') ||
-      $('#baydrawer') ||
-      $('header.frontbar>div') ||
-      $('.workbar') ||
-      $('footer') ||
-      $('main') ||
-      document.body;
+    const host = $('[data-lang]') || (path === '/profile' ? $('.bayheading') : null);
     const selector = document.createElement('select');
     selector.className = 'hcLang';
     selector.setAttribute('aria-label', t('Language'));
@@ -160,8 +152,15 @@
         dialog('Language', esc(e.message));
       }
     };
-    host.append(selector);
-    if ($('#accountForm') && ['/login', '/register', '/forgot'].includes(path)) {
+    if (host && c.languages.length > 1) host.append(selector);
+    if (
+      $('#accountForm') &&
+      ['/login', '/register', '/forgot'].includes(path) &&
+      (c.verified ||
+        ['phone', 'google', 'apple'].some(
+          (k) => c.ready[k] && c.features.includes(k) && (path !== '/forgot' || k === 'phone'),
+        ))
+    ) {
       const el = document.createElement('div');
       el.className = 'hc authMethods';
       $('#accountForm').after(el);
@@ -177,23 +176,18 @@
         access({ ...c, features: c.features.filter((f) => f === 'phone') }, el, 'recover');
       else access(c, el, path.slice(1));
     }
-    const nav = $('#baydrawer nav') || $('#baydrawer');
-    if (nav) {
-      const a = document.createElement('a');
-      a.href = '/bulk';
-      a.textContent = 'Bulk transactions';
-      nav.prepend(a);
-    }
-    if (
-      !path.startsWith('/admin') &&
-      ($('footer') ||
-        ['/dashboard', '/profile', '/developer', '/support', '/'].includes(path) ||
-        path.startsWith('/docs/'))
-    ) {
-      const foot = document.createElement('div');
-      foot.className = 'hc hcLinks';
-      foot.innerHTML = `${c.features.includes('community') ? '<a href="/community">Community</a>' : ''} ${c.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join('')} <a href="/docs/automation">Bulk API</a>`;
-      ($('footer') || $('main') || document.body).append(foot);
+    if (path === '/support' && c.links.length && $('main')) {
+      const section = document.createElement('section');
+      section.className = 'baypanel directory';
+      section.innerHTML =
+        '<h2>Community</h2>' +
+        c.links
+          .map(
+            (l) =>
+              `<a href="${esc(l.url)}" class="baylink" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`,
+          )
+          .join('');
+      $('main').append(section);
     }
     const popup = c.inbox.find(
       (m) =>
