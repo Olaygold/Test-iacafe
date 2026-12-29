@@ -1,56 +1,15 @@
 
 <!doctype html>
-<html class="admin-josseyfey-data staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-josseyfey-data staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Jossyfey Data Plans</title>
 
   <link rel="stylesheet" href="/style.css">
-</head>
+<script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
-  <header class="nav">
-    <div class="nav-inner">
-      <div class="brand">
-        <div class="logo">A</div>
-        <div class="txt">IA-Café Admin</div>
-      </div>
-
-      <!-- FULL Desktop group menus -->
-      <nav class="groupbar" aria-label="Primary">
-<details class="dd"><summary>Operations ▾</summary><div class="panel"><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div></details>
-<details class="dd"><summary>Customers ▾</summary><div class="panel"><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div></details>
-<details class="dd"><summary>Ledger ▾</summary><div class="panel"><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div></details>
-<details class="dd"><summary>Catalog ▾</summary><div class="panel"><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div></details>
-<details class="dd"><summary>Developer ▾</summary><div class="panel"><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div></details>
-<details class="dd"><summary>Tools ▾</summary><div class="panel"><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div></details>
-</nav>
-
-      <div class="actions">
-        <span class="live"><span class="dot"></span>Live</span>
-        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
-        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- FULL Mobile overlay menu -->
-  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
-    <div class="m-head">
-      <div data-ui="sb3f627f0">Menu</div>
-      <button id="closeMenu" class="btn">Close</button>
-    </div>
-    <div class="sheet">
-      <div class="m-groups">
-<details><summary>Operations</summary><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></details>
-<details><summary>Customers</summary><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></details>
-<details><summary>Ledger</summary><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></details>
-<details><summary>Catalog</summary><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></details>
-<details><summary>Developer</summary><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></details>
-<details><summary>Tools</summary><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></details>
-</div>
-    </div>
-  </div>
-
+  <div id="adminMenu"></div>
   <main class="main">
     <div class="topbar">
       <div class="filters">
@@ -144,17 +103,6 @@
 
   <script>
     // Mobile menu
-    const mobileMenu = document.getElementById('mobileMenu');
-    document.getElementById('openMenu')?.addEventListener('click', () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden','false'); });
-    document.getElementById('closeMenu')?.addEventListener('click', () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); });
-    mobileMenu?.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
-
-    // Theme
-    const root = document.documentElement, themeBtn = document.getElementById('themeBtn');
-    let theme = localStorage.getItem('theme') || 'light';
-    root.setAttribute('data-theme', theme);
-    if (themeBtn) themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    themeBtn?.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; root.setAttribute('data-theme', theme); localStorage.setItem('theme', theme); themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light'; });
 
     // Utils
     const $ = id => document.getElementById(id);
@@ -202,7 +150,7 @@
         el.addEventListener('click', async () => {
           const type = el.getAttribute('data-type');
           const cur = S.typeFlags.get(type) || false;
-          if (!confirm(`Toggle ${$('t_network').value} ${type} to ${cur ? 'Enabled' : 'Disabled'}?`)) return;
+          if (!await Atlas.confirm(`Toggle ${$('t_network').value} ${type} to ${cur ? 'Enabled' : 'Disabled'}?`)) return;
           try {
             const r = await fetch(`${API_BASE}/types/${encodeURIComponent($('t_network').value)}/${encodeURIComponent(type)}`, {
               method: 'PATCH',
@@ -212,7 +160,7 @@
             const j = await r.json();
             if (!j.success) throw new Error(j.msg || 'Update failed');
             await loadTypeFlags(); await load();
-          } catch (err) { alert(err.message || 'Failed'); }
+          } catch (err) { Atlas.toast(err.message || 'Failed'); }
         });
       });
     }
@@ -289,15 +237,15 @@
         S.editing = row; $('m_title').textContent = 'Edit Plan'; fillModal(row); showModal(true);
       }
       if (idDel) {
-        if (!confirm('Delete this plan?')) return;
+        if (!await Atlas.confirm('Delete this plan?')) return;
         try { const r = await fetch(`${API_BASE}/${idDel}`, { method: 'DELETE' });
           const j = await r.json(); if (!j.success) throw new Error(j.msg || 'Delete failed'); load();
-        } catch (err) { alert(err.message || 'Failed'); }
+        } catch (err) { Atlas.toast(err.message || 'Failed'); }
       }
       if (idTog) {
         try { const r = await fetch(`${API_BASE}/${idTog}/toggle`, { method: 'PATCH' });
           const j = await r.json(); if (!j.success) throw new Error(j.msg || 'Toggle failed'); load();
-        } catch (err) { alert(err.message || 'Failed'); }
+        } catch (err) { Atlas.toast(err.message || 'Failed'); }
       }
     });
 
@@ -315,7 +263,7 @@
         validity: $('m_validity').value.trim(),
         active: $('m_active').checked
       };
-      if (!payload.network || !payload.type || !payload.plan || !payload.service_id || !(payload.amount_user >= 0) || !(payload.amount_api >= 0) || !payload.validity) return alert('Fill all fields correctly');
+      if (!payload.network || !payload.type || !payload.plan || !payload.service_id || !(payload.amount_user >= 0) || !(payload.amount_api >= 0) || !payload.validity) return Atlas.toast('Fill all fields correctly');
       try {
         if (S.editing) {
           const r = await fetch(`${API_BASE}/${S.editing.id}`, {
@@ -329,7 +277,7 @@
           const j = await r.json(); if (!j.success) throw new Error(j.msg || 'Create failed');
         }
         showModal(false); await loadTypeFlags(); await load();
-      } catch (err) { alert(err.message || 'Failed'); }
+      } catch (err) { Atlas.toast(err.message || 'Failed'); }
     };
 
     (async function init(){

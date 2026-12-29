@@ -69,7 +69,7 @@ function decryptPin(pinCipher, pinIv, pinTag) {
     decipher.setAuthTag(pinTag);
     return Buffer.concat([decipher.update(pinCipher), decipher.final()]).toString('utf8');
   } catch (err) {
-    console.error('❌ decryptPin:', err.message);
+    console.error('❌ decryptPin:');
     return null;
   }
 }
@@ -156,7 +156,7 @@ async function performAutoSync() {
     return { success: true, count: syncedCount };
   } catch (err) {
     clearTimeout(timeoutId);
-    console.error('❌ [Auto-Sync] Failed:', err.message);
+    console.error('❌ [Auto-Sync] Failed:');
     return { success: false, error: err.message };
   } finally {
     isSyncing = false;
@@ -210,7 +210,7 @@ router.get('/sync-products', async (req, res) => {
     }
     return res.status(502).json({ success: false, msg: result.error });
   } catch (e) {
-    console.error('sync-products error:', e);
+    console.error('sync-products error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -245,12 +245,12 @@ router.get('/products', async (req, res) => {
       card_name: r.card_name,
       price: toMoney(r.price),
       availability: r.availability,
-      in_stock: /in stock/i.test(r.availability),
+      in_stock: /^in stock$/i.test(r.availability),
     }));
 
     return res.json({ success: true, count: products.length, products });
   } catch (e) {
-    console.error('exampins/products error:', e);
+    console.error('exampins/products error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -264,6 +264,7 @@ router.get('/my-pins', async (req, res) => {
     if (!req.session?.user) return res.status(401).json({ success: false, msg: 'Unauthorized' });
 
     const uid = req.session.user.uid;
+    if (!(await pool.query('SELECT 1 FROM users WHERE uid=$1 AND NOT coalesce(is_locked,false)', [uid])).rowCount) return res.status(403).json({success:false,msg:'Account unavailable.'});
     const limit = Math.min(parseInt(req.query.limit, 10) || 20, 50);
     const offset = parseInt(req.query.offset, 10) || 0;
 
@@ -273,6 +274,7 @@ router.get('/my-pins', async (req, res) => {
          FROM epin_vouchers
         WHERE uid = $1
           AND service_type = $2
+          AND EXISTS (SELECT 1 FROM transactions t WHERE t.uid=epin_vouchers.uid AND t.request_id=epin_vouchers.request_id AND t.type='exampin' AND lower(t.status) IN ('success','successful','completed','delivered'))
         GROUP BY request_id
         ORDER BY MAX(created_at) DESC
         LIMIT $3 OFFSET $4`,
@@ -298,6 +300,7 @@ router.get('/my-pins', async (req, res) => {
          FROM epin_vouchers
         WHERE uid = $1
           AND service_type = $2
+          AND EXISTS (SELECT 1 FROM transactions t WHERE t.uid=epin_vouchers.uid AND t.request_id=epin_vouchers.request_id AND t.type='exampin' AND lower(t.status) IN ('success','successful','completed','delivered'))
           AND request_id = ANY($3::text[])
         ORDER BY created_at DESC, id ASC`,
       [uid, SERVICE_TYPE, requestIds],
@@ -355,7 +358,7 @@ router.get('/my-pins', async (req, res) => {
       cards,
     });
   } catch (err) {
-    console.error('exampins/my-pins error:', err);
+    console.error('exampins/my-pins error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -368,6 +371,7 @@ router.get('/view/:requestId', async (req, res) => {
     if (!req.session?.user) return res.status(401).json({ success: false, msg: 'Unauthorized' });
 
     const uid = req.session.user.uid;
+    if (!(await pool.query('SELECT 1 FROM users WHERE uid=$1 AND NOT coalesce(is_locked,false)', [uid])).rowCount) return res.status(403).json({success:false,msg:'Account unavailable.'});
     const { requestId } = req.params;
 
     const txRes = await pool.query(
@@ -375,7 +379,7 @@ router.get('/view/:requestId', async (req, res) => {
               reference, transaction_ref, units, created_at
          FROM transactions
         WHERE uid = $1
-          AND type = 'exampin'
+          AND type = 'exampin' AND lower(status) IN ('success','successful','completed','delivered')
           AND (request_id = $2 OR reference = $2 OR transaction_ref = $2)
         LIMIT 1`,
       [uid, requestId],
@@ -420,7 +424,7 @@ router.get('/view/:requestId', async (req, res) => {
       cards,
     });
   } catch (err) {
-    console.error('exampins/view error:', err);
+    console.error('exampins/view error:');
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -743,7 +747,7 @@ router.post('/purchase', async (req, res) => {
       balance_after: balanceAfter,
       status: 'success',
       transaction_date: provJson.transaction_date || new Date().toISOString(),
-      cards: cards.map((c, i) => ({
+      cards: req.body.library_only === true ? [] : cards.map((c, i) => ({
         pin: c.pin,
         serial_no: c.serial_no,
         order_index: i + 1,
@@ -762,4 +766,6 @@ router.post('/purchase', async (req, res) => {
   }
 });
 
+router.readIssued = decryptPin;
+router.syncCatalogue = performAutoSync;
 module.exports = router;

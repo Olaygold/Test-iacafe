@@ -1,12 +1,13 @@
 
 <!doctype html>
-<html class="admin-247api-plans admin-kit staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-247api-plans admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Data Plans</title>
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
 <body>
   <div id="adminMenu"></div>
@@ -72,7 +73,7 @@
         </button>
         <a href="/admin/pricing" class="btn ghost">💰 Pricing</a>
         <a href="/admin/provider-sync" class="btn ghost">🔄 Sync</a>
-        <button id="themeBtn2" class="btn" title="Toggle theme">🌙</button>
+
       </div>
     </div>
 
@@ -84,7 +85,6 @@
       <div class="tab" data-tab="bulk">⚡ Bulk Actions</div>
       <div class="tab" data-tab="diagnostics">🩺 Diagnostics & Sync</div>
     </div>
-
 
     <!-- ══════════ TAB: Plans ══════════ -->
     <div id="tab-plans" class="tab-content">
@@ -123,7 +123,6 @@
         </div>
       </div>
     </div>
-
 
     <!-- ══════════ TAB: Pricing Rules (Dynamic Rules Config) ══════════ -->
     <div id="tab-rules" class="tab-content hidden">
@@ -178,14 +177,14 @@
           </div>
           <div data-ui="s11bccf01">
             <div>
-              <label>Provider *</label>
+              <label for="rule_provider">Provider *</label>
               <select id="rule_provider" class="select" data-ui="s0466783d">
                 <option value="VTU 2">VTU 2 (247api)</option>
                 <option value="VTU 3">VTU 3 (Amaksub)</option>
               </select>
             </div>
             <div>
-              <label>Network ID</label>
+              <label for="rule_network">Network ID</label>
               <select id="rule_network" class="select" data-ui="s0466783d">
                 <option value="">ALL networks</option>
                 <option value="1">1 — MTN</option>
@@ -196,20 +195,20 @@
             </div>
           </div>
           <div data-ui="s761d3add">
-            <label>Data Type Code</label>
+            <label for="rule_type">Data Type Code</label>
             <input id="rule_type" class="input" data-ui="s0466783d" placeholder="e.g. SME, GIFTING, CG (blank = ALL)"/>
           </div>
           <div data-ui="s5a3a240d">
             <div>
-              <label>User % *</label>
+              <label for="rule_user">User % *</label>
               <input id="rule_user" type="number" step="0.01" class="input" data-ui="s0466783d" placeholder="e.g. 97.5"/>
             </div>
             <div>
-              <label>API % *</label>
+              <label for="rule_api">API % *</label>
               <input id="rule_api" type="number" step="0.01" class="input" data-ui="s0466783d" placeholder="e.g. 96.0"/>
             </div>
             <div>
-              <label>VTU Owner %</label>
+              <label for="rule_vtu">VTU Owner %</label>
               <input id="rule_vtu" type="number" step="0.01" class="input" data-ui="s0466783d" placeholder="Leave empty for AUTO"/>
             </div>
           </div>
@@ -220,7 +219,6 @@
         </div>
       </div>
     </div>
-
 
     <!-- ══════════ TAB: Merges ══════════ -->
     <div id="tab-merges" class="tab-content hidden">
@@ -269,7 +267,6 @@
       </div>
     </div>
 
-
     <!-- ══════════ TAB: Bulk Actions ══════════ -->
     <div id="tab-bulk" class="tab-content hidden">
 
@@ -283,7 +280,7 @@
              data-ui="s8b02b5c3">
 
           <div>
-            <label class="small muted">Target Mode *</label>
+            <label for="bulk_target" class="small muted">Target Mode *</label>
             <select id="bulk_target" class="select">
               <option value="">— Select target —</option>
               <option value="all">🌐 ALL Plans</option>
@@ -295,7 +292,7 @@
           </div>
 
           <div>
-            <label class="small muted">Action *</label>
+            <label for="bulk_active" class="small muted">Action *</label>
             <select id="bulk_active" class="select">
               <option value="false">❌ Disable (set active = false)</option>
               <option value="true">✅ Enable (set active = true)</option>
@@ -309,7 +306,7 @@
           </div>
 
           <div id="bulk_provider_wrap">
-            <label class="small muted">Provider (optional filter)</label>
+            <label for="bulk_provider" class="small muted">Provider (optional filter)</label>
             <select id="bulk_provider" class="select">
               <option value="">— Any provider —</option>
               <option value="VTU 2">VTU 2 (247api)</option>
@@ -319,7 +316,7 @@
           </div>
 
           <div id="bulk_network_wrap">
-            <label class="small muted">Network (optional filter)</label>
+            <label for="bulk_network_id" class="small muted">Network (optional filter)</label>
             <select id="bulk_network_id" class="select">
               <option value="">— Any network —</option>
               <option value="1">1 — MTN</option>
@@ -330,13 +327,13 @@
           </div>
 
           <div id="bulk_type_wrap">
-            <label class="small muted">Data Type (optional filter)</label>
+            <label for="bulk_data_type" class="small muted">Data Type (optional filter)</label>
             <input id="bulk_data_type" class="input"
                    placeholder="e.g. SME, CG, Corporate…"/>
           </div>
 
           <div id="bulk_ids_wrap" class="hidden">
-            <label class="small muted">Plan IDs (comma-separated)</label>
+            <label for="bulk_ids" class="small muted">Plan IDs (comma-separated)</label>
             <input id="bulk_ids" class="input"
                    placeholder="e.g. 42, 102, 105"/>
           </div>
@@ -437,7 +434,6 @@
       </div>
     </div>
 
-
     <!-- ══════════ TAB: Diagnostics & Sync (NEW) ══════════ -->
     <div id="tab-diagnostics" class="tab-content hidden">
       <!-- Sync trigger card -->
@@ -481,13 +477,11 @@
       </div>
     </div>
 
-
     <div class="footer">
       <div class="muted small">IA-Café Admin — Data Plans Manager</div>
       <div>© IA-Café</div>
     </div>
   </main>
-
 
   <!-- ═══════════════════════════════════════════════════
        MODAL: Create / Edit Plan
@@ -505,7 +499,7 @@
              data-ui="s2b19b5c9">
 
           <div>
-            <label class="small muted">Network ID *</label>
+            <label for="f_network_id" class="small muted">Network ID *</label>
             <select id="f_network_id" class="select">
               <option value="">— Select —</option>
               <option value="1">1 — MTN</option>
@@ -516,13 +510,13 @@
           </div>
 
           <div>
-            <label class="small muted">Network Name *</label>
+            <label for="f_network_name" class="small muted">Network Name *</label>
             <input id="f_network_name" class="input"
                    placeholder="Auto-filled — editable"/>
           </div>
 
           <div>
-            <label class="small muted">Provider *</label>
+            <label for="f_provider" class="small muted">Provider *</label>
             <select id="f_provider" class="select">
               <option value="">— Select provider —</option>
               <option value="VTU 2">VTU 2 (247api)</option>
@@ -531,7 +525,7 @@
           </div>
 
           <div>
-            <label class="small muted">Plan Code / Data Plan ID *</label>
+            <label for="f_data_plan" class="small muted">Plan Code / Data Plan ID *</label>
             <input id="f_data_plan" class="input"
                    placeholder="e.g. 263, abc-123, MTN-1GB…"/>
             <div class="small muted" data-ui="s7a21c6ac">
@@ -540,30 +534,30 @@
           </div>
 
           <div data-ui="s94a5b462">
-            <label class="small muted">Plan Display Name *</label>
+            <label for="f_name" class="small muted">Plan Display Name *</label>
             <input id="f_name" class="input"
                    placeholder="e.g. MTN 1.5GB Daily Plan"/>
           </div>
 
           <div>
-            <label class="small muted">Volume</label>
+            <label for="f_volume" class="small muted">Volume</label>
             <input id="f_volume" class="input" placeholder="e.g. 1GB, 500MB…"/>
           </div>
 
           <div>
-            <label class="small muted">Data Type</label>
+            <label for="f_data_type" class="small muted">Data Type</label>
             <input id="f_data_type" class="input"
                    placeholder="SME / CG / Corporate…"/>
           </div>
 
           <div>
-            <label class="small muted">Validity</label>
+            <label for="f_validity" class="small muted">Validity</label>
             <input id="f_validity" class="input"
                    placeholder="1 day / 30 days…"/>
           </div>
 
           <div>
-            <label class="small muted">Status</label>
+            <label for="f_active" class="small muted">Status</label>
             <select id="f_active" class="select">
               <option value="true" selected>Active</option>
               <option value="false">Inactive</option>
@@ -579,25 +573,25 @@
           </div>
 
           <div>
-            <label class="small muted">Telecom Base Price *</label>
+            <label for="f_provider_price" class="small muted">Telecom Base Price *</label>
             <input id="f_provider_price" class="input" type="number"
                    step="0.01" placeholder="Original telecom value (e.g. 350)"/>
           </div>
 
           <div>
-            <label class="small muted">Confirm Telecom Base Price *</label>
+            <label for="f_confirm_provider_price" class="small muted">Confirm Telecom Base Price *</label>
             <input id="f_confirm_provider_price" class="input" type="number"
                    step="0.01" placeholder="Must match exactly"/>
           </div>
 
           <div>
-            <label class="small muted">User Selling Price</label>
+            <label for="f_user_price" class="small muted">User Selling Price</label>
             <input id="f_user_price" class="input" type="number"
                    step="0.01" placeholder="Price for users"/>
           </div>
 
           <div>
-            <label class="small muted">API Reseller Price</label>
+            <label for="f_api_user_price" class="small muted">API Reseller Price</label>
             <input id="f_api_user_price" class="input" type="number"
                    step="0.01" placeholder="Price for API users"/>
           </div>
@@ -639,7 +633,6 @@
     </div>
   </div>
 
-
   <!-- ═══════════════════════════════════════════════════
        MODAL: Provider Price (double confirm)
   ════════════════════════════════════════════════════ -->
@@ -654,16 +647,16 @@
              data-ui="s761d3add"></div>
         <div class="row" data-ui="se4a4232f">
           <div data-ui="sf09611ef">
-            <label class="small muted">Current Cost</label>
+            <label for="provCurrent" class="small muted">Current Cost</label>
             <input id="provCurrent" class="input" disabled/>
           </div>
           <div data-ui="sf09611ef">
-            <label class="small muted">New Cost</label>
+            <label for="provNew" class="small muted">New Cost</label>
             <input id="provNew" class="input" type="number"
                    step="0.01" placeholder="e.g. 650"/>
           </div>
           <div data-ui="sf09611ef">
-            <label class="small muted">Confirm New Cost</label>
+            <label for="provConfirm" class="small muted">Confirm New Cost</label>
             <input id="provConfirm" class="input" type="number"
                    step="0.01" placeholder="Retype to confirm"/>
           </div>
@@ -675,7 +668,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- ═══════════════════════════════════════════════════
        MODAL: Create / Edit Merge Group
@@ -702,37 +694,37 @@
         <div class="grid"
              data-ui="sfccdc8f9">
           <div data-ui="s94a5b462">
-            <label class="small muted">Merge Group Name *</label>
+            <label for="m_merge_name" class="small muted">Merge Group Name *</label>
             <input id="m_merge_name" class="input"
                    placeholder="e.g. MTN 1GB Merged (VTU2+VTU3)"/>
           </div>
           <div data-ui="s94a5b462">
-            <label class="small muted">Description (optional)</label>
+            <label for="m_description" class="small muted">Description (optional)</label>
             <input id="m_description" class="input"
                    placeholder="Optional notes…"/>
           </div>
 
           <div>
-            <label class="small muted">Main Plan ID (from Members below) *</label>
+            <label for="m_selected_main_plan_id" class="small muted">Main Plan ID (from Members below) *</label>
             <input id="m_selected_main_plan_id" class="input" placeholder="e.g. 102"/>
           </div>
           <div>
-            <label class="small muted">Custom Plan Code (Optional override)</label>
+            <label for="m_custom_plan_code" class="small muted">Custom Plan Code (Optional override)</label>
             <input id="m_custom_plan_code" class="input" placeholder="e.g. mtn-sme-1gb-merged"/>
           </div>
 
           <div>
-            <label class="small muted">User Price Override (optional)</label>
+            <label for="m_user_price" class="small muted">User Price Override (optional)</label>
             <input id="m_user_price" class="input" type="number"
                    step="0.01" placeholder="Leave blank to use plan price"/>
           </div>
           <div>
-            <label class="small muted">API Price Override (optional)</label>
+            <label for="m_api_user_price" class="small muted">API Price Override (optional)</label>
             <input id="m_api_user_price" class="input" type="number"
                    step="0.01" placeholder="Leave blank to use plan price"/>
           </div>
           <div>
-            <label class="small muted">Status</label>
+            <label for="m_active" class="small muted">Status</label>
             <select id="m_active" class="select">
               <option value="true" selected>Active</option>
               <option value="false">Inactive</option>
@@ -777,7 +769,6 @@
     </div>
   </div>
 
-
   <!-- ═══════════════════════════════════════════════════
        MODAL: Confirm
   ════════════════════════════════════════════════════ -->
@@ -796,7 +787,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>

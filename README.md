@@ -1,8 +1,12 @@
-# IA CAFÉ · deployment candidate · Lagoon · staging handoff 5
+# IA CAFÉ · deployment candidate · Atlas · staging handoff 7
 
 **Do not deploy this snapshot to a live wallet.** This is a staging candidate based on `5f5d8fd`, not a production release. No live database, credentials, customer funds, repository settings or hosting were changed. This snapshot omits Git history; keep the existing private repository as the source of version history. Use a clean checkout to compare the complete tree. Do not overlay these files onto an old running installation: the retired provider modules must stay deleted.
 
-- [Lagoon design, shared stylesheet and interface checks](docs/Lagoon.md)
+**Atlas 7 builds on release 6.** Includes server-side issued-card access, ticket quote checks and frontend changes. No new database migration. If you used the separate 5.1 staging SQL for a legacy database, do not repeat it or run the numbered migrations over it. Verify the staging schema and permissions with preflight. Keep checkout, jobs, bot and fulfillment disabled until separately verified.
+
+- [Atlas acceptance checklist and limitations](docs/Atlas.md) · [`test/templates.json`](test/templates.json) route map · [`test/atlas-results.json`](test/atlas-results.json) per-route evidence. Use `public/style.css` for styles, `public/js/atlas.js` for accessible dialog and feedback primitives, `public/js/navigation.js` for the customer shell and `admin/assets/partials/menu.html` for owner navigation. The scoped operations desk has separate permission checks.
+- Additional checks with the Playwright setup below: `node test/atlas.cjs` (inspect the reported issues and generated JSON; output directory defaults to `/tmp/atlas`), `node test/journeys.cjs`, `node test/surfaces.cjs`. For the separate negative-access tests, supply `@electric-sql/pglite` in the external tooling directory and run `node test/vouchers.cjs` with that directory on NODE_PATH. Do not ship test dependencies as production dependencies.
+- [Earlier Lagoon design and interface checks](docs/Lagoon.md)
 - **[Start here: deployment, migration 009, checkout hold and readiness](docs/Deploy.md)**
 - [Migration 008 and recovery procedures](docs/Fulfillment.md)
 - [Compatibility and deployment gates](docs/Stage-2.md) · [Test evidence](docs/QA.md)

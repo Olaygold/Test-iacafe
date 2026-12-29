@@ -208,7 +208,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) {
     }
 
-    if(CONFIG.charge_percent==null){showToast('error','Rates unavailable','Please reload before converting.');document.querySelectorAll('button').forEach(b=>b.disabled=true);return;}
+    if(CONFIG.charge_percent==null){showToast('error','Rates unavailable','Please reload before converting.');[btnStart,btnTransfer,btnVerifyOtp].forEach(b=>{if(b)b.disabled=true});for(const id of ['badgeChargeText','badgeFeeText']){const node=document.getElementById(id);if(node)node.textContent='Unavailable'}return;}
     const badgeChargeText = document.getElementById('badgeChargeText');
     const badgeFeeText    = document.getElementById('badgeFeeText');
     if (badgeChargeText) badgeChargeText.textContent = `${CONFIG.charge_percent}% Charge`;
@@ -552,7 +552,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const charges = calcCharges(amt);
 
     // Confirm
-    const confirmed = confirm(
+    const confirmed = await Atlas.confirm(
       `Convert ₦${amt.toLocaleString()} airtime?\n\n` +
       `Charge: ${charges.pct}% = ₦${charges.percentCharge}\n` +
       (charges.flatFee > 0 ? `Flat fee: ₦${charges.flatFee}\n` : '') +
@@ -576,7 +576,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const data = await resp.json();
 
-      if (!data.success) {
+      if(resp.status===202||resp.status>=500||/pending|processing/i.test(data.status))return Atlas.payment();
+      if (!resp.ok || data.success!==true) {
         showToast('error', 'Failed', data.msg || 'Transfer failed');
         return;
       }
@@ -598,8 +599,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       await loadRecent();
 
     } catch (err) {
-      console.error('[A2C] Transfer error:', err);
-      showToast('error', 'Error', 'Network error. Try again.');
+      Atlas.payment();
     } finally {
       setLoading(btnTransfer, false);
     }

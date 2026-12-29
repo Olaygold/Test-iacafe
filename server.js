@@ -463,6 +463,7 @@ require('./lib/serviceGate')(app,pool);
 app.post('/api/data/ck/plans/upsert',requireAdmin);
 app.use('/api/airtime-cash/admin',requireAdmin);
 require('./server/operations').mount(app,pool,requireAdmin,sendAdminPage);
+require('./server/vouchers').mount(app,pool,requireAdmin,routes);
 app.use('/api/fund', routes.fund);
 app.use('/api/v2/airtime',    routes.airtime);
 app.use('/api/transactions',  routes.transactions);
@@ -566,6 +567,13 @@ app.get('/register', (req, res) => {
   sendPageWithLoader(res, path.join(publicDir, 'register.html'));
 });
 
+app.get('/receipt', requireAuth, (_,res)=>res.redirect('/transactions'));
+app.get('/josseyfey-data', requireAuth, (_,res)=>res.redirect('/data2'));
+app.get('/privacy',(_,res)=>res.redirect('/terms#privacy'));
+app.get('/refunds',(_,res)=>res.redirect('/terms#refunds'));
+app.get('/services',(_,res)=>res.redirect('/#services'));
+app.get('/faq',(_,res)=>res.redirect('/#faq'));
+app.get('/contact',(_,res)=>res.redirect('/about#contact'));
 app.get('/terms',       (_, res) => sendPageWithLoader(res, path.join(publicDir, 'terms.html')));
 app.get('/forgot',      (_, res) => sendPageWithLoader(res, path.join(publicDir, 'forgot.html')));
 app.get('/about',       (_, res) => sendPageWithLoader(res, path.join(publicDir, 'about.html')));
@@ -645,7 +653,7 @@ app.get('/admin', (req, res) => {
 
 // ── Existing admin pages ──────────────────────────────
 [
-  'dashboard', 'analysis', 'user', 'transactions', 'airtime-cash',
+  'vouchers', 'dashboard', 'analysis', 'user', 'transactions', 'airtime-cash',
   'notifications', 'manual-funding', 'spin-chance',
   'data-plans', 'api-keys',
   'referrals', 'sessions', 'josseyfey-data',

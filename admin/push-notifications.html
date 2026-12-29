@@ -1,28 +1,19 @@
 <!DOCTYPE html>
-<html class="admin-push-notifications bs staff" lang="en">
+<html class="atlas workspace admin-push-notifications bs staff" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Push Notifications - IA-Café Admin</title>
 
   <link rel="stylesheet" href="/style.css">
-</head>
+<script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
   <div class="container-fluid">
     <div class="row">
-      <!-- Sidebar -->
-      <div class="col-md-2 sidebar p-3">
-        <h4 class="mb-4"><i class="bi bi-broadcast"></i> IA-Café</h4>
-        <nav class="nav flex-column">
-          <a class="nav-link text-white" href="/admin/dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a>
-          <a class="nav-link text-white active" href="/admin/push-notifications"><i class="bi bi-bell"></i> Push Notifications</a>
-          <a class="nav-link text-white" href="/admin/user"><i class="bi bi-people"></i> Users</a>
-          <a class="nav-link text-white" href="/admin/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
-        </nav>
-      </div>
-
       <!-- Main Content -->
-      <div class="col-md-10 p-4">
+      <div class="col-12 p-3">
         <h2 class="mb-4"><i class="bi bi-bell"></i> Push Notification Center</h2>
 
         <!-- Stats Row -->
@@ -117,7 +108,7 @@
 
                     <!-- Segment Selector (hidden by default) -->
                     <div class="mb-3 d-none" id="segmentSelect">
-                      <label class="form-label">Select Segment</label>
+                      <label for="segmentValue" class="form-label">Select Segment</label>
                       <select class="form-select" id="segmentValue">
                         <option value="customers">All Customers</option>
                         <option value="vendors">Vendors</option>
@@ -142,20 +133,20 @@
 
                     <!-- Message Content -->
                     <div class="mb-3">
-                      <label class="form-label">Title *</label>
+                      <label for="notifTitle" class="form-label">Title *</label>
                       <input type="text" class="form-control" id="notifTitle" maxlength="60" placeholder="e.g., Flash Sale Alert!">
                       <small class="text-muted"><span id="titleCount">0</span>/60</small>
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">Message *</label>
+                      <label for="notifBody" class="form-label">Message *</label>
                       <textarea class="form-control" id="notifBody" rows="3" maxlength="150" placeholder="Your message here..."></textarea>
                       <small class="text-muted"><span id="bodyCount">0</span>/150</small>
                     </div>
 
                     <!-- Action URL -->
                     <div class="mb-3">
-                      <label class="form-label">Action URL</label>
+                      <label for="actionUrl" class="form-label">Action URL</label>
                       <select class="form-select" id="actionUrl">
                         <option value="/dashboard">Dashboard</option>
                         <option value="/fund">Fund Account</option>
@@ -186,7 +177,7 @@
 
                     <!-- Schedule -->
                     <div class="mb-3">
-                      <label class="form-label">Schedule (Optional)</label>
+                      <label for="scheduleTime" class="form-label">Schedule (Optional)</label>
                       <input type="datetime-local" class="form-control" id="scheduleTime">
                     </div>
 
@@ -315,12 +306,12 @@
         <div class="modal-body">
           <form id="automationForm">
             <div class="mb-3">
-              <label class="form-label">Rule Name</label>
+              <label for="ruleName" class="form-label">Rule Name</label>
               <input type="text" class="form-control" id="ruleName" placeholder="e.g., Order Complete Thank You" required>
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Trigger Event</label>
+              <label for="triggerType" class="form-label">Trigger Event</label>
               <select class="form-select" id="triggerType" required>
                 <option value="order_completed">Order Completed</option>
                 <option value="order_failed">Order Failed/Refunded</option>
@@ -335,24 +326,24 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Delay (minutes)</label>
+              <label for="delayMinutes" class="form-label">Delay (minutes)</label>
               <input type="number" class="form-control" id="delayMinutes" value="0" min="0">
               <small class="text-muted">0 = immediate</small>
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Notification Title</label>
+              <label for="autoTitle" class="form-label">Notification Title</label>
               <input type="text" class="form-control" id="autoTitle" required>
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Message Body</label>
+              <label for="autoBody" class="form-label">Message Body</label>
               <textarea class="form-control" id="autoBody" rows="2" required></textarea>
               <small class="text-muted">Variables: {{name}}, {{amount}}, {{product}}</small>
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Action URL</label>
+              <label for="autoUrl" class="form-label">Action URL</label>
               <input type="text" class="form-control" id="autoUrl" value="/dashboard">
             </div>
           </form>
@@ -368,7 +359,7 @@
   <!-- Toast Container -->
   <div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script>
     // State
     let selectedUsers = [];
@@ -684,7 +675,7 @@
     }
 
     async function deleteAutomation(id) {
-      if (!confirm('Delete this automation rule?')) return;
+      if (!await Atlas.confirm('Delete this automation rule?')) return;
 
       try {
         await fetch(`/api/admin/push/automation/${id}`, { method: 'DELETE' });

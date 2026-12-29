@@ -1,16 +1,5 @@
-// scanner.js
-// Requires jose in the page HTML before this script:
-// <script src="https://cdn.jsdelivr.net/npm/jose@5.2.4/dist/browser/index.min.js"></script>
-import { BrowserQRCodeReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.4/+esm';
-
+import {BrowserQRCodeReader,importJWK as importKey,jwtVerify} from '/vendor/tools/scan.js';
 (async () => {
-  console.log('[Scanner] init');
-  if (!window.jose) {
-    console.error('[Scanner] jose not loaded on page. Add the script tag before scanner.js');
-  } else {
-    console.log('[Scanner] jose ok');
-  }
-
   const video = document.getElementById('video');
   const statusBar = document.getElementById('statusBar');
   const modeSel = document.getElementById('mode');
@@ -22,7 +11,7 @@ import { BrowserQRCodeReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser
   const evInfo = document.getElementById('evInfo');
   const occ = document.getElementById('occ');
 
-  let codeReader = null;
+  let codeReader = null, controls,claiming=false;
   let manifest = null;
   let publicKey = null;
   let usedSet = new Set();
@@ -40,15 +29,15 @@ import { BrowserQRCodeReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser
   }
   function preloadSounds(){
     sounds = {
-      success: new Audio('/assets/sounds/success.mp3'),
-      vip:     new Audio('/assets/sounds/vip.mp3'),
-      warn:    new Audio('/assets/sounds/warn.mp3')
+      success: new Audio('/assets/sounds/success.wav'),
+      vip:     new Audio('/assets/sounds/vip.wav'),
+      warn:    new Audio('/assets/sounds/warn.wav')
     };
     for (const k of Object.keys(sounds)) { try { sounds[k].load(); } catch {} }
   }
   async function importJWK(jwk){
     console.log('[Scanner] importJWK', jwk?.kty, jwk?.crv ? `crv=${jwk.crv}` : '(no crv)');
-    return await window.jose.importJWK(jwk, 'EdDSA');
+    return await importKey(jwk, 'EdDSA');
   }
   async function hashJti(salt, jti){
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + jti));
@@ -138,7 +127,7 @@ import { BrowserQRCodeReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser
   }
 
   async function verifyTokenOffline(token){
-    const verified = await window.jose.jwtVerify(token, publicKey, { issuer:'iacafe' });
+    const verified = await jwtVerify(token, publicKey, { issuer:'iacafe' });
     console.log('[Scanner] jwt ok payload', verified.payload);
     return verified.payload; // { tid, eid, jti, ttype }
   }
@@ -169,8 +158,8 @@ import { BrowserQRCodeReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser
       preloadSounds();
       codeReader = new BrowserQRCodeReader();
       console.log('[Scanner] camera starting');
-      codeReader.decodeFromVideoDevice(undefined, video, async (result, err) => {
-        if (!result) {
+      startBtn.disabled=true;controls=await codeReader.decodeFromVideoDevice(undefined, video, async (result, err) => {
+        if (!result||claiming) {
           // err can be noisy; log only severe cases
           return;
         }
@@ -215,9 +204,7 @@ import { BrowserQRCodeReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser
         const color = meta.color_hex || '#0a0';
         const phrase = meta.voice_phrase || (mode === 'out' ? 'Exit granted' : (meta.level ? `${meta.level} admitted` : 'Admitted'));
         const snd = mode === 'out' ? 'success' : (meta.sound_key || (/vip|gold/i.test(meta.name||'') ? 'vip' : 'success'));
-        flash(phrase, color);
-        try { sounds[snd]?.play(); } catch {}
-        speak(phrase);
+        if(claiming)return;claiming=true;flash('Verifying admission…','#07534d');
 
         // 6) Server claim (atomic)
         fetch('/api/tickets/claim', {
@@ -229,11 +216,11 @@ import { BrowserQRCodeReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser
         .then(async r => {
           let data = null;
           try { data = await r.json(); } catch (e) { console.warn('[Scanner] claim JSON parse error', e); }
-          console.log('[Scanner] claim response', r.status, data);
-          return data || {};
+          return r.ok && r.status!==202 && data ? data : {ok:false,reason:data?.reason};
         })
         .then(resp => {
           if (resp.ok) {
+            flash(phrase,color);try{sounds[snd]?.play()}catch{}speak(phrase);
             if (mode === 'in') usedSet.add(jh);
             if (mode === 'out') usedSet.delete(jh);
           } else {
@@ -249,20 +236,21 @@ import { BrowserQRCodeReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser
             }
           }
         })
-        .catch((e) => { console.warn('[Scanner] claim fetch error', e); try { sounds.warn?.play(); } catch {}; flash('Network error', '#a00'); });
+        .finally(()=>{claiming=false}).catch((e) => { console.warn('[Scanner] claim fetch error', e); try { sounds.warn?.play(); } catch {}; flash('Network error', '#a00'); });
       });
       flash('Scanner started', '#0a0');
     } catch (e) {
       console.error('[Scanner] camera error', e);
-      flash('Camera error', '#a00');
+      startBtn.disabled=false;flash('Camera error', '#a00');
     }
   });
 
   stopBtn.addEventListener('click', () => {
-    try { codeReader?.reset(); console.log('[Scanner] camera stopped'); } catch (e) { console.warn('[Scanner] camera stop warn', e); }
+    try { controls?.stop();startBtn.disabled=false; console.log('[Scanner] camera stopped'); } catch (e) { console.warn('[Scanner] camera stop warn', e); }
     flash('Stopped', '#444');
   });
 
+  window.addEventListener('pagehide',()=>{controls?.stop();es?.close()});
   // Auto-fill eventId if query param present (optional manual preload)
   const p = new URLSearchParams(location.search);
   const qid = Number(p.get('event'));

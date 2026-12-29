@@ -47,7 +47,7 @@ function decryptPin(cipherBuf, ivBuf, tagBuf) {
 async function fetchDecryptedEpins(uid, request_id) {
   const { rows } = await pool.query(
     `SELECT network AS service_id, service_name, value, serial, instruction, pin_cipher, pin_iv, pin_tag
-     FROM epin_vouchers WHERE uid=$1 AND request_id=$2 ORDER BY id ASC`,
+     FROM epin_vouchers WHERE uid=$1 AND request_id=$2 AND coalesce(service_type,'') <> 'exampin' ORDER BY id ASC`,
     [uid, request_id],
   );
   return rows.map((r) => ({
@@ -342,6 +342,7 @@ router.post('/:id/email', auth, async (req, res) => {
     const fullName = userRes.rows[0]?.full_name || 'Customer';
     const accountEmail = userRes.rows[0]?.email;
     if (tx.type === 'epin' && req.body?.include_epins) {
+      if(!/^(success|successful|completed|delivered)$/i.test(tx.status))return res.status(409).json({success:false,msg:'Delivery is not confirmed.'});
       const row = (await pool.query('SELECT pin FROM users WHERE uid=$1 AND NOT is_locked', [uid]))
         .rows[0];
       if (

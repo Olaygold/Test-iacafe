@@ -423,6 +423,10 @@ router.post('/purchase', requireLogin, async (req, res) => {
     const total = round2(Number(tt.price) * quantity);
     if (Number(buyer.balance) < total) throw new Error('Insufficient balance');
 
+    if(req.body.quoted_price != null && req.body.quoted_price !== Number(tt.price)){
+      await client.query('ROLLBACK');
+      return res.status(409).json({success:false,msg:'Ticket price changed. Refresh before buying.'});
+    }
     const platform_fee = round2(total * FEE_RATE);
     const organizer_net = round2(total - platform_fee);
 

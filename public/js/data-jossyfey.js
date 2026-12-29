@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const types = [...new Set((out.data || []).map(x => x.type).filter(Boolean))].sort();
       if (!types.length){ typeHint.textContent = 'No active types for this network'; return; }
       typeHint.textContent = 'Choose data type';
-      typeChips.innerHTML = types.map(t => `<span class="chip" data-type="${escapeHtml(t)}"><i class="bi bi-collection"></i> ${escapeHtml(t)}</span>`).join('');
+      typeChips.innerHTML = types.map(t => `<button type="button" class="chip" data-type="${escapeHtml(t)}"><i class="bi bi-collection"></i> ${escapeHtml(t)}</button>`).join('');
       typeChips.querySelectorAll('.chip').forEach(ch=>{
         ch.addEventListener('click', ()=>{
           typeChips.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
@@ -234,6 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
     closeModal(confirmModal);
     pinErr.classList.add('hidden');
     buyPin.value = '';
+    Atlas.review(pinModal,state.network,state.selectedPlan.plan,phone,state.selectedPlan.amount_user);
     openModal(pinModal);
     buyPin.focus();
   });
@@ -250,27 +251,26 @@ document.addEventListener('DOMContentLoaded', () => {
     pinErr.classList.add('hidden');
 
     closeModal(pinModal);
+    if(processingModal.dataset.busy)return;
+    processingModal.dataset.busy='true';
     openModal(processingModal);
     try{
       const res = await fetch('/api/jossyfey/purchase', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
         credentials:'include',
-        body: JSON.stringify({ service_id: state.selectedPlan.service_id, requestId:(state.selectedPlan.reference ||= crypto.randomUUID()),quoted_price:Number(state.selectedPlan.price),mobileNumber: phone, pin })
+        body: JSON.stringify({ service_id: state.selectedPlan.service_id, requestId:(state.selectedPlan.reference ||= crypto.randomUUID()),quoted_price:Number(state.selectedPlan.amount_user),mobileNumber: phone, pin })
       });
       const out = await res.json();
       closeModal(processingModal);
-
-      if (!res.ok || !out.success){ toast(out.msg || 'Purchase failed'); return; }
-
-      toast(out.status === 'SUCCESS' ? 'Data purchase successful ✅' : 'Transaction pending ⏳');
+      Atlas.payment(res,out);
       await loadDashboard();
       await loadRecentData();
       if (state.network && state.type) loadPlans(planSearch.value.trim());
     }catch{
       closeModal(processingModal);
-      toast('Check transaction history before trying again.');
-    }
+      Atlas.payment();
+    }finally{delete processingModal.dataset.busy;buyPin.value=''}
   });
 
   // Search debounce + refresh
@@ -302,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Close overlays on backdrop click
-  [confirmModal, pinModal, processingModal].forEach(mod => {
+  [confirmModal, pinModal].forEach(mod => {
     mod.addEventListener('click', e => { if (e.target === mod) closeModal(mod); });
   });
 

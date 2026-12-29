@@ -1,12 +1,13 @@
 
 <!DOCTYPE html>
-<html class="public-docs-a2c ui-docs" lang="en">
+<html class="atlas public-docs-a2c ui-docs" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Airtime to Cash API - IA-Café Documentation</title>
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
 <body data-page="airtime-to-cash">
 
@@ -26,7 +27,7 @@
 
         <!-- Header -->
         <header class="page-header">
-            <h1 class="page-title">💸 Airtime to Cash (A2C) API</h1>
+            <h1 class="page-title">Airtime to Cash (A2C) API</h1>
             <p class="page-subtitle">
                 Convert airtime to wallet cash instantly. Supports MTN, Airtel, Glo and 9mobile.
                 Uses a secure 3-step OTP flow with smart session caching —
@@ -38,7 +39,7 @@
         <!-- QUICK OVERVIEW                                  -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">📊 Quick Overview</h2>
+            <h2 class="section-title">Quick Overview</h2>
 
             <div class="cards-grid">
                 <div class="info-card">
@@ -68,7 +69,7 @@
         <!-- PRICING                                         -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">💰 Pricing & Charges</h2>
+            <h2 class="section-title">Pricing & Charges</h2>
 
             <div class="table-wrapper">
                 <table>
@@ -133,7 +134,7 @@
         <!-- HOW IT WORKS                                    -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">🔄 How It Works</h2>
+            <h2 class="section-title">How It Works</h2>
 
             <div class="flow-steps">
 
@@ -212,7 +213,7 @@
         <!-- NETWORK IDS                                     -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">📡 Network IDs & Aliases</h2>
+            <h2 class="section-title">Network IDs & Aliases</h2>
 
             <div class="table-wrapper">
                 <table>
@@ -258,7 +259,7 @@
         <!-- ALL ENDPOINTS TABLE                             -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">🗂️ All Endpoints</h2>
+            <h2 class="section-title">All Endpoints</h2>
 
             <div class="table-wrapper">
                 <table>
@@ -316,7 +317,7 @@
         <!-- ENDPOINT 1: CONFIG                              -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">⚙️ GET /a2c/config</h2>
+            <h2 class="section-title">GET /a2c/config</h2>
             <p data-ui="sd73cbb44">
                 Returns the current A2C pricing configuration — charge percent,
                 flat fee, limits and supported networks.
@@ -370,7 +371,7 @@
         <!-- ENDPOINT 2: CHECK SESSION                       -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">🔍 POST /a2c/check-session</h2>
+            <h2 class="section-title">POST /a2c/check-session</h2>
             <p data-ui="sd73cbb44">
                 Check if a valid verified session already exists for a phone + network.
                 Call this <strong>before step 1</strong> to avoid unnecessary OTP requests.
@@ -466,7 +467,7 @@
         <!-- ENDPOINT 3: STEP 1                             -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">📱 Step 1 — POST /a2c/request-otp</h2>
+            <h2 class="section-title">Step 1 — POST /a2c/request-otp</h2>
             <p data-ui="sd73cbb44">
                 Initiates the A2C flow by sending an OTP to the SIM card.
                 If a valid session already exists for the same phone + network,
@@ -592,7 +593,7 @@
         <!-- ENDPOINT 4: STEP 2                             -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">✅ Step 2 — POST /a2c/verify-otp</h2>
+            <h2 class="section-title">Step 2 — POST /a2c/verify-otp</h2>
             <p data-ui="sd73cbb44">
                 Submit the OTP received on the phone to verify the session.
                 Once verified, the session is cached for 2 hours.
@@ -679,7 +680,7 @@
         <!-- ENDPOINT 5: STEP 3 — TRANSFER                  -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">💸 Step 3 — POST /a2c/transfer</h2>
+            <h2 class="section-title">Step 3 — POST /a2c/transfer</h2>
             <p data-ui="sd73cbb44">
                 The final step. Submit the airtime amount and the SIM's
                 Share &amp; Sell PIN to complete the conversion.
@@ -832,7 +833,7 @@
         <!-- ENDPOINT 6: RECENT                             -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">🕐 GET /a2c/recent</h2>
+            <h2 class="section-title">GET /a2c/recent</h2>
             <p data-ui="sd73cbb44">
                 Returns your most recent A2C transactions.
                 Use the optional <code class="inline-code">limit</code> query
@@ -932,7 +933,7 @@
         <!-- ERROR CODES                                     -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">⚠️ Error Codes & What They Mean</h2>
+            <h2 class="section-title">Error Codes & What They Mean</h2>
 
             <div class="alert alert-warning" data-ui="s8677744d">
                 <i class="bi bi-exclamation-triangle-fill"></i>
@@ -1176,7 +1177,7 @@
         <!-- IMPORTANT NOTES                                 -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">📌 Important Notes</h2>
+            <h2 class="section-title">Important Notes</h2>
 
             <div class="alert alert-danger" data-ui="s87c136df">
                 <i class="bi bi-shield-exclamation"></i>
@@ -1256,7 +1257,7 @@
         <!-- COMPLETE FLOW EXAMPLE — PYTHON                  -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">🐍 Complete Flow Example (Python)</h2>
+            <h2 class="section-title">Complete Flow Example (Python)</h2>
 
             <div class="code-block">
                 <div class="code-header">
@@ -1327,7 +1328,7 @@ else:
         <!-- COMPLETE FLOW EXAMPLE — JAVASCRIPT              -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">🟨 Complete Flow Example (JavaScript)</h2>
+            <h2 class="section-title">Complete Flow Example (JavaScript)</h2>
 
             <div class="code-block">
                 <div class="code-header">
@@ -1403,7 +1404,7 @@ if (r3.success) {
         <!-- PHP EXAMPLE                                     -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">🐘 Complete Flow Example (PHP)</h2>
+            <h2 class="section-title">Complete Flow Example (PHP)</h2>
 
             <div class="code-block">
                 <div class="code-header">

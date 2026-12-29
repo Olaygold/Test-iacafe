@@ -576,7 +576,7 @@ router.post('/purchase', async (req, res) => {
     try {
       ensureEpinKeyAvailable();
     } catch (e) {
-      console.error('EPINS_KEY error:', e.message);
+      console.error('EPINS_KEY error:');
       return res.status(500).json({ success: false, msg: 'Service temporarily unavailable' });
     }
 
@@ -843,14 +843,14 @@ router.post('/purchase', async (req, res) => {
 
     // Send email if requested
     let emailSent = false;
-    const recipientEmail = email || user.user_email;
+    const recipientEmail = req.body.email_copy === false ? '' : user.user_email;
 
     if (recipientEmail && isValidEmail(recipientEmail) && process.env.RESEND_API_KEY) {
       try {
         const vouchersResult = await pool.query(
           `
           SELECT serial, pin_cipher, pin_iv, pin_tag
-          FROM epin_vouchers WHERE uid = $1 AND request_id = $2 ORDER BY id ASC
+          FROM epin_vouchers WHERE uid = $1 AND request_id = $2 AND coalesce(service_type,'') <> 'exampin' ORDER BY id ASC
         `,
           [uid, requestId],
         );
@@ -921,7 +921,7 @@ router.post('/purchase', async (req, res) => {
 
         emailSent = Boolean(delivery?.data?.id && !delivery.error);
       } catch (emailErr) {
-        console.error('Email error:', emailErr.message);
+        console.error('Email error:');
       }
     }
 
@@ -982,7 +982,7 @@ router.get('/transactions', async (req, res) => {
 
     res.json({ success: true, transactions: result.rows, count: result.rows.length, offset });
   } catch (err) {
-    console.error('Transactions error:', err);
+    console.error('Transactions error:');
     res.status(500).json({ success: false, msg: 'Failed to load transactions' });
   }
 });
@@ -1018,7 +1018,7 @@ router.get('/request/:request_id', async (req, res) => {
     const vouchersResult = await pool.query(
       `
       SELECT id, serial, load_pin, check_balance
-      FROM epin_vouchers WHERE uid = $1 AND request_id = $2 ORDER BY id ASC
+      FROM epin_vouchers WHERE uid = $1 AND request_id = $2 AND coalesce(service_type,'') <> 'exampin' ORDER BY id ASC
     `,
       [uid, requestId],
     );
@@ -1035,7 +1035,7 @@ router.get('/request/:request_id', async (req, res) => {
       })),
     });
   } catch (err) {
-    console.error('Request error:', err);
+    console.error('Request error:');
     res.status(500).json({ success: false, msg: 'Failed to load order' });
   }
 });
@@ -1056,7 +1056,7 @@ router.post('/reveal', async (req, res) => {
       return res.status(400).json({ success: false, msg: 'Voucher ID and 4-digit PIN required' });
     }
 
-    const userResult = await pool.query('SELECT pin FROM users WHERE uid = $1', [uid]);
+    const userResult = await pool.query('SELECT pin FROM users WHERE uid = $1 AND NOT coalesce(is_locked,false)', [uid]);
     const pinValid = await bcrypt.compare(pin, userResult.rows[0]?.pin || '');
 
     if (!pinValid) {
@@ -1066,7 +1066,7 @@ router.post('/reveal', async (req, res) => {
     const voucherResult = await pool.query(
       `
       SELECT serial, load_pin, check_balance, pin_cipher, pin_iv, pin_tag
-      FROM epin_vouchers WHERE id = $1 AND uid = $2 LIMIT 1
+      FROM epin_vouchers v WHERE id = $1 AND uid = $2 AND coalesce(v.service_type,'') <> 'exampin' AND EXISTS (SELECT 1 FROM transactions t WHERE t.uid=v.uid AND t.request_id=v.request_id AND t.type='epin' AND lower(t.status) IN ('success','successful','completed','delivered')) LIMIT 1
     `,
       [Number(voucher_id), uid],
     );
@@ -1086,7 +1086,7 @@ router.post('/reveal', async (req, res) => {
       check_balance: row.check_balance,
     });
   } catch (err) {
-    console.error('Reveal error:', err);
+    console.error('Reveal error:');
     res.status(500).json({ success: false, msg: 'Failed to reveal PIN' });
   }
 });
@@ -1107,7 +1107,7 @@ router.post('/pdf', async (req, res) => {
       return res.status(400).json({ success: false, msg: 'Request ID and 4-digit PIN required' });
     }
 
-    const userResult = await pool.query('SELECT pin FROM users WHERE uid = $1', [uid]);
+    const userResult = await pool.query('SELECT pin FROM users WHERE uid = $1 AND NOT coalesce(is_locked,false)', [uid]);
     const pinValid = await bcrypt.compare(pin, userResult.rows[0]?.pin || '');
 
     if (!pinValid) {
@@ -1117,7 +1117,7 @@ router.post('/pdf', async (req, res) => {
     const headResult = await pool.query(
       `
       SELECT product, value, service_id, created_at
-      FROM transactions WHERE uid = $1 AND request_id = $2 AND type = 'epin' LIMIT 1
+      FROM transactions WHERE uid = $1 AND request_id = $2 AND type = 'epin' AND lower(status) IN ('success','successful','completed','delivered') LIMIT 1
     `,
       [uid, request_id],
     );
@@ -1133,7 +1133,7 @@ router.post('/pdf', async (req, res) => {
     const vouchersResult = await pool.query(
       `
       SELECT serial, pin_cipher, pin_iv, pin_tag
-      FROM epin_vouchers WHERE uid = $1 AND request_id = $2 ORDER BY id ASC
+      FROM epin_vouchers WHERE uid = $1 AND request_id = $2 AND coalesce(service_type,'') <> 'exampin' ORDER BY id ASC
     `,
       [uid, request_id],
     );
@@ -1163,7 +1163,7 @@ router.post('/pdf', async (req, res) => {
     res.setHeader('Content-Length', pdfBuffer.length);
     res.send(pdfBuffer);
   } catch (err) {
-    console.error('PDF error:', err);
+    console.error('PDF error:');
     res.status(500).json({ success: false, msg: 'Failed to generate PDF' });
   }
 });
@@ -1188,7 +1188,7 @@ router.post('/email', async (req, res) => {
       return res.status(400).json({ success: false, msg: 'Request ID and 4-digit PIN required' });
     }
 
-    const userResult = await pool.query('SELECT pin, email FROM users WHERE uid = $1', [uid]);
+    const userResult = await pool.query('SELECT pin, email FROM users WHERE uid = $1 AND NOT coalesce(is_locked,false)', [uid]);
     const user = userResult.rows[0];
     const pinValid = await bcrypt.compare(pin, user?.pin || '');
 
@@ -1196,7 +1196,8 @@ router.post('/email', async (req, res) => {
       return res.status(400).json({ success: false, msg: 'Incorrect PIN' });
     }
 
-    const recipientEmail = String(to || user?.email || '').trim();
+    const recipientEmail = String(user?.email || '').trim();
+    if (to && String(to).trim().toLowerCase() !== recipientEmail.toLowerCase()) return res.status(400).json({success:false,msg:'Use your account email.'});
     if (!recipientEmail || !isValidEmail(recipientEmail)) {
       return res.status(400).json({ success: false, msg: 'Valid email address required' });
     }
@@ -1204,7 +1205,7 @@ router.post('/email', async (req, res) => {
     const headResult = await pool.query(
       `
       SELECT product, value, service_id, created_at, quantity
-      FROM transactions WHERE uid = $1 AND request_id = $2 AND type = 'epin' LIMIT 1
+      FROM transactions WHERE uid = $1 AND request_id = $2 AND type = 'epin' AND lower(status) IN ('success','successful','completed','delivered') LIMIT 1
     `,
       [uid, request_id],
     );
@@ -1220,7 +1221,7 @@ router.post('/email', async (req, res) => {
     const vouchersResult = await pool.query(
       `
       SELECT serial, pin_cipher, pin_iv, pin_tag
-      FROM epin_vouchers WHERE uid = $1 AND request_id = $2 ORDER BY id ASC
+      FROM epin_vouchers WHERE uid = $1 AND request_id = $2 AND coalesce(service_type,'') <> 'exampin' ORDER BY id ASC
     `,
       [uid, request_id],
     );
@@ -1284,9 +1285,10 @@ router.post('/email', async (req, res) => {
       return res.status(502).json({ success: false, msg: 'Email delivery not confirmed' });
     res.json({ success: true, msg: 'PDF accepted for email delivery' });
   } catch (err) {
-    console.error('Email error:', err);
+    console.error('Email error:');
     res.status(500).json({ success: false, msg: 'Failed to send email' });
   }
 });
 
+router.readIssued = decryptPin;
 module.exports = router;

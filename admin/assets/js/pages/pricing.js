@@ -173,7 +173,7 @@
 
   function confirmAction(title, msg) {
     return new Promise(resolve => {
-      if (!confirmModal) { resolve(window.confirm(`${title}\n\n${msg}`)); return; }
+      if (!confirmModal) { resolve(Atlas.confirm(`${title}\n\n${msg}`)); return; }
       if (confirmTitle) confirmTitle.textContent = title;
       if (confirmMsg)   confirmMsg.textContent   = msg;
       modalShow(confirmModal);

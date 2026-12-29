@@ -83,6 +83,25 @@ const fs = require('fs');
         if (name === '/api/notifications/stream')
           return route.fulfill({ contentType: 'text/event-stream', body: ': ping\n\n' });
         const data = {
+          '/api/transactions/list': {
+            success: true,
+            data: [
+              { id: 1, type: 'data', status: 'success', amount: 500, created_at: new Date().toISOString() },
+            ],
+            total: 1,
+          },
+          '/api/transactions/1': {
+            success: true,
+            tx: { id: 1, type: 'data', status: 'success', amount: 500 },
+          },
+          '/api/247/plans': {
+            success: true,
+            data: [{ name: '1 GB', validity: '7 days', user_price: 500, data_type: 'SME', data_plan: 18 }],
+          },
+          '/api/transfer/saved': {
+            success: true,
+            data: [{ id: 1, recipient_uid: 'A35', full_name: 'Test User' }],
+          },
           '/api/transfer/config': {
             success: true,
             data: { fee_percent: 0, min_amount: 50, max_amount: 100000, external_sites: [] },
@@ -163,6 +182,10 @@ const fs = require('fs');
       console.log('Checking width', width);
       await page.setViewportSize({ width, height: 850 });
       for (path of [
+        'tickets/index',
+        'tickets/mine',
+        'about',
+        'airtime-to-cash',
         'datack',
         'transfer',
         'spin',
@@ -203,6 +226,45 @@ const fs = require('fs');
           await page.waitForLoadState('networkidle');
         else await page.waitForTimeout(160);
         await check(path);
+        if (await page.locator('ia-navigation').count()) {
+          const nav = page.locator(width <= 1000 ? 'ia-navigation .dock' : 'ia-navigation .rail');
+          if (
+            !(await nav.isVisible()) ||
+            (await nav.evaluate((el) => getComputedStyle(el).position !== 'fixed'))
+          )
+            issues.add(path + ' missing fixed navigation at ' + width);
+        }
+        if (path === 'transfer') {
+          await page.click('.baymenu');
+          await page.locator('#baydrawer[open]').waitFor();
+          await check('drawer');
+          await page.click('.baybrand button');
+          await page.click('.saved-item');
+          await page.click('#iBtn1Next');
+          await page.locator('#amountInput').waitFor();
+          await check('transfer amount');
+        }
+        if (path === 'data3') {
+          await page.click('.plan-buy-btn');
+          await page.locator('#buyPhone').waitFor();
+          await check('data confirmation');
+          await page.click('#cancelConfirmBtn');
+        }
+        if (path === 'transactions') {
+          await page.click('.ledger-item');
+          await page.locator('#receiptDetails').getByText('Transaction ID').waitFor();
+          await check('receipt');
+          await page.click('#txModal .modal-close-btn');
+          await page.click('.historybar .refine');
+          await page.locator('#f_type').waitFor();
+          await check('history filters');
+        }
+        if (path === 'profile') {
+          await page.locator('summary').filter({ hasText: 'Security' }).click();
+          await page.click('#changePinBtn');
+          await page.locator('#modalPin').waitFor();
+          await check('profile PIN dialog');
+        }
         if (path === 'dashboard') {
           await page.click('#toggleBal');
           await page.getByText('₦ ••••••').waitFor();

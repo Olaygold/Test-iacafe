@@ -114,7 +114,7 @@
 
   // Approve/Reject actions
   async function approveSale(id, btn) {
-    const reason=prompt('Describe the verification of the linked receipt before crediting.');if(!reason||reason.trim().length<6)return;
+    const reason=await Atlas.prompt('Describe the verification of the linked receipt before crediting.');if(!reason||reason.trim().length<6)return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Approving…';
     try {
       const { ok, data } = await window.Admin.fetchJSON('/api/airtime-cash/admin/approve', {
@@ -126,18 +126,18 @@
         window.Admin.toast('Approved');
         await loadSales();
       } else {
-        alert(data?.msg || 'Failed');
+        Atlas.toast(data?.msg || 'Failed');
       }
     } catch (e) {
-      alert('Failed');
+      Atlas.toast('Failed');
     } finally {
       btn.disabled = false; btn.textContent = old;
     }
   }
 
   async function rejectSale(id, btn) {
-    const reason=prompt('Reason for rejection');if(!reason||reason.trim().length<6)return;
-    if (!confirm('Reject this sale?')) return;
+    const reason=await Atlas.prompt('Reason for rejection');if(!reason||reason.trim().length<6)return;
+    if (!await Atlas.confirm('Reject this sale?')) return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Rejecting…';
     try {
       const { ok, data } = await window.Admin.fetchJSON('/api/airtime-cash/admin/reject', {
@@ -149,10 +149,10 @@
         window.Admin.toast('Rejected');
         await loadSales();
       } else {
-        alert(data?.msg || 'Failed');
+        Atlas.toast(data?.msg || 'Failed');
       }
     } catch (e) {
-      alert('Failed');
+      Atlas.toast('Failed');
     } finally {
       btn.disabled = false; btn.textContent = old;
     }
@@ -173,7 +173,7 @@
   async function doLink() {
     const sale_id = Number(els.linkSaleId.value);
     const sms_id = Number(els.linkSmsId.textContent);
-    if (!sale_id || !sms_id) return alert('Enter sale_id');
+    if (!sale_id || !sms_id) return Atlas.toast('Enter sale_id');
 
     const btn = els.doLink;
     const old = btn.textContent;
@@ -189,10 +189,10 @@
         closeLinkModal();
         await Promise.all([loadSales(), loadSMS()]);
       } else {
-        alert(data?.msg || 'Failed');
+        Atlas.toast(data?.msg || 'Failed');
       }
     } catch {
-      alert('Failed');
+      Atlas.toast('Failed');
     } finally {
       btn.disabled = false; btn.textContent = old;
     }

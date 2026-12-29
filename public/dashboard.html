@@ -1,5 +1,5 @@
 <!doctype html>
-<html class="public-dashboard bs" lang="en">
+<html class="atlas public-dashboard bs" lang="en">
   <head>
     <meta charset="UTF-8" />
     <title>IA Café – Dashboard</title>
@@ -10,7 +10,8 @@
 
     <link rel="icon" href="/images/cafe.svg" />
     <link rel="stylesheet" href="/style.css" />
-  </head>
+  <script src="/js/atlas.js"></script>
+</head>
   <body class="harbour">
     <aside class="rail">
       <a class="cafe-logo" href="/dashboard"
@@ -277,7 +278,7 @@
               <path
                 d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
               /></svg
-            ><span id="notifBadge" class="hidden"></span></button
+            ><span aria-live="polite" id="notifBadge" class="hidden"></span></button
           ><a id="avatar" aria-label="Open profile" href="/profile"
             ><svg
               aria-hidden="true"
@@ -317,7 +318,7 @@
           <button id="pbDismiss" class="pb-dismiss btn-ghost btn-sm">Dismiss</button>
         </div>
       </div>
-      <section class="lagoon" aria-label="Wallet">
+      <div class="account-board"><section class="lagoon" aria-label="Wallet">
         <div class="wallet-label">
           Available balance<button id="toggleBal" aria-label="Show or hide balance">
             <i class="bi bi-eye" id="eyeIco"></i>
@@ -382,9 +383,10 @@
           >
         </div>
       </section>
-      <section class="home-panel service-panel">
+      <section class="wallet-side a-card a-stack"><h2>My shortcuts</h2><a href="/exam#library"><i class="bi bi-ticket-perforated"></i><span>My PINs<small>Exam &amp; recharge</small></span><i class="bi bi-chevron-right"></i></a><a href="/refer"><i class="bi bi-people"></i><span>Referrals<small>Invites &amp; rewards</small></span><i class="bi bi-chevron-right"></i></a></section></div>
+<section class="home-panel service-panel">
         <div class="block-title">
-          <h2>Quick services</h2>
+          <h2>Pay for a service</h2>
           <button id="expandServices" aria-expanded="false" aria-controls="grid">
             <span>View all</span
             ><svg
@@ -680,7 +682,7 @@
         </div>
         <div id="txWrap" aria-live="polite">Loading activity…</div>
       </section>
-      <footer class="home-foot">
+      <footer class="home-foot"><a href="/profile#developer">Developer tools</a>
         <span>© <span id="yearNow"></span> IA Café</span
         ><a href="/support"
           ><svg
@@ -995,5 +997,5 @@
         });
       }
     </script>
-  </body>
+  <script>if(location.hash==='#notifications')addEventListener('load',()=>document.getElementById('notifBtn').click())</script></body>
 </html>

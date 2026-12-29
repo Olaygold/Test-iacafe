@@ -1,12 +1,13 @@
 
 <!doctype html>
-<html class="admin-dashboard admin-kit staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-dashboard admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin Dashboard</title>
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
 <body>
   <!-- Menu injection point -->
@@ -27,7 +28,7 @@
           <input id="autoRefresh" type="checkbox" data-ui="sd9ea4abf">
           Auto
         </label>
-        <button id="themeBtn2" class="btn" title="Toggle theme">🌙</button>
+
       </div>
     </div>
 
@@ -43,7 +44,6 @@
     <!-- ── Provider Balances ──────────────────────────────────────────────── -->
     <div class="section-title">Provider Balances</div>
     <div class="grid kpis">
-
 
       <div class="kpi">
         <div class="kpi-accent blue"></div>
@@ -195,7 +195,7 @@
       <div class="hd">
         <div>Orders by Category & Status</div>
       </div>
-      <div class="bd">
+      <div class="bd a-scroll" tabindex="0" role="region" aria-label="Order breakdown">
         <table class="order-table" id="orderBreakdownTable">
           <thead>
             <tr>
@@ -234,7 +234,7 @@
   </main>
 
   <!-- Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="/vendor/tools/chart.js" defer></script>
   <script src="/admin/assets/js/admin.js" defer></script>
   <script src="/admin/assets/js/admin-dashboard.js" defer></script>
 </body>

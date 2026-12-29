@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="public-developer ui-docs" lang="en">
+<html class="atlas public-developer ui-docs" lang="en">
 <head>
     <!-- Basic -->
     <meta charset="UTF-8">
@@ -47,6 +47,7 @@
 
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
 
 <body data-page="overview">
@@ -59,11 +60,8 @@
     <main class="main">
         <!-- Hero Section -->
         <section class="hero-section">
-            <h1 class="hero-title">IA-Café Developer API</h1>
-            <p class="hero-subtitle">
-                Build powerful VTU applications with our comprehensive API.
-                Airtime, Data, Electricity, TV, Betting, ePINs, and SMM services — all in one place.
-            </p>
+            <h1 class="hero-title">IA Café Developer API</h1>
+            <p class="hero-subtitle">Integrate airtime, data and electricity payments. Check your balance, track orders and receive webhooks.</p>
             <div class="hero-buttons">
                 <a href="/docs/getting-started" class="btn btn-primary">
                     <i class="bi bi-rocket-takeoff"></i> Get Started
@@ -76,12 +74,12 @@
 
         <!-- Quick Info Cards -->
         <section class="section">
-            <h2 class="section-title">🚀 Why Use Our API?</h2>
+            <h2 class="section-title">Why Use Our API?</h2>
             <div class="cards-grid">
                 <div class="info-card">
                     <div class="info-card-icon">⚡</div>
-                    <h3 class="info-card-title">Fast & Reliable</h3>
-                    <p class="info-card-text">99.9% uptime with instant transaction processing. Your customers get their services in seconds.</p>
+                    <h3 class="info-card-title">Order tracking</h3>
+                    <p class="info-card-text">Check the current status of an order before retrying a payment.</p>
                 </div>
                 <div class="info-card">
                     <div class="info-card-icon">💰</div>
@@ -103,7 +101,7 @@
 
         <!-- Base URL -->
         <section class="section">
-            <h2 class="section-title">🔗 Base URL</h2>
+            <h2 class="section-title">Base URL</h2>
             <div class="endpoint-box">
                 <span class="endpoint-url">https://iacafe.com.ng/devapi/v1</span>
             </div>
@@ -112,7 +110,7 @@
 
         <!-- Authentication -->
         <section class="section">
-            <h2 class="section-title">🔐 Authentication</h2>
+            <h2 class="section-title">Authentication</h2>
             <div class="section-content">
                 <p>Every request requires an API key. Get yours from <a href="/profile">Profile → Developer</a>.</p>
 
@@ -142,8 +140,8 @@ X-API-Key: ak_live_your_api_key_here</pre>
 
         <!-- Available Endpoints -->
         <section class="section">
-            <h2 class="section-title">📚 Available Endpoints</h2>
-            <div class="endpoints-grid">
+            <h2 class="section-title">Available Endpoints</h2>
+            <div class="endpoints-grid" id="endpoints">
                 <a href="/docs/airtime" class="endpoint-card">
                     <div class="endpoint-card-header">
                         <div class="endpoint-card-icon">📱</div>
@@ -237,7 +235,7 @@ X-API-Key: ak_live_your_api_key_here</pre>
 
         <!-- Response Format -->
         <section class="section">
-            <h2 class="section-title">📦 Response Format</h2>
+            <h2 class="section-title">Response Format</h2>
             <div class="section-content">
                 <p>All API responses follow a consistent format:</p>
 
@@ -291,7 +289,7 @@ X-API-Key: ak_live_your_api_key_here</pre>
 
         <!-- HTTP Status Codes -->
         <section class="section">
-            <h2 class="section-title">📊 HTTP Status Codes</h2>
+            <h2 class="section-title">HTTP Status Codes</h2>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -349,7 +347,7 @@ X-API-Key: ak_live_your_api_key_here</pre>
 
         <!-- Need Help -->
         <section class="section">
-            <h2 class="section-title">💬 Need Help?</h2>
+            <h2 class="section-title">Need Help?</h2>
             <div class="cards-grid">
                 <div class="info-card">
                     <div class="info-card-icon">📧</div>

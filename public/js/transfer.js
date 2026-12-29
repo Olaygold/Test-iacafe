@@ -54,6 +54,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // HELPERS
   // ════════════════════════════════════════════════
 
+  function safeText(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
   function money(n) {
     return '₦' + Number(n || 0).toLocaleString(undefined, {
       minimumFractionDigits: 2,
@@ -248,10 +249,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       scroll.innerHTML = data.data.map(s => `
-        <div class="saved-item" data-uid="${s.recipient_uid}"
-             data-name="${s.full_name}" data-id="${s.id}">
-          <div class="sv-av">${initials(s.full_name)}</div>
-          <div class="sv-name">${(s.label || s.full_name).split(' ')[0]}</div>
+        <div class="saved-item" data-uid="${safeText(s.recipient_uid)}"
+             data-name="${safeText(s.full_name)}" data-id="${s.id}">
+          <div class="sv-av">${safeText(initials(s.full_name))}</div>
+          <div class="sv-name">${safeText((s.label || s.full_name).split(' ')[0])}</div>
           <button class="sv-del" data-id="${s.id}"
                   title="Remove">✕</button>
         </div>`).join('');
@@ -555,7 +556,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const data = await r.json();
 
-      if (!data.success) {
+      if(r.status===202||r.status>=500||/pending|processing/i.test(data.status)){Atlas.payment();return}
+      if (!r.ok || data.success!==true || !data.data) {
         // Wrong PIN — clear & refocus
         clearPIN('pinRow');
         document.querySelectorAll('#pinRow .pin-d')[0]?.focus();
@@ -604,7 +606,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (window.App?.loadHeader) window.App.loadHeader();
 
     } catch {
-      showToast('error', 'Network Error', 'Check connection and try again.');
+      showToast('error', 'Network Error', 'Check transaction history before retrying.');
       document.getElementById('pinErr').textContent = 'Network error. Try again.';
     } finally {
       setLoading(iBtn3Send, false);
@@ -949,7 +951,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const data = await r.json();
 
-      if (!data.success) {
+      if(r.status===202||r.status>=500||/pending|processing/i.test(data.status)){Atlas.payment();return}
+      if (!r.ok || data.success!==true || !data.data) {
         clearPIN('extPinRow');
         document.querySelectorAll('#extPinRow .pin-d')[0]?.focus();
         eBtn3Send.disabled = true;
@@ -977,7 +980,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (window.App?.loadHeader) window.App.loadHeader();
 
     } catch {
-      showToast('error', 'Network Error', 'Check connection and try again.');
+      showToast('error', 'Network Error', 'Check transaction history before retrying.');
       document.getElementById('extPinErr').textContent = 'Network error.';
     } finally {
       setLoading(eBtn3Send, false);
@@ -1287,13 +1290,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
             <div class="trf-info">
               <div class="trf-name">
-                ${isOut ? 'To' : isExt ? 'External' : 'From'}: ${label || '—'}
+                ${isOut ? 'To' : isExt ? 'External' : 'From'}: ${safeText(label || '—')}
               </div>
               <div class="trf-time">${relTime(tx.created_at)}</div>
             </div>
             <div class="trf-right">
               <div class="trf-amt ${amtCls}">${sign}${money(tx.amount)}</div>
-              <div class="trf-status">✓ Success</div>
+              <div class="trf-status">${safeText(tx.status||'')}</div>
             </div>
           </div>`;
       }).join('');

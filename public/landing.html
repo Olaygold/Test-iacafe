@@ -1,5 +1,5 @@
 <!doctype html>
-<html class="public-landing studio-kit" lang="en-NG">
+<html class="atlas front public-landing studio-kit" lang="en-NG">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -19,27 +19,18 @@
     <link rel="icon" href="/icons/icon-192x192.png" />
 
     <link rel="stylesheet" href="/style.css" />
-  </head>
+  <script src="/js/atlas.js"></script>
+</head>
   <body class="studio">
-    <header>
-      <div class="wrap bar">
-        <a class="cafe-logo" href="/"><img width="39" height="39" alt="" src="/images/cafe.svg" />IA Café</a>
-        <nav>
-          <a class="optional" href="#services">Services</a><a class="optional" href="/pricing">Pricing</a
-          ><a class="optional" href="/developer">Developers</a><a href="/login">Log in</a
-          ><a class="cta primary" href="/register">Sign up</a>
-        </nav>
-      </div>
-    </header>
+    <header class="frontbar"><div><a class="cafe-logo" href="/"><img width="36" height="36" alt="" src="/images/cafe.svg">IA Café</a><nav aria-label="Website"><a href="/#services">Services</a><a href="/pricing">Pricing</a><a href="/about">About us</a><a href="/developer">Developers</a></nav><a class="frontlogin" href="/login">Sign in</a><a class="frontcta" href="/register">Sign up</a><details><summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></summary><div><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/about">About us</a><a href="/developer">Developer API</a><a href="/terms">Terms &amp; privacy</a><a href="/dashboard">Open wallet →</a></div></details></div></header>
     <main class="wrap">
       <section class="intro">
         <div>
-          <div class="kicker">Payments in Nigeria</div>
+          <div class="kicker">IA Café  /  Digital services</div>
           <h1>
-            One wallet for<br />
-            <em>everyday</em> payments.
+            Everyday payments.<br><em>One wallet.</em>
           </h1>
-          <p>Top up a phone, buy data or pay your electricity bill. Keep every receipt in the same place.</p>
+          <p>Top up your number, send money and pay for power. Track each payment from your wallet.</p>
           <div class="bar">
             <a href="/register" class="cta primary">Create an account <span>→</span></a
             ><a href="/pricing">View rates</a>
@@ -67,7 +58,7 @@
           </div>
         </div>
       </section>
-      <section id="services" class="services">
+      <div class="service-intro"><h2>Everyday essentials</h2><a href="/pricing">Compare prices →</a></div><section id="services" class="services">
         <a href="/airtime"
           ><svg width="30" height="30" aria-hidden="true">
             <path
@@ -121,7 +112,7 @@
         </div>
         <a class="cta" href="/developer">Read the API docs ↗</a>
       </section>
-    </main>
+    <section id="faq" class="a-card a-stack"><h2>Common questions</h2><details><summary>How do I add money?</summary><p>Sign in, choose Add money and follow the instructions for your account. Confirm the beneficiary and any fees before transferring.</p></details><details><summary>Where are my exam and recharge PINs?</summary><p>Open My PINs on the dashboard, select the purchase and use your wallet PIN to unlock a confirmed delivery. Never share your wallet PIN.</p></details><details><summary>What if my payment is pending?</summary><p>Check History before trying again. If the status does not change, send your reference to <a href="/about#contact">support</a>. Read our <a href="/terms#refunds">refund terms</a>.</p></details></section></main>
     <footer>
       <div class="wrap bar">
         <strong>IA CAFÉ</strong>

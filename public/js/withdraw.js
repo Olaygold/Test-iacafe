@@ -120,9 +120,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let rates;
   try{const resp=await fetch('/api/withdrawal/config');if(resp.ok)rates=await resp.json();}catch{rates=null;}
-  if(!rates){document.getElementById('feeSchedule').textContent='Rates unavailable. Reload before withdrawing.';if(amountInput)amountInput.disabled=true;}
+  if(!rates || ![rates.flat,rates.threshold,rates.percent].every(x=>x!=null && x!=='' && Number.isFinite(Number(x)) && Number(x)>=0)){rates=null;document.getElementById('feeSchedule').textContent='Rates unavailable. Reload before withdrawing.';if(amountInput)amountInput.disabled=true;}
   else document.getElementById('feeSchedule').textContent=`Fee: ${ngn(rates.flat)} up to ${ngn(rates.threshold)}, then ${rates.percent}% above that threshold.`;
-  const calcFee = a=> a>rates.threshold ? Number((a*rates.percent/100).toFixed(2)):rates.flat;
+  const calcFee = a=> !rates?NaN:a>rates.threshold ? Number((a*rates.percent/100).toFixed(2)):Number(rates.flat);
 
   /* ─────────────────────────────────────────────
      TOAST SYSTEM (SS Fashion)
@@ -227,6 +227,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       credentials: 'include'
     });
     const data = await r.json().catch(() => ({}));
+    if(path==='/request' && (r.status===202 || r.status>=500 || data.success==null))return {processing:true,msg:'Not confirmed. Check history before trying again.'};
     if (!r.ok || data.success === false) {
       throw new Error(data.msg || data.message || 'Request failed');
     }

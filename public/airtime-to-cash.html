@@ -1,38 +1,21 @@
 <!DOCTYPE html>
-<html class="public-airtime-to-cash bs ui-kit" lang="en">
+<html class="atlas public-airtime-to-cash bs ui-kit bay" lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>IA Café – Airtime to Cash</title>
+  <title>Airtime to cash · IA Café</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#00785f" />
   <meta name="description" content="Convert your airtime to cash instantly. MTN, Airtel, Glo, 9mobile supported." />
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
-<body>
+<body><ia-navigation data-page="airtime-to-cash"></ia-navigation><script src="/js/navigation.js"></script>
 
-  <div id="offcanvasSlot"></div>
+
 
   <!-- Header -->
-  <header class="header-bar">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm"></span> Loading...
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm"></span>
-      </span>
-      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
-    </div>
-  </header>
+
 
   <!-- Toast -->
   <div id="toastNotification" class="toast-notification" role="alert">
@@ -44,26 +27,14 @@
     <button class="toast-close" onclick="hideToast()"><i class="bi bi-x-lg"></i></button>
   </div>
 
-  <main class="container-fluid px-3 pt-3">
+  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Airtime to cash</h1><p>Convert airtime to wallet funds.</p></div></div>
 
     <!-- Hero -->
-    <div class="page-hero">
-      <div class="page-hero-content">
-        <h2><i class="bi bi-arrow-left-right"></i> Airtime to Cash</h2>
-        <p>Convert excess airtime to cash in your wallet instantly</p>
-        <div class="info-badges">
-          <div class="info-badge" id="badgeCharge">
-            <i class="bi bi-percent"></i> <span id="badgeChargeText">Loading...</span>
-          </div>
-          <div class="info-badge" id="badgeFee">
-            <i class="bi bi-cash"></i> <span id="badgeFeeText">Loading...</span>
-          </div>
-          <div class="info-badge">
-            <i class="bi bi-lightning-charge-fill"></i> Instant
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="bayextra"><div class="info-badge" id="badgeCharge">
+<i class="bi bi-percent"></i> <span id="badgeChargeText">Loading...</span>
+</div><div class="info-badge" id="badgeFee">
+<i class="bi bi-cash"></i> <span id="badgeFeeText">Loading...</span>
+</div></div>
 
     <!-- Steps Indicator -->
     <div class="steps-indicator" id="stepsIndicator">
@@ -229,7 +200,7 @@
   </main>
 
   <!-- Bottom Nav -->
-  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
 
   <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="/js/common.js" defer></script>

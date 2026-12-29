@@ -1,60 +1,17 @@
 
 <!doctype html>
-<html class="admin-user staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-user staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin Users</title>
 
   <link rel="stylesheet" href="/style.css">
-</head>
+<script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
   <!-- Top navigation -->
-  <header class="nav">
-    <div class="nav-inner">
-      <div class="brand">
-        <div class="logo">A</div>
-        <div class="txt">IA-Café Admin</div>
-      </div>
-
-      <!-- Desktop group menus -->
-      <nav class="groupbar" aria-label="Primary">
-<details class="dd"><summary>Operations ▾</summary><div class="panel"><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div></details>
-<details class="dd"><summary>Customers ▾</summary><div class="panel"><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div></details>
-<details class="dd"><summary>Ledger ▾</summary><div class="panel"><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div></details>
-<details class="dd"><summary>Catalog ▾</summary><div class="panel"><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div></details>
-<details class="dd"><summary>Developer ▾</summary><div class="panel"><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div></details>
-<details class="dd"><summary>Tools ▾</summary><div class="panel"><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div></details>
-</nav>
-
-      <!-- Actions -->
-      <div class="actions">
-        <span class="live"><span class="dot"></span>Live</span>
-        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
-        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Mobile overlay menu -->
-  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
-    <div class="m-head">
-      <div data-ui="sb3f627f0">Menu</div>
-      <button id="closeMenu" class="btn">Close</button>
-    </div>
-    <div class="sheet">
-      <div class="m-groups">
-<details><summary>Operations</summary><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></details>
-<details><summary>Customers</summary><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></details>
-<details><summary>Ledger</summary><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></details>
-<details><summary>Catalog</summary><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></details>
-<details><summary>Developer</summary><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></details>
-<details><summary>Tools</summary><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></details>
-</div>
-    </div>
-  </div>
-
-  <!-- Main content -->
   <main class="main">
     <div class="topbar">
       <div class="title">Users</div>
@@ -156,12 +113,11 @@
       <!-- Flags & Roles -->
       <section class="pane" id="pane-flags">
         <div class="grid2">
-          <div class="field"><label>Full name</label><input id="f_full_name"/></div>
-          <div class="field"><label>Phone</label><input id="f_phone"/></div>
+          <div class="field"><label for="f_full_name">Full name</label><input id="f_full_name"/></div>
+          <div class="field"><label for="f_phone">Phone</label><input id="f_phone"/></div>
           <div class="field"><label>Verified</label><div><input id="f_verified" type="checkbox"/> <span class="muted">is_verified</span></div></div>
           <div class="field"><label>Locked</label><div><input id="f_locked" type="checkbox"/> <span class="muted">is_locked</span></div></div>
           <div class="field"><label>Phone locked</label><div><input id="f_phone_locked" type="checkbox"/> <span class="muted">phone_locked</span></div></div>
-
 
         </div>
         <div data-ui="s6a8e0598"></div>
@@ -172,12 +128,12 @@
       <section class="pane" id="pane-balance">
         <div class="field"><label>Current balance</label><div id="b_current" data-ui="s2b953210">—</div></div>
         <div class="grid2">
-          <div class="field"><label>Direction</label>
+          <div class="field"><label for="b_dir">Direction</label>
             <select id="b_dir"><option value="credit">Credit</option><option value="debit">Debit</option></select>
           </div>
-          <div class="field"><label>Amount (NGN)</label><input id="b_amount" type="number" min="0" step="0.01"/></div>
+          <div class="field"><label for="b_amount">Amount (NGN)</label><input id="b_amount" type="number" min="0" step="0.01"/></div>
         </div>
-        <div class="field"><label>Reason</label><textarea id="b_reason" rows="3" placeholder="Reason (optional)"></textarea></div>
+        <div class="field"><label for="b_reason">Reason</label><textarea id="b_reason" rows="3" placeholder="Reason (optional)"></textarea></div>
         <button class="btn primary" id="applyBalance">Apply</button>
       </section>
 
@@ -222,23 +178,6 @@
 
   <script>
     // Mobile menu
-    const mobileMenu = document.getElementById('mobileMenu');
-    document.getElementById('openMenu').onclick = () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); };
-    document.getElementById('closeMenu').onclick = () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); };
-    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
-
-    // Theme toggle
-    const root = document.documentElement;
-    const themeBtn = document.getElementById('themeBtn');
-    let theme = localStorage.getItem('theme') || 'light';
-    root.setAttribute('data-theme', theme);
-    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    themeBtn.onclick = () => {
-      theme = theme === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    };
 
     // Helpers
     const $ = (id) => document.getElementById(id);
@@ -351,9 +290,9 @@
     // Detail loading
     async function openDrawer(uid) {
       const r = await fetch(`/api/admin/users/${encodeURIComponent(uid)}`);
-      if (!r.ok) return alert('Error loading user');
+      if (!r.ok) return Atlas.toast('Error loading user');
       const j = await r.json();
-      if (!j.success) return alert('Error loading user');
+      if (!j.success) return Atlas.toast('Error loading user');
       const u = j.user;
       S.selected = u;
 
@@ -435,7 +374,7 @@
     // Save flags/roles
     document.getElementById('saveFlags').onclick = async () => {
       if (!S.selected) return;
-      const reason=prompt('Reason for this account change (6–300 characters)');if(!reason||reason.trim().length<6)return;
+      const reason=await Atlas.prompt('Reason for this account change (6–300 characters)');if(!reason||reason.trim().length<6)return;
       const body = {reason,
         full_name: document.getElementById('f_full_name').value.trim(),
         phone: document.getElementById('f_phone').value.trim(),
@@ -443,13 +382,12 @@
         is_locked: document.getElementById('f_locked').checked,
         phone_locked: document.getElementById('f_phone_locked').checked,
 
-
       };
       const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
       const j = await r.json();
-      if (!r.ok || !j.success) return alert('Update failed');
+      if (!r.ok || !j.success) return Atlas.toast('Update failed');
       S.selected = j.user;
       document.getElementById('d_name').textContent = j.user.full_name;
       document.getElementById('d_phone').textContent = j.user.phone || '—';
@@ -463,8 +401,8 @@
       const dir = document.getElementById('b_dir').value;
       const amt = Number(document.getElementById('b_amount').value);
       const reason = document.getElementById('b_reason').value.trim();
-      if (!(amt > 0)) return alert('Enter amount');
-      if(reason.length<6)return alert('A reason of at least six characters is required');
+      if (!(amt > 0)) return Atlas.toast('Enter amount');
+      if(reason.length<6)return Atlas.toast('A reason of at least six characters is required');
       const fingerprint=JSON.stringify([S.selected.uid,dir,amt,reason]);
       if(S.adjustment?.fingerprint!==fingerprint)S.adjustment={fingerprint,key:crypto.randomUUID()};
       const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}/adjust-balance`, {
@@ -472,7 +410,7 @@
         body: JSON.stringify({ direction: dir, amount: amt, reason,idempotency_key:S.adjustment.key })
       });
       const j = await r.json();
-      if (!r.ok || !j.success) return alert(j.msg||'Adjust failed');
+      if (!r.ok || !j.success) return Atlas.toast(j.msg||'Adjust failed');
       S.adjustment=null;
       document.getElementById('b_current').textContent = fmtMoney(j.after);
       document.getElementById('d_balance').textContent = fmtMoney(j.after);
@@ -486,7 +424,7 @@
       if (!S.selected) return;
       const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}/reset-password`, { method: 'POST' });
       const j = await r.json();
-      if (!r.ok || !j.success) return alert('Failed to create reset link');
+      if (!r.ok || !j.success) return Atlas.toast('Failed to create reset link');
       document.getElementById('resetInfo').textContent='A reset email was requested for the customer.';
     };
 

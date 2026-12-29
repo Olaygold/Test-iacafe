@@ -170,6 +170,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     pinErr.classList.add('hidden');
     pinInput.value = '';
+    Atlas.review(pinModal,currentNetworkName,selectedPlan.name,normalized,selectedPlan.price);
     openModal(pinModal);
     pinInput.focus();
 
@@ -183,7 +184,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       pinErr.classList.add('hidden');
 
       closeModal(pinModal);
-      openModal(processingModal);
+      if(processingModal.dataset.busy)return;
+    processingModal.dataset.busy='true';
+    openModal(processingModal);
       try{
         const resp = await fetch('/api/rbs/purchase', {
           method: 'POST',
@@ -199,25 +202,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const d = await resp.json();
         closeModal(processingModal);
 
-        if(d.status==='PROCESSING'||d.status==='DUPLICATE'||resp.status>=500){toast('Check your transaction history before trying again.');return;}
-        if (!resp.ok || d.success === false) {
-          toast(d.msg || 'Purchase failed');
-          return;
-        }
-
-        // SUCCESS or PROCESSING
-        if (String(d.status).toUpperCase() === 'SUCCESS') {
-          toast('Order successful');
-        } else {
-          toast('Order received. Processing…');
-        }
+        Atlas.payment(resp,d);
         Common?.loadDashboardPieces && Common.loadDashboardPieces();
         await loadRecentTx();
       }catch{
         closeModal(processingModal);
-        toast('Check transaction history before trying again.');
+        Atlas.payment();
       }finally{
-        pinInput.value = '';
+        delete processingModal.dataset.busy;
+      pinInput.value = '';
       }
     };
   });
@@ -278,13 +271,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   function escapeHtml(s=''){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
   // Close overlays on backdrop click (already handled above per modal)
-  [confirmModal, pinModal, processingModal].forEach(mod => {
+  [confirmModal, pinModal].forEach(mod => {
     mod.addEventListener('click', e => { if (e.target === mod) closeModal(mod); });
   });
 
   // Init
-  const hour = new Date().getHours();
-  $('#greetingText').textContent = (hour<12?'Good morning':hour<17?'Good afternoon':'Good evening')+'!';
   await loadPlans(currentNetworkId); // default MTN
   await loadRecentTx();
 });

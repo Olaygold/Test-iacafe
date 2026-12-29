@@ -228,7 +228,7 @@
   function confirmAction(title, msg) {
     return new Promise(resolve => {
       if (!confirmModal) {
-        resolve(window.confirm(`${title}\n\n${msg}`));
+        resolve(Atlas.confirm(`${title}\n\n${msg}`));
         return;
       }
       if (confirmTitle) confirmTitle.textContent = title;

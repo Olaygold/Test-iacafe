@@ -1,12 +1,12 @@
 <!doctype html>
-<html class="admin-spin-chance admin-kit staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-spin-chance admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Spin Chance Manager</title>
 
-
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
 <body>
   <div id="adminMenu"></div>
@@ -18,7 +18,7 @@
         <span class="live"><span class="dot"></span>Live</span>
       </div>
       <div class="top-actions">
-        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
+
       </div>
     </div>
 
@@ -83,13 +83,13 @@
           </div>
 
           <div class="grid" data-ui="sf1783b01">
-            <label class="small">Set Exact Value</label>
+            <label for="setVal" class="small">Set Exact Value</label>
             <input id="setVal" class="input" type="number" min="0" placeholder="e.g. 3" />
             <div class="row">
               <button id="btnSet" class="btn primary">Set Spin</button>
             </div>
             <div>
-              <label class="small">Reason (optional)</label>
+              <label for="reason" class="small">Reason (optional)</label>
               <input id="reason" class="input" placeholder="Why changing spin? (optional)" />
             </div>
           </div>

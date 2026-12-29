@@ -1,45 +1,28 @@
 
 <!DOCTYPE html>
-<html class="public-data4 bs ui-kit" lang="en-NG">
+<html class="atlas public-data4 bs ui-kit bay" lang="en-NG">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>IA Café VTU – Buy Data</title>
+  <title>More data plans · IA Café</title>
   <meta name="theme-color" content="#00785f" />
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
-<body>
+<body><ia-navigation data-page="data4"></ia-navigation><script src="/js/navigation.js"></script>
 
   <!-- Offcanvas (shared) -->
-  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
 
   <!-- Header -->
-  <header class="header-bar">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      </span>
-      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
-    </div>
-  </header>
 
-  <main class="container-fluid px-3 pt-3">
+
+  <main class="baymain"><div class="bayheading"><a href="/data" aria-label="Back to data"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>More data plans</h1><p>Select a network, then choose a bundle.</p></div></div>
 
     <!-- Network Picker -->
     <div class="glass mb-3">
-      <h5 class="mb-2"><i class="bi bi-wifi me-2 text-warning"></i>Choose Network</h5>
+      <h5 class="section-title">Choose network</h5>
       <div class="net-grid" id="netGrid">
         <button class="net-card mtn active"     data-net-id="1"  data-net-name="MTN"      type="button"><div class="logo">M</div><div><div class="t">MTN</div><small>Fast & reliable</small></div></button>
         <button class="net-card airtel"         data-net-id="4"  data-net-name="Airtel"   type="button"><div class="logo">A</div><div><div class="t">Airtel</div><small>Great value</small></div></button>
@@ -79,7 +62,7 @@
   </main>
 
   <!-- Bottom Navbar (standardized) -->
-  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
 
   <!-- Floating Support Button -->
 
@@ -88,8 +71,7 @@
   <div id="planDetailsModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="planTitle">
     <div class="modal-card">
       <div class="modal-hero">
-        <lottie-player autoplay loop mode="normal"
-          src="https://assets10.lottiefiles.com/packages/lf20_tbrwjiv5.json"></lottie-player>
+        <i class="confirm-icon bi bi-receipt" aria-hidden="true"></i>
       </div>
       <h5 id="planTitle" class="mb-2">Plan Details</h5>
       <div id="planBody" class="glass text-dark p-2 mb-2"></div>
@@ -103,13 +85,12 @@
   <div id="dataConfirmModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="confirmTitle">
     <div class="modal-card">
       <div class="modal-hero">
-        <lottie-player autoplay loop mode="normal"
-          src="https://assets3.lottiefiles.com/packages/lf20_qp1q7mct.json"></lottie-player>
+        <i class="confirm-icon bi bi-receipt" aria-hidden="true"></i>
       </div>
       <h5 id="confirmTitle" class="mb-1">Confirm Purchase</h5>
       <div id="confirmDetails" class="glass text-dark p-2 mb-2"></div>
 
-      <label class="form-label">Phone number</label>
+      <label for="buyPhone" class="form-label">Phone number</label>
       <input id="buyPhone" class="form-control" placeholder="e.g. 08012345678 or +2348012345678" />
 
       <div class="d-flex gap-2 mt-3">
@@ -124,8 +105,7 @@
   <div id="dataPinModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="pinTitle">
     <div class="modal-card">
       <div class="modal-hero">
-        <lottie-player autoplay loop mode="normal"
-          src="https://assets10.lottiefiles.com/packages/lf20_rsa8ecmy.json"></lottie-player>
+        <i class="confirm-icon bi bi-shield-lock" aria-hidden="true"></i>
       </div>
       <h5 id="pinTitle" class="mb-2">Enter Your 4‑Digit PIN</h5>
       <input id="buyPin" class="form-control text-center" type="password" maxlength="4" inputmode="numeric"
@@ -142,8 +122,7 @@
   <div id="processingModal" class="modal-overlay" aria-hidden="true" aria-live="polite">
     <div class="modal-card">
       <div class="modal-hero">
-        <lottie-player autoplay loop mode="normal"
-          src="https://assets9.lottiefiles.com/packages/lf20_usmfx6bp.json"></lottie-player>
+        <i class="confirm-icon bi bi-hourglass-split" aria-hidden="true"></i>
       </div>
       <h5 class="mb-1">Processing...</h5>
       <p class="small text-muted" id="processingNote">Do not close this page. We’re confirming with the provider.</p>
@@ -154,7 +133,7 @@
   <div id="toast" class="toast-floating hidden" aria-live="polite" role="status"></div>
 
   <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+
   <script defer src="/js/common.js"></script>
   <script defer src="/js/data-rbs.js"></script>
 </body>

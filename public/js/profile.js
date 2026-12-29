@@ -309,7 +309,7 @@ function updateSecurityStatuses(user) {
       phoneStatus.innerHTML = '<i class="bi bi-lock-fill"></i> Locked';
     } else if (user.phone) {
       phoneStatus.className = 'security-status active';
-      phoneStatus.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verified';
+      phoneStatus.innerHTML = '<i class="bi bi-check-circle-fill"></i> Added';
     } else {
       phoneStatus.className = 'security-status warning';
       phoneStatus.innerHTML = '<i class="bi bi-exclamation-circle-fill"></i> Not Set';
@@ -871,7 +871,7 @@ async function createKey() {
 }
 
 async function revokeKey(id) {
-  if (!confirm('Are you sure you want to revoke this API key? This cannot be undone.')) return;
+  if (!await Atlas.confirm('Are you sure you want to revoke this API key? This cannot be undone.')) return;
 
   try {
     const res = await fetch(`/api/dev/api-keys/${id}`, { method: 'DELETE' });
@@ -1131,7 +1131,7 @@ async function testWebhook(id) {
 }
 
 async function deleteWebhook(id) {
-  if (!confirm('Are you sure you want to delete this webhook?')) return;
+  if (!await Atlas.confirm('Are you sure you want to delete this webhook?')) return;
 
   try {
     const res = await fetch(`/api/dev/webhooks/${id}`, { method: 'DELETE' });

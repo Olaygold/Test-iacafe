@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
               copyBtn.className = 'bi bi-check text-success';
               setTimeout(() => (copyBtn.className = old), 1500);
             } catch {
-              alert('Failed to copy UID');
+              Atlas.toast('Failed to copy UID');
             }
           }
         });

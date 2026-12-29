@@ -17,7 +17,8 @@
   const feeLine = document.getElementById('feeLine');
   const buyMsg = document.getElementById('buyMsg');
 
-  if (!eventId) { alert('Missing event id'); location.href='/tickets'; return; }
+  if (!eventId) {evName.textContent='Choose an event';evMeta.replaceChildren(Atlas.link('Browse upcoming events →','/tickets'));return}
+  const escape=v=>{const e=document.createElement('span');e.textContent=String(v??'');return e.innerHTML};
 
   let eventData = null;
   let types = [];
@@ -55,8 +56,8 @@
         <div class="card p-3 text-start">
           <div class="d-flex justify-content-between">
             <div>
-              <div class="fw-bold" data-tone="label">${t.name}</div>
-              <div class="small-muted">${t.level || ''}</div>
+              <div class="fw-bold" data-tone="label">${escape(t.name)}</div>
+              <div class="small-muted">${escape(t.level)}</div>
             </div>
             ${badge}
           </div>
@@ -77,7 +78,7 @@
       const remaining = t.quantity_total - t.quantity_sold;
       const disabled = remaining <= 0 ? 'disabled' : '';
       const price = Number(t.price).toFixed(2);
-      return `<option value="${t.id}" data-price="${price}" ${disabled}>${t.name} — ₦${price} (${remaining} left)</option>`;
+      return `<option value="${Number(t.id)}" data-price="${price}" ${disabled}>${escape(t.name)} — ₦${price} (${remaining} left)</option>`;
     }).join('');
     updateFeeLine();
   }
@@ -109,29 +110,20 @@
     else { unlockMsg.textContent = j.msg || 'Invalid code'; }
   });
 
-  buyBtn.addEventListener('click', async () => {
-    buyMsg.textContent = '';
-    buyBtn.disabled = true;
-    try {
-      const ticket_type_id = Number(typeSelect.value);
-      const quantity = Math.max(1, Number(qty.value));
-      const r = await fetch('/api/tickets/purchase', {
-        method: 'POST', headers: { 'Content-Type':'application/json' }, credentials:'include',
-        body: JSON.stringify({ ticket_type_id, quantity })
-      });
-      const j = await r.json();
-      if (!j.success) throw new Error(j.msg || 'Failed');
-      buyMsg.textContent = `Success! Issued ${j.tickets.length} ticket(s). See My Tickets to show QR.`;
-      buyMsg.style.color = '#22c55e';
-      // refresh types remaining
-      await loadEvent();
-    } catch (e) {
-      buyMsg.textContent = e.message || 'Purchase failed';
-      buyMsg.style.color = '#ef4444';
-    } finally {
-      buyBtn.disabled = false;
-    }
+  buyBtn.addEventListener('click',async()=>{
+    const sel=typeSelect.selectedOptions[0],ticket_type_id=Number(typeSelect.value),quantity=Number(qty.value);
+    if(!sel||sel.disabled||!Number.isSafeInteger(quantity)||quantity<1)return Atlas.toast('Select an available ticket and enter a whole quantity.','warning');
+    const total=quantity*Number(sel.dataset.price);
+    if(!Number.isFinite(total)||total<0)return;
+    if(!await Atlas.confirm(`${eventData.name}\n${sel.textContent}\nQuantity: ${quantity}\nPlatform fee (included): ${Atlas.money(total*.02)}\nTotal debit: ${Atlas.money(total)}`,'Review ticket purchase'))return;
+    buyBtn.disabled=true;buyMsg.textContent='Processing…';buyMsg.setAttribute('role','status');
+    try{
+      const r=await fetch('/api/tickets/purchase',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({ticket_type_id,quantity,quoted_price:Number(sel.dataset.price)})});
+      const j=await r.json();
+      if(r.ok&&r.status!==202&&j.success===true&&j.tickets?.length===quantity){buyMsg.replaceChildren(Atlas.link(`${quantity} ticket(s) issued. Open My Tickets →`,'/tickets/mine'));return}
+      if(r.status>=400&&r.status<500){buyMsg.textContent=j.msg||'Check your ticket details.';buyBtn.disabled=false;return}
+      throw Error();
+    }catch{buyMsg.textContent='Not confirmed. Check My Tickets and History before retrying.'}
   });
-
-  loadEvent();
+  loadEvent().catch(()=>{evMeta.textContent='Event unavailable. Please refresh.'});
 })();

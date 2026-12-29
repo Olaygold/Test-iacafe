@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (t.includes('betting') || t.includes('bet')) return 'Betting';
     if (t.includes('fund') || t.includes('deposit') || t.includes('topup')) return 'Wallet Funding';
     if (t.includes('withdraw')) return 'Withdrawal';
+    if (t==='exampin') return 'Exam PINs';
     if (t.includes('epin') || t.includes('epins')) return 'ePIN';
     if (t.includes('smm') || t.includes('social')) return 'Social Boost';
     return type || 'Transaction';
@@ -71,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getTxStatusCls(status) {
     const s = (status || '').toLowerCase();
-    if (s.includes('success') || s.includes('complet') || s.includes('deliver'))
+    if (/^(success|successful|completed|delivered)(-api)?$/.test(s))
       return ['tp-success', 'bi-check-circle-fill'];
     if (s.includes('pending') || s.includes('process')) return ['tp-pending', 'bi-clock-fill'];
     if (s.includes('refund')) return ['tp-refunded', 'bi-arrow-counterclockwise'];
@@ -173,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
           tx.balance_before != null && tx.balance_after != null && Number.isFinite(change) && change !== 0
             ? change > 0
             : isCredit(tx.type);
-        const sign = credit ? '+' : '-';
+        const sign = stCls==='tp-success'?(credit ? '+' : '−'):'';
         const amtCls = credit ? 'credit' : 'debit';
         const time = relTime(tx.created_at);
         const status = String(tx.status || 'unknown')
@@ -185,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ? tx.product
             : tx.service_id || (tx.transaction_ref ? 'Ref · ' + String(tx.transaction_ref).slice(-10) : '');
         const amount = credit ? (tx.net_amount ?? tx.amount) : (tx.amount_charged ?? tx.amount);
-        return `<a href="/transactions" class="entry"><span class="entry-icon ${icoCls}"><i class="bi ${ico}"></i></span>
+        return `<a href="/transactions${tx.id ? '?id='+encodeURIComponent(tx.id) : ''}" class="entry"><span class="entry-icon ${icoCls}"><i class="bi ${ico}"></i></span>
       <span class="entry-name"><strong>${escapeText(label)}</strong><small>${escapeText(detail || time)}</small></span>
       <time>${escapeText(time)}</time><span class="state ${stCls}">${escapeText(status)}</span>
       <strong class="entry-amount ${amtCls}">${sign}${money(amount)}</strong></a>`;

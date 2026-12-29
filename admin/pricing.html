@@ -1,11 +1,12 @@
 <!doctype html>
-<html class="admin-pricing admin-kit staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-pricing admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Pricing Manager</title>
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
 <body>
   <div id="adminMenu"></div>
@@ -23,7 +24,7 @@
         <button id="exportBtn" class="btn ghost">⬇️ Export CSV</button>
         <a href="/admin/247api-plans" class="btn ghost">📋 Plans</a>
         <a href="/admin/provider-sync" class="btn ghost">🔄 Sync</a>
-        <button id="themeBtn" class="btn" title="Toggle theme">🌙</button>
+
       </div>
     </div>
 
@@ -53,7 +54,6 @@
       <div class="tab" data-tab="warnings">⚠️ Warnings</div>
       <div class="tab" data-tab="bulk">🔧 Bulk Price Tools</div>
     </div>
-
 
     <!-- ══════════ TAB: Plans Pricing ══════════ -->
     <div id="tab-plans" class="tab-content">
@@ -153,7 +153,6 @@
       </div>
     </div>
 
-
     <!-- ══════════ TAB: Warnings ══════════ -->
     <div id="tab-warnings" class="tab-content hidden">
       <div class="card">
@@ -183,7 +182,6 @@
       </div>
     </div>
 
-
     <!-- ══════════ TAB: Bulk Tools ══════════ -->
     <div id="tab-bulk" class="tab-content hidden">
 
@@ -196,7 +194,7 @@
         </p>
         <div class="grid" data-ui="s1a42931a">
           <div>
-            <label class="small muted">Target Network</label>
+            <label for="bm_network" class="small muted">Target Network</label>
             <select id="bm_network" class="select">
               <option value="">All networks</option>
               <option value="1">MTN</option>
@@ -206,7 +204,7 @@
             </select>
           </div>
           <div>
-            <label class="small muted">Target Provider</label>
+            <label for="bm_provider" class="small muted">Target Provider</label>
             <select id="bm_provider" class="select">
               <option value="">All providers</option>
               <option value="VTU 2">VTU 2</option>
@@ -215,11 +213,11 @@
             </select>
           </div>
           <div>
-            <label class="small muted">Data Type</label>
+            <label for="bm_type" class="small muted">Data Type</label>
             <input id="bm_type" class="input" placeholder="SME / CG …"/>
           </div>
           <div>
-            <label class="small muted">Markup Method</label>
+            <label for="bm_method" class="small muted">Markup Method</label>
             <select id="bm_method" class="select">
               <option value="percent">% Percentage markup</option>
               <option value="flat">₦ Flat Naira markup</option>
@@ -227,7 +225,7 @@
             </select>
           </div>
           <div>
-            <label class="small muted" id="bm_amount_label">Markup Amount</label>
+            <label for="bm_amount" class="small muted" id="bm_amount_label">Markup Amount</label>
             <input id="bm_amount" class="input" type="number"
                    step="0.01" placeholder="e.g. 20"/>
             <div class="small muted" id="bm_amount_hint" data-ui="s7a21c6ac">
@@ -235,7 +233,7 @@
             </div>
           </div>
           <div>
-            <label class="small muted">Price Field to Update</label>
+            <label for="bm_field" class="small muted">Price Field to Update</label>
             <select id="bm_field" class="select">
               <option value="user_price">User Price only</option>
               <option value="api_user_price">API Price only</option>
@@ -268,7 +266,7 @@
         <div class="grid"
              data-ui="sa8774fc6">
           <div>
-            <label class="small muted">Network (optional)</label>
+            <label for="vtu_network" class="small muted">Network (optional)</label>
             <select id="vtu_network" class="select">
               <option value="">All networks</option>
               <option value="1">MTN</option>
@@ -278,7 +276,7 @@
             </select>
           </div>
           <div>
-            <label class="small muted">Provider (optional)</label>
+            <label for="vtu_provider" class="small muted">Provider (optional)</label>
             <select id="vtu_provider" class="select">
               <option value="">All providers</option>
               <option value="VTU 2">VTU 2</option>
@@ -303,7 +301,7 @@
         <div class="grid"
              data-ui="sd5fd2218">
           <div>
-            <label class="small muted">Copy FROM Provider *</label>
+            <label for="cp_from" class="small muted">Copy FROM Provider *</label>
             <select id="cp_from" class="select">
               <option value="">— Select —</option>
               <option value="VTU 2">VTU 2</option>
@@ -312,7 +310,7 @@
             </select>
           </div>
           <div>
-            <label class="small muted">Copy TO Provider *</label>
+            <label for="cp_to" class="small muted">Copy TO Provider *</label>
             <select id="cp_to" class="select">
               <option value="">— Select —</option>
               <option value="VTU 2">VTU 2</option>
@@ -321,7 +319,7 @@
             </select>
           </div>
           <div>
-            <label class="small muted">Network (optional)</label>
+            <label for="cp_network" class="small muted">Network (optional)</label>
             <select id="cp_network" class="select">
               <option value="">All networks</option>
               <option value="1">MTN</option>
@@ -331,7 +329,7 @@
             </select>
           </div>
           <div>
-            <label class="small muted">Fields to Copy</label>
+            <label for="cp_fields" class="small muted">Fields to Copy</label>
             <select id="cp_fields" class="select">
               <option value="user">User Price only</option>
               <option value="api">API Price only</option>
@@ -353,7 +351,6 @@
     </div>
   </main>
 
-
   <!-- ═══════════════════════════════════════════════════
        MODAL: Warning Details
   ════════════════════════════════════════════════════ -->
@@ -371,7 +368,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- ═══════════════════════════════════════════════════
        MODAL: Confirm
@@ -391,7 +387,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>

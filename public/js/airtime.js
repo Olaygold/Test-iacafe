@@ -202,7 +202,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function getStatusClass(status) {
     const s = (status || '').toLowerCase();
-    if (s.includes('success') || s.includes('completed')) return 'success';
+    if (/^(success|successful|completed)(-api)?$/.test(s)) return 'success';
     if (s.includes('pending') || s.includes('processing')) return 'pending';
     if (s.includes('refund')) return 'refunded';
     return 'failed';
@@ -567,7 +567,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         closeModal(processingModal);
 
-        if(response.status>=500||data.code==='pending'||data.code==='duplicate_request_id'){showToast('info','Checking payment','Check Transactions before trying again.');resetForm();return;}
+        if(response.status===202||response.status>=500||data.code==='pending'||data.code==='duplicate_request_id'){showToast('info','Checking payment','Check Transactions before trying again.');resetForm();return;}
         if(response.ok && data.code==='success'){
           const successMessage = document.getElementById('successMessage');
           const successNetwork = document.getElementById('successNetwork');

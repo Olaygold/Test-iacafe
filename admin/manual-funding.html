@@ -1,11 +1,12 @@
 <!doctype html>
-<html class="admin-manual-funding admin-kit staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-manual-funding admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Manual Funding</title>
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
 <body>
   <!-- Universal menu will be injected here -->
@@ -20,7 +21,7 @@
       <div class="top-actions">
         <span class="badge ok">₦0 fee</span>
         <button id="refreshBtn" class="btn" title="Reload recent credits">Refresh</button>
-        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
+
       </div>
     </div>
 
@@ -35,15 +36,15 @@
       <div class="bd">
         <form id="mfForm" class="grid" data-ui="s660231c7">
           <div>
-            <label class="small">User UID</label>
+            <label for="mfUid" class="small">User UID</label>
             <input id="mfUid" class="input" type="text" placeholder="e.g. UID_123..." required />
           </div>
           <div>
-            <label class="small">Amount (₦)</label>
+            <label for="mfAmount" class="small">Amount (₦)</label>
             <input id="mfAmount" class="input" type="number" min="2000" step="1" placeholder="2000+" required />
           </div>
           <div>
-            <label class="small">Channel</label>
+            <label for="mfChannel" class="small">Channel</label>
             <select id="mfChannel" class="select">
               <option value="">Select</option>
               <option value="OPay">OPay</option>
@@ -53,24 +54,24 @@
           </div>
 
           <div>
-            <label class="small">Sender Name</label>
+            <label for="mfSender" class="small">Sender Name</label>
             <input id="mfSender" class="input" type="text" placeholder="Name on sending wallet" />
           </div>
           <div>
-            <label class="small">Date & Time Sent</label>
+            <label for="mfDate" class="small">Date & Time Sent</label>
             <input id="mfDate" class="input" type="datetime-local" />
           </div>
           <div>
-            <label class="small">Reference / Narration</label>
+            <label for="mfRef" class="small">Reference / Narration</label>
             <input id="mfRef" required maxlength="160" class="input" type="text" placeholder="Unique payment reference" />
           </div>
 
           <div>
-            <label class="small">User Phone (optional)</label>
+            <label for="mfPhone" class="small">User Phone (optional)</label>
             <input id="mfPhone" class="input" type="tel" placeholder="+234..." />
           </div>
           <div class="grid" data-ui="sf1783b01">
-            <label class="small">Reason for adjustment</label>
+            <label for="mfNote" class="small">Reason for adjustment</label>
             <input id="mfNote" required minlength="6" maxlength="300" class="input" type="text" placeholder="Extra info (WhatsApp, screenshot received, etc.)" />
           </div>
 

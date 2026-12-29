@@ -840,7 +840,8 @@ async function confirmOrder() {
 
     const data = await res.json();
 
-    if (!res.ok || data.success === false) {
+    if(res.status===202||res.status>=500||data.status==='processing'){closeModal('confirmModal');$('#confirmPin').value='';showToast('info','Check orders','Delivery not confirmed. Do not place the order again.');await loadRecentOrders();return}
+    if (!res.ok || data.success!==true) {
       throw new Error(data.msg || data.message || 'Order failed');
     }
 
@@ -1023,7 +1024,7 @@ function bindOrderActions(box) {
    ═══════════════════════════════════════════════════════════════ */
 
 async function doRefill(localOrderId, btn) {
-  if (!confirm('Request a refill for this order?')) return;
+  if (!await Atlas.confirm('Request a refill for this order?')) return;
   const orig = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
@@ -1055,7 +1056,7 @@ async function doRefill(localOrderId, btn) {
    ═══════════════════════════════════════════════════════════════ */
 
 async function doCancel(localOrderId, btn) {
-  if (!confirm('Cancel this order? This cannot be undone.')) return;
+  if (!await Atlas.confirm('Cancel this order? This cannot be undone.')) return;
   const orig = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';

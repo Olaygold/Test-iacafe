@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const toastEl = document.getElementById('toast');
   const showToast = (msg) => {
-    if (!toastEl) return alert(msg);
+    if (!toastEl) return Atlas.toast(msg);
     toastEl.textContent = msg;
     toastEl.classList.remove('hidden');
     setTimeout(() => toastEl.classList.add('hidden'), 2600);
@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!amount || amount < 2000) return showToast('Minimum amount is ₦2,000');
 
     if(!ref||note.length<6)return showToast('Reference and reason required');
-    if(!confirm(`Credit ${uid} with ${fmtN(amount)} for ${ref}?`))return;
+    if(!await Atlas.confirm(`Credit ${uid} with ${fmtN(amount)} for ${ref}?`))return;
     btnSubmit.disabled = true;
     const oldText = btnSubmit.textContent;
     btnSubmit.textContent = 'Crediting…';

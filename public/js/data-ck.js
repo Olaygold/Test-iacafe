@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
       el.querySelector('[data-action="details"]').addEventListener('click', () => {
-        alert(`${currentNetwork} — ${p.name}\nPrice: ${money(p.price)}\n${p.validity || ''}${p.category ? ' • ' + p.category : ''}\nService ID: ${p.plan_code}`);
+        Atlas.toast(`${currentNetwork} — ${p.name}\nPrice: ${money(p.price)}\n${p.validity || ''}${p.category ? ' • ' + p.category : ''}\nService ID: ${p.plan_code}`);
       });
       el.querySelector('[data-action="buy"]').addEventListener('click', () => {
         selectedPlan = { request_id:crypto.randomUUID(),plan_code: p.plan_code, name: p.name, price: Number(p.price) };
@@ -213,6 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     pinErr.classList.add('hidden');
     pinInput.value = '';
+    Atlas.review(pinModal,currentNetwork,selectedPlan.name,normalized,selectedPlan.price);
     openModal(pinModal);
     pinInput.focus();
 
@@ -227,7 +228,9 @@ document.addEventListener('DOMContentLoaded', () => {
       pinErr.classList.add('hidden');
 
       closeModal(pinModal);
-      openModal(processingModal);
+      if(processingModal.dataset.busy)return;
+    processingModal.dataset.busy='true';
+    openModal(processingModal);
       try{
         const r = await fetch('/api/data/ck/buy', {
           method: 'POST',
@@ -243,19 +246,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const d = await r.json();
         closeModal(processingModal);
 
+        Atlas.payment(r,d);
         if (r.ok && d.success){
-          toast(d.msg);
           if (window.App?.loadHeader) await window.App.loadHeader();
           await loadDashboard();
           await loadRecentData();
-        } else {
-          toast(d.msg || 'Failed to place order');
         }
       }catch{
         closeModal(processingModal);
-        toast('Server error. Try again.');
+        Atlas.payment();
       } finally {
-        pinInput.value = '';
+        delete processingModal.dataset.busy;
+      pinInput.value = '';
       }
     };
   });
@@ -289,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Close overlays on backdrop click
-  [confirmModal, pinModal, processingModal].forEach(mod => {
+  [confirmModal, pinModal].forEach(mod => {
     mod.addEventListener('click', e => { if (e.target === mod) closeModal(mod); });
   });
 

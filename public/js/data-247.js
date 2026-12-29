@@ -317,7 +317,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       plans = data.data || [];
-      plansStatus.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>${plans.length} plan(s) available</span>`;
+      plansStatus.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>${plans.length} available</span>`;
       plansStatus.classList.remove('loading');
 
       filterAndRenderPlans();
@@ -389,18 +389,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       card.className = 'plan-card';
       card.innerHTML = `
         <div class="plan-header">
-          <span class="plan-network-badge ${currentNetworkClass}">${escapeHtml(currentNetworkName)}</span>
+          <span class="plan-validity">${escapeHtml(plan.validity || currentNetworkName)}</span>
           ${plan.data_type ? `<span class="plan-type-badge">${escapeHtml(plan.data_type)}</span>` : ''}
         </div>
         <div class="plan-data">${escapeHtml(plan.name || 'Data Plan')}</div>
-        <div class="plan-validity">
-          <i class="bi bi-calendar3"></i>
-          ${escapeHtml(plan.validity || 'Check plan')}
-        </div>
         <div class="plan-footer">
           <div class="plan-price">${money(plan.user_price)}</div>
-          <button class="plan-buy-btn" data-action="buy" aria-label="Buy this plan">
-            <i class="bi bi-cart-plus"></i>
+          <button class="plan-buy-btn" data-action="buy" aria-label="Choose plan">
+            <i class="bi bi-chevron-right"></i>
           </button>
         </div>
       `;
@@ -541,6 +537,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function openPinModal() {
     pinInput.value = '';
     pinErr.classList.remove('show');
+    Atlas.review(pinModal,currentNetworkName,selectedPlan.name,normalizePhone(buyPhone.value),selectedPlan.price);
     openModal(pinModal);
     setTimeout(() => pinInput.focus(), 300);
   }
@@ -577,6 +574,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     pinErr.classList.remove('show');
     closeModal(pinModal);
+    if(processingModal.dataset.busy)return;
+    processingModal.dataset.busy='true';
     openModal(processingModal);
 
     try {
@@ -595,22 +594,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const data = await response.json();
       closeModal(processingModal);
 
-      if (data.status==='PROCESSING'||data.status==='DUPLICATE'||response.status>=500) {showToast('info','Check history','Delivery not confirmed. Check your order before trying again.');return;}
-      if (!response.ok || data.success === false) {
-        showToast('error', 'Purchase Failed', data.msg || 'Something went wrong. Please try again.');
-        return;
-      }
-
-      // Determine success or processing status
-      const status = String(data.status || '').toUpperCase();
-
-      if (status === 'SUCCESS') {
-        openSuccessModal(data);
-        showToast('success', 'Success!', 'Your data bundle has been delivered.');
-      } else {
-        showToast('info', 'Processing', 'Your order is being processed. Please wait...');
-      }
-
+      if(response.ok && response.status!==202 && data.success===true && data.status==='SUCCESS')openSuccessModal(data);
+      else Atlas.payment(response,data);
       // Refresh wallet and transactions
       if (typeof Common !== 'undefined' && Common.loadDashboardPieces) {
         Common.loadDashboardPieces();
@@ -620,8 +605,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (error) {
       console.error('Purchase error:', error);
       closeModal(processingModal);
-      showToast('error', 'Error', 'Check transaction history before trying again.');
+      Atlas.payment();
     } finally {
+      delete processingModal.dataset.busy;
       pinInput.value = '';
     }
   }
@@ -736,7 +722,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function normalizeStatus(status) {
     const s = (status || '').toLowerCase();
-    if (s.includes('success') || s.includes('completed')) return 'success';
+    if (/^(success|successful|completed)(-api)?$/.test(s)) return 'success';
     if (s.includes('pending') || s.includes('processing')) return 'processing';
     if (s.includes('refund')) return 'refunded';
     return 'failed';

@@ -1,58 +1,15 @@
 <!doctype html>
-<html class="admin-data-plans staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-data-plans staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Data Plans</title>
 
   <link rel="stylesheet" href="/style.css">
-</head>
+<script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
   <!-- Header nav -->
-  <header class="nav">
-    <div class="nav-inner">
-      <div class="brand">
-        <div class="logo">A</div>
-        <div class="txt">IA-Café Admin</div>
-      </div>
-
-      <!-- Desktop group menus -->
-      <nav class="groupbar" aria-label="Primary">
-<details class="dd"><summary>Operations ▾</summary><div class="panel"><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div></details>
-<details class="dd"><summary>Customers ▾</summary><div class="panel"><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div></details>
-<details class="dd"><summary>Ledger ▾</summary><div class="panel"><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div></details>
-<details class="dd"><summary>Catalog ▾</summary><div class="panel"><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div></details>
-<details class="dd"><summary>Developer ▾</summary><div class="panel"><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div></details>
-<details class="dd"><summary>Tools ▾</summary><div class="panel"><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div></details>
-</nav>
-
-      <!-- Actions -->
-      <div class="actions">
-        <span class="live"><span class="dot"></span>Live</span>
-        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
-        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Mobile overlay menu -->
-  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
-    <div class="m-head">
-      <div data-ui="sb3f627f0">Menu</div>
-      <button id="closeMenu" class="btn">Close</button>
-    </div>
-    <div class="sheet">
-      <div class="m-groups">
-<details><summary>Operations</summary><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></details>
-<details><summary>Customers</summary><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></details>
-<details><summary>Ledger</summary><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></details>
-<details><summary>Catalog</summary><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></details>
-<details><summary>Developer</summary><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></details>
-<details><summary>Tools</summary><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></details>
-</div>
-    </div>
-  </div>
-
-  <!-- Main -->
   <main class="main">
     <div class="topbar">
       <div class="filters">
@@ -72,7 +29,6 @@
         <button id="addBtn" class="btn">+ Add Plan</button>
       </div>
       <button id="refreshBtn" class="btn btn-primary">Refresh Data Plans</button>
-
 
     </div>
 
@@ -122,29 +78,6 @@
 
   <script>
     // Mobile menu
-    const mobileMenu = document.getElementById('mobileMenu');
-    document.getElementById('openMenu')?.addEventListener('click', () => {
-      mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden','false');
-    });
-    document.getElementById('closeMenu')?.addEventListener('click', () => {
-      mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true');
-    });
-    mobileMenu?.addEventListener('click', (e) => {
-      if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); }
-    });
-
-    // Theme toggle
-    const root = document.documentElement;
-    const themeBtn = document.getElementById('themeBtn');
-    let theme = localStorage.getItem('theme') || 'light';
-    root.setAttribute('data-theme', theme);
-    if (themeBtn) themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    themeBtn?.addEventListener('click', () => {
-      theme = theme === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    });
 
     // Data Plans logic
     const $=id=>document.getElementById(id); const fmt=n=>Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -176,13 +109,13 @@
     $('size').onchange=()=>{ S.pageSize=Number($('size').value); S.page=1; load(); };
     document.getElementById('rows').addEventListener('click',async (e)=>{ const ed=e.target.dataset.edit, del=e.target.dataset.del;
       if (ed){ const row=S.rows.find(r=>r.id==ed); S.editing=row; $('m_title').textContent='Edit Plan'; fillModal(row); showModal(true); }
-      if (del){ if(confirm('Delete plan?')){ await fetch('/api/admin/data-plans/'+del,{method:'DELETE'}); load(); } }
+      if (del){ if(await Atlas.confirm('Delete plan?')){ await fetch('/api/admin/data-plans/'+del,{method:'DELETE'}); load(); } }
     });
     $('addBtn').onclick=()=>{ S.editing=null; $('m_title').textContent='Add Plan'; fillModal(null); showModal(true); };
     $('m_cancel').onclick=()=>showModal(false);
     $('m_save').onclick=async ()=>{
       const payload={ service_id:$('m_service').value.trim(), variation_id:$('m_variation').value.trim(), name:$('m_name').value.trim(), price:Number($('m_price').value), availability:$('m_avail').value };
-      if (!payload.service_id||!payload.variation_id||!payload.name||!(payload.price>=0)) return alert('Fill all fields');
+      if (!payload.service_id||!payload.variation_id||!payload.name||!(payload.price>=0)) return Atlas.toast('Fill all fields');
       if (S.editing){ await fetch('/api/admin/data-plans/'+S.editing.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); }
       else { await fetch('/api/admin/data-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); }
       showModal(false); load();
@@ -221,12 +154,12 @@
 
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
-      if (!confirm('This will DELETE all cached data plans and fetch the latest from VTU.\n\nContinue?')) return;
+      if (!await Atlas.confirm('This will DELETE all cached data plans and fetch the latest from VTU.\n\nContinue?')) return;
       setLoading(true);
       try {
         const { res, json } = await getRefresh();
         if (!res.ok || !json?.success) throw new Error(json?.msg || 'Failed to refresh plans');
-        alert(json.msg || 'Plans refreshed successfully');
+        Atlas.toast(json.msg || 'Plans refreshed successfully');
 
         // If you render a table or grid, refresh it here:
         if (typeof reloadPlansTable === 'function') reloadPlansTable();
@@ -237,7 +170,7 @@
         // location.reload();
       } catch (err) {
         console.error(err);
-        alert(err.message || 'Network error');
+        Atlas.toast(err.message || 'Network error');
       } finally {
         setLoading(false);
       }

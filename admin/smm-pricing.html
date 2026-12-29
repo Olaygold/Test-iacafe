@@ -1,55 +1,21 @@
 
 <!doctype html>
-<html class="admin-smm-pricing staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-smm-pricing staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • SMM Pricing</title>
 
-
   <link rel="stylesheet" href="/style.css">
-</head>
+<script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
   <!-- Toast container -->
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Top navigation -->
-  <header class="nav">
-    <div class="nav-inner">
-      <div class="brand">
-        <div class="logo">A</div>
-        <div class="txt">IA-Café Admin</div>
-      </div>
-      <div></div>
-      <div class="actions">
-        <span class="live" id="fxBadge"><span class="dot green"></span>FX: Loading...</span>
-        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
-        <button id="openFullMenu" class="btn" aria-label="Open menu">Menu</button>
-        <a class="btn" href="/admin/logout">Logout</a>
-      </div>
-    </div>
-  </header>
-
-  <!-- Fullscreen Menu Modal -->
-  <div class="menuModal" id="menuModal" aria-hidden="true">
-    <div class="menu-head">
-      <div data-ui="sb3f627f0">Admin Menu</div>
-      <button id="closeFullMenu" class="btn">Close</button>
-    </div>
-    <div class="menu-sheet">
-      <div class="menu-grid">
-<div class="menu-card"><h4>Operations</h4><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div>
-<div class="menu-card"><h4>Customers</h4><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div>
-<div class="menu-card"><h4>Ledger</h4><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div>
-<div class="menu-card"><h4>Catalog</h4><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div>
-<div class="menu-card"><h4>Developer</h4><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div>
-<div class="menu-card"><h4>Tools</h4><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div>
-</div>
-    </div>
-  </div>
-
-  <!-- Main content -->
-  <main class="main">
+  <span class="a-pill" id="fxBadge">FX: Loading…</span><main class="main">
     <div class="topbar">
       <div>
         <div class="title">SMM Pricing</div>
@@ -177,23 +143,6 @@
     }
 
     // ── Theme toggle ──
-    const root = document.documentElement;
-    const themeBtn = $('themeBtn');
-    let theme = localStorage.getItem('theme') || 'light';
-    root.setAttribute('data-theme', theme);
-    themeBtn.textContent = theme === 'dark' ? '☀ Light' : '🌙 Dark';
-    themeBtn.onclick = () => {
-      theme = theme === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-      themeBtn.textContent = theme === 'dark' ? '☀ Light' : '🌙 Dark';
-    };
-
-    // ── Menu modal ──
-    const menuModal = $('menuModal');
-    $('openFullMenu').onclick = () => { menuModal.classList.add('show'); menuModal.setAttribute('aria-hidden', 'false'); };
-    $('closeFullMenu').onclick = () => { menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden', 'true'); };
-    menuModal.addEventListener('click', e => { if (e.target === menuModal) { menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden', 'true'); } });
 
     // ── State ──
     let currentPage = 1;
@@ -278,7 +227,7 @@
 
     // ── Sync Now ──
     $('syncNowBtn').onclick = async () => {
-      if (!confirm('Sync services from ExoSupplier now?\n\nThis will fetch the latest services and convert prices using the live NGN rate with your profit margins applied.')) return;
+      if (!await Atlas.confirm('Sync services from ExoSupplier now?\n\nThis will fetch the latest services and convert prices using the live NGN rate with your profit margins applied.')) return;
 
       const btn = $('syncNowBtn');
       btn.textContent = '⟳ Syncing...';

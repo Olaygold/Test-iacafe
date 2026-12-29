@@ -665,6 +665,7 @@ api('me')
     if (me.owner)
       for (const [url, label] of Object.entries({
         dashboard: 'All tools',
+        vouchers: 'PIN deliveries',
         pricing: 'Data pricing',
         'smm-pricing': 'Social pricing',
         'provider-sync': 'Provider sync',

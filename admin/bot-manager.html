@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html class="admin-bot-manager staff" lang="en">
+<html class="atlas workspace admin-bot-manager staff" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WhatsApp Bot Manager — IA-Café Admin</title>
 
-
   <link rel="stylesheet" href="/style.css">
-</head>
+<script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
 
   <!-- Header -->
   <div class="header">
@@ -529,7 +530,7 @@ loadBotEnabledState();
         return;
       }
 
-      if (!confirm(`Send this message to ALL linked WhatsApp users?\n\n"${message}"`)) {
+      if (!await Atlas.confirm(`Send this message to ALL linked WhatsApp users?\n\n"${message}"`)) {
         return;
       }
 

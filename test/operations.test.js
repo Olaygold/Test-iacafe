@@ -1019,6 +1019,25 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
     assert.equal(await fundsOne(), before - 400);
   });
   await t.test(
+    'Issued web cards: retrieve both real encrypted formats from successful orders only',
+    async () => {
+      require('../server/vouchers').mount(qa, pool, (req,res) => res.sendStatus(403), {
+        epins: require('../routes/epins'), exampins: require('../routes/exampins'),
+      });
+      for (const [type, expected] of [['epin','1234567890123456'], ['exampin','001234']]) {
+        const history = await request(qa).get('/api/epins/library?type=' + type).expect(200);
+        assert.ok(!history.text.includes(expected));
+        const order = history.body.orders.find(t=>t.status==='success' && t.issued===1);
+        assert.ok(order);
+        const cards = await request(qa).post('/api/epins/unlock').send({id:order.id,pin:'1234'}).expect(200);
+        assert.ok(cards.body.cards[0].pin===expected);
+        const waiting = history.body.orders.find(t=>t.status==='processing');
+        assert.ok(waiting);
+        await request(qa).post('/api/epins/unlock').send({id:waiting.id,pin:'1234'}).expect(404);
+      }
+    },
+  );
+  await t.test(
     'electricity meter limits, server quote, concurrent submit, pending, explicit refund and token',
     async () => {
       env.AUTOSYNC_WEBHOOK_SECRET = crypto.randomBytes(32).toString('hex');

@@ -1,40 +1,20 @@
 <!DOCTYPE html>
-<html class="public-transfer bs ui-kit" lang="en">
+<html class="atlas public-transfer bs ui-kit bay" lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>IA Café – Transfer Funds</title>
+  <title>Send money · IA Café</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#00785f" />
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
-<body>
+<body><ia-navigation data-page="transfer"></ia-navigation><script src="/js/navigation.js"></script>
 
-  <div id="offcanvasSlot"></div>
+
 
   <!-- ── HEADER ─────────────────────────────────── -->
-  <header class="header-bar">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas"
-              data-bs-target="#userDrawer" aria-label="Menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm"></span>
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm"></span>
-      </span>
-      <a href="/fund" class="fund-btn ms-2">
-        <i class="bi bi-plus-circle"></i> Fund
-      </a>
-    </div>
-  </header>
+
 
   <!-- Toast -->
   <div id="tfToast" class="tf-toast">
@@ -45,29 +25,20 @@
     </div>
   </div>
 
-  <main class="container-fluid px-3 pt-3">
+  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Send money</h1><p>Transfer to a person or a connected account.</p></div></div>
 
     <!-- ── HERO ─────────────────────────────────── -->
-    <div class="tf-hero">
-      <div class="tf-hero-content">
-        <h2><i class="bi bi-arrow-left-right"></i> Transfer Funds</h2>
-        <p>Send money instantly to IA Café users or connected platforms</p>
-        <div class="tf-balance-pill">
-          <i class="bi bi-wallet2"></i>
-          Balance: <span id="heroBalance">...</span>
-        </div>
-      </div>
-    </div>
+    <div class="bayextra"><span hidden id="heroBalance"></span></div>
 
     <!-- ── MAIN TABS ─────────────────────────────── -->
     <div class="main-tabs" id="mainTabs">
       <button class="main-tab active" data-tab="internal">
         <i class="bi bi-people-fill"></i>
-        IA Café User
+        IA Café
       </button>
       <button class="main-tab" data-tab="external">
         <i class="bi bi-globe2"></i>
-        External Site
+        External
       </button>
       <button class="main-tab" data-tab="scanner">
         <i class="bi bi-qr-code-scan"></i>
@@ -107,7 +78,7 @@
         </div>
       </div>
 
-      <div class="tf-card">
+      <div class="tf-card baypanel">
 
         <!-- STEP 1: RECIPIENT -->
         <div class="step-panel active" id="iP1">
@@ -116,7 +87,7 @@
           <div class="saved-section" id="savedSection">
             <div class="saved-title">
               <i class="bi bi-star-fill" data-ui="sa805525b"></i>
-              Frequent Recipients
+              Saved recipients
             </div>
             <div class="saved-scroll" id="savedScroll">
               <div data-ui="sc4efe5f2">
@@ -125,8 +96,8 @@
             </div>
           </div>
 
-          <div class="tf-label" data-ui="s761d3add">
-            <i class="bi bi-person-fill"></i> Find Recipient
+          <div class="tf-label">
+            <i class="bi bi-person-fill"></i> Recipient
           </div>
           <div class="tf-input-group">
             <input type="text" id="recipientInput" class="tf-input"
@@ -138,7 +109,7 @@
           </div>
           <div class="tf-hint">
             <i class="bi bi-info-circle"></i>
-            Search by UID, email, or 11-digit phone
+            Check the recipient’s name before continuing.
           </div>
 
           <!-- Recipient result -->
@@ -336,7 +307,7 @@
     <!-- TAB 2: EXTERNAL TRANSFER                  -->
     <!-- ══════════════════════════════════════════ -->
     <div class="tab-panel" id="tab-external">
-      <div class="tf-card">
+      <div class="tf-card baypanel">
 
         <!-- Step indicator (reuse same style) -->
         <div class="tf-steps" id="extSteps">
@@ -529,7 +500,7 @@
     <!-- TAB 3: SCANNER                            -->
     <!-- ══════════════════════════════════════════ -->
     <div class="tab-panel" id="tab-scanner">
-      <div class="tf-card">
+      <div class="tf-card baypanel">
         <div class="scanner-wrap">
           <h5 data-ui="sa57eef9d">
             Scan QR Code
@@ -578,7 +549,7 @@
     <!-- TAB 4: MY QR CODE                         -->
     <!-- ══════════════════════════════════════════ -->
     <div class="tab-panel" id="tab-myqr">
-      <div class="tf-card">
+      <div class="tf-card baypanel">
         <div class="qr-wrap">
           <h5 data-ui="sa57eef9d">
             Your QR Code
@@ -607,19 +578,7 @@
     </div>
     <!-- end tab-myqr -->
 
-    <!-- ── RECENT TRANSFERS ───────────────────── -->
-    <div data-ui="s8677744d">
-      <div data-ui="sf6db3c69">
-        <h5 data-ui="s2d6c0c8e">
-          <i class="bi bi-clock-history" data-ui="sa805525b"></i>
-          Recent Transfers
-        </h5>
-        <a href="/transactions" data-ui="s5d1bc908">
-          See all <i class="bi bi-chevron-right"></i>
-        </a>
-      </div>
-
-      <div class="recent-wrap" id="recentWrap">
+    <div class="baypanel bayrecent"><div class="bayrow"><h2>Recent transfers</h2><a href="/transactions">View history</a></div><div class="recent-wrap" id="recentWrap">
         <div class="sk-row">
           <div class="sk sk-c"></div>
           <div class="sk-body"><div class="sk sk-l1"></div><div class="sk sk-l2"></div></div>
@@ -636,11 +595,11 @@
   </main>
 
   <!-- Bottom Nav -->
-  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
 
   <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <!-- QR Scanner library -->
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="/vendor/tools/jsQR.js"></script>
   <script src="/js/common.js"   defer></script>
   <script src="/js/transfer.js" defer></script>
 </body>

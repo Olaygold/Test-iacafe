@@ -1,11 +1,12 @@
 <!doctype html>
-<html class="admin-provider-sync admin-kit staff" lang="en" data-theme="light">
+<html class="atlas workspace admin-provider-sync admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Provider Sync</title>
 
   <link rel="stylesheet" href="/style.css">
+<script src="/js/atlas.js"></script>
 </head>
 <body>
   <div id="adminMenu"></div>
@@ -35,7 +36,7 @@
           🔔
           <div class="badge hidden" id="notifCount">0</div>
         </div>
-        <button id="themeBtn" class="btn" title="Toggle theme">🌙</button>
+
       </div>
     </div>
 
@@ -79,13 +80,13 @@
         <div class="bd">
           <div class="row" data-ui="s8bd881bd">
             <div>
-              <label class="small muted">Provider</label>
+              <label for="fetchProvider" class="small muted">Provider</label>
               <select id="fetchProvider" class="select" data-ui="s94253f99">
                 <option value="">— Select provider —</option>
               </select>
             </div>
             <div>
-              <label class="small muted">Network (optional)</label>
+              <label for="fetchNetwork" class="small muted">Network (optional)</label>
               <select id="fetchNetwork" class="select" data-ui="s94253f99">
                 <option value="">All networks</option>
                 <option value="1">MTN</option>
@@ -171,14 +172,13 @@
       </div>
     </div>
 
-
     <!-- ══════════ TAB: Cross-Provider Compare ══════════ -->
     <div id="tab-compare" class="tab-content hidden">
       <div class="card" data-ui="s2b583d73">
         <div class="bd">
           <div class="row" data-ui="s8bd881bd">
             <div>
-              <label class="small muted">Network (optional)</label>
+              <label for="compareNetwork" class="small muted">Network (optional)</label>
               <select id="compareNetwork" class="select">
                 <option value="">All networks</option>
                 <option value="1">MTN</option>
@@ -204,7 +204,6 @@
       </div>
     </div>
 
-
     <!-- ══════════ TAB: Price Alerts ══════════ -->
     <div id="tab-notifications" class="tab-content hidden">
       <div class="card">
@@ -227,7 +226,6 @@
         </div>
       </div>
     </div>
-
 
     <!-- ══════════ TAB: Sync Log ══════════ -->
     <div id="tab-log" class="tab-content hidden">
@@ -261,7 +259,6 @@
     </div>
   </main>
 
-
   <!-- ═══════════════════════════════════════════════════
        MODAL: Import Plan
   ════════════════════════════════════════════════════ -->
@@ -284,7 +281,7 @@
 
         <div class="price-grid">
           <div>
-            <label class="small muted">Provider Cost (locked)</label>
+            <label for="imp_show_provider_price" class="small muted">Provider Cost (locked)</label>
             <input id="imp_show_provider_price" class="input" disabled/>
           </div>
           <div>
@@ -333,7 +330,7 @@
         </div>
 
         <div data-ui="s56f43562">
-          <label class="small muted">Import as Active?</label>
+          <label for="imp_active" class="small muted">Import as Active?</label>
           <select id="imp_active" class="select">
             <option value="true">Yes — active immediately</option>
             <option value="false">No — import as inactive</option>
@@ -348,7 +345,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- ═══════════════════════════════════════════════════
        MODAL: Import All New Plans (bulk)
@@ -372,14 +368,14 @@
 
         <div class="price-grid">
           <div>
-            <label class="small muted">Markup Method</label>
+            <label for="bulk_method" class="small muted">Markup Method</label>
             <select id="bulk_method" class="select">
               <option value="percent">% Markup (e.g. 20%)</option>
               <option value="flat">Flat Naira (e.g. +₦50)</option>
             </select>
           </div>
           <div>
-            <label class="small muted">User Price Markup</label>
+            <label for="bulk_user_markup" class="small muted">User Price Markup</label>
             <input id="bulk_user_markup" class="input" type="number"
                    step="0.01" placeholder="e.g. 20"/>
             <div class="small muted" id="bulk_markup_hint" data-ui="s7a21c6ac">
@@ -387,7 +383,7 @@
             </div>
           </div>
           <div>
-            <label class="small muted">API Price Markup</label>
+            <label for="bulk_api_markup" class="small muted">API Price Markup</label>
             <input id="bulk_api_markup" class="input" type="number"
                    step="0.01" placeholder="e.g. 15"/>
             <div class="small muted" data-ui="s7a21c6ac">
@@ -395,7 +391,7 @@
             </div>
           </div>
           <div>
-            <label class="small muted">Import as Active?</label>
+            <label for="bulk_active" class="small muted">Import as Active?</label>
             <select id="bulk_active" class="select">
               <option value="true">Yes — active immediately</option>
               <option value="false">No — import as inactive</option>
@@ -411,7 +407,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- ═══════════════════════════════════════════════════
        MODAL: Notifications Panel
@@ -432,7 +427,6 @@
     </div>
   </div>
 
-
   <!-- ═══════════════════════════════════════════════════
        MODAL: Confirm
   ════════════════════════════════════════════════════ -->
@@ -451,7 +445,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
