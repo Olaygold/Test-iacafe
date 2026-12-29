@@ -1,0 +1,538 @@
+
+<!DOCTYPE html>
+<html class="public-docs-airtime ui-docs" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airtime API - IA-Café Documentation</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="airtime">
+    <!-- Sidebar Container -->
+    <div id="sidebarContainer"></div>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/developer">Docs</a>
+            <span>/</span>
+            <a href="/developer#endpoints">Endpoints</a>
+            <span>/</span>
+            <span class="current">Airtime</span>
+        </div>
+
+        <!-- Header -->
+        <header class="page-header">
+            <h1 class="page-title">📱 Airtime API</h1>
+            <p class="page-subtitle">
+                Send airtime (recharge) to any Nigerian mobile number instantly.
+                Support for MTN, Airtel, Glo, and 9mobile networks.
+            </p>
+        </header>
+
+        <!-- Quick Overview -->
+        <section class="section">
+            <h2 class="section-title">⚡ Quick Overview</h2>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/airtime</span>
+            </div>
+
+            <div class="cards-grid mt-2">
+                <div class="info-card">
+                    <div class="info-card-icon">🚀</div>
+                    <h3 class="info-card-title">Instant Delivery</h3>
+                    <p class="info-card-text">Airtime is delivered within seconds</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">💰</div>
+                    <h3 class="info-card-title">2.2% Discount</h3>
+                    <p class="info-card-text">Default discount on all purchases</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">📞</div>
+                    <h3 class="info-card-title">All Networks</h3>
+                    <p class="info-card-text">MTN, Airtel, Glo, 9mobile</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section class="section">
+            <h2 class="section-title">🔄 How It Works</h2>
+
+            <div class="flow-diagram">
+                <div class="flow-step">
+                    <div class="flow-icon">📤</div>
+                    <div class="flow-label">Send Request</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <div class="flow-icon">💳</div>
+                    <div class="flow-label">Wallet Charged</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <div class="flow-icon">⚙️</div>
+                    <div class="flow-label">Process Order</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <div class="flow-icon">✅</div>
+                    <div class="flow-label">Airtime Delivered</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Request Parameters -->
+        <section class="section">
+            <h2 class="section-title">📋 Request Parameters</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">request_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Your unique transaction ID (prevents duplicates)</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">phone</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Phone number to recharge (11-16 digits)</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">service_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Network: <code class="inline-code">mtn</code>, <code class="inline-code">airtel</code>, <code class="inline-code">glo</code>, <code class="inline-code">9mobile</code></td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">amount</code></td>
+                            <td>number</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Amount in Naira (₦10 - ₦50,000)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-info mt-2">
+                <div class="alert-icon">💡</div>
+                <div class="alert-content">
+                    <div class="alert-title">Phone Number Formats</div>
+                    <div class="alert-text">
+                        All these formats are accepted and automatically normalized:<br>
+                        <code class="inline-code">08012345678</code> •
+                        <code class="inline-code">+2348012345678</code> •
+                        <code class="inline-code">2348012345678</code>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Network Prefixes -->
+        <section class="section">
+            <h2 class="section-title">📡 Network Prefixes</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Network</th>
+                            <th>service_id</th>
+                            <th>Prefixes</th>
+                            <th>Min Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>MTN</strong></td>
+                            <td><code class="inline-code">mtn</code></td>
+                            <td>0703, 0706, 0803, 0806, 0810, 0813, 0814, 0816, 0903, 0906, 0913</td>
+                            <td>₦10</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Airtel</strong></td>
+                            <td><code class="inline-code">airtel</code></td>
+                            <td>0701, 0708, 0802, 0808, 0812, 0902, 0907, 0901, 0912</td>
+                            <td>₦50</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Glo</strong></td>
+                            <td><code class="inline-code">glo</code></td>
+                            <td>0705, 0805, 0807, 0811, 0815, 0905, 0915</td>
+                            <td>₦50</td>
+                        </tr>
+                        <tr>
+                            <td><strong>9mobile</strong></td>
+                            <td><code class="inline-code">9mobile</code></td>
+                            <td>0809, 0817, 0818, 0908, 0909</td>
+                            <td>₦50</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Code Examples -->
+        <section class="section">
+            <h2 class="section-title">💻 Code Examples</h2>
+
+            <div class="tabs">
+                <button class="tab active" data-tab="curl-tab">cURL</button>
+                <button class="tab" data-tab="node-tab">Node.js</button>
+                <button class="tab" data-tab="python-tab">Python</button>
+                <button class="tab" data-tab="php-tab">PHP</button>
+            </div>
+
+            <!-- cURL -->
+            <div id="curl-tab" class="tab-content active">
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">cURL</span>
+                        <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/airtime" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "request_id": "air_mtn_1704067200_abc123",
+    "phone": "08012345678",
+    "service_id": "mtn",
+    "amount": 100
+  }'</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Node.js -->
+            <div id="node-tab" class="tab-content">
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Node.js (Axios)</span>
+                        <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-content">
+<pre><span class="keyword">const</span> axios = require(<span class="string">'axios'</span>);
+
+<span class="keyword">const</span> API_KEY = <span class="string">'YOUR_API_KEY'</span>;
+<span class="keyword">const</span> BASE_URL = <span class="string">'https://iacafe.com.ng/devapi/v1'</span>;
+
+<span class="keyword">async function</span> <span class="function">buyAirtime</span>() {
+  <span class="keyword">try</span> {
+    <span class="keyword">const</span> response = <span class="keyword">await</span> axios.post(
+      `<span class="string">${BASE_URL}/airtime</span>`,
+      {
+        request_id: <span class="string">`air_mtn_${Date.now()}_${Math.random().toString(36).slice(2)}`</span>,
+        phone: <span class="string">'08012345678'</span>,
+        service_id: <span class="string">'mtn'</span>,
+        amount: <span class="number">100</span>
+      },
+      {
+        headers: {
+          <span class="string">'Authorization'</span>: <span class="string">`Bearer ${API_KEY}`</span>,
+          <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>
+        }
+      }
+    );
+
+    console.log(<span class="string">'Success!'</span>, response.data);
+  } <span class="keyword">catch</span> (error) {
+    console.error(<span class="string">'Error:'</span>, error.response?.data);
+  }
+}
+
+buyAirtime();</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Python -->
+            <div id="python-tab" class="tab-content">
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python (Requests)</span>
+                        <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-content">
+<pre><span class="keyword">import</span> requests
+<span class="keyword">import</span> uuid
+<span class="keyword">import</span> time
+
+API_KEY = <span class="string">'YOUR_API_KEY'</span>
+BASE_URL = <span class="string">'https://iacafe.com.ng/devapi/v1'</span>
+
+<span class="keyword">def</span> <span class="function">buy_airtime</span>(phone, network, amount):
+    request_id = <span class="string">f"air_{network}_{int(time.time())}_{uuid.uuid4().hex[:8]}"</span>
+
+    headers = {
+        <span class="string">'Authorization'</span>: <span class="string">f'Bearer {API_KEY}'</span>,
+        <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>
+    }
+
+    payload = {
+        <span class="string">'request_id'</span>: request_id,
+        <span class="string">'phone'</span>: phone,
+        <span class="string">'service_id'</span>: network,
+        <span class="string">'amount'</span>: amount
+    }
+
+    response = requests.post(
+        <span class="string">f'{BASE_URL}/airtime'</span>,
+        headers=headers,
+        json=payload
+    )
+
+    <span class="keyword">return</span> response.json()
+
+<span class="comment"># Usage</span>
+result = buy_airtime(<span class="string">'08012345678'</span>, <span class="string">'mtn'</span>, <span class="number">100</span>)
+print(result)</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHP -->
+            <div id="php-tab" class="tab-content">
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">PHP</span>
+                        <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-content">
+<pre><span class="keyword">&lt;?php</span>
+
+<span class="keyword">$apiKey</span> = <span class="string">'YOUR_API_KEY'</span>;
+<span class="keyword">$baseUrl</span> = <span class="string">'https://iacafe.com.ng/devapi/v1'</span>;
+
+<span class="keyword">function</span> <span class="function">buyAirtime</span>(<span class="keyword">$phone</span>, <span class="keyword">$network</span>, <span class="keyword">$amount</span>) {
+    <span class="keyword">global</span> <span class="keyword">$apiKey</span>, <span class="keyword">$baseUrl</span>;
+
+    <span class="keyword">$requestId</span> = <span class="string">"air_{$network}_"</span> . time() . <span class="string">"_"</span> . bin2hex(random_bytes(4));
+
+    <span class="keyword">$payload</span> = [
+        <span class="string">'request_id'</span> => <span class="keyword">$requestId</span>,
+        <span class="string">'phone'</span> => <span class="keyword">$phone</span>,
+        <span class="string">'service_id'</span> => <span class="keyword">$network</span>,
+        <span class="string">'amount'</span> => <span class="keyword">$amount</span>
+    ];
+
+    <span class="keyword">$ch</span> = curl_init(<span class="keyword">$baseUrl</span> . <span class="string">'/airtime'</span>);
+    curl_setopt_array(<span class="keyword">$ch</span>, [
+        CURLOPT_POST => <span class="boolean">true</span>,
+        CURLOPT_POSTFIELDS => json_encode(<span class="keyword">$payload</span>),
+        CURLOPT_HTTPHEADER => [
+            <span class="string">'Authorization: Bearer '</span> . <span class="keyword">$apiKey</span>,
+            <span class="string">'Content-Type: application/json'</span>
+        ],
+        CURLOPT_RETURNTRANSFER => <span class="boolean">true</span>
+    ]);
+
+    <span class="keyword">$response</span> = curl_exec(<span class="keyword">$ch</span>);
+    curl_close(<span class="keyword">$ch</span>);
+
+    <span class="keyword">return</span> json_decode(<span class="keyword">$response</span>, <span class="boolean">true</span>);
+}
+
+<span class="comment">// Usage</span>
+<span class="keyword">$result</span> = buyAirtime(<span class="string">'08012345678'</span>, <span class="string">'mtn'</span>, <span class="number">100</span>);
+print_r(<span class="keyword">$result</span>);
+
+<span class="keyword">?></span></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Response Examples -->
+        <section class="section">
+            <h2 class="section-title">📤 Response Examples</h2>
+
+            <!-- Success Response -->
+            <h3 data-ui="sa7ef1595">
+                <span class="status-code success">200 OK</span> Success Response
+            </h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Completed Order</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"code"</span>: <span class="string">"success"</span>,
+  <span class="key">"message"</span>: <span class="string">"ORDER COMPLETED"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"product_name"</span>: <span class="string">"Airtime"</span>,
+    <span class="key">"service_name"</span>: <span class="string">"MTN"</span>,
+    <span class="key">"status"</span>: <span class="string">"completed-api"</span>,
+    <span class="key">"order_id"</span>: <span class="number">355960</span>,
+    <span class="key">"phone"</span>: <span class="string">"08012345678"</span>,
+    <span class="key">"amount"</span>: <span class="number">100</span>,
+    <span class="key">"discount"</span>: <span class="string">"2.20"</span>,
+    <span class="key">"amount_charged"</span>: <span class="string">"97.80"</span>,
+    <span class="key">"initial_balance"</span>: <span class="string">"5000.00"</span>,
+    <span class="key">"final_balance"</span>: <span class="string">"4902.20"</span>,
+    <span class="key">"request_id"</span>: <span class="string">"air_mtn_1704067200_abc123"</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <!-- Processing Response -->
+            <h3 data-ui="s72e55dc8">
+                <span class="status-code processing">202 Accepted</span> Processing Response
+            </h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Processing Order</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"code"</span>: <span class="string">"success"</span>,
+  <span class="key">"message"</span>: <span class="string">"ORDER PROCESSING"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"product_name"</span>: <span class="string">"Airtime"</span>,
+    <span class="key">"service_name"</span>: <span class="string">"MTN"</span>,
+    <span class="key">"status"</span>: <span class="string">"processing-api"</span>,
+    <span class="key">"order_id"</span>: <span class="number">355960</span>,
+    <span class="key">"phone"</span>: <span class="string">"08012345678"</span>,
+    <span class="key">"amount"</span>: <span class="number">100</span>,
+    <span class="key">"discount"</span>: <span class="string">"2.20"</span>,
+    <span class="key">"amount_charged"</span>: <span class="string">"97.80"</span>,
+    <span class="key">"request_id"</span>: <span class="string">"air_mtn_1704067200_abc123"</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <div class="alert-icon">💡</div>
+                <div class="alert-content">
+                    <div class="alert-title">Processing Status</div>
+                    <div class="alert-text">
+                        If you receive a "processing-api" status, the order is being processed.
+                        You'll receive a webhook when it completes, or you can check status via the
+                        <a href="/docs/orders">Requery endpoint</a>.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error Responses -->
+        <section class="section">
+            <h2 class="section-title">❌ Error Responses</h2>
+
+            <h3 data-ui="sa7ef1595">
+                <span class="status-code error">400</span> Invalid Phone Number
+            </h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Error Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">false</span>,
+  <span class="key">"error"</span>: {
+    <span class="key">"code"</span>: <span class="string">"invalid_field"</span>,
+    <span class="key">"message"</span>: <span class="string">"Invalid phone number"</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <h3 data-ui="s72e55dc8">
+                <span class="status-code error">402</span> Insufficient Funds
+            </h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Error Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">false</span>,
+  <span class="key">"error"</span>: {
+    <span class="key">"code"</span>: <span class="string">"insufficient_funds"</span>,
+    <span class="key">"message"</span>: <span class="string">"Insufficient wallet balance"</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <h3 data-ui="s72e55dc8">
+                <span class="status-code error">409</span> Duplicate Request ID
+            </h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Error Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">false</span>,
+  <span class="key">"error"</span>: {
+    <span class="key">"code"</span>: <span class="string">"duplicate_request_id"</span>,
+    <span class="key">"message"</span>: <span class="string">"Request ID already exists"</span>
+  }
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Best Practices -->
+        <section class="section">
+            <h2 class="section-title">✅ Best Practices</h2>
+
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-title"><span class="icon">🔑</span> Unique Request IDs</div>
+                    <p class="text-muted">
+                        Always use unique request_id values. Include timestamp and random string
+                        to ensure uniqueness. Example: <code class="inline-code">air_mtn_1704067200_x7f9</code>
+                    </p>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">✅</span> Validate Before Sending</div>
+                    <p class="text-muted">
+                        Check that the phone number prefix matches the service_id before making the request.
+                        This prevents rejected transactions.
+                    </p>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">📡</span> Use Webhooks</div>
+                    <p class="text-muted">
+                        Set up webhooks to receive instant notifications when transactions complete.
+                        Don't rely solely on the API response.
+                    </p>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">🔄</span> Handle Processing Status</div>
+                    <p class="text-muted">
+                        If you get "processing-api" status, don't retry immediately.
+                        Wait for webhook or poll the requery endpoint after 30 seconds.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer Container -->
+        <div id="footerContainer"></div>
+    </main>
+
+    <!-- Load the layout JS -->
+    <script src="/docs/js/docs-layout.js"></script>
+</body>
+</html>

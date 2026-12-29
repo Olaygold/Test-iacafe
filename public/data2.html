@@ -1,0 +1,191 @@
+
+<!DOCTYPE html>
+<html class="public-data2 bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café VTU – Buy Data (Jossyfey)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#00785f" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Offcanvas (shared) -->
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3" role="main">
+    <div class="row g-3">
+      <div class="col-12 col-lg-7">
+        <div class="glass p-3">
+          <h5 class="mb-3 d-flex align-items-center"><i class="bi bi-wifi text-warning me-2"></i> Buy Data (Jossyfey)</h5>
+
+          <!-- 1) Network -->
+          <div class="mb-3">
+            <h6 class="mb-2">1) Select Network</h6>
+            <div class="row g-2" id="networkRow">
+              <div class="col-6 col-md-3">
+                <input type="radio" class="btn-check" name="network" id="net_mtn" value="MTN" autocomplete="off" />
+                <label class="card w-100" for="net_mtn"><i class="bi bi-sim text-warning"></i><h6>MTN</h6></label>
+              </div>
+              <div class="col-6 col-md-3">
+                <input type="radio" class="btn-check" name="network" id="net_airtel" value="AIRTEL" autocomplete="off" />
+                <label class="card w-100" for="net_airtel"><i class="bi bi-sim text-warning"></i><h6>Airtel</h6></label>
+              </div>
+              <div class="col-6 col-md-3">
+                <input type="radio" class="btn-check" name="network" id="net_glo" value="GLO" autocomplete="off" />
+                <label class="card w-100" for="net_glo"><i class="bi bi-sim text-warning"></i><h6>Glo</h6></label>
+              </div>
+              <div class="col-6 col-md-3">
+                <input type="radio" class="btn-check" name="network" id="net_9mobile" value="9MOBILE" autocomplete="off" />
+                <label class="card w-100" for="net_9mobile"><i class="bi bi-sim text-warning"></i><h6>9mobile</h6></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2) Data Type -->
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="mb-0">2) Select Data Type</h6>
+              <small class="opacity-75" id="typeHint">Choose a network first</small>
+            </div>
+            <div class="type-chips" id="typeChips"></div>
+          </div>
+
+          <!-- 3) Plans -->
+          <div class="mb-2 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">3) Choose a Plan</h6>
+            <div class="d-flex align-items-center gap-2">
+              <input id="planSearch" type="search" class="form-control form-control-sm" placeholder="Search plan or ID..." data-ui="s0fac9183" />
+              <button id="refreshPlans" class="btn btn-sm btn-outline-light" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+          </div>
+
+          <section>
+            <div id="plansGrid" class="data-grid">
+              <div class="center-note">Select a network and data type to load plans.</div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="glass p-3">
+          <h6 class="mb-2">Tips</h6>
+          <ul class="mb-0 small-muted">
+            <li>Pick network → data type → a plan, then enter recipient number.</li>
+            <li>We’ll confirm with your 4‑digit transaction PIN.</li>
+            <li>Plans/types are fetched live (active only).</li>
+          </ul>
+        </div>
+
+        <div class="glass p-3 mt-3">
+          <h6 class="mb-2">Recent Data Purchases</h6>
+          <div id="recentData" class="small">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Floating Support Button -->
+
+
+  <!-- Plan Details Modal (no alerts) -->
+  <div id="planDetailsModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="planTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets10.lottiefiles.com/packages/lf20_tbrwjiv5.json"></lottie-player>
+      </div>
+      <h5 id="planTitle" class="mb-2">Plan Details</h5>
+      <div id="planBody" class="glass text-dark p-2 mb-2"></div>
+      <div class="d-flex gap-2 justify-content-end">
+        <button id="closePlanBtn" class="btn-neutral">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Animated Confirm Modal -->
+  <div id="dataConfirmModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets3.lottiefiles.com/packages/lf20_qp1q7mct.json"></lottie-player>
+      </div>
+      <h5 id="confirmTitle" class="mb-1">Confirm Purchase</h5>
+      <div id="confirmDetails" class="glass text-dark p-2 mb-2"></div>
+
+      <label class="form-label">Mobile Number</label>
+      <input id="buyPhone" class="form-control" placeholder="e.g. 08012345678 or +2348012345678" />
+
+      <div class="d-flex gap-2 mt-3">
+        <button id="proceedPinBtn" class="btn-brand w-100">Continue</button>
+        <button id="cancelConfirmBtn" class="btn-neutral w-100">Cancel</button>
+      </div>
+      <div id="buyError" class="text-danger mt-2 hidden"></div>
+    </div>
+  </div>
+
+  <!-- Animated PIN Modal -->
+  <div id="dataPinModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="pinTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets10.lottiefiles.com/packages/lf20_rsa8ecmy.json"></lottie-player>
+      </div>
+      <h5 id="pinTitle" class="mb-2">Enter Your 4‑Digit PIN</h5>
+      <input id="buyPin" class="form-control text-center" type="password" maxlength="4" inputmode="numeric"
+             placeholder="••••" data-ui="scaeff925" />
+      <div class="d-flex gap-2 mt-3">
+        <button id="confirmBuyBtn" class="btn-brand w-100">Confirm & Pay</button>
+        <button id="cancelPinBtn" class="btn-neutral w-100">Cancel</button>
+      </div>
+      <div id="pinErr" class="text-danger mt-2 hidden"></div>
+    </div>
+  </div>
+
+  <!-- Processing Modal -->
+  <div id="processingModal" class="modal-overlay" aria-hidden="true" aria-live="polite">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets9.lottiefiles.com/packages/lf20_usmfx6bp.json"></lottie-player>
+      </div>
+      <h5 class="mb-1">Processing...</h5>
+      <p class="small text-muted" id="processingNote">Do not close this page. We’re confirming with the provider.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="statusToast" class="toast-floating hidden">Done</div>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/data-jossyfey.js" defer></script>
+</body>
+</html>

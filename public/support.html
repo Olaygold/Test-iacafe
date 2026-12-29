@@ -1,0 +1,320 @@
+
+<!DOCTYPE html>
+<html class="public-support bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Support – IA Café VTU</title>
+  <meta name="theme-color" content="#00785f" />
+  <meta name="description" content="Get instant support via WhatsApp, Telegram, or Email. We're here to help 24/7!" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Offcanvas (lazy-loaded) -->
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast-notification" role="alert" aria-live="assertive">
+    <i class="bi bi-check-circle-fill toast-icon"></i>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Action completed successfully</div>
+    </div>
+  </div>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Hero Section -->
+    <section class="support-hero">
+      <div class="hero-content">
+        <div class="hero-icon">
+          <i class="bi bi-headset"></i>
+        </div>
+        <h1 class="hero-title">How Can We Help You?</h1>
+        <p class="hero-subtitle">
+          Our support team is available 24/7 to assist you. Choose your preferred contact method below.
+        </p>
+        <div class="hero-badges">
+          <div class="hero-badge">
+            <i class="bi bi-lightning-charge-fill"></i>
+            Fast Response
+          </div>
+          <div class="hero-badge">
+            <i class="bi bi-clock-fill"></i>
+            24/7 Available
+          </div>
+          <div class="hero-badge">
+            <i class="bi bi-shield-check"></i>
+            Verified Support
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Methods -->
+    <section class="mb-4">
+      <h2 class="section-title">
+        <i class="bi bi-chat-dots"></i>
+        Contact Us
+      </h2>
+      <p class="section-subtitle">Choose the fastest way to reach us. Your UID will be auto-included for faster support.</p>
+
+      <div class="contact-cards">
+        <!-- WhatsApp -->
+        <div class="contact-card">
+          <div class="contact-header">
+            <div class="contact-icon whatsapp">
+              <i class="bi bi-whatsapp"></i>
+            </div>
+            <div class="contact-info">
+              <h4>WhatsApp</h4>
+              <div class="contact-detail">+234 815 610 8288</div>
+              <div class="response-badge">
+                <i class="bi bi-circle-fill"></i>
+                Online • ~2 min response
+              </div>
+            </div>
+          </div>
+          <div class="contact-actions">
+            <button class="btn-contact primary" id="btnWhatsApp">
+              <i class="bi bi-whatsapp"></i>
+              Chat Now
+            </button>
+            <button class="btn-contact secondary" id="btnCopyWA">
+              <i class="bi bi-clipboard"></i>
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <!-- Telegram -->
+        <div class="contact-card">
+          <div class="contact-header">
+            <div class="contact-icon telegram">
+              <i class="bi bi-telegram"></i>
+            </div>
+            <div class="contact-info">
+              <h4>Telegram</h4>
+              <div class="contact-detail">@iacafevtu1</div>
+              <div class="response-badge">
+                <i class="bi bi-circle-fill"></i>
+                Online • ~3 min response
+              </div>
+            </div>
+          </div>
+          <div class="contact-actions">
+            <button class="btn-contact primary" id="btnTelegram">
+              <i class="bi bi-telegram"></i>
+              Message
+            </button>
+            <button class="btn-contact secondary" id="btnCopyTG">
+              <i class="bi bi-clipboard"></i>
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="contact-card">
+          <div class="contact-header">
+            <div class="contact-icon email">
+              <i class="bi bi-envelope-fill"></i>
+            </div>
+            <div class="contact-info">
+              <h4>Email Support</h4>
+              <div class="contact-detail">iaworld.ng@gmail.com</div>
+              <div class="response-badge" data-ui="s50a7a002">
+                <i class="bi bi-clock"></i>
+                ~24 hour response
+              </div>
+            </div>
+          </div>
+          <div class="contact-actions">
+            <a class="btn-contact primary" id="btnEmail" href="mailto:iaworld.ng@gmail.com?subject=IA%20Café%20Support%20Request">
+              <i class="bi bi-envelope"></i>
+              Send Email
+            </a>
+            <button class="btn-contact secondary" id="btnCopyMail">
+              <i class="bi bi-clipboard"></i>
+              Copy
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="faq-section">
+      <h2 class="section-title">
+        <i class="bi bi-question-circle"></i>
+        Frequently Asked Questions
+      </h2>
+
+      <div class="accordion" id="faqAccordion">
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+              <i class="bi bi-clock-history me-2 text-warning"></i>
+              How long does it take to process a transaction?
+            </button>
+          </h2>
+          <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body">
+              Most transactions (Data, Airtime, Electricity, TV) are processed instantly within <strong>5-30 seconds</strong>.
+              If delayed beyond 5 minutes, use the "Requery" button or contact support with your transaction reference.
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+              <i class="bi bi-wallet2 me-2 text-warning"></i>
+              I funded my wallet but balance didn't update
+            </button>
+          </h2>
+          <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body">
+              1. Check your <strong>Transaction History</strong><br>
+              2. Wait 2-5 minutes and refresh<br>
+              3. If still not credited, contact us via WhatsApp with your payment screenshot and reference number
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+              <i class="bi bi-x-circle me-2 text-warning"></i>
+              My transaction failed but I was debited
+            </button>
+          </h2>
+          <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body">
+              Failed transactions are automatically refunded within <strong>5-10 minutes</strong>.
+              If not refunded after 30 minutes, click the "Requery" button on the transaction or contact support immediately.
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+              <i class="bi bi-shield-lock me-2 text-warning"></i>
+              How do I reset my PIN?
+            </button>
+          </h2>
+          <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body">
+              Go to <strong>Profile → Security → Change PIN</strong>. You'll need to verify with your email.
+              If you can't access your account, contact support with your registered email and UID.
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+              <i class="bi bi-person-badge me-2 text-warning"></i>
+              Where do I find my UID?
+            </button>
+          </h2>
+          <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body">
+              Your UID is displayed at the top of your <strong>Profile page</strong> or in the sidebar menu.
+              It looks like: <code>UID12345678</code>. Include it in all support messages for faster resolution.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Form (Optional) -->
+    <section class="contact-form-section">
+      <h2 class="section-title">
+        <i class="bi bi-envelope-paper"></i>
+        Send Us a Message
+      </h2>
+      <p class="section-subtitle">Prefer to write? Fill the form below and we'll respond within 24 hours.</p>
+
+      <form id="contactForm">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bi bi-person"></i>
+            Your Name
+          </label>
+          <input type="text" class="form-control-custom" id="contactName" placeholder="Enter your full name" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bi bi-envelope"></i>
+            Email Address
+          </label>
+          <input type="email" class="form-control-custom" id="contactEmail" placeholder="your@email.com" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bi bi-person-badge"></i>
+            Your UID (Optional)
+          </label>
+          <input type="text" class="form-control-custom" id="contactUID" placeholder="e.g. UID12345678">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bi bi-tag"></i>
+            Subject
+          </label>
+          <input type="text" class="form-control-custom" id="contactSubject" placeholder="What's this about?" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bi bi-chat-text"></i>
+            Message
+          </label>
+          <textarea class="form-control-custom" id="contactMessage" placeholder="Describe your issue or question in detail..." required></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitContactForm">
+          <i class="bi bi-send"></i>
+          <span id="submitBtnText">Send Message</span>
+        </button>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support" aria-current="page"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/support.js"></script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html class="public-more bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IA Café VTU – More Features</title>
+  <meta name="theme-color" content="#00785f" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Offcanvas (shared) -->
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Hero / Intro -->
+    <section class="hero mb-3">
+      <div class="d-flex align-items-center justify-content-between flex-wrap">
+        <div>
+
+          <h3 class="mt-2 mb-1 gradient-text">All services</h3>
+          <p class="small-muted mb-0">Find a service or manage your wallet.</p>
+        </div>
+        <div class="mt-2">
+          <a href="/support" class="btn-ghost me-2">Request a feature</a>
+          <a href="/developer" class="btn-brand">API & Docs</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search -->
+    <div class="mb-3 d-flex gap-2 align-items-center">
+      <div class="input-group" data-ui="s04391f08">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input id="featureSearch" class="form-control" placeholder="Search services" />
+      </div>
+
+    </div>
+
+    <!-- Category chips -->
+    <div class="type-chips mb-3">
+      <span class="chip active" data-filter="all"><i class="bi bi-grid"></i> All</span>
+      <span class="chip" data-filter="telecom"><i class="bi bi-wifi"></i> Telecom</span>
+      <span class="chip" data-filter="utility"><i class="bi bi-lightning-charge"></i> Utilities</span>
+      <span class="chip" data-filter="business"><i class="bi bi-briefcase"></i> Business</span>
+      <span class="chip" data-filter="goodies"><i class="bi bi-gift"></i> Goodies</span>
+      <span class="chip" data-filter="dev"><i class="bi bi-code-slash"></i> Developers</span>
+    </div>
+
+    <!-- Features Grid -->
+    <section class="section">
+      <h5 class="section-title">Quick Access</h5>
+      <div class="row g-3" id="featuresGrid">
+
+        <!-- Telecom -->
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="telecom" data-keywords="airtime to cash swap sell convert">
+          <a href="/airtime-to-cash" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-cash-coin text-accent"></i>
+              <h6>Airtime to Cash</h6>
+              <small class="small-muted">Convert airtime to wallet balance</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="telecom" data-keywords="epins pins voucher print pdf">
+          <a href="/epins" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-ticket-perforated text-accent"></i>
+              <h6>ePINs</h6>
+              <small class="small-muted">Generate printable PIN vouchers</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="telecom" data-keywords="airtime recharge topup">
+          <a href="/airtime" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-phone-fill text-accent"></i>
+              <h6>Buy Airtime</h6>
+              <small class="small-muted">Instant recharge for all networks</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="telecom" data-keywords="data bundles plans sme gifting">
+          <a href="/data" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-wifi text-accent"></i>
+              <h6>Buy Data</h6>
+              <small class="small-muted">Affordable bundles, fast delivery</small>
+            </div>
+          </a>
+        </div>
+
+        <!-- Utilities -->
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="utility" data-keywords="electricity power prepaid">
+          <a href="/electricity" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-lightning-fill text-accent"></i>
+              <h6>Electricity</h6>
+              <small class="small-muted">Vendors across DISCOs, instant token</small>
+            </div>
+          </a>
+        </div>
+
+        <!-- Business -->
+
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="business" data-keywords="education waec neco jamb pins">
+          <a href="/exam" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-mortarboard-fill text-accent"></i>
+              <h6>Exam PINs</h6>
+              <small class="small-muted">See available exam products</small>
+            </div>
+          </a>
+        </div>
+
+        <!-- Goodies -->
+
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="goodies" data-keywords="spin win reward promo">
+          <a href="/spin" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-arrow-repeat text-accent"></i>
+              <h6>Spin & Win</h6>
+              <small class="small-muted">Play and win exciting rewards</small>
+            </div>
+          </a>
+        </div>
+
+        <!-- Dev / Community -->
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="dev" data-keywords="api developers docs integrate">
+          <a href="/developer" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-braces-asterisk text-accent"></i>
+              <h6>API Access</h6>
+              <small class="small-muted">Build on our platform with REST APIs</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="goodies" data-keywords="referral rewards affiliate">
+          <a href="/refer" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-people-fill text-accent"></i>
+              <h6>Referral & Rewards</h6>
+              <small class="small-muted">Earn by inviting friends</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="goodies" data-keywords="support help contact">
+          <a href="/support" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-headset text-accent"></i>
+              <h6>Support Center</h6>
+              <small class="small-muted">We’re here to help 24/7</small>
+            </div>
+          </a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Why choose us -->
+    <section class="section">
+      <h5 class="section-title">Why IA Café?</h5>
+      <div class="glass">
+        <span class="pill">Fast delivery</span>
+        <span class="pill">Secure payments</span>
+        <span class="pill">Great pricing</span>
+        <span class="pill">24/7 support</span>
+        <span class="pill">Reseller-friendly</span>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <h5 class="section-title">FAQs</h5>
+      <div class="accordion" id="faqAcc">
+        <div class="accordion-item">
+          <h2 class="accordion-header" id="q1h">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q1">
+              How do I request a new feature?
+            </button>
+          </h2>
+          <div id="q1" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+            <div class="accordion-body">
+              Hit “Request a feature” above or contact Support. We prioritize based on demand and feasibility.
+            </div>
+          </div>
+        </div>
+        <div class="accordion-item mt-2">
+          <h2 class="accordion-header" id="q2h">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q2">
+              Can I integrate with your APIs?
+            </button>
+          </h2>
+          <div id="q2" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+            <div class="accordion-body">
+              Yes. Visit the Developers page for API keys, docs, test endpoints, and SDK samples.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navbar (standardized) -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Floating Support Button -->
+
+
+  <!-- Unified toast -->
+  <div id="toast" class="toast-floating hidden" role="status" aria-live="polite"></div>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js" defer></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/features.js" defer></script>
+</body>
+</html>

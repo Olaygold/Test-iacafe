@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html class="public-airtime-to-cash bs ui-kit" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café – Airtime to Cash</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#00785f" />
+  <meta name="description" content="Convert your airtime to cash instantly. MTN, Airtel, Glo, 9mobile supported." />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toastNotification" class="toast-notification" role="alert">
+    <div class="toast-icon"><i class="bi bi-check-circle-fill"></i></div>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Done!</div>
+    </div>
+    <button class="toast-close" onclick="hideToast()"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Hero -->
+    <div class="page-hero">
+      <div class="page-hero-content">
+        <h2><i class="bi bi-arrow-left-right"></i> Airtime to Cash</h2>
+        <p>Convert excess airtime to cash in your wallet instantly</p>
+        <div class="info-badges">
+          <div class="info-badge" id="badgeCharge">
+            <i class="bi bi-percent"></i> <span id="badgeChargeText">Loading...</span>
+          </div>
+          <div class="info-badge" id="badgeFee">
+            <i class="bi bi-cash"></i> <span id="badgeFeeText">Loading...</span>
+          </div>
+          <div class="info-badge">
+            <i class="bi bi-lightning-charge-fill"></i> Instant
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Steps Indicator -->
+    <div class="steps-indicator" id="stepsIndicator">
+      <div class="step-item active" id="stepItem1">
+        <div class="step-circle">1</div>
+        <div class="step-label">Phone</div>
+      </div>
+      <div class="step-line" id="stepLine1"></div>
+      <div class="step-item" id="stepItem2">
+        <div class="step-circle">2</div>
+        <div class="step-label">OTP</div>
+      </div>
+      <div class="step-line" id="stepLine2"></div>
+      <div class="step-item" id="stepItem3">
+        <div class="step-circle">3</div>
+        <div class="step-label">Transfer</div>
+      </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="a2c-form-card">
+
+      <!-- ═══ STEP 1: Phone & Network ═══ -->
+      <div class="step-panel active" id="panel-step1">
+        <div class="section-title"><i class="bi bi-broadcast"></i> Select Network</div>
+        <div class="network-grid" id="networkGrid">
+          <div class="network-card mtn" data-network="mtn"><div class="network-check"><i class="bi bi-check"></i></div><div class="network-logo">MTN</div><div class="network-name">MTN</div></div>
+          <div class="network-card airtel" data-network="airtel"><div class="network-check"><i class="bi bi-check"></i></div><div class="network-logo">AIR</div><div class="network-name">Airtel</div></div>
+          <div class="network-card glo" data-network="glo"><div class="network-check"><i class="bi bi-check"></i></div><div class="network-logo">GLO</div><div class="network-name">Glo</div></div>
+          <div class="network-card nmobile" data-network="9mobile"><div class="network-check"><i class="bi bi-check"></i></div><div class="network-logo">9MB</div><div class="network-name">9mobile</div></div>
+        </div>
+
+        <div class="input-wrapper">
+          <label class="input-label" for="phoneInput"><i class="bi bi-telephone"></i> Phone Number</label>
+          <div class="input-field">
+            <input type="tel" id="phoneInput" placeholder="Enter phone number" maxlength="11" autocomplete="tel" />
+            <i class="bi bi-phone input-icon"></i>
+          </div>
+          <div class="input-hint"><i class="bi bi-info-circle"></i> Enter the phone number with airtime to convert</div>
+        </div>
+
+        <button type="button" class="action-btn primary" id="btnStart" disabled>
+          <i class="bi bi-send-fill"></i> <span>Request OTP</span>
+        </button>
+      </div>
+
+      <!-- ═══ STEP 2: OTP Verification ═══ -->
+      <div class="step-panel" id="panel-step2">
+        <div class="section-title"><i class="bi bi-shield-lock"></i> Verify OTP</div>
+        <p data-ui="s62502b3d">
+          Enter the OTP sent to <strong id="otpPhoneDisplay" data-ui="sb68d4967">---</strong>
+        </p>
+
+        <div class="otp-container" id="otpContainer">
+          <input type="text" class="otp-input" maxlength="1" inputmode="numeric" data-index="0" />
+          <input type="text" class="otp-input" maxlength="1" inputmode="numeric" data-index="1" />
+          <input type="text" class="otp-input" maxlength="1" inputmode="numeric" data-index="2" />
+          <input type="text" class="otp-input" maxlength="1" inputmode="numeric" data-index="3" />
+          <input type="text" class="otp-input" maxlength="1" inputmode="numeric" data-index="4" />
+          <input type="text" class="otp-input" maxlength="1" inputmode="numeric" data-index="5" />
+        </div>
+
+        <div class="resend-row">
+          <a class="resend-link disabled" id="resendOtp">Resend OTP</a>
+          <div class="resend-timer" id="resendTimer">Resend in 60s</div>
+        </div>
+
+        <button type="button" class="action-btn primary" id="btnVerifyOtp" disabled data-ui="s784e5919">
+          <i class="bi bi-check-circle"></i> <span>Verify OTP</span>
+        </button>
+
+        <button type="button" class="btn-secondary-outline" id="btnBackStep1">
+          <i class="bi bi-arrow-left"></i> Back
+        </button>
+      </div>
+
+      <!-- ═══ STEP 3: Transfer ═══ -->
+      <div class="step-panel" id="panel-step3">
+        <div class="session-badge" id="sessionBadge">
+          <i class="bi bi-check-circle-fill"></i>
+          <span>Session active for <strong id="sessionPhone">---</strong></span>
+          <span class="session-timer" id="sessionTimer">--:--</span>
+        </div>
+
+        <div class="input-wrapper">
+          <label class="input-label" for="amountInput"><i class="bi bi-cash-stack"></i> Amount (₦)</label>
+          <div class="input-field">
+            <input type="number" id="amountInput" placeholder="Enter amount" min="100" max="50000" inputmode="numeric" />
+            <i class="bi bi-currency-exchange input-icon"></i>
+          </div>
+          <div class="input-hint" id="amountHint"><i class="bi bi-info-circle"></i> Min ₦100. Max ₦50,000</div>
+
+          <div class="quick-amounts" id="quickAmounts">
+            <button type="button" class="quick-amount-btn" data-amount="100">₦100</button>
+            <button type="button" class="quick-amount-btn" data-amount="200">₦200</button>
+            <button type="button" class="quick-amount-btn" data-amount="500">₦500</button>
+            <button type="button" class="quick-amount-btn" data-amount="1000">₦1K</button>
+            <button type="button" class="quick-amount-btn" data-amount="2000">₦2K</button>
+            <button type="button" class="quick-amount-btn" data-amount="5000">₦5K</button>
+          </div>
+        </div>
+
+        <div class="input-wrapper">
+          <label class="input-label" for="pinInput"><i class="bi bi-key"></i> SIM Share & Sell PIN</label>
+          <div class="input-field">
+            <input type="password" id="pinInput" placeholder="Enter your SIM PIN" maxlength="6" inputmode="numeric" />
+            <i class="bi bi-lock input-icon"></i>
+          </div>
+          <div class="input-hint"><i class="bi bi-info-circle"></i> Your network's share & sell PIN (4-6 digits)</div>
+        </div>
+
+        <!-- Summary -->
+        <div class="summary-card" id="summaryCard">
+          <div class="summary-title"><i class="bi bi-receipt"></i> Conversion Summary</div>
+          <div class="summary-row">
+            <span class="summary-label">Network</span>
+            <span class="summary-value" id="sumNetwork">--</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Phone</span>
+            <span class="summary-value" id="sumPhone">--</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Airtime Amount</span>
+            <span class="summary-value" id="sumAmount">₦0</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label charge-line" id="sumChargeLabel">Charge</span>
+            <span class="summary-value charge-line" id="sumCharge">-₦0</span>
+          </div>
+          <div class="summary-row" id="sumFeeRow" data-ui="s5790ffba">
+            <span class="summary-label charge-line">Flat Fee</span>
+            <span class="summary-value charge-line" id="sumFlatFee">—</span>
+          </div>
+          <div class="summary-row total">
+            <span class="summary-label">You Receive</span>
+            <span class="summary-value credit-line" id="sumPayout">₦0</span>
+          </div>
+        </div>
+
+        <button type="button" class="action-btn success" id="btnTransfer" disabled>
+          <i class="bi bi-arrow-left-right"></i> <span>Convert Airtime Now</span>
+        </button>
+
+        <button type="button" class="btn-secondary-outline" id="btnNewSession">
+          <i class="bi bi-arrow-counterclockwise"></i> Use Different Number
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Recent -->
+    <div class="recent-section">
+      <div class="recent-header">
+        <h5><i class="bi bi-clock-history"></i> Recent Conversions</h5>
+      </div>
+      <div class="tx-list" id="recentTx">
+        <div class="tx-skeleton"><div class="skeleton-icon"></div><div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line"></div></div><div class="skeleton-amount"></div></div>
+        <div class="tx-skeleton"><div class="skeleton-icon"></div><div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line"></div></div><div class="skeleton-amount"></div></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js" defer></script>
+  <script src="/js/airtime-to-cash.js" defer></script>
+</body>
+</html>

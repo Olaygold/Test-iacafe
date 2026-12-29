@@ -1,0 +1,364 @@
+
+<!DOCTYPE html>
+<html class="public-airtime bs ui-kit" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café VTU – Buy Airtime</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#00785f" />
+  <meta name="description" content="Buy affordable airtime for MTN, Airtel, Glo, 9mobile instantly with discount." />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Offcanvas slot -->
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="toast-notification" role="alert" aria-live="assertive">
+    <div class="toast-icon">
+      <i class="bi bi-check-circle-fill"></i>
+    </div>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Your action was completed successfully.</div>
+    </div>
+    <button class="toast-close" onclick="hideToast()" aria-label="Close">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <div class="toast-progress"></div>
+  </div>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Page Hero -->
+    <div class="page-hero">
+      <div class="page-hero-content">
+        <h2>
+          <i class="bi bi-phone-fill"></i>
+          Buy Airtime
+        </h2>
+        <p>Recharge any Nigerian mobile number instantly with discounted rates</p>
+        <div class="discount-badge" id="heroBadge">
+          <i class="bi bi-tag-fill"></i>
+          <span id="heroBadgeText">Loading discount...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Box -->
+    <div id="alertBox" aria-live="polite"></div>
+
+    <!-- Airtime Form Card -->
+    <div class="airtime-form-card">
+
+      <!-- Network Selection -->
+      <div class="section-title">
+        <i class="bi bi-broadcast"></i>
+        Select Network
+      </div>
+      <div class="network-grid" id="networkGrid">
+        <div class="network-card mtn" data-network="mtn" tabindex="0" role="button" aria-label="Select MTN">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">MTN</div>
+          <div class="network-name">MTN</div>
+          <div class="network-tag" id="tagMtn">Min ₦--</div>
+        </div>
+        <div class="network-card airtel" data-network="airtel" tabindex="0" role="button" aria-label="Select Airtel">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">AIR</div>
+          <div class="network-name">Airtel</div>
+          <div class="network-tag" id="tagAirtel">Min ₦--</div>
+        </div>
+        <div class="network-card glo" data-network="glo" tabindex="0" role="button" aria-label="Select Glo">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">GLO</div>
+          <div class="network-name">Glo</div>
+          <div class="network-tag" id="tagGlo">Min ₦--</div>
+        </div>
+        <div class="network-card nmobile" data-network="9mobile" tabindex="0" role="button" aria-label="Select 9mobile">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">9MB</div>
+          <div class="network-name">9mobile</div>
+          <div class="network-tag" id="tag9mobile">Min ₦--</div>
+        </div>
+      </div>
+
+      <!-- Phone Number Input -->
+      <div class="input-wrapper">
+        <label class="input-label" for="phone">
+          <i class="bi bi-telephone"></i>
+          Phone Number
+        </label>
+        <div class="input-field">
+          <input
+            type="tel"
+            id="phone"
+            placeholder="Enter phone number"
+            maxlength="11"
+            autocomplete="tel"
+            required
+          />
+          <i class="bi bi-phone input-icon"></i>
+          <button type="button" class="contact-btn" id="contactBtn" title="Select from contacts">
+            <i class="bi bi-person-lines-fill"></i>
+          </button>
+        </div>
+        <div class="input-hint">
+          <i class="bi bi-info-circle"></i>
+          11 digits. +234/234 auto-converts to 0-format
+        </div>
+      </div>
+
+      <!-- Amount Input -->
+      <div class="input-wrapper">
+        <label class="input-label" for="amount">
+          <i class="bi bi-cash-stack"></i>
+          Amount (₦)
+        </label>
+        <div class="input-field">
+          <input
+            type="number"
+            id="amount"
+            placeholder="Enter amount"
+            min="50"
+            max="50000"
+            step="1"
+            inputmode="numeric"
+            required
+          />
+          <i class="bi bi-currency-exchange input-icon"></i>
+        </div>
+        <div class="input-hint" id="amountHint">
+          <i class="bi bi-info-circle"></i>
+          <span id="amountHintText">Min ₦50. Max ₦50,000</span>
+        </div>
+
+        <!-- Quick Amount Buttons -->
+        <div class="quick-amounts" id="quickAmounts">
+          <button type="button" class="quick-amount-btn" data-amount="50">₦50</button>
+          <button type="button" class="quick-amount-btn" data-amount="100">₦100</button>
+          <button type="button" class="quick-amount-btn" data-amount="200">₦200</button>
+          <button type="button" class="quick-amount-btn" data-amount="500">₦500</button>
+          <button type="button" class="quick-amount-btn" data-amount="1000">₦1K</button>
+          <button type="button" class="quick-amount-btn" data-amount="2000">₦2K</button>
+          <button type="button" class="quick-amount-btn" data-amount="5000">₦5K</button>
+        </div>
+      </div>
+
+      <!-- Summary Card -->
+      <div class="summary-card" id="summaryCard">
+        <div class="summary-title">
+          <i class="bi bi-receipt"></i>
+          Order Summary
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Network</span>
+          <span class="summary-value" id="summaryNetwork">--</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Phone Number</span>
+          <span class="summary-value" id="summaryPhone">--</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Airtime Amount</span>
+          <span class="summary-value" id="summaryAmount">₦0.00</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label discount-line" id="summaryDiscountLabel">Discount (--)</span>
+          <span class="summary-value discount-line" id="summaryDiscount">-₦0.00</span>
+        </div>
+        <div class="summary-row total">
+          <span class="summary-label">You Pay</span>
+          <span class="summary-value" id="summaryTotal">₦0.00</span>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button type="button" class="submit-btn" id="buyBtn" disabled>
+        <i class="bi bi-send-fill"></i>
+        <span class="btn-text">Buy Airtime Now</span>
+      </button>
+
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="recent-section">
+      <div class="recent-header">
+        <h5>
+          <i class="bi bi-clock-history"></i>
+          Recent Purchases
+        </h5>
+        <a href="/transactions?type=airtime" class="view-all-link">
+          View All <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="tx-list" id="recentTx">
+        <div class="tx-skeleton">
+          <div class="skeleton-icon"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="skeleton-amount"></div>
+        </div>
+        <div class="tx-skeleton">
+          <div class="skeleton-icon"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="skeleton-amount"></div>
+        </div>
+        <div class="tx-skeleton">
+          <div class="skeleton-icon"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="skeleton-amount"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Confirm Purchase Modal -->
+  <div id="confirmModal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets3.lottiefiles.com/packages/lf20_qp1q7mct.json"
+          data-ui="seae7dca4"></lottie-player>
+      </div>
+      <div class="modal-body">
+        <h4 class="modal-title">Confirm Purchase</h4>
+        <p class="modal-subtitle">Please verify the details below</p>
+
+        <div class="modal-details">
+          <div class="modal-detail-row">
+            <span class="modal-detail-label">Network</span>
+            <span class="modal-detail-value" id="confirmNetwork">--</span>
+          </div>
+          <div class="modal-detail-row">
+            <span class="modal-detail-label">Phone Number</span>
+            <span class="modal-detail-value" id="confirmPhone">--</span>
+          </div>
+          <div class="modal-detail-row">
+            <span class="modal-detail-label">Airtime Amount</span>
+            <span class="modal-detail-value" id="confirmAmount">₦0</span>
+          </div>
+          <div class="modal-detail-row">
+            <span class="modal-detail-label" id="confirmDiscountLabel">Discount (--)</span>
+            <span class="modal-detail-value" id="confirmDiscount" data-ui="sf918b2a5">-₦0</span>
+          </div>
+          <div class="modal-detail-row total">
+            <span class="modal-detail-label">You Pay</span>
+            <span class="modal-detail-value" id="confirmTotal">₦0</span>
+          </div>
+        </div>
+
+        <label for="airtimePin">Transaction PIN</label>
+        <input id="airtimePin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" data-ui="sd5ed0e4d">
+        <div class="modal-error" id="confirmError">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <span id="confirmErrorText">Error message</span>
+        </div>
+
+        <div class="modal-buttons">
+          <button class="modal-btn secondary" id="cancelConfirmBtn">
+            Cancel
+          </button>
+          <button class="modal-btn primary" id="confirmPayBtn">
+            <i class="bi bi-check-lg"></i> Confirm & Pay
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing Modal -->
+  <div id="processingModal" class="modal-overlay" aria-hidden="true" aria-live="polite">
+    <div class="modal-card">
+      <div class="modal-body modal-processing">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets9.lottiefiles.com/packages/lf20_usmfx6bp.json"></lottie-player>
+        <h5>Processing Your Order...</h5>
+        <p>Please wait while we process your airtime. Do not close this page.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="successModal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-hero success-hero">
+        <lottie-player autoplay mode="normal"
+          src="https://assets2.lottiefiles.com/packages/lf20_jbrw3hcz.json"
+          data-ui="se4813457"></lottie-player>
+      </div>
+      <div class="modal-body" data-ui="s91a87015">
+        <h4 class="modal-title" data-ui="s72389269">Purchase Successful!</h4>
+        <p class="modal-subtitle" id="successMessage">Your airtime has been delivered!</p>
+        <div class="modal-details">
+          <div class="modal-detail-row">
+            <span class="modal-detail-label">Network</span>
+            <span class="modal-detail-value" id="successNetwork">--</span>
+          </div>
+          <div class="modal-detail-row">
+            <span class="modal-detail-label">Phone Number</span>
+            <span class="modal-detail-value" id="successPhone">--</span>
+          </div>
+          <div class="modal-detail-row">
+            <span class="modal-detail-label">Airtime</span>
+            <span class="modal-detail-value" id="successAmount">₦0</span>
+          </div>
+          <div class="modal-detail-row">
+            <span class="modal-detail-label">Reference</span>
+            <span class="modal-detail-value" id="successRef">--</span>
+          </div>
+        </div>
+        <div class="modal-buttons" data-ui="s49fcd855">
+          <button class="modal-btn primary" id="closeSuccessBtn" data-ui="s1be57cc5">
+            <i class="bi bi-check-lg"></i> Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navbar -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Floating Support Button -->
+
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="/js/common.js" defer></script>
+  <script src="/js/airtime.js" defer></script>
+</body>
+</html>

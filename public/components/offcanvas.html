@@ -1,0 +1,71 @@
+<div class="offcanvas offcanvas-start" id="userDrawer" tabindex="-1" aria-labelledby="userDrawerLabel">
+  <div class="offcanvas-header">
+    <div class="d-flex align-items-center">
+      <i class="bi bi-person-circle fs-1 me-2"></i>
+      <div>
+        <div id="userNameDrawer" class="fw-bold">Loading...</div>
+        <small id="userEmailDrawer" class="opacity-75">Loading...</small><br />
+        <small>UID: <span id="userUIDDrawer">...</span>
+          <i class="bi bi-clipboard" id="copyUID" data-ui="s3b6a3a65" title="Copy UID"></i>
+        </small>
+      </div>
+    </div>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+
+  <div class="offcanvas-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span>Wallet Balance</span>
+      <span id="walletBalanceDrawer" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+    </div>
+
+    <a href="/fund" class="fund-btn w-100 mb-3 justify-content-center">
+      <i class="bi bi-plus-circle"></i> Fund Wallet
+    </a>
+    <a href="/withdraw" class="fund-btn w-100 mb-4 justify-content-center">
+      <i class="bi bi-wallet"></i> Withdraw Funds
+    </a>
+
+    <h6>Quick Actions</h6>
+    <ul class="list-unstyled">
+      <li><a href="/fund"><i class="bi bi-wallet2"></i> Fund Wallet</a></li>
+      <li><a href="/withdraw"><i class="bi bi-wallet"></i> Withdraw Funds</a></li>
+      <li><a href="/transfer"><i class="bi bi-arrow-left-right"></i> Transfer</a></li>
+      <li><a href="/airtime"><i class="bi bi-phone-fill"></i> Buy Airtime</a></li>
+      <li><a href="/electricity"><i class="bi bi-receipt"></i> Pay bills</a></li>
+    </ul>
+
+    <h6>Top Services</h6>
+    <ul class="list-unstyled">
+      <li><a href="/airtime"><i class="bi bi-phone-fill"></i> Airtime</a></li>
+      <li><a href="/data3"><i class="bi bi-wifi"></i> Budget Data</a></li>
+      <li><a href="/data"><i class="bi bi-wifi"></i> Data plans </a></li>
+      <li><a href="/data2"><i class="bi bi-wifi"></i> Premium Data </a></li>
+      <li><a href="/airtime-to-cash"><i class="bi bi-cash"></i> Airtime-Cash</a></li>
+      <li><a href="/electricity"><i class="bi bi-lightning-fill"></i> Electricity</a></li>
+      <li></li>
+      <li><a href="/more"><i class="bi bi-grid"></i> All services</a></li>
+      <li><a href="/spin"><i class="bi bi-arrow-repeat"></i> Spin & Win</a></li>
+      <li><a href="/refer"><i class="bi bi-people-fill"></i> Refer & Earn</a></li>
+    </ul>
+
+    <h6>Account</h6>
+    <ul class="list-unstyled mb-0">
+      <li><a href="/task"><i class="bi bi-list-task"></i> Tasks</a></li>
+      <li><a href="/profile"><i class="bi bi-person"></i> Profile</a></li>
+      <li><a href="/pricing"><i class="bi bi-tag"></i> Pricing</a></li>
+      <li><a href="/developer"><i class="bi bi-code-slash"></i> Developer API</a></li>
+      <li><a href="/support"><i class="bi bi-chat-left-text"></i> Support</a></li>
+      <li><a href="/about"><i class="bi bi-info-circle"></i> About Us</a></li>
+      <!-- Removed "Logout" link; Sign out is pinned below -->
+    </ul>
+  </div>
+
+  <div class="offcanvas-footer">
+    <button id="signOutBtn" class="btn-signout">
+      <i class="bi bi-box-arrow-right me-1"></i> Sign out
+    </button>
+  </div>
+</div>

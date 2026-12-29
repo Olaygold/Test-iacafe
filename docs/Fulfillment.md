@@ -1,0 +1,23 @@
+# IA CAFÉ · Fulfilment and recovery · 29 December 2026
+
+This describes the fulfilment changes carried forward in the latest ZIP. See [Deploy.md](Deploy.md) for the later migration and rollout order. Start with a clean staging copy of the **existing** application database. These migrations extend that schema; they are not a database dump or a clean-install schema. Read [the migration sequence](Stage-2.md) and [release gates](Release.md) before enabling checkout.
+
+## Changes in this update
+
+- Retail ePIN checkout checks the wallet PIN, unique client request, plan, quantity and quoted rate. It holds the face value, not the discounted amount, until complete delivery. On success the difference is returned using the current wallet balance. The history receipt reports the settled charge. A mail acknowledgement does not guarantee inbox delivery.
+- Developer ePIN orders reserve the quoted net charge. A completed delivery can be retrieved using `GET /devapi/v1/epins/delivery/:id` with the original client request ID and a key for that account with both `read` and `epins` scopes. Do not store raw card data in logs. See `public/docs/epins.html`.
+- Retail and API voucher batches require the expected count, distinct PINs and serials and a successful response. Where present, the echoed reference and quantity must agree. Exam checkout checks the unit price and card count. A complete batch is saved encrypted before finalisation; ambiguous replies are not treated as definitive declines.
+- Electricity checkout uses meter verification, limits, a rate quote, PIN and request ID. The confirmation shows the discounted debit. The payment screen distinguishes processing from confirmed delivery. A successful payment may still lack a prepaid token.
+- API orders using `_createOrder.js` now enqueue subscribed creation and status events on the same database client as the ledger update. If enqueue fails, the local change rolls back. This cannot reverse a remote operation. A status update can therefore require reconciliation after provider fulfilment. Consumers should query the authoritative order rather than infer delivery from event timing. Generic metadata, extra fields and tokens are omitted from these notifications.
+- Added the voucher table to readiness, extended the customer PIN attempt limiter and corrected the legacy receipt page's email URL. The limiter is process-local; configure shared infrastructure before operating multiple replicas.
+
+## Staging prerequisites
+
+1. Review migrations 001–007, then `008_fulfillment.sql`. Validate grants and RLS for the runtime role on `cafe_ops.voucher_receipts` and `public.webhook_outbox`. Confirm existing voucher columns and the unique `epin_vouchers.voucher_code` constraint. Verify the API user event settings and endpoint subscription types. Test backup and restore, including encrypted receipts, before any release.
+2. Preserve the existing `EPINS_KEY` (64 hexadecimal characters) and `SESSION_SECRET` outside the source tree. Replacing keys without a migration can make previous deliveries unreadable. Use separate test keys for fresh synthetic fixtures. Review retention and restrict table access. Revoke the previously exposed exam-provider credential and provision the replacement only in your secret manager.
+3. Verify provider contracts with independent sandbox evidence. Retail and API ePIN adapters both recognize `A247_API_KEY`; the API also requires `FULFILL_UPSTREAM`. Confirm the comma-separated PIN and serial format, denomination map, duplicate and decline rules. Confirm exam product pricing, references, card format and codes 011–013. Verify power meter limits, discounts, token retrieval, refunds and status progression. Pause services until accepted. No live supplier tests were performed.
+4. Rehearse lost responses, replay, delayed results, a local save failure after delivery, and email failure. Confirm the same order is never purchased twice. Test on physical devices and the intended server image. The included APK was not rebuilt or signed.
+
+## When a purchase is uncertain
+
+HTTP 202 or a processing record is not a refund. Keep the reference and check history. Do not issue a second purchase, manually credit on elapsed time, or mark delivered solely because a receipt row exists. Compare the supplier's final statement with the account, product, reference, amount and count. Review the original debit, any credits, encrypted receipt presence and final delivery rows together. Escalate unmatched or incomplete batches for authorised reconciliation and preserve the audit evidence. The ZIP does not provide an automatic recovery worker for every supplier or a universal manual balance override.

@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html class="public-docs-electricity ui-docs" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electricity API - IA-Café Documentation</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="electricity">
+    <!-- Sidebar Container -->
+    <div id="sidebarContainer"></div>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/developer">Docs</a>
+            <span>/</span>
+            <a href="/developer#endpoints">Endpoints</a>
+            <span>/</span>
+            <span class="current">Electricity</span>
+        </div>
+
+        <!-- Header -->
+        <header class="page-header">
+            <h1 class="page-title">⚡ Electricity API</h1>
+            <p class="page-subtitle">
+                Buy electricity tokens (prepaid) or pay postpaid bills for all Nigerian electricity distribution companies (DisCos).
+                Get instant tokens delivered via API response and webhooks.
+            </p>
+        </header>
+
+        <!-- Quick Overview -->
+        <section class="section">
+            <h2 class="section-title">🔌 Quick Overview</h2>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/electricity</span>
+            </div>
+
+            <div class="cards-grid mt-2">
+                <div class="info-card">
+                    <div class="info-card-icon">🎫</div>
+                    <h3 class="info-card-title">Instant Tokens</h3>
+                    <p class="info-card-text">Get electricity tokens in seconds</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">🏠</div>
+                    <h3 class="info-card-title">All DisCos</h3>
+                    <p class="info-card-text">12 distribution companies supported</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">⚡</div>
+                    <h3 class="info-card-title">Prepaid & Postpaid</h3>
+                    <p class="info-card-text">Both meter types supported</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Important: Verify First -->
+        <section class="section">
+            <h2 class="section-title">⚠️ Important: Verify Meter First!</h2>
+
+            <div class="alert alert-danger">
+                <div class="alert-icon">🚨</div>
+                <div class="alert-content">
+                    <div class="alert-title">Always Verify Before Purchase</div>
+                    <div class="alert-text">
+                        Electricity transactions are <strong>non-reversible</strong>. Always verify the meter number
+                        using the <a href="/docs/verify">Verify Customer endpoint</a> before making a purchase.
+                    </div>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL - Verify Meter First</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/verify-customer" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer_id": "12345678901",
+    "service_id": "ikeja-electric",
+    "variation_id": "prepaid"
+  }'</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Request Parameters -->
+        <section class="section">
+            <h2 class="section-title">📋 Request Parameters</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">request_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Your unique transaction ID</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">customer_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Meter number</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">service_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>DisCo identifier (see table below)</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">variation_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td><code class="inline-code">prepaid</code> or <code class="inline-code">postpaid</code></td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">amount</code></td>
+                            <td>number</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Amount in Naira (minimum ₦100)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Available DisCos -->
+        <section class="section">
+            <h2 class="section-title">🏢 Available Distribution Companies</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>DisCo</th>
+                            <th>service_id</th>
+                            <th>Coverage Area</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Ikeja Electric (IKEDC)</strong></td><td><code class="inline-code">ikeja-electric</code></td><td>Lagos (Ikeja axis)</td></tr>
+                        <tr><td><strong>Eko Electric (EKEDC)</strong></td><td><code class="inline-code">eko-electric</code></td><td>Lagos (Eko axis)</td></tr>
+                        <tr><td><strong>Abuja Electric (AEDC)</strong></td><td><code class="inline-code">abuja-electric</code></td><td>Abuja, Niger, Kogi, Nasarawa</td></tr>
+                        <tr><td><strong>Kano Electric (KEDCO)</strong></td><td><code class="inline-code">kano-electric</code></td><td>Kano, Jigawa, Katsina</td></tr>
+                        <tr><td><strong>Port Harcourt (PHED)</strong></td><td><code class="inline-code">portharcourt-electric</code></td><td>Rivers, Bayelsa, Cross River, Akwa Ibom</td></tr>
+                        <tr><td><strong>Ibadan Electric (IBEDC)</strong></td><td><code class="inline-code">ibadan-electric</code></td><td>Oyo, Ogun, Osun, Kwara</td></tr>
+                        <tr><td><strong>Kaduna Electric (KAEDCO)</strong></td><td><code class="inline-code">kaduna-electric</code></td><td>Kaduna, Sokoto, Kebbi, Zamfara</td></tr>
+                        <tr><td><strong>Jos Electric (JED)</strong></td><td><code class="inline-code">jos-electric</code></td><td>Plateau, Bauchi, Benue, Gombe</td></tr>
+                        <tr><td><strong>Enugu Electric (EEDC)</strong></td><td><code class="inline-code">enugu-electric</code></td><td>Enugu, Anambra, Imo, Abia, Ebonyi</td></tr>
+                        <tr><td><strong>Benin Electric (BEDC)</strong></td><td><code class="inline-code">benin-electric</code></td><td>Edo, Delta, Ondo, Ekiti</td></tr>
+                        <tr><td><strong>Aba Electric (ABA)</strong></td><td><code class="inline-code">aba-electric</code></td><td>Aba, Abia State</td></tr>
+                        <tr><td><strong>Yola Electric (YEDC)</strong></td><td><code class="inline-code">yola-electric</code></td><td>Adamawa, Taraba, Borno, Yobe</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Code Example -->
+        <section class="section">
+            <h2 class="section-title">💻 Code Example</h2>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL - Buy Electricity</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/electricity" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "request_id": "elec_ikeja_1704067200_abc123",
+    "customer_id": "12345678901",
+    "service_id": "ikeja-electric",
+    "variation_id": "prepaid",
+    "amount": 5000
+  }'</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Response Examples -->
+        <section class="section">
+            <h2 class="section-title">📤 Response Examples</h2>
+
+            <h3 data-ui="sa7ef1595">
+                <span class="status-code success">200 OK</span> Success Response (with Token)
+            </h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Completed Order</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"code"</span>: <span class="string">"success"</span>,
+  <span class="key">"message"</span>: <span class="string">"ORDER COMPLETED"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"product_name"</span>: <span class="string">"Electricity"</span>,
+    <span class="key">"service_name"</span>: <span class="string">"Ikeja (IKEDC)"</span>,
+    <span class="key">"status"</span>: <span class="string">"completed-api"</span>,
+    <span class="key">"order_id"</span>: <span class="number">12345</span>,
+    <span class="key">"customer_id"</span>: <span class="string">"12345678901"</span>,
+    <span class="key">"customer_name"</span>: <span class="string">"JOHN DOE"</span>,
+    <span class="key">"customer_address"</span>: <span class="string">"123 Lagos Street, Ikeja"</span>,
+
+    <span class="comment">// ⚡ THE ELECTRICITY TOKEN!</span>
+    <span class="key">"token"</span>: <span class="string">"1234 5678 9012 3456 7890"</span>,
+    <span class="key">"units"</span>: <span class="string">"45.12 kWh"</span>,
+    <span class="key">"band"</span>: <span class="string">"A"</span>,
+
+    <span class="key">"amount"</span>: <span class="number">5000</span>,
+    <span class="key">"discount"</span>: <span class="string">"75.00"</span>,
+    <span class="key">"amount_charged"</span>: <span class="string">"4925.00"</span>,
+    <span class="key">"request_id"</span>: <span class="string">"elec_ikeja_1704067200_abc123"</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="alert alert-success mt-2">
+                <div class="alert-icon">✅</div>
+                <div class="alert-content">
+                    <div class="alert-title">Important Fields</div>
+                    <div class="alert-text">
+                        <strong>token</strong> - The electricity token to enter into the meter<br>
+                        <strong>units</strong> - The amount of electricity units purchased<br>
+                        <strong>band</strong> - The tariff band (A, B, C, D, E)
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer Container -->
+        <div id="footerContainer"></div>
+    </main>
+
+    <script src="/docs/js/docs-layout.js"></script>
+</body>
+</html>

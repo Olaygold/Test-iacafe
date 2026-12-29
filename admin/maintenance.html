@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html class="admin-maintenance bs ui-kit staff" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maintenance Control – Admin</title>
+  <meta name="theme-color" content="#00785f" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username">Admin Panel</p>
+      <p class="greeting">Maintenance Control</p>
+    </div>
+    <div class="header-right">
+      <a href="/admin/dashboard" class="fund-btn">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </a>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" class="toast-notification">
+    <i class="bi bi-check-circle-fill"></i>
+    <span id="toastMessage">Success!</span>
+  </div>
+
+  <main class="admin-container">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1><i class="bi bi-wrench-adjustable"></i> Maintenance Control</h1>
+      <p>Manage maintenance mode for all pages. Exempt specific users and set durations.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon primary"><i class="bi bi-files"></i></div>
+        <div class="stat-value" id="totalPages">0</div>
+        <div class="stat-label">Total Pages</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon warning"><i class="bi bi-exclamation-triangle"></i></div>
+        <div class="stat-value" id="activeMaintenance">0</div>
+        <div class="stat-label">Under Maintenance</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon success"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-value" id="activePages">0</div>
+        <div class="stat-label">Active Pages</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon danger"><i class="bi bi-person-check"></i></div>
+        <div class="stat-value" id="totalExemptions">0</div>
+        <div class="stat-label">Total Exemptions</div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <button class="action-btn danger" id="globalMaintenanceBtn">
+        <i class="bi bi-globe"></i>
+        Enable Global Maintenance
+      </button>
+      <button class="action-btn warning" id="clearAllBtn">
+        <i class="bi bi-x-circle"></i>
+        Clear All Maintenance
+      </button>
+      <button class="action-btn primary" id="refreshPagesBtn">
+        <i class="bi bi-arrow-clockwise"></i>
+        Refresh Pages
+      </button>
+    </div>
+
+    <!-- Add/Edit Maintenance -->
+    <div class="section-card">
+      <div class="section-header">
+        <h3 class="section-title">
+          <i class="bi bi-plus-circle"></i>
+          <span id="formTitle">Add Maintenance</span>
+        </h3>
+      </div>
+
+      <form id="maintenanceForm">
+        <div class="form-grid">
+          <!-- Page Selection -->
+          <div class="form-group">
+            <label class="form-label">
+              <i class="bi bi-file-earmark"></i>
+              Select Page
+            </label>
+            <select class="form-select" id="pageSelect" required>
+              <option value="">-- Select a page --</option>
+              <option value="*">🌐 ALL PAGES (Global)</option>
+            </select>
+          </div>
+
+          <!-- Duration -->
+          <div class="form-group">
+            <label class="form-label">
+              <i class="bi bi-clock"></i>
+              Duration
+            </label>
+            <div class="duration-picker" id="durationPicker">
+              <button type="button" class="duration-option" data-minutes="15">15 min</button>
+              <button type="button" class="duration-option" data-minutes="30">30 min</button>
+              <button type="button" class="duration-option" data-minutes="60">1 hour</button>
+              <button type="button" class="duration-option" data-minutes="120">2 hours</button>
+              <button type="button" class="duration-option" data-minutes="360">6 hours</button>
+              <button type="button" class="duration-option" data-minutes="1440">24 hours</button>
+              <button type="button" class="duration-option" data-minutes="0">Indefinite</button>
+            </div>
+            <input type="hidden" id="durationMinutes" value="60">
+          </div>
+
+          <!-- Custom Duration -->
+          <div class="form-group">
+            <label class="form-label">
+              <i class="bi bi-hourglass"></i>
+              Custom Duration (minutes)
+            </label>
+            <input type="number" class="form-input" id="customDuration" placeholder="Enter minutes" min="1">
+          </div>
+
+          <!-- Message -->
+          <div class="form-group" data-ui="sa66f410a">
+            <label class="form-label">
+              <i class="bi bi-chat-text"></i>
+              Maintenance Message
+            </label>
+            <textarea class="form-textarea" id="maintenanceMessage" placeholder="We're currently performing scheduled maintenance..."></textarea>
+          </div>
+
+          <!-- Info Message -->
+          <div class="form-group" data-ui="sa66f410a">
+            <label class="form-label">
+              <i class="bi bi-info-circle"></i>
+              Additional Info (optional)
+            </label>
+            <textarea class="form-textarea" id="infoMessage" placeholder="Our team is working hard to bring you new features..." rows="2"></textarea>
+          </div>
+        </div>
+
+        <!-- Exempted Users -->
+        <div class="form-section">
+          <label class="form-label">
+            <i class="bi bi-person-check"></i>
+            Exempted Users (can access during maintenance)
+          </label>
+          <div class="form-hint">Add users by UID or email who should bypass maintenance</div>
+
+          <div class="exceptions-list" id="exceptionsList">
+            <!-- Exception tags will be added here -->
+          </div>
+
+          <div class="add-exception-input">
+            <input type="text" id="exceptionInput" placeholder="Enter UID or email">
+            <button type="button" id="addExceptionBtn">
+              <i class="bi bi-plus"></i> Add
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">
+          <i class="bi bi-check-lg"></i>
+          <span id="submitBtnText">Enable Maintenance</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Pages List -->
+    <div class="section-card">
+      <div class="section-header">
+        <h3 class="section-title">
+          <i class="bi bi-files"></i>
+          All Pages
+        </h3>
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="text" id="searchPages" placeholder="Search pages...">
+        </div>
+      </div>
+
+      <div id="pagesTableContainer">
+        <table class="pages-table">
+          <thead>
+            <tr>
+              <th>Page Path</th>
+              <th>Status</th>
+              <th>End Time</th>
+              <th>Exemptions</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="pagesTableBody">
+            <!-- Pages will be loaded here -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="empty-state" id="emptyState" data-ui="s5790ffba">
+        <i class="bi bi-inbox"></i>
+        <h5>No pages found</h5>
+        <p>Click "Refresh Pages" to scan for available pages</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="navbar-bottom">
+    <a href="/admin/dashboard" class="nav-link"><i class="bi bi-speedometer2"></i>Dashboard</a>
+    <a href="/admin/user" class="nav-link"><i class="bi bi-people"></i>Users</a>
+    <a href="/admin/maintenance" class="nav-link active"><i class="bi bi-wrench"></i>Maintenance</a>
+    <a href="/admin/operations#switches" class="nav-link"><i class="bi bi-gear"></i>Settings</a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // ========================================
+    // ADMIN MAINTENANCE CONTROL JS
+    // ========================================
+
+    document.addEventListener('DOMContentLoaded', () => {
+
+      // Elements
+      const pageSelect = document.getElementById('pageSelect');
+      const durationPicker = document.getElementById('durationPicker');
+      const durationInput = document.getElementById('durationMinutes');
+      const customDuration = document.getElementById('customDuration');
+      const maintenanceMessage = document.getElementById('maintenanceMessage');
+      const infoMessage = document.getElementById('infoMessage');
+      const exceptionsList = document.getElementById('exceptionsList');
+      const exceptionInput = document.getElementById('exceptionInput');
+      const addExceptionBtn = document.getElementById('addExceptionBtn');
+      const maintenanceForm = document.getElementById('maintenanceForm');
+      const submitBtn = document.getElementById('submitBtn');
+      const pagesTableBody = document.getElementById('pagesTableBody');
+      const searchPages = document.getElementById('searchPages');
+
+      // State
+      let exceptions = [];
+      let allPages = [];
+      let maintenanceData = [];
+      let editingPage = null;
+
+      // Initialize
+      loadPages();
+      loadMaintenanceStatus();
+
+      // ========================================
+      // DURATION PICKER
+      // ========================================
+
+      durationPicker.addEventListener('click', (e) => {
+        const btn = e.target.closest('.duration-option');
+        if (!btn) return;
+
+        document.querySelectorAll('.duration-option').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        durationInput.value = btn.dataset.minutes;
+        customDuration.value = '';
+      });
+
+      customDuration.addEventListener('input', () => {
+        document.querySelectorAll('.duration-option').forEach(b => b.classList.remove('active'));
+        durationInput.value = customDuration.value;
+      });
+
+      // ========================================
+      // EXCEPTIONS
+      // ========================================
+
+      addExceptionBtn.addEventListener('click', addException);
+      exceptionInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addException();
+        }
+      });
+
+      function addException() {
+        const value = exceptionInput.value.trim();
+        if (!value) return;
+        if (exceptions.includes(value)) {
+          showToast('Already added', 'error');
+          return;
+        }
+
+        exceptions.push(value);
+        renderExceptions();
+        exceptionInput.value = '';
+      }
+
+      function removeException(index) {
+        exceptions.splice(index, 1);
+        renderExceptions();
+      }
+
+      function renderExceptions() {
+        exceptionsList.innerHTML = exceptions.map((ex, i) => `
+          <div class="exception-tag">
+            <i class="bi bi-${ex.includes('@') ? 'envelope' : 'person'}"></i>
+            ${ex}
+            <button type="button" class="remove-btn" onclick="removeException(${i})">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // Make removeException global
+      window.removeException = removeException;
+
+      // ========================================
+      // LOAD PAGES
+      // ========================================
+
+      async function loadPages() {
+        try {
+          const response = await fetch('/api/admin/maintenance/pages', {
+            credentials: 'include'
+          });
+          const data = await response.json();
+
+          if (data.success && data.pages) {
+            allPages = data.pages;
+
+            // Populate select
+            pageSelect.innerHTML = `
+              <option value="">-- Select a page --</option>
+              <option value="*">🌐 ALL PAGES (Global)</option>
+              ${allPages.map(p => `<option value="${p}">${p}</option>`).join('')}
+            `;
+
+            // Update stats
+            document.getElementById('totalPages').textContent = allPages.length;
+          }
+        } catch (err) {
+          console.error('Failed to load pages:', err);
+        }
+      }
+
+      // ========================================
+      // LOAD MAINTENANCE STATUS
+      // ========================================
+
+      async function loadMaintenanceStatus() {
+        try {
+          const response = await fetch('/api/admin/maintenance/list', {
+            credentials: 'include'
+          });
+          const data = await response.json();
+
+          if (data.success && data.maintenance) {
+            maintenanceData = data.maintenance;
+            renderPagesTable();
+            updateStats();
+          }
+        } catch (err) {
+          console.error('Failed to load maintenance status:', err);
+        }
+      }
+
+      function renderPagesTable() {
+        const search = searchPages.value.toLowerCase();
+        const filtered = maintenanceData.filter(m =>
+          m.page_path.toLowerCase().includes(search)
+        );
+
+        if (filtered.length === 0) {
+          pagesTableBody.innerHTML = '';
+          document.getElementById('emptyState').style.display = 'block';
+          document.getElementById('pagesTableContainer').style.display = 'none';
+          return;
+        }
+
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('pagesTableContainer').style.display = 'block';
+
+        pagesTableBody.innerHTML = filtered.map(m => {
+          const endTime = m.end_time ? new Date(m.end_time).toLocaleString() : 'Indefinite';
+          const isActive = m.is_active;
+
+          return `
+            <tr>
+              <td><span class="page-path">${m.page_path}</span></td>
+              <td>
+                <span class="status-badge ${isActive ? 'active' : 'inactive'}">
+                  ${isActive ? 'Maintenance' : 'Active'}
+                </span>
+              </td>
+              <td>${isActive ? endTime : '-'}</td>
+              <td>${(m.exempted_users || []).length}</td>
+              <td>
+                <div class="table-actions">
+                  ${isActive ? `
+                    <button class="table-btn clear" onclick="clearMaintenance('${m.page_path}')">
+                      <i class="bi bi-check-circle"></i> Clear
+                    </button>
+                  ` : ''}
+                  <button class="table-btn edit" onclick="editMaintenance('${m.page_path}')">
+                    <i class="bi bi-pencil"></i> Edit
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function updateStats() {
+        const active = maintenanceData.filter(m => m.is_active).length;
+        const inactive = maintenanceData.length - active;
+        const totalExemptions = maintenanceData.reduce((sum, m) =>
+          sum + (m.exempted_users || []).length, 0
+        );
+
+        document.getElementById('activeMaintenance').textContent = active;
+        document.getElementById('activePages').textContent = inactive;
+        document.getElementById('totalExemptions').textContent = totalExemptions;
+      }
+
+      // Search
+      searchPages.addEventListener('input', renderPagesTable);
+
+      // ========================================
+      // FORM SUBMIT
+      // ========================================
+
+      maintenanceForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const page = pageSelect.value;
+        const duration = parseInt(durationInput.value) || 0;
+        const message = maintenanceMessage.value.trim();
+        const info = infoMessage.value.trim();
+
+        if (!page) {
+          showToast('Please select a page', 'error');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
+        try {
+          const response = await fetch('/api/admin/maintenance/set', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              page_path: page,
+              duration_minutes: duration,
+              message,
+              info_message: info,
+              exempted_users: exceptions
+            })
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            showToast('Maintenance enabled!', 'success');
+            resetForm();
+            loadMaintenanceStatus();
+          } else {
+            showToast(data.message || 'Failed', 'error');
+          }
+        } catch (err) {
+          console.error('Error:', err);
+          showToast('Network error', 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Enable Maintenance';
+        }
+      });
+
+      function resetForm() {
+        maintenanceForm.reset();
+        exceptions = [];
+        renderExceptions();
+        document.querySelectorAll('.duration-option').forEach(b => b.classList.remove('active'));
+        editingPage = null;
+        document.getElementById('formTitle').textContent = 'Add Maintenance';
+        document.getElementById('submitBtnText').textContent = 'Enable Maintenance';
+      }
+
+      // ========================================
+      // EDIT MAINTENANCE
+      // ========================================
+
+      window.editMaintenance = async (pagePath) => {
+        const m = maintenanceData.find(x => x.page_path === pagePath);
+        if (!m) return;
+
+        editingPage = pagePath;
+        pageSelect.value = pagePath;
+        maintenanceMessage.value = m.message || '';
+        infoMessage.value = m.info_message || '';
+        exceptions = m.exempted_users || [];
+        renderExceptions();
+
+        document.getElementById('formTitle').textContent = 'Edit Maintenance';
+        document.getElementById('submitBtnText').textContent = 'Update Maintenance';
+
+        // Scroll to form
+        document.getElementById('maintenanceForm').scrollIntoView({ behavior: 'smooth' });
+      };
+
+      // ========================================
+      // CLEAR MAINTENANCE
+      // ========================================
+
+      window.clearMaintenance = async (pagePath) => {
+        if (!confirm(`Clear maintenance for ${pagePath}?`)) return;
+
+        try {
+          const response = await fetch('/api/admin/maintenance/clear', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ page_path: pagePath })
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            showToast('Maintenance cleared!', 'success');
+            loadMaintenanceStatus();
+          } else {
+            showToast(data.message || 'Failed', 'error');
+          }
+        } catch (err) {
+          console.error('Error:', err);
+          showToast('Network error', 'error');
+        }
+      };
+
+      // ========================================
+      // GLOBAL MAINTENANCE
+      // ========================================
+
+      document.getElementById('globalMaintenanceBtn').addEventListener('click', () => {
+        pageSelect.value = '*';
+        document.getElementById('maintenanceForm').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // ========================================
+      // CLEAR ALL
+      // ========================================
+
+      document.getElementById('clearAllBtn').addEventListener('click', async () => {
+        if (!confirm('Clear ALL maintenance? All pages will be accessible.')) return;
+
+        try {
+          const response = await fetch('/api/admin/maintenance/clear-all', {
+            method: 'POST',
+            credentials: 'include'
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            showToast('All maintenance cleared!', 'success');
+            loadMaintenanceStatus();
+          } else {
+            showToast(data.message || 'Failed', 'error');
+          }
+        } catch (err) {
+          console.error('Error:', err);
+          showToast('Network error', 'error');
+        }
+      });
+
+      // ========================================
+      // REFRESH PAGES
+      // ========================================
+
+      document.getElementById('refreshPagesBtn').addEventListener('click', () => {
+        loadPages();
+        loadMaintenanceStatus();
+        showToast('Pages refreshed!', 'success');
+      });
+
+      // ========================================
+      // TOAST
+      // ========================================
+
+      function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        toast.className = `toast-notification ${type}`;
+        toast.querySelector('i').className = `bi bi-${type === 'success' ? 'check-circle-fill' : 'exclamation-circle-fill'}`;
+        toastMessage.textContent = message;
+
+        toast.classList.add('show');
+
+        setTimeout(() => {
+          toast.classList.remove('show');
+        }, 3000);
+      }
+
+    });
+  </script>
+
+</body>
+</html>

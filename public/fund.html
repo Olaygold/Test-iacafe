@@ -1,0 +1,445 @@
+
+<!DOCTYPE html>
+<html class="public-fund bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fund Wallet – IA Café VTU</title>
+  <meta name="theme-color" content="#00785f" />
+  <meta name="description" content="Fund your IA Café VTU wallet instantly via virtual accounts or manual transfer" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="toast-notification">
+    <div class="toast-icon"><i class="bi bi-check-circle-fill"></i></div>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Operation completed successfully</div>
+    </div>
+    <button class="toast-close" onclick="hideToast()"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Fund Hero Section -->
+    <section class="fund-hero">
+      <div class="hero-content">
+        <div class="hero-top">
+          <div class="hero-info">
+            <h1><i class="bi bi-wallet-fill"></i> Fund Your Wallet</h1>
+            <p>Add money to your wallet instantly via virtual account or manual transfer</p>
+          </div>
+          <div class="hero-badge">
+            <i class="bi bi-lightning-charge-fill"></i>
+            <span>Instant Credit</span>
+          </div>
+        </div>
+
+        <div class="balance-display">
+          <div class="balance-card">
+            <div class="balance-label">Current Balance</div>
+            <div class="balance-value accent" id="currentBalance">₦0.00</div>
+          </div>
+          <div class="balance-card">
+            <div class="balance-label">Total Funded</div>
+            <div class="balance-value" id="totalFunded">₦0.00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Promo Banner -->
+    <div class="promo-banner">
+      <div class="promo-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+      <div class="promo-content">
+        <div class="promo-title">⚡ Instant Funding Available!</div>
+        <div class="promo-text">Send as little as <strong>₦10</strong> to your virtual account – credited automatically in seconds.</div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+   <div class="funding-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="virtual" role="tab" aria-selected="true">
+        <div class="tab-icon"><i class="bi bi-bank"></i></div>
+        <span>Virtual Accounts</span>
+        <span class="tab-badge">Instant</span>
+      </button>
+ <!--
+    <button class="tab-btn" data-tab="dynamic" role="tab" aria-selected="false">
+        <div class="tab-icon"><i class="bi bi-lightning-charge"></i></div>
+        <span>One-Time Account</span>
+    </button> -->
+      <button class="tab-btn" data-tab="manual" role="tab" aria-selected="false">
+        <div class="tab-icon"><i class="bi bi-cash-stack"></i></div>
+        <span>Manual Funding</span>
+        <span class="tab-badge">₦0 Fee</span>
+      </button>
+    </div>
+
+    <!-- Tab Panels -->
+
+    <!-- Virtual Accounts Panel -->
+    <div class="tab-panel active" id="panel-virtual">
+      <div class="va-grid">
+
+        <!-- Paga Card -->
+        <div class="va-card paga">
+          <div class="va-card-header">
+            <div class="va-provider">
+              <div class="va-logo"><i class="bi bi-bank"></i></div>
+              <div class="va-provider-info">
+                <h3>Paga</h3>
+                <div class="va-type"><i class="bi bi-check-circle-fill"></i> Permanent Account • Auto-credit</div>
+              </div>
+            </div>
+            <div class="va-fee-badge" id="pagaFeeBadge">Checking fee…</div>
+          </div>
+          <div class="va-card-body">
+            <div class="va-status loading" id="pagaStatus">
+              <i class="bi bi-arrow-repeat"></i>
+              <span>Loading account details...</span>
+            </div>
+            <div id="pagaAccountDisplay"></div>
+            <button class="va-generate-btn paga d-none" id="btnGeneratePaga">
+              <i class="bi bi-plus-circle-fill"></i>
+              Generate Paga Account
+            </button>
+            <div class="va-min-note">
+              <i class="bi bi-info-circle-fill"></i>
+              <span>Minimum deposit: <strong>₦10</strong> • Instant credit</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PalmPay Card -->
+        <div class="va-card palmpay">
+          <div class="va-card-header">
+            <div class="va-provider">
+              <div class="va-logo"><i class="bi bi-phone-fill"></i></div>
+              <div class="va-provider-info">
+                <h3>PalmPay</h3>
+                <div class="va-type"><i class="bi bi-check-circle-fill"></i> Permanent Account • Auto-credit</div>
+              </div>
+            </div>
+            <div class="va-fee-badge" id="palmpayFeeBadge">Checking fee…</div>
+          </div>
+          <div class="va-card-body">
+            <div class="va-status loading" id="palmpayStatus">
+              <i class="bi bi-arrow-repeat"></i>
+              <span>Loading account details...</span>
+            </div>
+            <div id="palmpayAccountDisplay"></div>
+            <button class="va-generate-btn palmpay d-none" id="btnGeneratePalmpay">
+              <i class="bi bi-plus-circle-fill"></i>
+              Generate PalmPay Account
+            </button>
+            <div class="va-min-note">
+              <i class="bi bi-info-circle-fill"></i>
+              <span>Minimum deposit: <strong>₦10</strong> • Instant credit</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- How It Works -->
+      <div class="how-it-works">
+        <div class="how-it-works-header">
+          <div class="how-it-works-icon"><i class="bi bi-question-circle-fill"></i></div>
+          <h3 class="how-it-works-title">How Virtual Accounts Work</h3>
+        </div>
+        <div class="steps-grid">
+          <div class="step-item">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <h4>Generate Account</h4>
+              <p>Tap the generate button to get your unique virtual account number.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <h4>Transfer Funds</h4>
+              <p>Send ₦10 or more from any bank app to your virtual account.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <h4>Auto Credit</h4>
+              <p>Money lands in your wallet automatically within 30 seconds.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <h4>Start Spending</h4>
+              <p>Use your balance to buy airtime, data, pay bills, and more!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic/One-Time Account Panel -->
+    <div class="tab-panel" id="panel-dynamic">
+      <div class="dynamic-section">
+        <div class="dynamic-warning">
+          <div class="dynamic-warning-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+          <div class="dynamic-warning-content">
+            <h4>One-Time Use Account</h4>
+            <p>This account is generated for a specific amount and expires after one payment or 30 minutes. Perfect for when you need a fresh account for each transaction.</p>
+          </div>
+        </div>
+
+        <div class="va-card safehaven" data-ui="s6d193020">
+          <div class="va-card-header">
+            <div class="va-provider">
+              <div class="va-logo"><i class="bi bi-lightning-charge-fill"></i></div>
+              <div class="va-provider-info">
+                <h3>SafeHaven One-Time</h3>
+                <div class="va-type"><i class="bi bi-clock-history"></i> Expires after use or 30 mins</div>
+              </div>
+            </div>
+            <div class="va-fee-badge" id="safehavenFeeBadge">Checking fee…</div>
+          </div>
+          <div class="va-card-body">
+            <div class="va-status" id="safehavenStatus"></div>
+            <div id="safehavenAccountDisplay"></div>
+
+            <div class="amount-input-group">
+              <label class="amount-label"><i class="bi bi-cash"></i> Amount to Fund</label>
+              <div class="amount-input-wrapper">
+                <div class="amount-input-field">
+                  <span class="currency">₦</span>
+                  <input type="number" id="safehavenAmount" placeholder="Enter exact amount" min="100" step="1" />
+                </div>
+                <button class="generate-dynamic-btn" id="btnGenerateSafehaven">
+                  <i class="bi bi-lightning-charge-fill"></i>
+                  Generate
+                </button>
+              </div>
+              <div class="form-hint mt-2">Minimum ₦100 • Pay exact amount to the generated account</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- One-Time How It Works -->
+        <div class="how-it-works mt-4">
+          <div class="how-it-works-header">
+            <div class="how-it-works-icon" data-ui="s2f13b487"><i class="bi bi-lightning-charge-fill"></i></div>
+            <h3 class="how-it-works-title">How One-Time Accounts Work</h3>
+          </div>
+          <div class="steps-grid">
+            <div class="step-item">
+              <div class="step-number" data-ui="s9feaad67">1</div>
+              <div class="step-content">
+                <h4>Enter Amount</h4>
+                <p>Type the exact amount you want to fund.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-number" data-ui="s9feaad67">2</div>
+              <div class="step-content">
+                <h4>Generate Account</h4>
+                <p>Get a temporary account number valid for 30 minutes.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-number" data-ui="s9feaad67">3</div>
+              <div class="step-content">
+                <h4>Pay Exact Amount</h4>
+                <p>Transfer the exact amount within the time limit.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-number" data-ui="s9feaad67">4</div>
+              <div class="step-content">
+                <h4>Auto Credit</h4>
+                <p>Funds credited instantly. Account expires after use.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="important-note mt-4">
+          <div class="important-note-icon"><i class="bi bi-lightbulb-fill"></i></div>
+          <div class="important-note-content">
+            <h4>💡 Pro Tip</h4>
+            <ul>
+              <li>Use <strong>permanent accounts</strong> (Paga/PalmPay) for regular funding</li>
+              <li>Use <strong>one-time accounts</strong> when you need a fresh account for each payment</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manual Funding Panel -->
+    <div class="tab-panel" id="panel-manual">
+      <div class="manual-section">
+        <div class="manual-header">
+          <div class="manual-header-info">
+            <div class="manual-icon"><i class="bi bi-cash-stack"></i></div>
+            <div class="manual-header-text">
+              <h3>Manual Funding</h3>
+              <p>Transfer directly and notify admin on WhatsApp</p>
+            </div>
+          </div>
+          <div class="free-badge">
+            <i class="bi bi-check-circle-fill"></i>
+            ₦0 Fee
+          </div>
+        </div>
+
+        <div class="manual-body">
+          <!-- Account Display -->
+          <div class="account-display-card">
+            <div class="account-display-grid">
+              <div class="account-field">
+                <div class="account-field-label">Bank / Wallet</div>
+                <div class="account-field-value">OPay / PalmPay</div>
+              </div>
+              <div class="account-field">
+                <div class="account-field-label">Account Number</div>
+                <div class="account-field-value number" id="mfAccNo">8156108288</div>
+              </div>
+              <div class="account-field">
+                <div class="account-field-label">Account Name</div>
+                <div class="account-field-value name">ISRAEL OLAYINKA</div>
+              </div>
+            </div>
+            <button class="copy-account-btn" id="btnCopyMFAcc">
+              <i class="bi bi-clipboard"></i>
+              Copy Account Number
+            </button>
+          </div>
+
+          <!-- Important Note -->
+          <div class="important-note">
+            <div class="important-note-icon"><i class="bi bi-info-circle-fill"></i></div>
+            <div class="important-note-content">
+              <h4>Important Information</h4>
+              <ul>
+                <li>Minimum manual funding is <strong>₦2,000</strong></li>
+                <li>No charges – <strong>₦0 fee</strong></li>
+                <li>Attach payment screenshot in WhatsApp (optional but recommended)</li>
+                <li>Your UID and phone will be auto-included in the message</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Manual Form -->
+          <form id="manualFundForm" class="manual-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label><i class="bi bi-wallet2"></i> Wallet Used</label>
+                <select id="mfChannel" required>
+                  <option value="">Select wallet...</option>
+                  <option value="OPay">OPay</option>
+                  <option value="PalmPay">PalmPay</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label><i class="bi bi-cash"></i> Amount (₦)</label>
+                <input type="number" id="mfAmount" min="2000" placeholder="2000+" required />
+                <span class="form-hint">Minimum ₦2,000</span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label><i class="bi bi-calendar3"></i> Date & Time Sent</label>
+                <input type="datetime-local" id="mfDate" required />
+              </div>
+              <div class="form-group">
+                <label><i class="bi bi-person"></i> Sender Name</label>
+                <input type="text" id="mfSender" placeholder="Name on sending account" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label><i class="bi bi-hash"></i> Reference / Narration</label>
+                <input type="text" id="mfRef" placeholder="Transfer reference (optional)" />
+              </div>
+              <div class="form-group">
+                <label><i class="bi bi-telephone"></i> Your Phone</label>
+                <input type="tel" id="mfPhone" placeholder="Your phone number" />
+                <span class="form-hint">Auto-filled from profile</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label><i class="bi bi-chat-left-text"></i> Note (Optional)</label>
+              <textarea id="mfNote" rows="3" placeholder="Any extra info. You can send a screenshot after the chat opens..."></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="btnManualWA" class="whatsapp-btn">
+                <i class="bi bi-whatsapp"></i>
+                Notify Admin on WhatsApp
+              </button>
+              <button type="reset" class="clear-btn">
+                <i class="bi bi-x-circle"></i>
+                Clear Form
+              </button>
+            </div>
+          </form>
+
+          <!-- Steps -->
+          <div class="manual-steps">
+            <div class="manual-steps-title">
+              <i class="bi bi-list-ol"></i>
+              How to Complete Manual Funding
+            </div>
+            <ol>
+              <li>Transfer at least <strong>₦2,000</strong> to <strong>8156108288</strong> (ISRAEL OLAYINKA) via OPay or PalmPay.</li>
+              <li>Fill the form above with the correct details.</li>
+              <li>Tap <strong>"Notify Admin on WhatsApp"</strong> to send your payment details.</li>
+              <li>Attach a screenshot if you have one (optional but recommended).</li>
+              <li>Wait for confirmation – your wallet will be credited shortly.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Support FAB -->
+
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/virtual-accounts.js"></script>
+</body>
+</html>

@@ -1,0 +1,667 @@
+<!doctype html>
+<html class="admin-transactions staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin Transactions</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="loadbar" id="loadbar"></div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+      <nav class="groupbar" aria-label="Primary">
+<details class="dd"><summary>Operations ▾</summary><div class="panel"><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div></details>
+<details class="dd"><summary>Customers ▾</summary><div class="panel"><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div></details>
+<details class="dd"><summary>Ledger ▾</summary><div class="panel"><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div></details>
+<details class="dd"><summary>Catalog ▾</summary><div class="panel"><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div></details>
+<details class="dd"><summary>Developer ▾</summary><div class="panel"><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div></details>
+<details class="dd"><summary>Tools ▾</summary><div class="panel"><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div></details>
+</nav>
+      <div class="actions">
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+    <div class="m-head"><div data-ui="sb3f627f0">Menu</div><button id="closeMenu" class="btn">Close</button></div>
+    <div class="sheet">
+      <div class="m-groups">
+<details><summary>Operations</summary><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></details>
+<details><summary>Customers</summary><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></details>
+<details><summary>Ledger</summary><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></details>
+<details><summary>Catalog</summary><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></details>
+<details><summary>Developer</summary><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></details>
+<details><summary>Tools</summary><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></details>
+</div>
+    </div>
+  </div>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="filters">
+        <input id="q" class="input" placeholder="Search uid / phone / email / request_id"/>
+        <select id="status" class="input">
+          <option value="">All status</option>
+          <option>PENDING</option>
+          <option>SUCCESS</option>
+          <option>FAILED</option>
+          <option>REFUNDED</option>
+          <option>processing-api</option>
+          <option>queued-api</option>
+          <option>initiated-api</option>
+          <option>on-hold</option>
+        </select>
+        <select id="type" class="input" data-ui="s4592c743">
+          <option value="">All types</option>
+          <option>Data</option>
+          <option>Airtime</option>
+          <option>Electricity</option>
+          <option>TV</option>
+          <option>ePINs</option>
+          <option>deposit</option>
+          <option>withdrawal</option>
+          <option>ADJUSTMENT</option>
+        </select>
+        <select id="provider" class="input" data-ui="sb62dc2d6">
+          <option value="">All providers</option>
+          <option>VTU 3</option>
+          <option>2FAST</option>
+          <option>AMAKSUB</option>
+        </select>
+        <input id="uid" class="input" placeholder="UID" data-ui="s465bfea3"/>
+        <input id="phone" class="input" placeholder="Phone" data-ui="s830eb986"/>
+        <input id="email" class="input" placeholder="Email" data-ui="s54f91ac4"/>
+        <input id="from" type="date" class="input"/>
+        <input id="to" type="date" class="input"/>
+        <select id="size" class="input" data-ui="s465bfea3"><option>20</option><option>50</option><option>100</option></select>
+      </div>
+      <div class="chips">
+        <span class="chip" data-range="today">Today</span>
+        <span class="chip" data-range="week">This week</span>
+        <span class="chip" data-range="month">This month</span>
+        <span class="chip active" data-range="all">All</span>
+        <button id="bulkVerifyBtn" class="btn primary" title="Auto-verify all pending VTU 3">⚡ Bulk Auto-Verify</button>
+        <button id="exportBtn" class="btn">Export CSV</button>
+      </div>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi"><div class="label">Today</div><div class="value" id="k_today">—</div><div class="muted" id="k_today_amt">—</div></div>
+      <div class="kpi"><div class="label">This week</div><div class="value" id="k_week">—</div><div class="muted" id="k_week_amt">—</div></div>
+      <div class="kpi"><div class="label">This month</div><div class="value" id="k_month">—</div><div class="muted" id="k_month_amt">—</div></div>
+      <div class="kpi"><div class="label">All time</div><div class="value" id="k_all">—</div><div class="muted" id="k_all_amt">—</div></div>
+    </section>
+
+    <section class="card">
+      <div class="hd">
+        <div>All transactions</div>
+        <div class="muted" id="count"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="created_at" class="sortable">Created</th>
+              <th data-sort="request_id" class="sortable">Request</th>
+              <th data-sort="uid" class="sortable">UID</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Product</th>
+              <th data-sort="status" class="sortable">Status</th>
+              <th data-sort="amount_charged" class="sortable">Charged</th>
+              <th>Provider</th>
+              <th data-ui="s54c2afb7">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rows">
+            <tr><td colspan="10" class="muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div class="muted" id="pageInfo"></div>
+        <div>
+          <button id="prev" class="btn">Prev</button>
+          <button id="next" class="btn">Next</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Drawer -->
+  <div class="mask" id="mask"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <header data-ui="s72dbfaaa">
+      <div data-ui="s7f784dd1">
+        <div data-ui="s2b953210" id="d_title">Transaction</div>
+        <div class="muted mono" id="d_req">—</div>
+      </div>
+      <div>
+        <button class="btn" id="closeDrawer">✖</button>
+      </div>
+    </header>
+    <div class="drawer-body">
+      <!-- Action Bar -->
+      <div class="action-bar" id="actionBar">
+        <button id="autoVerifyBtn" class="btn primary" data-ui="s6b99de8b">⚡ Auto-Verify Provider</button>
+        <button id="requeryBtn" class="btn warn" data-ui="s6b99de8b">🔄 Requery</button>
+        <button id="approveBtn" class="btn success" data-ui="s6b99de8b">✔ Manual Approve</button>
+        <button id="rejectBtn" class="btn danger" data-ui="s6b99de8b">✖ Manual Reject & Refund</button>
+      </div>
+
+      <div class="grid2" data-ui="s761d3add">
+        <div class="field"><label>Status</label><div id="d_status" class="badge">—</div></div>
+        <div class="field"><label>Type</label><div id="d_type">—</div></div>
+        <div class="field"><label>UID</label><div id="d_uid" class="mono">—</div></div>
+        <div class="field"><label>Email</label><div id="d_email" class="mono">—</div></div>
+      </div>
+
+      <div id="api_box" class="field" data-ui="s97a5e12f">
+        <label>Provider API Data</label>
+        <div id="api_info" class="mono pill">—</div>
+        <div id="api_meta" class="mono" data-ui="s3ecc592e"></div>
+      </div>
+
+      <div data-ui="s5ec22b83">
+        <label class="pill"><input id="showEmpty" type="checkbox" data-ui="s2c6dda34"> Show empty fields</label>
+        <button id="copyReq" class="btn">Copy request_id</button>
+      </div>
+
+      <div id="all_fields" class="grid2"></div>
+    </div>
+    <footer>
+      <div class="muted mono" id="epinInfo"></div>
+      <div>
+        <button class="btn" id="closeDrawer2">Close</button>
+      </div>
+    </footer>
+  </aside>
+
+  <!-- Reason Modal -->
+  <div class="modal" id="reasonModal">
+    <div class="modal-body">
+      <h3 id="modalTitle">Enter reason</h3>
+      <p class="muted" id="modalDesc">Please provide a reason for this action.</p>
+      <textarea id="reasonText" placeholder="Reason..."></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">Cancel</button>
+        <button class="btn primary" id="modalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===== Theme =====
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    let theme = localStorage.getItem('theme') || 'light';
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    themeBtn.onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    };
+
+    // ===== Mobile menu =====
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('openMenu').onclick = () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); };
+    document.getElementById('closeMenu').onclick = () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); };
+    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); } });
+
+    // ===== Helpers =====
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => n == null ? '' : Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const csv = (rows) => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\n');
+    const loadbar = $('loadbar');
+    let loadingCount = 0;
+    function startLoading() { loadingCount++; loadbar.style.width = '40%'; setTimeout(() => { if (loadingCount>0) loadbar.style.width = '75%'; }, 300); }
+    function stopLoading() { loadingCount = Math.max(0, loadingCount-1); if (loadingCount === 0) { loadbar.style.width = '100%'; setTimeout(()=>{ loadbar.style.width = '0'; }, 250); } }
+
+    // ===== Toast =====
+    const toastEl = $('toast');
+    let toastTmr;
+    function toast(msg, type = 'info') {
+      toastEl.className = 'toast show ' + type;
+      toastEl.textContent = msg;
+      clearTimeout(toastTmr);
+      toastTmr = setTimeout(() => toastEl.classList.remove('show'), 4500);
+    }
+
+    // ===== Modal =====
+    const modal = $('reasonModal');
+    let modalResolver = null;
+    function askReason(title, desc, defaultVal = '') {
+      $('modalTitle').textContent = title;
+      $('modalDesc').textContent = desc;
+      $('reasonText').value = defaultVal;
+      modal.classList.add('show');
+      $('reasonText').focus();
+      return new Promise((resolve) => { modalResolver = resolve; });
+    }
+    $('modalCancel').onclick = () => { modal.classList.remove('show'); if (modalResolver) modalResolver(null); };
+    $('modalConfirm').onclick = () => {
+      const v = $('reasonText').value.trim();
+      if (!v) { toast('Reason required', 'err'); return; }
+      modal.classList.remove('show');
+      if (modalResolver) modalResolver(v);
+    };
+
+    // ===== State =====
+    const S = { page: 1, pageSize: 20, sort: 'created_at:desc', rows: [], total: 0, range: 'all' };
+
+    const els = {
+      q: $('q'), status: $('status'), type: $('type'), provider: $('provider'), uid: $('uid'), phone: $('phone'), email: $('email'),
+      from: $('from'), to: $('to'), size: $('size'),
+      rows: $('rows'), count: $('count'),
+      prev: $('prev'), next: $('next'), exportBtn: $('exportBtn'),
+      chips: document.querySelectorAll('.chip')
+    };
+
+    els.chips.forEach(ch => ch.onclick = () => {
+      els.chips.forEach(c => c.classList.remove('active'));
+      ch.classList.add('active');
+      S.range = ch.dataset.range;
+      applyQuickRange();
+      S.page = 1; load();
+    });
+
+    function applyQuickRange() {
+      const today = new Date(); today.setHours(0,0,0,0);
+      if (S.range === 'today') { $('from').valueAsDate = today; $('to').value = ''; }
+      else if (S.range === 'week') {
+        const day = today.getDay(); const diff = (day === 0 ? 6 : day - 1);
+        const monday = new Date(today); monday.setDate(today.getDate() - diff);
+        $('from').valueAsDate = monday; $('to').value = '';
+      } else if (S.range === 'month') { $('from').valueAsDate = new Date(today.getFullYear(), today.getMonth(), 1); $('to').value = ''; }
+      else { $('from').value = ''; $('to').value = ''; }
+    }
+
+    document.querySelectorAll('th.sortable').forEach(th => {
+      th.onclick = () => {
+        const key = th.getAttribute('data-sort');
+        const [curKey, dir] = S.sort.split(':');
+        S.sort = key + ':' + (key === curKey && dir === 'asc' ? 'desc' : 'asc');
+        load();
+      };
+    });
+
+    async function loadSummary() {
+      startLoading();
+      try {
+        const r = await fetch('/api/admin/transactions/summary');
+        if (r.status === 401) return location.href = '/admin?error=' + encodeURIComponent('Please login first');
+        const j = await r.json();
+        if (!j.success) return;
+        const t = j.totals;
+        $('k_today').textContent = `${t.total_today} txns`;
+        $('k_week').textContent  = `${t.total_week} txns`;
+        $('k_month').textContent = `${t.total_month} txns`;
+        $('k_all').textContent   = `${t.total_all} txns`;
+        $('k_today_amt').textContent = `NGN ${fmt(t.sum_today)}`;
+        $('k_week_amt').textContent  = `NGN ${fmt(t.sum_week)}`;
+        $('k_month_amt').textContent = `NGN ${fmt(t.sum_month)}`;
+        $('k_all_amt').textContent   = `NGN ${fmt(t.sum_all)}`;
+      } finally { stopLoading(); }
+    }
+
+    async function load() {
+      startLoading();
+      try {
+        const p = new URLSearchParams();
+        p.set('page', S.page); p.set('pageSize', S.pageSize); p.set('sort', S.sort);
+        if (els.q.value) p.set('q', els.q.value);
+        if (els.status.value) p.set('status', els.status.value);
+        if (els.type.value) p.set('type', els.type.value);
+        if (els.provider.value) p.set('provider', els.provider.value);
+        if (els.uid.value) p.set('uid', els.uid.value);
+        if (els.phone.value) p.set('phone', els.phone.value);
+        if (els.email.value) p.set('email', els.email.value);
+        if (els.from.value) p.set('date_from', els.from.value);
+        if (els.to.value) p.set('date_to', els.to.value);
+
+        const r = await fetch('/api/admin/transactions?' + p.toString());
+        if (r.status === 401) return location.href = '/admin?error=' + encodeURIComponent('Please login first');
+        const j = await r.json();
+        if (!j.success) { els.rows.innerHTML = `<tr><td colspan="10" class="muted">Error loading</td></tr>`; return; }
+        S.rows = j.data; S.total = j.total;
+        render();
+      } finally { stopLoading(); }
+    }
+
+    function statusBadge(s) {
+      const v = String(s || '').toUpperCase();
+      let cls = 'warn';
+      if (v === 'SUCCESS') cls = 'ok';
+      else if (v === 'FAILED') cls = 'danger';
+      else if (v === 'REFUNDED') cls = 'info';
+      return `<span class="badge ${cls}">${s}</span>`;
+    }
+    function isPending(s) {
+      const x = String(s || '').toLowerCase();
+      return ['pending','processing-api','queued-api','initiated-api','on-hold'].includes(x) || x.includes('pend') || x.includes('process');
+    }
+    function isVtu3(provider) {
+      const p = String(provider || '').toUpperCase();
+      return p.includes('VTU 3') || p.includes('2FAST') || p.includes('AMAKSUB');
+    }
+    function render() {
+      if (!S.rows.length) {
+        els.rows.innerHTML = `<tr><td colspan="10" class="muted">No transactions</td></tr>`;
+      } else {
+        els.rows.innerHTML = S.rows.map(t => {
+          const pending = isPending(t.status);
+          let quickBtn = '';
+          if (pending) {
+            if (isVtu3(t.provider)) {
+              quickBtn = `<button class="btn primary" data-action="auto-verify" data-request="${t.request_id}" title="Auto-Verify with provider">⚡</button>`;
+            }
+          }
+          return `
+          <tr data-id="${t.id}" data-request="${t.request_id}">
+            <td>${new Date(t.created_at).toLocaleString()}</td>
+            <td class="mono">${t.request_id || ''}</td>
+            <td class="mono">${t.uid || ''}</td>
+            <td>${t.email || ''}</td>
+            <td>${t.phone || ''}</td>
+            <td>${t.product || ''}</td>
+            <td>${statusBadge(t.status)}</td>
+            <td>${fmt(t.amount_charged)}</td>
+            <td>${t.provider || ''}</td>
+            <td data-ui="s83869a76">
+              ${quickBtn}
+              <button class="btn" data-action="view" data-id="${t.id}">View</button>
+            </td>
+          </tr>
+        `;
+        }).join('');
+      }
+      const totalPages = Math.max(1, Math.ceil(S.total / S.pageSize));
+      $('count').textContent = `${S.total} total`;
+      $('pageInfo').textContent = `Page ${S.page} of ${totalPages}`;
+      $('prev').disabled = S.page <= 1;
+      $('next').disabled = S.page >= totalPages;
+    }
+
+    $('prev').onclick = () => { if (S.page > 1) { S.page--; load(); } };
+    $('next').onclick = () => { S.page++; load(); };
+    $('size').onchange = () => { S.pageSize = Number($('size').value); S.page = 1; load(); };
+
+    let tmr;
+    [$('q'), $('status'), $('type'), $('provider'), $('uid'), $('phone'), $('email'), $('from'), $('to')].forEach(el => {
+      el.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { S.page = 1; load(); }, 300); });
+      el.addEventListener('change', () => { S.page = 1; load(); });
+    });
+
+    $('exportBtn').onclick = () => {
+      const headers = ['created_at','request_id','uid','email','phone','product','status','amount_charged','provider'];
+      const rows = [headers].concat(S.rows.map(x => [
+        x.created_at, x.request_id, x.uid, x.email || '', x.phone || '', x.product || '', x.status, x.amount_charged, x.provider || ''
+      ]));
+      const blob = new Blob([csv(rows)], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'transactions.csv'; a.click(); URL.revokeObjectURL(url);
+    };
+
+    // ===== Bulk Auto-Verify =====
+    $('bulkVerifyBtn').onclick = async () => {
+      if (!confirm('Auto-verify all pending VTU 3 transactions (up to 20)?\n\nThis will query provider and update statuses. Failed ones will be refunded automatically.')) return;
+      startLoading();
+      $('bulkVerifyBtn').disabled = true;
+      try {
+        const r = await fetch('/api/admin/transactions/bulk-auto-verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ limit: 20 })
+        });
+        const j = await r.json();
+        if (!j.success) { toast(j.msg || 'Bulk verify failed', 'err'); return; }
+        const res = j.results;
+        toast(`✔ Processed ${res.total}: ${res.successful} success, ${res.failed_and_refunded} refunded, ${res.still_pending} pending, ${res.errors} errors`, 'ok');
+        await Promise.all([loadSummary(), load()]);
+      } catch (e) {
+        toast('Bulk verify error: ' + e.message, 'err');
+      } finally {
+        $('bulkVerifyBtn').disabled = false;
+        stopLoading();
+      }
+    };
+
+    // ===== Row action delegation =====
+    $('rows').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'view') openDrawer(btn.dataset.id);
+      else if (action === 'auto-verify') autoVerify(btn.dataset.request);
+    });
+
+    // ===== Drawer =====
+    const mask = $('mask'), drawer = $('drawer');
+    function showDrawer(show) {
+      if (show) { mask.classList.add('show'); drawer.classList.add('show'); drawer.setAttribute('aria-hidden','false'); }
+      else { mask.classList.remove('show'); drawer.classList.remove('show'); drawer.setAttribute('aria-hidden','true'); }
+    }
+    mask.onclick = () => showDrawer(false);
+    $('closeDrawer').onclick = () => showDrawer(false);
+    $('closeDrawer2').onclick = () => showDrawer(false);
+
+    const labelMap = {
+      id:'ID', request_id:'Request ID', uid:'UID', type:'Type', status:'Status',
+      amount:'Amount', discount:'Discount', amount_charged:'Amount Charged',
+      balance_before:'Balance Before', balance_after:'Balance After',
+      phone:'Phone', product:'Product', service_id:'Service ID',
+      customer_id:'Customer ID', reference:'Reference', order_id:'Order ID',
+      message:'Message', gross_amount:'Gross Amount', fee:'Fee', net_amount:'Net Amount',
+      transaction_ref:'Transaction Ref', created_at:'Created At', provider:'Provider',
+      provider_status:'Provider Status',
+      customer_name:'Customer Name', token:'Token', units:'Units',
+      customer_address:'Customer Address', band:'Band', variation_id:'Variation ID',
+      package_name:'Package Name', subscription_type:'Subscription Type',
+      value:'Value', quantity:'Quantity',
+      requery_attempts:'Requery Attempts', last_requery_at:'Last Requery At', requerying:'Requerying',
+      extra:'Extra Data'
+    };
+    const moneyKeys = new Set(['amount','discount','amount_charged','balance_before','balance_after','gross_amount','fee','net_amount','value']);
+    const dateKeys = new Set(['created_at','last_requery_at']);
+    function esc(s){ return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+    function isEmptyVal(v) {
+      if (v === null || v === undefined) return true;
+      if (typeof v === 'string' && v.trim() === '') return true;
+      return false;
+    }
+    function fmtVal(k, v) {
+      if (v === null || v === undefined) return '—';
+      if (dateKeys.has(k)) { try { return new Date(v).toLocaleString(); } catch { return esc(v); } }
+      if (moneyKeys.has(k) && (typeof v === 'number' || !isNaN(Number(v)))) return `NGN ${fmt(v)}`;
+      if (typeof v === 'boolean') return v ? 'true' : 'false';
+      if (k === 'extra' && typeof v === 'object') return `<pre class="mono" data-ui="sc6e7380d">${esc(JSON.stringify(v, null, 2))}</pre>`;
+      return esc(v);
+    }
+    function renderAllFields(t, showEmpty=false) {
+      const box = $('all_fields');
+      const order = Object.keys(labelMap);
+      const rows = [];
+      for (const k of order) {
+        if (!(k in t)) continue;
+        const v = t[k];
+        if (!showEmpty && isEmptyVal(v)) continue;
+        rows.push(`
+          <div class="field">
+            <label>${labelMap[k]}</label>
+            <div class="${k==='request_id'||k==='uid'||k==='transaction_ref'?'mono':''}">${fmtVal(k, v)}</div>
+          </div>
+        `);
+      }
+      box.innerHTML = rows.length ? rows.join('') : `<div class="muted">No fields to show</div>`;
+    }
+
+    $('showEmpty').onchange = () => {
+      if (!window._currentTx) return;
+      renderAllFields(window._currentTx, $('showEmpty').checked);
+    };
+
+    $('copyReq').onclick = () => {
+      const txt = document.getElementById('d_req').textContent.replace('Request: ','').trim();
+      if (!txt) return;
+      navigator.clipboard.writeText(txt).then(() => toast('Copied', 'ok')).catch(()=>{});
+    };
+
+    async function openDrawer(id) {
+      startLoading();
+      try {
+        const r = await fetch('/api/admin/transactions/id/' + id);
+        const j = await r.json();
+        if (!j.success) { toast('Failed to load', 'err'); return; }
+        const t = j.tx;
+        window._currentTx = t;
+
+        $('d_title').textContent = `${t.product || t.type || 'Transaction'} — ${t.status}`;
+        $('d_req').textContent = `Request: ${t.request_id}`;
+        $('d_status').textContent = t.status;
+        $('d_status').className = 'badge ' + (t.status === 'SUCCESS' ? 'ok' : (t.status === 'FAILED' ? 'danger' : (t.status === 'REFUNDED' ? 'info' : 'warn')));
+        $('d_type').textContent = t.type || '—';
+        $('d_uid').textContent = t.uid || '—';
+        $('d_email').textContent = t.email || '—';
+
+        const api = j.api;
+        const apiBox = $('api_box');
+        const apiInfo = $('api_info');
+        const apiMeta = $('api_meta');
+        if (api) {
+          apiBox.style.display = 'block';
+          apiInfo.textContent = `status=${api.status} • product=${api.product_name || '—'} • amount=${api.amount || '—'} • updated=${new Date(api.updated_at || api.created_at).toLocaleString()}`;
+          if (api.meta_data) {
+            apiMeta.style.display = 'block';
+            apiMeta.textContent = JSON.stringify(api.meta_data, null, 2);
+          } else { apiMeta.style.display = 'none'; }
+        } else { apiBox.style.display = 'none'; }
+
+        $('epinInfo').textContent = j.epins_count > 0 ? `ePIN vouchers: ${j.epins_count}` : '';
+
+        // ===== Action buttons visibility =====
+        const pending = isPending(t.status);
+        const autoBtn = $('autoVerifyBtn'), reqBtn = $('requeryBtn'), appBtn = $('approveBtn'), rejBtn = $('rejectBtn');
+
+        // Reset
+        autoBtn.style.display = 'none';
+        reqBtn.style.display = 'none';
+        appBtn.style.display = 'none';
+        rejBtn.style.display = 'none';
+
+        if (pending) {
+          // Auto-verify for VTU 3
+          if (isVtu3(t.provider)) {
+            autoBtn.style.display = 'inline-block';
+            autoBtn.dataset.request = t.request_id;
+            autoBtn.textContent = 'Verify with 2FAST';
+          }
+          rejBtn.style.display = 'inline-block';
+          rejBtn.dataset.id = t.id;
+        }
+
+        $('showEmpty').checked = false;
+        renderAllFields(t, false);
+        showDrawer(true);
+      } finally { stopLoading(); }
+    }
+
+    // ===== Action handlers =====
+    async function autoVerify(request_id) {
+      if (!request_id) return;
+      startLoading();
+      try {
+        const r = await fetch('/api/admin/transactions/' + encodeURIComponent(request_id) + '/auto-verify', { method: 'POST' });
+        const j = await r.json();
+        if (!r.ok || !j.success) { toast(j.msg || 'Auto-verify failed', 'err'); return; }
+
+        const type = j.action === 'SUCCESS' ? 'ok' : (j.action === 'FAILED' ? 'err' : 'info');
+        let msg = j.msg || `Result: ${j.action}`;
+        if (j.refunded) msg += ` • Refunded NGN ${fmt(j.refund_amount)}`;
+        toast(msg, type);
+
+        await Promise.all([loadSummary(), load()]);
+        if (drawer.classList.contains('show') && window._currentTx?.request_id === request_id) {
+          openDrawer(window._currentTx.id);
+        }
+      } catch (e) {
+        toast('Error: ' + e.message, 'err');
+      } finally { stopLoading(); }
+    }
+
+    async function requeryTx(request_id) {
+      if (!request_id) return;
+      startLoading();
+      try {
+        const r = await fetch('/api/admin/transactions/' + encodeURIComponent(request_id) + '/requery', { method: 'POST' });
+        const j = await r.json();
+        if (!r.ok || !j.success) {
+          if (j.suggest) {
+            toast('Use Auto-Verify instead for this provider', 'info');
+          } else {
+            toast(j.msg || 'Requery failed', 'err');
+          }
+          return;
+        }
+        toast(`Requery: ${j.provider?.message || j.mapped_status}`, 'ok');
+        await Promise.all([loadSummary(), load()]);
+        if (j.tx && drawer.classList.contains('show')) openDrawer(j.tx.id);
+      } catch (e) {
+        toast('Error: ' + e.message, 'err');
+      } finally { stopLoading(); }
+    }
+
+    async function manualAction(id, action) {
+      const isApprove = ['success','complete','completed'].includes(action);
+      const title = isApprove ? 'Manual Approve' : 'Manual Reject & Refund';
+      const desc = isApprove
+        ? 'This will mark the transaction as SUCCESS. User will NOT be refunded.'
+        : 'This will mark the transaction as FAILED and refund the user if they were debited.';
+      const reason = await askReason(title, desc, isApprove ? 'Verified manually by admin' : 'Rejected by admin');
+      if (!reason) return;
+
+      startLoading();
+      try {
+        const r = await fetch('/api/admin/transactions/id/' + id + '/manual', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, reason })
+        });
+        const j = await r.json();
+        if (!r.ok || !j.success) { toast(j.msg || 'Action failed', 'err'); return; }
+
+        let msg = j.msg || `Marked as ${j.action}`;
+        if (j.refunded) msg += ` • New balance: NGN ${fmt(j.new_balance)}`;
+        toast(msg, isApprove ? 'ok' : 'info');
+
+        await Promise.all([loadSummary(), load()]);
+        if (drawer.classList.contains('show')) openDrawer(id);
+      } catch (e) {
+        toast('Error: ' + e.message, 'err');
+      } finally { stopLoading(); }
+    }
+
+    $('autoVerifyBtn').onclick = () => autoVerify($('autoVerifyBtn').dataset.request);
+    $('requeryBtn').onclick = () => requeryTx($('requeryBtn').dataset.request);
+    $('rejectBtn').onclick = () => manualAction($('rejectBtn').dataset.id, 'fail');
+
+    // ===== Init =====
+    (async function init() {
+      await loadSummary();
+      await load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html class="admin-spin-chance admin-kit staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin • Spin Chance Manager</title>
+
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="adminMenu"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <div class="title">Spin Chance Manager</div>
+        <span class="live"><span class="dot"></span>Live</span>
+      </div>
+      <div class="top-actions">
+        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="card">
+      <div class="hd">
+        <div><b>Find User</b></div>
+        <div class="row">
+          <input id="q" class="input" placeholder="Search by UID, email, or phone" />
+          <button id="btnSearch" class="btn">Search</button>
+        </div>
+      </div>
+      <div class="bd table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>UID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Spin</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="resBody">
+            <tr><td colspan="6" class="small muted">Use the search above</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Manage selected -->
+    <div class="card">
+      <div class="hd">
+        <div><b>Selected User</b></div>
+        <div class="row">
+          <button id="btnReloadUser" class="btn">Reload</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div id="selInfo" class="muted">No user selected</div>
+
+        <div id="actions" class="grid" data-ui="s83725491">
+          <div class="kpi">
+            <div class="label">Current Spin</div>
+            <div id="curSpin" class="value">0</div>
+            <div class="sub" id="curUser"></div>
+          </div>
+
+          <div>
+            <label class="small">Quick Adjust</label>
+            <div class="row">
+              <button class="btn" data-delta="+1">+1</button>
+              <button class="btn" data-delta="+5">+5</button>
+              <button class="btn" data-delta="+10">+10</button>
+            </div>
+            <div class="row" data-ui="s8a77e5a3">
+              <button class="btn ghost" data-delta="-1">-1</button>
+              <button class="btn ghost" data-delta="-5">-5</button>
+              <button class="btn ghost" data-delta="-10">-10</button>
+            </div>
+          </div>
+
+          <div class="grid" data-ui="sf1783b01">
+            <label class="small">Set Exact Value</label>
+            <input id="setVal" class="input" type="number" min="0" placeholder="e.g. 3" />
+            <div class="row">
+              <button id="btnSet" class="btn primary">Set Spin</button>
+            </div>
+            <div>
+              <label class="small">Reason (optional)</label>
+              <input id="reason" class="input" placeholder="Why changing spin? (optional)" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="muted small">IA-Café Admin</div>
+      <div>© IA-Café</div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/admin/assets/js/admin.js" defer></script>
+  <script src="/admin/assets/js/pages/spin-chance.js" defer></script>
+</body>
+</html>

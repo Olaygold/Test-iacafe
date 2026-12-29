@@ -1,0 +1,26 @@
+<!doctype html>
+<html class="public-data studio-kit" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Choose a data plan · IA CAFÉ</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+  <body class="studio">
+    <header>
+      <div class="wrap bar"><a class="cafe-logo" href="/dashboard"><img src="/images/cafe.svg" alt="">IA Café</a><a href="/dashboard">Dashboard</a></div>
+    </header>
+    <main class="wrap" data-ui="s6326222f">
+      <h1>Choose a data plan</h1>
+      <p>Compare current prices and validity before buying.</p>
+      <nav>
+        <a class="plan-option" href="/data3">Budget plans →</a
+        ><a class="plan-option" href="/data2">Premium plans →</a
+        ><a class="plan-option" href="/data4">Other plans →</a>
+        <a class="plan-option" hidden id="ck" href="/datack">CK plans →</a>
+      </nav><script>const ck=document.querySelector('#ck');ck.style.display='none';fetch('/api/data/ck/fee-meta').then(r=>r.json()).then(d=>{if(d.status){ck.hidden=false;ck.style.display='';}}).catch(()=>{ck.remove()});</script>
+      <p><a href="/transactions">View transaction history</a> · <a href="/support">Get help</a></p>
+    </main>
+  </body>
+</html>

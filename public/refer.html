@@ -1,0 +1,911 @@
+
+<!DOCTYPE html>
+<html class="public-refer bs ui-kit" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café – Refer & Earn</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#00785f" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <div id="offcanvasSlot"></div>
+
+  <!-- ── TOAST ──────────────────────────────────── -->
+  <div id="rfToast" class="rf-toast">
+    <div class="rf-toast-ico">
+      <i id="toastIco" class="bi bi-check-circle-fill"></i>
+    </div>
+    <div class="rf-toast-body">
+      <div class="rf-toast-title" id="toastTitle">Done</div>
+      <div class="rf-toast-msg"   id="toastMsg">Success.</div>
+    </div>
+  </div>
+
+  <!-- ── HEADER ─────────────────────────────────── -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas"
+              data-bs-target="#userDrawer" aria-label="Menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm"></span>
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2">
+        <i class="bi bi-plus-circle"></i> Fund
+      </a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3" data-ui="s92dbb439">
+
+    <!-- ── HERO ─────────────────────────────────── -->
+    <div class="rf-hero">
+      <div class="rf-hero-content">
+        <h2><i class="bi bi-people-fill"></i> Refer & Earn</h2>
+        <p>Invite friends and track your referral rewards</p>
+        <div class="rf-pills">
+          <div class="rf-pill">
+            <i class="bi bi-wallet2"></i>
+            Wallet: <span id="heroBalance">...</span>
+          </div>
+          <div class="rf-pill green">
+            <i class="bi bi-gift-fill"></i>
+            Earned: <span id="heroEarned">...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STATS ─────────────────────────────────── -->
+    <div class="rf-stats" id="rfStats">
+      <div class="rf-stat-card">
+        <div class="rf-stat-icon"
+          data-ui="s68c60cf7">
+          <i class="bi bi-people-fill"></i>
+        </div>
+        <div class="rf-stat-val" id="statTotal">-</div>
+        <div class="rf-stat-lbl">Total Referrals</div>
+      </div>
+      <div class="rf-stat-card">
+        <div class="rf-stat-icon"
+          data-ui="se6f78bf6">
+          <i class="bi bi-check-circle-fill"></i>
+        </div>
+        <div class="rf-stat-val" id="statCredited">-</div>
+        <div class="rf-stat-lbl">Credited</div>
+      </div>
+      <div class="rf-stat-card">
+        <div class="rf-stat-icon"
+          data-ui="s31291eaf">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+        <div class="rf-stat-val" id="statPending">-</div>
+        <div class="rf-stat-lbl">Pending</div>
+      </div>
+      <div class="rf-stat-card">
+        <div class="rf-stat-icon"
+          data-ui="s51c53e4d">
+          <i class="bi bi-cash-coin"></i>
+        </div>
+        <div class="rf-stat-val" id="statBalance">-</div>
+        <div class="rf-stat-lbl">Available</div>
+      </div>
+    </div>
+
+    <!-- ── REFERRAL LINK CARD ──────────────────── -->
+    <div class="rf-card">
+      <div class="rf-card-title">
+        <i class="bi bi-link-45deg"></i> Your Referral Link
+      </div>
+
+      <div class="rf-link-box">
+        <div class="rf-link-url" id="rfLinkText">Loading...</div>
+        <button class="rf-copy-btn" id="copyLinkBtn" title="Copy link">
+          <i class="bi bi-copy" id="copyLinkIco"></i>
+        </button>
+      </div>
+
+      <div class="rf-share-row">
+        <button class="rf-share-btn rf-share-wa" id="shareWa">
+          <i class="bi bi-whatsapp"></i> WhatsApp
+        </button>
+        <button class="rf-share-btn rf-share-copy" id="shareCopy">
+          <i class="bi bi-clipboard"></i> Copy
+        </button>
+        <button class="rf-share-btn rf-share-more" id="shareMore">
+          <i class="bi bi-share-fill"></i> More
+        </button>
+      </div>
+    </div>
+
+    <!-- ── WITHDRAW CARD ───────────────────────── -->
+    <div class="rf-card" id="withdrawCard" data-ui="s6b99de8b">
+      <div class="rf-card-title">
+        <i class="bi bi-wallet2"></i> Referral Balance
+      </div>
+      <div data-ui="s448f4c60">
+        <div>
+          <div data-ui="s46d8a251" id="withdrawBal">
+            ₦0.00
+          </div>
+          <div data-ui="s19580d9a">
+            Available to withdraw to wallet
+          </div>
+        </div>
+        <div data-ui="s55e0e5a0">💰</div>
+      </div>
+      <button class="rf-withdraw-btn" id="withdrawBtn">
+        <i class="bi bi-arrow-down-circle-fill"></i>
+        Withdraw to Wallet
+      </button>
+    </div>
+
+    <!-- ── MAIN TABS ─────────────────────────────── -->
+    <div class="main-tabs">
+      <button class="main-tab active" data-tab="referrals">
+        <i class="bi bi-person-lines-fill"></i>
+        My Referrals
+      </button>
+      <button class="main-tab" data-tab="campaign">
+        <i class="bi bi-trophy-fill"></i>
+        Campaign
+      </button>
+      <button class="main-tab" data-tab="howto">
+        <i class="bi bi-question-circle-fill"></i>
+        How It Works
+      </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- TAB 1: MY REFERRALS                       -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="tab-panel active" id="tab-referrals">
+      <div class="rf-card">
+        <div class="rf-card-title">
+          <i class="bi bi-person-check-fill"></i> Referred Friends
+        </div>
+        <div class="rf-list" id="rfList">
+          <!-- Skeletons -->
+          <div class="rf-item sk-row" id="sk1">
+            <div class="sk" data-ui="sc47826eb"></div>
+            <div data-ui="s97445a8d">
+              <div class="sk" data-ui="s1c7c9007"></div>
+              <div class="sk" data-ui="s54d77bdc"></div>
+            </div>
+            <div class="sk" data-ui="s898d0f89"></div>
+          </div>
+          <div class="rf-item sk-row" id="sk2">
+            <div class="sk" data-ui="sc47826eb"></div>
+            <div data-ui="s97445a8d">
+              <div class="sk" data-ui="scbcf1f2d"></div>
+              <div class="sk" data-ui="s40ef0495"></div>
+            </div>
+            <div class="sk" data-ui="s898d0f89"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- TAB 2: CAMPAIGN                           -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-campaign">
+
+      <!-- Campaign Banner -->
+      <div class="camp-banner" id="campBanner">
+        <div class="camp-banner-badge">
+          <i class="bi bi-lightning-fill"></i> Limited Time
+        </div>
+        <h3 id="campTitle">🏆 Referral Champion Campaign</h3>
+        <p id="campDesc">
+          Refer the most friends, climb the leaderboard,
+          and check the campaign terms before joining.
+        </p>
+        <div data-ui="s32a08838">
+          <div data-ui="s321ab2bc">
+            <i class="bi bi-calendar-event" data-ui="s4f03f834"></i>
+            Ends: <span id="campEndDate" data-ui="s6078a080">—</span>
+          </div>
+          <div data-ui="s321ab2bc">
+            <i class="bi bi-people-fill" data-ui="s4f03f834"></i>
+            <span id="campParticipants" data-ui="s6078a080">—</span>
+            participants
+          </div>
+        </div>
+        <button class="camp-join-btn" id="campJoinBtn">
+          <i class="bi bi-trophy-fill"></i> Join Campaign
+        </button>
+      </div>
+
+      <!-- No campaign state (hidden by default) -->
+      <div class="rf-card" id="noCampCard" data-ui="s6b99de8b">
+        <div class="rf-empty">
+          <div class="rf-empty-icon">🏆</div>
+          <div class="rf-empty-title">No Active Campaign</div>
+          <div class="rf-empty-desc">
+            Check back soon — campaigns are launched regularly
+            with huge cash prizes for top referrers!
+          </div>
+        </div>
+      </div>
+
+      <!-- My Position (shown when joined) -->
+      <div class="camp-pos-card" id="campPosCard" data-ui="s6b99de8b">
+        <div class="camp-rank-badge">
+          <div>
+            <div class="camp-rank-num" id="myRank">#—</div>
+            <div class="camp-rank-lbl">Rank</div>
+          </div>
+        </div>
+        <div class="camp-pos-info">
+          <div class="camp-pos-prize" id="myPrize">₦0</div>
+          <div class="camp-pos-desc">
+            <span id="myQualRefs">0</span> qualified refs ·
+            <span id="myTotalRefs">0</span> total refs
+          </div>
+        </div>
+        <div data-ui="s54c2afb7">
+          <div data-ui="sf62c0995">
+            Current Prize
+          </div>
+          <div data-ui="s8dbf24b3">
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaderboard -->
+      <div class="rf-card" id="campLeaderCard">
+        <div class="rf-card-title">
+          <i class="bi bi-bar-chart-fill"></i> Live Leaderboard
+          <span data-ui="sbe7ab05e">
+            Top 100
+          </span>
+        </div>
+        <div class="lb-table" id="lbTable">
+          <!-- Skeleton -->
+          <div class="lb-row" data-ui="sed7b3d87">
+            <div class="sk" data-ui="s05ffcab9"></div>
+            <div class="sk" data-ui="sc5600447"></div>
+            <div data-ui="s97445a8d">
+              <div class="sk" data-ui="se6539ffe"></div>
+              <div class="sk" data-ui="se3569f7f"></div>
+            </div>
+            <div class="sk" data-ui="s4beb0974"></div>
+          </div>
+          <div class="lb-row" data-ui="sed7b3d87">
+            <div class="sk" data-ui="s05ffcab9"></div>
+            <div class="sk" data-ui="sc5600447"></div>
+            <div data-ui="s97445a8d">
+              <div class="sk" data-ui="sb8715231"></div>
+              <div class="sk" data-ui="sc6c6ad08"></div>
+            </div>
+            <div class="sk" data-ui="s4beb0974"></div>
+          </div>
+          <div class="lb-row" data-ui="sed7b3d87">
+            <div class="sk" data-ui="s05ffcab9"></div>
+            <div class="sk" data-ui="sc5600447"></div>
+            <div data-ui="s97445a8d">
+              <div class="sk" data-ui="s5bd0fcc5"></div>
+              <div class="sk" data-ui="s42cfa1f2"></div>
+            </div>
+            <div class="sk" data-ui="s4beb0974"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <!-- end tab-campaign -->
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- TAB 3: HOW IT WORKS                       -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-howto">
+      <div class="rf-card">
+        <div class="rf-card-title">
+          <i class="bi bi-info-circle-fill"></i> How Referrals Work
+        </div>
+        <div class="rf-steps-list">
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="sf340d22f">
+              1
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Share Your Link</div>
+              <div class="rf-how-desc">
+                Copy your unique referral link and share it with friends
+                via WhatsApp, social media, or any platform.
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="s51fca176">
+              2
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Friend Registers</div>
+              <div class="rf-how-desc">
+                Your friend signs up using your referral link.
+                They are automatically linked to your account.
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="s44b81575">
+              3
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Friend Gets Active</div>
+              <div class="rf-how-desc">
+                Within 30 days, your friend must complete
+                <strong data-ui="sa16a100f">10 transactions</strong>
+                (data, airtime, or any purchase) spending
+                a total of <strong data-ui="sa16a100f">₦1,000 or more</strong>.
+              </div>
+              <div class="rf-how-badge">
+                <i class="bi bi-exclamation-circle-fill"></i>
+                Must complete all 10 within 30 days
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="sae5c9cfe">
+              4
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Referral reward</div>
+              <div class="rf-how-desc">
+                Once qualified, your referral bonus of
+                <strong data-ui="sf918b2a5"><span id="bonusRate">—</span></strong>
+                is automatically credited to your referral balance
+                after <strong data-ui="sa16a100f">3 days</strong>.
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="s83140c6a">
+              ⚠
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Disqualification Rule</div>
+              <div class="rf-how-desc">
+                If your friend does NOT complete 10 transactions within
+                30 days, the referral is
+                <strong data-ui="sb0eb59c1">disqualified</strong>
+                and no bonus is paid.
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="sf340d22f">
+              5
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Withdraw Anytime</div>
+              <div class="rf-how-desc">
+                Once you have referral balance, withdraw it
+                to your main wallet anytime with a single tap.
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Campaign how it works -->
+      <div class="rf-card">
+        <div class="rf-card-title">
+          <i class="bi bi-trophy-fill"></i> How Campaign Works
+        </div>
+        <div class="rf-steps-list">
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="s44b81575">
+              1
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Join the Campaign</div>
+              <div class="rf-how-desc">
+                Go to the Campaign tab and click
+                <strong data-ui="sa16a100f">Join Campaign</strong>.
+                It's free to join.
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="sf340d22f">
+              2
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Campaign Qualification</div>
+              <div class="rf-how-desc">
+                For the campaign, a referral counts the moment your
+                friend registers and makes a deposit of
+                <strong data-ui="sa16a100f">₦1,000 or more</strong>.
+                Instantly qualifies — no need to wait for 10 transactions.
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="s51fca176">
+              3
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Climb the Leaderboard</div>
+              <div class="rf-how-desc">
+                The more qualified referrals you get, the higher
+                you rank on the live leaderboard visible to all
+                campaign participants.
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-how-step">
+            <div class="rf-how-num"
+              data-ui="sae5c9cfe">
+              4
+            </div>
+            <div class="rf-how-body">
+              <div class="rf-how-title">Win Cash Prizes</div>
+              <div class="rf-how-desc">
+                Check the current campaign description for eligibility, prize details and payout terms. For questions, <a href="/support">contact support</a>.
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+    <!-- end tab-howto -->
+
+  </main>
+
+  <!-- Bootstrap + Scripts -->
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+
+
+  <script>
+  /* ══════════════════════════════════════════════
+     REFER PAGE JS
+  ══════════════════════════════════════════════ */
+
+  // ── State ─────────────────────────────────────
+  let myUid            = null;
+  let referralLink     = '';
+  let availableBalance = 0;
+  let activeCampaign   = null;
+  let hasJoinedCamp    = false;
+
+  // ── Helpers ───────────────────────────────────
+  const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+
+  const avatarColors = [
+    '#065f46','#0ea5a0','#7c3aed','#b45309',
+    '#dc2626','#0369a1','#16a34a','#d97706'
+  ];
+  const avColor = (name) => {
+    let h = 0;
+    for (let c of (name||'')) h = c.charCodeAt(0) + ((h << 5) - h);
+    return avatarColors[Math.abs(h) % avatarColors.length];
+  };
+  const avInit = (name) => (name || '?')[0].toUpperCase();
+
+  // ── Toast ──────────────────────────────────────
+  let toastTimer;
+  function showToast(type, title, msg) {
+    const el = document.getElementById('rfToast');
+    const ico = document.getElementById('toastIco');
+    const t   = document.getElementById('toastTitle');
+    const m   = document.getElementById('toastMsg');
+    el.className = `rf-toast ${type}`;
+    ico.className = type === 'success'
+      ? 'bi bi-check-circle-fill'
+      : type === 'error'
+        ? 'bi bi-x-circle-fill'
+        : 'bi bi-info-circle-fill';
+    t.textContent = title;
+    m.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
+  }
+
+  // ── Tabs ───────────────────────────────────────
+  document.querySelectorAll('.main-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.main-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const panel = document.getElementById('tab-' + btn.dataset.tab);
+      if (panel) panel.classList.add('active');
+    });
+  });
+
+  // ── Load dashboard (header balance + greeting) ─
+  async function loadDashboard() {
+    try {
+      const res  = await fetch('/api/dashboard');
+      const data = await res.json();
+      if (!data.success) return;
+
+      myUid = data.user.uid;
+
+      const name = data.user.full_name || 'User';
+      const bal  = fmt(data.user.balance);
+
+      document.getElementById('userNameHeader').textContent = name;
+      document.getElementById('walletHeader').textContent   = bal;
+      document.getElementById('heroBalance').textContent    = bal;
+
+      const hr = new Date().getHours();
+      document.getElementById('greetingText').textContent =
+        hr < 12 ? 'Good morning!' :
+        hr < 17 ? 'Good afternoon!' : 'Good evening!';
+
+    } catch {}
+  }
+
+  // ── Load Referral Overview ─────────────────────
+  async function loadReferrals() {
+    try {
+      const res  = await fetch('/api/referral/overview');
+      const data = await res.json();
+      if (!data.success) return;
+
+      document.getElementById('bonusRate').textContent=fmt(data.reward);
+      referralLink     = data.referral_link;
+      availableBalance = data.available_balance || 0;
+
+      // Update link display
+      document.getElementById('rfLinkText').textContent = referralLink;
+
+      // Update stats
+      document.getElementById('statTotal').textContent    = data.stats.total || 0;
+      document.getElementById('statCredited').textContent = data.stats.credited || 0;
+      document.getElementById('statPending').textContent  = data.stats.pending || 0;
+
+      const balFmt = fmt(availableBalance);
+      document.getElementById('statBalance').textContent = balFmt;
+      document.getElementById('heroEarned').textContent  = fmt(data.total_earned);
+
+      // Show withdraw card if balance > 0
+      if (availableBalance > 0) {
+        document.getElementById('withdrawCard').style.display = 'block';
+        document.getElementById('withdrawBal').textContent    = balFmt;
+      }
+
+      // Render referral list
+      renderReferralList(data.referrals || []);
+
+    } catch (e) {
+      console.error('[Referral] load error:', e);
+    }
+  }
+
+  // ── Render Referral List ───────────────────────
+  function renderReferralList(refs) {
+    const container = document.getElementById('rfList');
+    container.innerHTML = '';
+
+    if (!refs.length) {
+      container.innerHTML = `
+        <div class="rf-empty">
+          <div class="rf-empty-icon">👥</div>
+          <div class="rf-empty-title">No Referrals Yet</div>
+          <div class="rf-empty-desc">
+            Share your referral link to start earning rewards
+            per qualified friend!
+          </div>
+        </div>`;
+      return;
+    }
+
+    refs.forEach(ref => {
+      const color  = avColor(ref.full_name);
+      const init   = avInit(ref.full_name);
+      const pct    = Math.min(100, Math.round((ref.transaction_count / 10) * 100));
+      const status = ref.status || 'pending';
+
+      const badgeMap = {
+        pending       : { cls: 'rf-badge-pending',      ico: 'hourglass-split', lbl: 'Pending' },
+        qualified     : { cls: 'rf-badge-qualified',    ico: 'check-circle-fill', lbl: 'Qualified' },
+        credited      : { cls: 'rf-badge-credited',     ico: 'cash-coin', lbl: 'Credited' },
+        disqualified  : { cls: 'rf-badge-disqualified', ico: 'x-circle-fill', lbl: 'Disqualified' }
+      };
+      const b = badgeMap[status] || badgeMap.pending;
+
+      const expiresText = ref.expires_at
+        ? `Expires ${new Date(ref.expires_at).toLocaleDateString('en-NG')}`
+        : '';
+
+      const el = document.createElement('div');
+      el.className = 'rf-item';
+      el.innerHTML = `
+        <div class="rf-av">${init}</div>
+        <div class="rf-item-info">
+          <div class="rf-item-name">${ref.full_name || 'Unknown'}</div>
+          <div class="rf-item-sub">
+            ${ref.phone || '—'} ·
+            Joined ${new Date(ref.joined_at).toLocaleDateString('en-NG')}
+          </div>
+          ${status === 'pending' ? `
+            <div class="rf-progress-wrap">
+              <div class="rf-progress-bar">
+                <progress aria-label="Qualifying purchases" max="100" value="${pct}"></progress>
+              </div>
+              <div class="rf-progress-lbl">
+                <span>${ref.transaction_count || 0}/10 transactions</span>
+                <span>${expiresText}</span>
+              </div>
+            </div>` : ''}
+        </div>
+        <div class="rf-item-right">
+          <div class="rf-badge ${b.cls}">
+            <i class="bi bi-${b.ico}"></i> ${b.lbl}
+          </div>
+        </div>`;
+      container.appendChild(el);
+    });
+  }
+
+  // ── Copy Link ──────────────────────────────────
+  document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(referralLink);
+      const btn = document.getElementById('copyLinkBtn');
+      const ico = document.getElementById('copyLinkIco');
+      btn.classList.add('copied');
+      ico.className = 'bi bi-check-lg';
+      showToast('success', 'Copied!', 'Referral link copied to clipboard');
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        ico.className = 'bi bi-copy';
+      }, 2500);
+    } catch {
+      showToast('error', 'Error', 'Could not copy link');
+    }
+  });
+
+  // ── Share Buttons ──────────────────────────────
+  document.getElementById('shareWa').addEventListener('click', () => {
+    const msg = encodeURIComponent(
+      `🎉 Join me on IA Café! Use my referral link to sign up and get started:\n${referralLink}`
+    );
+    window.open(`https://wa.me/?text=${msg}`, '_blank');
+  });
+
+  document.getElementById('shareCopy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(referralLink);
+      showToast('success', 'Copied!', 'Link copied to clipboard');
+    } catch {
+      showToast('error', 'Error', 'Could not copy link');
+    }
+  });
+
+  document.getElementById('shareMore').addEventListener('click', async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Join IA Café',
+          text : 'Sign up on IA Café using my referral link!',
+          url  : referralLink
+        });
+      } catch {}
+    } else {
+      showToast('info', 'Share', 'Copy the link and share it anywhere!');
+    }
+  });
+
+  // ── Withdraw ───────────────────────────────────
+  document.getElementById('withdrawBtn').addEventListener('click', async () => {
+    if (availableBalance <= 0) return;
+    const btn = document.getElementById('withdrawBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Withdrawing...`;
+    try {
+      const res  = await fetch('/api/referral/withdraw', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        showToast('success', 'Withdrawn!', data.msg);
+        document.getElementById('withdrawCard').style.display = 'none';
+        availableBalance = 0;
+        document.getElementById('statBalance').textContent = '₦0.00';
+        await loadDashboard();
+      } else {
+        showToast('error', 'Failed', data.msg || 'Could not withdraw');
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-arrow-down-circle-fill"></i> Withdraw to Wallet`;
+      }
+    } catch {
+      showToast('error', 'Error', 'Server error. Please try again.');
+      btn.disabled = false;
+      btn.innerHTML = `<i class="bi bi-arrow-down-circle-fill"></i> Withdraw to Wallet`;
+    }
+  });
+
+  // ── Load Campaign ──────────────────────────────
+  async function loadCampaign() {
+    try {
+      const res  = await fetch('/api/referral/campaign/active');
+      const data = await res.json();
+
+      if (!data.success || !data.campaign) {
+        document.getElementById('campBanner').style.display      = 'none';
+        document.getElementById('campLeaderCard').style.display  = 'none';
+        document.getElementById('noCampCard').style.display      = 'block';
+        return;
+      }
+
+      activeCampaign = data.campaign;
+      hasJoinedCamp  = data.campaign.has_joined;
+
+      // Update banner
+      document.getElementById('campTitle').textContent       = activeCampaign.title;
+      document.getElementById('campDesc').textContent        = activeCampaign.description || '';
+      document.getElementById('campParticipants').textContent =
+        activeCampaign.total_participants || 0;
+      document.getElementById('campEndDate').textContent     =
+        new Date(activeCampaign.end_date).toLocaleDateString('en-NG', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        });
+
+      // Update join button
+      const joinBtn = document.getElementById('campJoinBtn');
+      if (hasJoinedCamp) {
+        joinBtn.classList.add('joined');
+        joinBtn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Joined ✓`;
+      }
+
+      // Load leaderboard + my stats
+      await Promise.all([
+        loadLeaderboard(activeCampaign.id),
+        loadMyStats(activeCampaign.id)
+      ]);
+
+    } catch (e) {
+      console.error('[Campaign] load error:', e);
+    }
+  }
+
+  // ── Load Leaderboard ───────────────────────────
+  async function loadLeaderboard(campId) {
+    try {
+      const res  = await fetch(`/api/referral/campaign/leaderboard/${campId}`);
+      const data = await res.json();
+      if (!data.success) return;
+
+      const table = document.getElementById('lbTable');
+      table.innerHTML = '';
+
+      if (!data.leaderboard.length) {
+        table.innerHTML = `
+          <div class="rf-empty" data-ui="sf1a7eed3">
+            <div class="rf-empty-title">No participants yet</div>
+            <div class="rf-empty-desc">Be the first on the leaderboard!</div>
+          </div>`;
+        return;
+      }
+
+      data.leaderboard.forEach(entry => {
+        const isMe     = entry.is_me;
+        const pos      = entry.position;
+        const color    = avColor(entry.name);
+        const init     = avInit(entry.name);
+        const posIcon  = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos;
+        const rowClass = pos === 1 ? 'top-1' : pos === 2 ? 'top-2' : pos === 3 ? 'top-3' : '';
+        const posClass = pos === 1 ? 'gold'  : pos === 2 ? 'silver': pos === 3 ? 'bronze': '';
+
+        const row = document.createElement('div');
+        row.className = `lb-row ${rowClass} ${isMe ? 'is-me' : ''}`;
+        row.innerHTML = `
+          <div class="lb-pos ${posClass}">${posIcon}</div>
+          <div class="lb-av">${init}</div>
+          <div class="lb-info">
+            <div class="lb-name">${entry.name}${isMe ? ' <span data-ui="sa805525b">(You)</span>' : ''}</div>
+            <div class="lb-refs">${entry.qualified_count} qualified refs</div>
+            ${isMe ? '<span class="lb-me-tag">Your Position</span>' : ''}
+          </div>
+          <div class="lb-prize">${fmt(entry.prize)}</div>`;
+        table.appendChild(row);
+      });
+
+    } catch (e) {
+      console.error('[Leaderboard] error:', e);
+    }
+  }
+
+  // ── Load My Campaign Stats ─────────────────────
+  async function loadMyStats(campId) {
+    try {
+      const res  = await fetch(`/api/referral/campaign/my-stats/${campId}`);
+      const data = await res.json();
+      if (!data.success || !data.joined) return;
+
+      const posCard = document.getElementById('campPosCard');
+      posCard.style.display = 'flex';
+
+      const s = data.stats;
+      document.getElementById('myRank').textContent     = s.position === 'Unranked' ? '#—' : `#${s.position}`;
+      document.getElementById('myPrize').textContent    = fmt(s.current_prize);
+      document.getElementById('myQualRefs').textContent = s.qualified_refs || 0;
+      document.getElementById('myTotalRefs').textContent= s.total_refs || 0;
+
+    } catch (e) {
+      console.error('[MyStats] error:', e);
+    }
+  }
+
+  // ── Join Campaign ──────────────────────────────
+  document.getElementById('campJoinBtn').addEventListener('click', async () => {
+    if (!activeCampaign || hasJoinedCamp) return;
+    const btn = document.getElementById('campJoinBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Joining...`;
+    try {
+      const res  = await fetch(`/api/referral/campaign/join/${activeCampaign.id}`, {
+        method: 'POST'
+      });
+      const data = await res.json();
+      if (data.success) {
+        hasJoinedCamp = true;
+        btn.classList.add('joined');
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Joined ✓`;
+        showToast('success', 'Joined!', data.msg);
+        await loadMyStats(activeCampaign.id);
+      } else {
+        showToast('error', 'Failed', data.msg || 'Could not join campaign');
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-trophy-fill"></i> Join Campaign`;
+      }
+    } catch {
+      showToast('error', 'Error', 'Server error. Please try again.');
+      btn.disabled = false;
+      btn.innerHTML = `<i class="bi bi-trophy-fill"></i> Join Campaign`;
+    }
+  });
+
+  // ── Boot ───────────────────────────────────────
+  (async () => {
+    await loadDashboard();
+    await Promise.all([
+      loadReferrals(),
+      loadCampaign()
+    ]);
+  })();
+  </script>
+
+</body>
+</html>

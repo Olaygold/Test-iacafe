@@ -1,0 +1,134 @@
+<!doctype html>
+<html class="admin-manual-funding admin-kit staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin • Manual Funding</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Universal menu will be injected here -->
+  <div id="adminMenu"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <div class="title">Manual Funding</div>
+        <span class="live"><span class="dot"></span>Live</span>
+      </div>
+      <div class="top-actions">
+        <span class="badge ok">₦0 fee</span>
+        <button id="refreshBtn" class="btn" title="Reload recent credits">Refresh</button>
+        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
+      </div>
+    </div>
+
+    <!-- Credit form -->
+    <div class="card">
+      <div class="hd">
+        <div><b>Credit Wallet</b></div>
+        <div class="row">
+          <span class="small">Min ₦2,000 • OPay/PalmPay manual confirmations</span>
+        </div>
+      </div>
+      <div class="bd">
+        <form id="mfForm" class="grid" data-ui="s660231c7">
+          <div>
+            <label class="small">User UID</label>
+            <input id="mfUid" class="input" type="text" placeholder="e.g. UID_123..." required />
+          </div>
+          <div>
+            <label class="small">Amount (₦)</label>
+            <input id="mfAmount" class="input" type="number" min="2000" step="1" placeholder="2000+" required />
+          </div>
+          <div>
+            <label class="small">Channel</label>
+            <select id="mfChannel" class="select">
+              <option value="">Select</option>
+              <option value="OPay">OPay</option>
+              <option value="PalmPay">PalmPay</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="small">Sender Name</label>
+            <input id="mfSender" class="input" type="text" placeholder="Name on sending wallet" />
+          </div>
+          <div>
+            <label class="small">Date & Time Sent</label>
+            <input id="mfDate" class="input" type="datetime-local" />
+          </div>
+          <div>
+            <label class="small">Reference / Narration</label>
+            <input id="mfRef" required maxlength="160" class="input" type="text" placeholder="Unique payment reference" />
+          </div>
+
+          <div>
+            <label class="small">User Phone (optional)</label>
+            <input id="mfPhone" class="input" type="tel" placeholder="+234..." />
+          </div>
+          <div class="grid" data-ui="sf1783b01">
+            <label class="small">Reason for adjustment</label>
+            <input id="mfNote" required minlength="6" maxlength="300" class="input" type="text" placeholder="Extra info (WhatsApp, screenshot received, etc.)" />
+          </div>
+
+          <div class="row" data-ui="sc9d5f6b8">
+            <button id="mfSubmit" type="submit" class="btn primary">Credit Wallet</button>
+            <button type="reset" class="btn ghost">Clear</button>
+          </div>
+        </form>
+
+        <div id="mfResult" class="small muted" data-ui="sd2c171b1"></div>
+      </div>
+    </div>
+
+    <!-- Recent logs -->
+    <div class="card">
+      <div class="hd">
+        <div><b>Recent Manual Fundings</b></div>
+        <div class="row">
+          <select id="limitSel" class="select" data-ui="s5db274e3">
+            <option value="20">Last 20</option>
+            <option value="50" selected>Last 50</option>
+            <option value="100">Last 100</option>
+          </select>
+          <button id="reloadBtn" class="btn">Reload</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>UID</th>
+                <th>Amount</th>
+                <th>Ref</th>
+                <th>Message</th>
+                <th>Before → After</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody">
+              <tr><td colspan="6" class="small muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="muted small">IA-Café Admin</div>
+      <div>© IA-Café</div>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Scripts -->
+  <script src="/admin/assets/js/admin.js" defer></script>
+  <script src="/admin/assets/js/pages/manual-funding.js" defer></script>
+</body>
+</html>

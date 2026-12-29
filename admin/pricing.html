@@ -1,0 +1,402 @@
+<!doctype html>
+<html class="admin-pricing admin-kit staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin • Pricing Manager</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="adminMenu"></div>
+
+  <main class="main">
+
+    <!-- ── Top bar ───────────────────────────────────── -->
+    <div class="topbar">
+      <div class="top-left">
+        <div class="title">Pricing Manager</div>
+        <span class="live"><span class="dot"></span>Live</span>
+      </div>
+      <div class="row" data-ui="s4725bb71">
+        <button id="refreshBtn" class="btn">↻ Refresh</button>
+        <button id="exportBtn" class="btn ghost">⬇️ Export CSV</button>
+        <a href="/admin/247api-plans" class="btn ghost">📋 Plans</a>
+        <a href="/admin/provider-sync" class="btn ghost">🔄 Sync</a>
+        <button id="themeBtn" class="btn" title="Toggle theme">🌙</button>
+      </div>
+    </div>
+
+    <!-- ── Warning banner ────────────────────────────── -->
+    <div id="warningBanner" class="warning-banner hidden">
+      <div>
+        <span class="warn-count" id="warnCount">0</span>
+        <span data-ui="s391ef124">plans have pricing problems</span>
+        <div id="warnPills" data-ui="s0b5754c8"></div>
+      </div>
+      <div class="row" data-ui="sf0abc1db">
+        <button id="showWarningsBtn" class="btn ghost" data-ui="sa726b01e">
+          View All Warnings
+        </button>
+        <button id="autoCalcVtuBtn" class="btn ghost" data-ui="sa726b01e">
+          🔧 Auto-Fix VTU Prices
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Stats row ──────────────────────────────────── -->
+    <div id="statsRow" class="stat-row"></div>
+
+    <!-- ── Tab bar ───────────────────────────────────── -->
+    <div class="tab-bar">
+      <div class="tab active" data-tab="plans">💰 All Plans Pricing</div>
+      <div class="tab" data-tab="warnings">⚠️ Warnings</div>
+      <div class="tab" data-tab="bulk">🔧 Bulk Price Tools</div>
+    </div>
+
+
+    <!-- ══════════ TAB: Plans Pricing ══════════ -->
+    <div id="tab-plans" class="tab-content">
+
+      <!-- Filter bar -->
+      <div class="card" data-ui="s1b2410eb">
+        <div class="row" data-ui="s0577ddf0">
+          <div>
+            <input id="q" class="input"
+                   placeholder="Search plan name, network, type…"
+                   data-ui="s5af557a5"/>
+          </div>
+          <div>
+            <select id="networkFilter" class="select">
+              <option value="">All networks</option>
+              <option value="1">MTN</option>
+              <option value="2">Glo</option>
+              <option value="3">9mobile</option>
+              <option value="4">Airtel</option>
+            </select>
+          </div>
+          <div>
+            <select id="providerFilter" class="select">
+              <option value="">All providers</option>
+              <option value="VTU 2">VTU 2</option>
+              <option value="VTU 3">VTU 3</option>
+              <option value="VTU 4">VTU 4</option>
+            </select>
+          </div>
+          <div>
+            <select id="typeFilter" class="select">
+              <option value="">All types</option>
+            </select>
+          </div>
+          <div>
+            <select id="activeFilter" class="select">
+              <option value="">All status</option>
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+          <div>
+            <label class="row" data-ui="s3176d184">
+              <input type="checkbox" id="warningsOnly"/>
+              <span class="small">Warnings only</span>
+            </label>
+          </div>
+          <div>
+            <select id="pageSize" class="select">
+              <option value="20">20/page</option>
+              <option value="50" selected>50/page</option>
+              <option value="100">100/page</option>
+              <option value="200">200/page</option>
+            </select>
+          </div>
+          <div>
+            <select id="sortSelect" class="select">
+              <option value="network_id:asc">Network ↑</option>
+              <option value="provider_price:asc">Cost ↑</option>
+              <option value="provider_price:desc">Cost ↓</option>
+              <option value="user_price:asc">User Price ↑</option>
+              <option value="user_price:desc">User Price ↓</option>
+              <option value="name:asc">Name A→Z</option>
+              <option value="last_updated:desc">Recently Updated</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table card -->
+      <div class="card">
+        <div class="hd">
+          <div>
+            <b>Plan Pricing</b>
+            <span class="small muted" id="tableStats" data-ui="s5dd2a678"></span>
+          </div>
+          <div class="small muted">
+            💡 Click any price to edit inline → press Enter to save
+          </div>
+        </div>
+        <div class="bd">
+          <div id="tableLoading" class="skeleton" data-ui="s231645ac"></div>
+          <div id="tableWrap" class="table-wrap hidden">
+            <table id="priceTable"></table>
+          </div>
+          <!-- Pager -->
+          <div class="row" data-ui="s3508f51f">
+            <div class="small muted" id="pagerStats"></div>
+            <div class="row" data-ui="sd7676839">
+              <button id="prevPage" class="btn">← Prev</button>
+              <input id="pageInput" class="input"
+                     data-ui="s4a6a2fdf" value="1"/>
+              <button id="nextPage" class="btn">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══════════ TAB: Warnings ══════════ -->
+    <div id="tab-warnings" class="tab-content hidden">
+      <div class="card">
+        <div class="hd">
+          <div><b>⚠️ Pricing Warnings</b></div>
+          <div class="row" data-ui="sf0abc1db">
+            <select id="warnNetworkFilter" class="select">
+              <option value="">All networks</option>
+              <option value="1">MTN</option>
+              <option value="2">Glo</option>
+              <option value="3">9mobile</option>
+              <option value="4">Airtel</option>
+            </select>
+            <select id="warnProviderFilter" class="select">
+              <option value="">All providers</option>
+              <option value="VTU 2">VTU 2</option>
+              <option value="VTU 3">VTU 3</option>
+              <option value="VTU 4">VTU 4</option>
+            </select>
+            <button id="refreshWarningsBtn" class="btn">↻</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div id="warningsLoading" class="skeleton hidden" data-ui="s66beb193"></div>
+          <div id="warningsList"></div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══════════ TAB: Bulk Tools ══════════ -->
+    <div id="tab-bulk" class="tab-content hidden">
+
+      <!-- Set margin / markup -->
+      <div class="bulk-tools">
+        <div class="tool-title">📊 Set Price Markup</div>
+        <p class="small muted" data-ui="sda12f285">
+          Set user or API prices using a percentage or flat Naira markup
+          on top of the provider (cost) price.
+        </p>
+        <div class="grid" data-ui="s1a42931a">
+          <div>
+            <label class="small muted">Target Network</label>
+            <select id="bm_network" class="select">
+              <option value="">All networks</option>
+              <option value="1">MTN</option>
+              <option value="2">Glo</option>
+              <option value="3">9mobile</option>
+              <option value="4">Airtel</option>
+            </select>
+          </div>
+          <div>
+            <label class="small muted">Target Provider</label>
+            <select id="bm_provider" class="select">
+              <option value="">All providers</option>
+              <option value="VTU 2">VTU 2</option>
+              <option value="VTU 3">VTU 3</option>
+              <option value="VTU 4">VTU 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="small muted">Data Type</label>
+            <input id="bm_type" class="input" placeholder="SME / CG …"/>
+          </div>
+          <div>
+            <label class="small muted">Markup Method</label>
+            <select id="bm_method" class="select">
+              <option value="percent">% Percentage markup</option>
+              <option value="flat">₦ Flat Naira markup</option>
+              <option value="exact">= Exact price</option>
+            </select>
+          </div>
+          <div>
+            <label class="small muted" id="bm_amount_label">Markup Amount</label>
+            <input id="bm_amount" class="input" type="number"
+                   step="0.01" placeholder="e.g. 20"/>
+            <div class="small muted" id="bm_amount_hint" data-ui="s7a21c6ac">
+              Add 20% to provider price
+            </div>
+          </div>
+          <div>
+            <label class="small muted">Price Field to Update</label>
+            <select id="bm_field" class="select">
+              <option value="user_price">User Price only</option>
+              <option value="api_user_price">API Price only</option>
+              <option value="all">Both User + API Price</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" data-ui="s1bdfc386">
+          <button id="applyMarginBtn" class="btn primary">
+            ✅ Apply Markup
+          </button>
+          <label class="row" data-ui="s53dbe355">
+            <input type="checkbox" id="bm_auto_vtu" checked/>
+            <span class="small">Auto-recalculate VTU owner price</span>
+          </label>
+          <span id="bulkMarginResult" class="small muted"></span>
+        </div>
+      </div>
+
+      <!-- Auto-calculate VTU owner price -->
+      <div class="bulk-tools">
+        <div class="tool-title">🔧 Auto-Calculate VTU Owner Price</div>
+        <p class="small muted" data-ui="sda12f285">
+          Recalculates VTU owner price for all plans using the formula:
+          <br>
+          <code data-ui="s29f5cfe2">
+            VTU Owner Price = Provider Cost + (API Price − Provider Cost) ÷ 2
+          </code>
+        </p>
+        <div class="grid"
+             data-ui="sa8774fc6">
+          <div>
+            <label class="small muted">Network (optional)</label>
+            <select id="vtu_network" class="select">
+              <option value="">All networks</option>
+              <option value="1">MTN</option>
+              <option value="2">Glo</option>
+              <option value="3">9mobile</option>
+              <option value="4">Airtel</option>
+            </select>
+          </div>
+          <div>
+            <label class="small muted">Provider (optional)</label>
+            <select id="vtu_provider" class="select">
+              <option value="">All providers</option>
+              <option value="VTU 2">VTU 2</option>
+              <option value="VTU 3">VTU 3</option>
+              <option value="VTU 4">VTU 4</option>
+            </select>
+          </div>
+        </div>
+        <button id="autoCalcBtn" class="btn primary">
+          🔧 Recalculate VTU Owner Prices
+        </button>
+        <span id="vtuCalcResult" class="small muted" data-ui="s78fa54ea"></span>
+      </div>
+
+      <!-- Copy prices between providers -->
+      <div class="bulk-tools">
+        <div class="tool-title">📋 Copy Prices Between Providers</div>
+        <p class="small muted" data-ui="sda12f285">
+          Copy user/API prices from one provider to another for matching plans
+          (same network + volume + type).
+        </p>
+        <div class="grid"
+             data-ui="sd5fd2218">
+          <div>
+            <label class="small muted">Copy FROM Provider *</label>
+            <select id="cp_from" class="select">
+              <option value="">— Select —</option>
+              <option value="VTU 2">VTU 2</option>
+              <option value="VTU 3">VTU 3</option>
+              <option value="VTU 4">VTU 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="small muted">Copy TO Provider *</label>
+            <select id="cp_to" class="select">
+              <option value="">— Select —</option>
+              <option value="VTU 2">VTU 2</option>
+              <option value="VTU 3">VTU 3</option>
+              <option value="VTU 4">VTU 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="small muted">Network (optional)</label>
+            <select id="cp_network" class="select">
+              <option value="">All networks</option>
+              <option value="1">MTN</option>
+              <option value="2">Glo</option>
+              <option value="3">9mobile</option>
+              <option value="4">Airtel</option>
+            </select>
+          </div>
+          <div>
+            <label class="small muted">Fields to Copy</label>
+            <select id="cp_fields" class="select">
+              <option value="user">User Price only</option>
+              <option value="api">API Price only</option>
+              <option value="both">Both User + API</option>
+              <option value="all">All prices incl. VTU</option>
+            </select>
+          </div>
+        </div>
+        <button id="copyPricesBtn" class="btn primary">
+          📋 Copy Prices
+        </button>
+        <span id="copyResult" class="small muted" data-ui="s78fa54ea"></span>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="muted small">IA-Café Admin — Pricing Manager</div>
+      <div>© IA-Café</div>
+    </div>
+  </main>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL: Warning Details
+  ════════════════════════════════════════════════════ -->
+  <div id="warningModal" class="modalMask">
+    <div class="modalCard" data-ui="sf98945b9">
+      <div class="modalHead">
+        <div><b id="warningModalTitle">Warning Details</b></div>
+        <button class="btn ghost" data-close="#warningModal">✕</button>
+      </div>
+      <div class="modalBody" data-ui="sa3f95238">
+        <div id="warningModalContent"></div>
+      </div>
+      <div class="modalFoot">
+        <button class="btn ghost" data-close="#warningModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL: Confirm
+  ════════════════════════════════════════════════════ -->
+  <div id="confirmModal" class="modalMask">
+    <div class="modalCard" data-ui="s0fd8744d">
+      <div class="modalHead">
+        <div><b id="confirmTitle">Confirm</b></div>
+        <button class="btn ghost" data-close="#confirmModal">✕</button>
+      </div>
+      <div class="modalBody">
+        <p id="confirmMsg" data-ui="sda25a2e5"></p>
+      </div>
+      <div class="modalFoot">
+        <button class="btn ghost" data-close="#confirmModal">Cancel</button>
+        <button id="confirmYesBtn" class="btn primary">Yes, Proceed</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/admin/assets/js/admin.js" defer></script>
+  <script src="/admin/assets/js/pages/pricing.js" defer></script>
+</body>
+</html>

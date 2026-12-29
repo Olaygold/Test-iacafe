@@ -1,0 +1,58 @@
+<!doctype html>
+<html class="public-tickets-index bs ui-kit" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tickets – Events</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu"><i class="bi bi-list"></i></button>
+    </div>
+    <div class="header-center">
+      <p class="username">Tickets</p>
+      <p class="greeting">Browse events</p>
+    </div>
+    <div class="header-right">
+      <a href="/tickets/mine" class="btn-brand"><i class="bi bi-ticket-perforated"></i> My Tickets</a>
+      <a href="/tickets/manage" class="btn-brand ms-2"><i class="bi bi-gear"></i> Manage</a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3">
+    <div class="mb-3 d-flex gap-2 flex-wrap">
+      <div class="input-group" data-ui="sb4a851bd">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input id="searchBox" class="form-control" placeholder="Search events..." />
+      </div>
+      <div class="input-group" data-ui="s27af8985">
+        <span class="input-group-text"><i class="bi bi-hash"></i></span>
+        <input id="goEventId" type="number" class="form-control" min="1" placeholder="Go to Event ID" />
+        <button id="goBtn" class="btn-brand">Open</button>
+      </div>
+    </div>
+
+    <div id="eventsWrap" class="row g-3">
+      <div class="text-center py-4">
+        <span class="spinner-border spinner-border-sm"></span> Loading events...
+      </div>
+    </div>
+  </main>
+
+  <nav class="navbar-bottom">
+    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
+    <a href="/tickets" class="nav-link active"><i class="bi bi-ticket-perforated"></i>Tickets</a>
+    <a href="/transactions" class="nav-link"><i class="bi bi-clock-history"></i>Transactions</a>
+    <a href="/profile" class="nav-link"><i class="bi bi-person"></i>Profile</a>
+  </nav>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/tickets/list.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,552 @@
+<!doctype html>
+<html class="admin-emails staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin Email Campaigns</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Top navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+
+      <!-- Desktop group menus -->
+      <nav class="groupbar" aria-label="Primary">
+<details class="dd"><summary>Operations ▾</summary><div class="panel"><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div></details>
+<details class="dd"><summary>Customers ▾</summary><div class="panel"><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div></details>
+<details class="dd"><summary>Ledger ▾</summary><div class="panel"><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div></details>
+<details class="dd"><summary>Catalog ▾</summary><div class="panel"><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div></details>
+<details class="dd"><summary>Developer ▾</summary><div class="panel"><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div></details>
+<details class="dd"><summary>Tools ▾</summary><div class="panel"><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div></details>
+</nav>
+
+      <!-- Actions -->
+      <div class="actions">
+        <span class="live"><span class="dot"></span>Live</span>
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile overlay menu -->
+  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+    <div class="m-head">
+      <div data-ui="sb3f627f0">Menu</div>
+      <button id="closeMenu" class="btn">Close</button>
+    </div>
+    <div class="sheet">
+      <div class="m-groups">
+<details><summary>Operations</summary><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></details>
+<details><summary>Customers</summary><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></details>
+<details><summary>Ledger</summary><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></details>
+<details><summary>Catalog</summary><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></details>
+<details><summary>Developer</summary><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></details>
+<details><summary>Tools</summary><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></details>
+</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main class="main">
+    <div class="topbar">
+      <div class="title">Email Campaigns</div>
+      <div class="filters">
+        <button id="refreshBtn" class="btn">Refresh</button>
+      </div>
+    </div>
+
+    <!-- Send Email Form -->
+    <div class="card">
+      <div class="hd">
+        <div>Compose New Email</div>
+      </div>
+      <div class="bd">
+        <form id="emailForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>Subject</label>
+              <input type="text" id="subject" required placeholder="Enter email subject">
+            </div>
+
+            <div class="field">
+              <label>Layout Style</label>
+              <select id="layout">
+                <option value="default">Default Template</option>
+                <option value="minimal">Minimal</option>
+                <option value="professional">Professional</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Email Body</label>
+            <textarea id="body" required placeholder="Enter the email content (HTML allowed)"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Brand Color</label>
+            <div class="color-picker">
+              <div class="color-option selected" data-ui="sc0c5bd1a" data-color="#4CAF50"></div>
+              <div class="color-option" data-ui="s007b409c" data-color="#2196F3"></div>
+              <div class="color-option" data-ui="s34d70e91" data-color="#9C27B0"></div>
+              <div class="color-option" data-ui="s58dc7ebc" data-color="#FF5722"></div>
+              <div class="color-option" data-ui="s17942348" data-color="#607D8B"></div>
+              <div class="color-option" data-ui="s54f38a72" data-color="#009688"></div>
+            </div>
+            <input type="hidden" id="color" value="#4CAF50">
+          </div>
+
+          <div class="recipients-section">
+            <div class="field">
+              <label>Recipients</label>
+              <select id="recipientsType">
+                <option value="all">All Users</option>
+                <option value="custom">Custom Selection</option>
+              </select>
+            </div>
+
+            <div id="customRecipientsSection" data-ui="s5790ffba">
+              <div class="field">
+                <label>Search Users (by email, name, or UID)</label>
+                <input type="text" id="userSearch" placeholder="Start typing to search...">
+                <div class="recipient-chips" id="selectedRecipients">
+                  <!-- Selected recipients will appear here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>CC (optional)</label>
+            <input type="email" id="cc" placeholder="additional@example.com">
+          </div>
+
+          <div class="field">
+            <label>Attachments (optional)</label>
+            <input type="file" id="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png,.gif">
+            <div class="attachment-list" id="attachmentList">
+              <!-- Selected attachments will appear here -->
+            </div>
+          </div>
+
+          <div class="schedule-section">
+            <div class="field" data-ui="s50435ff2">
+              <label>
+                <input type="checkbox" id="scheduleCheckbox"> Schedule for later
+              </label>
+            </div>
+
+            <div id="scheduleOptions" data-ui="sed53fab2">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Schedule Date & Time</label>
+                  <input type="datetime-local" id="scheduleTime">
+                </div>
+
+                <div class="field">
+                  <label>Recurring (optional)</label>
+                  <select id="recurring">
+                    <option value="">None</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div data-ui="sdef5439f">
+            <button type="submit" class="btn primary">Send Email</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Scheduled Campaigns -->
+    <div class="card" data-ui="s784e5919">
+      <div class="hd">
+        <div>Scheduled Campaigns</div>
+      </div>
+      <div class="bd table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Scheduled At</th>
+              <th>Recipients</th>
+              <th>Recurring</th>
+              <th>Status</th>
+              <th data-ui="s30489cbd">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="campaignsTable">
+            <tr>
+              <td colspan="6" class="muted">Loading scheduled campaigns...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Mobile menu
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('openMenu').onclick = () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); };
+    document.getElementById('closeMenu').onclick = () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); };
+    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
+
+    // Theme toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    let theme = localStorage.getItem('theme') || 'light';
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    themeBtn.onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    };
+
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+    function formatDate(dateString) {
+      if (!dateString) return '—';
+      const d = new Date(dateString);
+      return isNaN(d.getTime()) ? 'Invalid date' : d.toLocaleString();
+    }
+
+    // State
+    const state = {
+      selectedColor: '#4CAF50',
+      selectedRecipients: [],
+      selectedFiles: []
+    };
+
+    // Color picker
+    document.querySelectorAll('.color-option').forEach(option => {
+      option.addEventListener('click', function() {
+        document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+        this.classList.add('selected');
+        state.selectedColor = this.getAttribute('data-color');
+        $('color').value = state.selectedColor;
+      });
+    });
+
+    // Toggle schedule options
+    $('scheduleCheckbox').addEventListener('change', function() {
+      $('scheduleOptions').style.display = this.checked ? 'block' : 'none';
+    });
+
+    // Toggle custom recipients section
+    $('recipientsType').addEventListener('change', function() {
+      $('customRecipientsSection').style.display = this.value === 'custom' ? 'block' : 'none';
+      if (this.value !== 'custom') {
+        state.selectedRecipients = [];
+        renderSelectedRecipients();
+      }
+    });
+
+    // User search for custom recipients
+    let searchTimeout;
+    $('userSearch').addEventListener('input', function() {
+      clearTimeout(searchTimeout);
+      if (this.value.length < 2) {
+        return;
+      }
+
+      searchTimeout = setTimeout(async () => {
+        try {
+          const response = await fetch(`/api/admin/email/users?q=${encodeURIComponent(this.value)}`);
+          const data = await response.json();
+
+          if (data.success && data.data.length) {
+            // Show dropdown with results (simplified for this implementation)
+            showUserSearchResults(data.data, this.value);
+          }
+        } catch (error) {
+          console.error('Search error:', error);
+        }
+      }, 300);
+    });
+
+    function showUserSearchResults(users, query) {
+      // Create a simple dropdown under the search input
+      const container = $('userSearch').parentElement;
+      let dropdown = container.querySelector('.search-dropdown');
+
+      if (!dropdown) {
+        dropdown = document.createElement('div');
+        dropdown.className = 'search-dropdown';
+
+        container.appendChild(dropdown);
+      }
+
+      dropdown.innerHTML = users.map(user => `
+        <div class="search-result"
+             data-email="${user.email}"
+             data-name="${user.full_name}"
+             data-ui="s6dcb14fd">
+          <div data-ui="s5db75d4d">${user.full_name || user.email}</div>
+          <div class="muted" data-ui="s11fcdc57">${user.email} ${user.uid ? `(${user.uid})` : ''}</div>
+        </div>
+      `).join('');
+
+      // Add event listeners to results
+      dropdown.querySelectorAll('.search-result').forEach(result => {
+        result.addEventListener('click', function() {
+          const email = this.getAttribute('data-email');
+          const name = this.getAttribute('data-name');
+
+          // Add to selected recipients if not already there
+          if (!state.selectedRecipients.some(r => r.email === email)) {
+            state.selectedRecipients.push({ email, name });
+            renderSelectedRecipients();
+          }
+
+          // Clear and hide dropdown
+          $('userSearch').value = '';
+          dropdown.innerHTML = '';
+        });
+      });
+
+      // Hide dropdown when clicking outside
+      document.addEventListener('click', function hideDropdown(e) {
+        if (!container.contains(e.target)) {
+          dropdown.innerHTML = '';
+          document.removeEventListener('click', hideDropdown);
+        }
+      }, { once: true });
+    }
+
+    function renderSelectedRecipients() {
+      const container = $('selectedRecipients');
+      if (state.selectedRecipients.length === 0) {
+        container.innerHTML = '<div class="muted" data-ui="sc079eee0">No recipients selected</div>';
+        return;
+      }
+
+      container.innerHTML = state.selectedRecipients.map((recipient, index) => `
+        <div class="chip">
+          ${recipient.name ? `${recipient.name} &lt;${recipient.email}&gt;` : recipient.email}
+          <span class="chip-remove" data-index="${index}">×</span>
+        </div>
+      `).join('');
+
+      // Add remove event listeners
+      container.querySelectorAll('.chip-remove').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.getAttribute('data-index'));
+          state.selectedRecipients.splice(index, 1);
+          renderSelectedRecipients();
+        });
+      });
+    }
+
+    // Handle file attachments
+    $('attachments').addEventListener('change', function() {
+      state.selectedFiles = Array.from(this.files);
+      renderAttachments();
+    });
+
+    function renderAttachments() {
+      const container = $('attachmentList');
+      if (state.selectedFiles.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = state.selectedFiles.map((file, index) => `
+        <div class="attachment-item">
+          ${file.name} (${(file.size / 1024).toFixed(1)} KB)
+          <span class="attachment-remove" data-index="${index}">×</span>
+        </div>
+      `).join('');
+
+      // Add remove event listeners
+      container.querySelectorAll('.attachment-remove').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.getAttribute('data-index'));
+          state.selectedFiles.splice(index, 1);
+
+          // Update file input
+          const dt = new DataTransfer();
+          state.selectedFiles.forEach(file => dt.items.add(file));
+          $('attachments').files = dt.files;
+
+          renderAttachments();
+        });
+      });
+    }
+
+    // Load campaigns
+    async function loadCampaigns() {
+      try {
+        const response = await fetch('/api/admin/email/campaigns');
+        const campaigns = await response.json();
+
+        const tbody = $('campaignsTable');
+        if (!campaigns.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="muted">No scheduled campaigns</td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = campaigns.map(campaign => `
+          <tr>
+            <td>${campaign.subject}</td>
+            <td>${formatDate(campaign.scheduled_at)}</td>
+            <td>${Array.isArray(campaign.recipients) ? campaign.recipients.length : 'Unknown'} recipients</td>
+            <td>${campaign.recurring_interval || '—'}</td>
+            <td><span class="badge warn">Scheduled</span></td>
+            <td data-ui="s30489cbd">
+              <button class="btn danger" data-id="${campaign.id}" data-action="delete">Cancel</button>
+            </td>
+          </tr>
+        `).join('');
+
+        // Add delete event listeners
+        tbody.querySelectorAll('[data-action="delete"]').forEach(btn => {
+          btn.addEventListener('click', async function() {
+            if (!confirm('Are you sure you want to cancel this scheduled campaign?')) return;
+
+            try {
+              const id = this.getAttribute('data-id');
+              const response = await fetch(`/api/admin/email/campaigns/${id}`, {
+                method: 'DELETE'
+              });
+
+              if (response.ok) {
+                alert('Campaign cancelled successfully');
+                loadCampaigns();
+              } else {
+                alert('Failed to cancel campaign');
+              }
+            } catch (error) {
+              console.error('Delete error:', error);
+              alert('Error cancelling campaign');
+            }
+          });
+        });
+      } catch (error) {
+        console.error('Load campaigns error:', error);
+        $('campaignsTable').innerHTML = `
+          <tr>
+            <td colspan="6" class="muted">Error loading campaigns</td>
+          </tr>
+        `;
+      }
+    }
+
+    // Handle form submission
+    $('emailForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      // Collect form data
+      const formData = new FormData();
+      const subject = $('subject').value;
+      const body = $('body').value;
+      const color = $('color').value;
+      const layout = $('layout').value;
+      const recipientsType = $('recipientsType').value;
+      const cc = $('cc').value;
+      const schedule = $('scheduleCheckbox').checked ? $('scheduleTime').value : '';
+      const recurring = $('recurring').value;
+
+      // Validate
+      if (!subject || !body) {
+        alert('Please fill in all required fields');
+        return;
+      }
+
+      if (recipientsType === 'custom' && state.selectedRecipients.length === 0) {
+        alert('Please select at least one recipient');
+        return;
+      }
+
+      if ($('scheduleCheckbox').checked && !$('scheduleTime').value) {
+        alert('Please select a schedule time');
+        return;
+      }
+
+      // Set values
+      formData.append('subject', subject);
+      formData.append('body', body);
+      formData.append('color', color);
+      formData.append('layout', layout);
+      formData.append('recipientsType', recipientsType);
+
+      if (recipientsType === 'custom') {
+        formData.append('emails', state.selectedRecipients.map(r => r.email).join(','));
+      }
+
+      if (cc) {
+        formData.append('cc', cc);
+      }
+
+      if (schedule) {
+        formData.append('schedule', schedule);
+      }
+
+      if (recurring) {
+        formData.append('recurring', recurring);
+      }
+
+      // Add attachments
+      state.selectedFiles.forEach(file => {
+        formData.append('attachments', file);
+      });
+
+      try {
+        const response = await fetch('/api/admin/email/send', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert(result.msg);
+
+          // Reset form
+          $('emailForm').reset();
+          state.selectedRecipients = [];
+          state.selectedFiles = [];
+          renderSelectedRecipients();
+          renderAttachments();
+          $('scheduleOptions').style.display = 'none';
+          document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+          document.querySelector(`.color-option[data-color="#4CAF50"]`).classList.add('selected');
+
+          // Refresh campaigns list
+          loadCampaigns();
+        } else {
+          alert(result.msg || 'Failed to send email');
+        }
+      } catch (error) {
+        console.error('Send email error:', error);
+        alert('Error sending email');
+      }
+    });
+
+    // Refresh button
+    $('refreshBtn').addEventListener('click', loadCampaigns);
+
+    // Initialize
+    renderSelectedRecipients();
+    loadCampaigns();
+  </script>
+</body>
+</html>

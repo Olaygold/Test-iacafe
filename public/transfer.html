@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html class="public-transfer bs ui-kit" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café – Transfer Funds</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#00785f" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <div id="offcanvasSlot"></div>
+
+  <!-- ── HEADER ─────────────────────────────────── -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas"
+              data-bs-target="#userDrawer" aria-label="Menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm"></span>
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2">
+        <i class="bi bi-plus-circle"></i> Fund
+      </a>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="tfToast" class="tf-toast">
+    <div class="tf-toast-ico"><i id="toastIco" class="bi bi-check-circle-fill"></i></div>
+    <div class="tf-toast-body">
+      <div class="tf-toast-title" id="toastTitle">Done</div>
+      <div class="tf-toast-msg"   id="toastMsg">Successful.</div>
+    </div>
+  </div>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- ── HERO ─────────────────────────────────── -->
+    <div class="tf-hero">
+      <div class="tf-hero-content">
+        <h2><i class="bi bi-arrow-left-right"></i> Transfer Funds</h2>
+        <p>Send money instantly to IA Café users or connected platforms</p>
+        <div class="tf-balance-pill">
+          <i class="bi bi-wallet2"></i>
+          Balance: <span id="heroBalance">...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MAIN TABS ─────────────────────────────── -->
+    <div class="main-tabs" id="mainTabs">
+      <button class="main-tab active" data-tab="internal">
+        <i class="bi bi-people-fill"></i>
+        IA Café User
+      </button>
+      <button class="main-tab" data-tab="external">
+        <i class="bi bi-globe2"></i>
+        External Site
+      </button>
+      <button class="main-tab" data-tab="scanner">
+        <i class="bi bi-qr-code-scan"></i>
+        Scan QR
+      </button>
+      <button class="main-tab" data-tab="myqr">
+        <i class="bi bi-qr-code"></i>
+        My QR
+      </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- TAB 1: INTERNAL TRANSFER                  -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="tab-panel active" id="tab-internal">
+
+      <!-- Step Indicator -->
+      <div class="tf-steps" id="intSteps">
+        <div class="tf-step active" id="iS1">
+          <div class="tf-step-circle">1</div>
+          <div class="tf-step-label">Recipient</div>
+        </div>
+        <div class="tf-step-line" id="iL1"></div>
+        <div class="tf-step" id="iS2">
+          <div class="tf-step-circle">2</div>
+          <div class="tf-step-label">Amount</div>
+        </div>
+        <div class="tf-step-line" id="iL2"></div>
+        <div class="tf-step" id="iS3">
+          <div class="tf-step-circle">3</div>
+          <div class="tf-step-label">PIN</div>
+        </div>
+        <div class="tf-step-line" id="iL3"></div>
+        <div class="tf-step" id="iS4">
+          <div class="tf-step-circle"><i class="bi bi-check-lg" data-ui="sa726b01e"></i></div>
+          <div class="tf-step-label">Done</div>
+        </div>
+      </div>
+
+      <div class="tf-card">
+
+        <!-- STEP 1: RECIPIENT -->
+        <div class="step-panel active" id="iP1">
+
+          <!-- Saved recipients -->
+          <div class="saved-section" id="savedSection">
+            <div class="saved-title">
+              <i class="bi bi-star-fill" data-ui="sa805525b"></i>
+              Frequent Recipients
+            </div>
+            <div class="saved-scroll" id="savedScroll">
+              <div data-ui="sc4efe5f2">
+                Loading...
+              </div>
+            </div>
+          </div>
+
+          <div class="tf-label" data-ui="s761d3add">
+            <i class="bi bi-person-fill"></i> Find Recipient
+          </div>
+          <div class="tf-input-group">
+            <input type="text" id="recipientInput" class="tf-input"
+              placeholder="UID, email, or phone number"
+              autocomplete="off" />
+            <button class="tf-input-action" id="verifyBtn" title="Search">
+              <i class="bi bi-search"></i>
+            </button>
+          </div>
+          <div class="tf-hint">
+            <i class="bi bi-info-circle"></i>
+            Search by UID, email, or 11-digit phone
+          </div>
+
+          <!-- Recipient result -->
+          <div class="recipient-card" id="recipientCard">
+            <div class="rc-av" id="rcAv">?</div>
+            <div class="rc-info">
+              <div class="rc-name" id="rcName">—</div>
+              <div class="rc-sub"  id="rcSub">—</div>
+            </div>
+            <div class="rc-tick"><i class="bi bi-check-lg"></i></div>
+          </div>
+
+          <button class="tf-btn tf-btn-primary" id="iBtn1Next" disabled>
+            <i class="bi bi-arrow-right-circle-fill"></i> Continue
+          </button>
+        </div>
+
+        <!-- STEP 2: AMOUNT -->
+        <div class="step-panel" id="iP2">
+
+          <!-- Recipient mini-card -->
+          <div class="recipient-card show" data-ui="s905d8b3d">
+            <div class="rc-av" id="p2Av">?</div>
+            <div class="rc-info">
+              <div class="rc-name" id="p2Name">—</div>
+              <div class="rc-sub">Sending to</div>
+            </div>
+            <div class="rc-tick"><i class="bi bi-check-lg"></i></div>
+          </div>
+
+          <div class="tf-label"><i class="bi bi-cash-stack"></i> Amount (₦)</div>
+          <div class="tf-input-group">
+            <input type="number" id="amountInput" class="tf-input"
+              placeholder="0.00" min="50" max="100000"
+              inputmode="decimal"
+              data-ui="sc7222aa8" />
+          </div>
+          <div class="tf-hint" id="amountHint">
+            <i class="bi bi-info-circle"></i> Min ₦50 · Max ₦100,000
+          </div>
+
+          <div class="quick-amts" id="quickAmts">
+            <button class="qa" data-a="100">₦100</button>
+            <button class="qa" data-a="200">₦200</button>
+            <button class="qa" data-a="500">₦500</button>
+            <button class="qa" data-a="1000">₦1K</button>
+            <button class="qa" data-a="2000">₦2K</button>
+            <button class="qa" data-a="5000">₦5K</button>
+            <button class="qa" data-a="10000">₦10K</button>
+          </div>
+
+          <div class="tf-label" data-ui="s96ad6099">
+            <i class="bi bi-chat-left-text"></i>
+            Note <span data-ui="sfb927a19">(optional)</span>
+          </div>
+          <textarea id="noteInput" class="tf-note" rows="2"
+            maxlength="100"
+            placeholder="e.g. For lunch, Thanks!"></textarea>
+
+          <!-- Summary -->
+          <div class="tf-summary">
+            <div class="tf-sum-title"><i class="bi bi-receipt"></i> Summary</div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">To</span>
+              <span class="tf-sum-val" id="sumName">—</span>
+            </div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">Amount</span>
+              <span class="tf-sum-val" id="sumAmt">₦0.00</span>
+            </div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl" id="sumFeeLabel">Fee (0%)</span>
+              <span class="tf-sum-val free-tag" id="sumFee">₦0.00 (Free)</span>
+            </div>
+            <div class="tf-sum-row grand">
+              <span class="tf-sum-lbl">You Pay</span>
+              <span class="tf-sum-val" id="sumTotal">₦0.00</span>
+            </div>
+          </div>
+
+          <button class="tf-btn tf-btn-primary" id="iBtn2Next" disabled>
+            <i class="bi bi-shield-lock-fill"></i> Enter PIN
+          </button>
+          <button class="tf-btn tf-btn-ghost" id="iBtn2Back">
+            <i class="bi bi-arrow-left"></i> Change Recipient
+          </button>
+        </div>
+
+        <!-- STEP 3: PIN -->
+        <div class="step-panel" id="iP3">
+          <div data-ui="s7dc4bcac">
+            <div data-ui="s23f02b15">🔐</div>
+            <h5 data-ui="s6ffc28fc">
+              Confirm Transfer
+            </h5>
+            <p data-ui="se7925bdf">
+              Enter your 4-digit PIN to authorize
+            </p>
+          </div>
+
+          <!-- Mini receipt -->
+          <div class="tf-summary" data-ui="s905d8b3d">
+            <div class="tf-sum-title"><i class="bi bi-arrow-left-right"></i> Transfer Details</div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">To</span>
+              <span class="tf-sum-val" id="p3Name">—</span>
+            </div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">Amount</span>
+              <span class="tf-sum-val" id="p3Amt">₦0.00</span>
+            </div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">Fee</span>
+              <span class="tf-sum-val free-tag" id="p3Fee">₦0.00</span>
+            </div>
+            <div class="tf-sum-row grand">
+              <span class="tf-sum-lbl">Total Deducted</span>
+              <span class="tf-sum-val" id="p3Total">₦0.00</span>
+            </div>
+          </div>
+
+          <div class="tf-label" data-ui="s03c4bb6f">
+            <i class="bi bi-key-fill"></i> 4-Digit PIN
+          </div>
+          <div class="pin-row" id="pinRow">
+            <input type="password" class="pin-d" maxlength="1" inputmode="numeric" data-i="0" />
+            <input type="password" class="pin-d" maxlength="1" inputmode="numeric" data-i="1" />
+            <input type="password" class="pin-d" maxlength="1" inputmode="numeric" data-i="2" />
+            <input type="password" class="pin-d" maxlength="1" inputmode="numeric" data-i="3" />
+          </div>
+          <div class="pin-err" id="pinErr"></div>
+
+          <button class="tf-btn tf-btn-primary" id="iBtn3Send" disabled>
+            <i class="bi bi-send-fill"></i>
+            <span id="sendText">Send ₦0.00</span>
+          </button>
+          <button class="tf-btn tf-btn-ghost" id="iBtn3Back">
+            <i class="bi bi-arrow-left"></i> Go Back
+          </button>
+        </div>
+
+        <!-- STEP 4: SUCCESS -->
+        <div class="step-panel" id="iP4">
+          <div class="tf-success">
+            <div class="success-icon">✓</div>
+            <div class="success-title">Transfer Successful!</div>
+            <div class="success-sub" id="successSub">Money sent.</div>
+
+            <div class="receipt" id="successReceipt">
+              <div class="receipt-row">
+                <span>Sent To</span>
+                <span id="rName">—</span>
+              </div>
+              <div class="receipt-row">
+                <span>Amount Sent</span>
+                <span id="rAmt">—</span>
+              </div>
+              <div class="receipt-row">
+                <span>Fee</span>
+                <span id="rFee">—</span>
+              </div>
+              <div class="receipt-row">
+                <span>Total Deducted</span>
+                <span id="rTotal">—</span>
+              </div>
+              <div class="receipt-row">
+                <span>New Balance</span>
+                <span id="rBal" data-ui="sf918b2a5">—</span>
+              </div>
+              <div class="receipt-row">
+                <span>Reference</span>
+                <span id="rRef" class="receipt-ref">—</span>
+              </div>
+            </div>
+
+            <div data-ui="sb3a9883e">
+              <button class="tf-btn tf-btn-primary" id="btnNewTransfer">
+                <i class="bi bi-plus-circle"></i> New Transfer
+              </button>
+              <button class="tf-btn tf-btn-ghost"
+                      onclick="window.location.href='/transactions'">
+                <i class="bi bi-clock-history"></i> View History
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <!-- end tf-card -->
+
+    </div>
+    <!-- end tab-internal -->
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- TAB 2: EXTERNAL TRANSFER                  -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-external">
+      <div class="tf-card">
+
+        <!-- Step indicator (reuse same style) -->
+        <div class="tf-steps" id="extSteps">
+          <div class="tf-step active" id="eS1">
+            <div class="tf-step-circle">1</div>
+            <div class="tf-step-label">Select Site</div>
+          </div>
+          <div class="tf-step-line" id="eL1"></div>
+          <div class="tf-step" id="eS2">
+            <div class="tf-step-circle">2</div>
+            <div class="tf-step-label">Account</div>
+          </div>
+          <div class="tf-step-line" id="eL2"></div>
+          <div class="tf-step" id="eS3">
+            <div class="tf-step-circle">3</div>
+            <div class="tf-step-label">Amount</div>
+          </div>
+          <div class="tf-step-line" id="eL3"></div>
+          <div class="tf-step" id="eS4">
+            <div class="tf-step-circle"><i class="bi bi-check-lg" data-ui="sa726b01e"></i></div>
+            <div class="tf-step-label">Done</div>
+          </div>
+        </div>
+
+        <!-- STEP E1: SELECT SITE -->
+        <div class="step-panel active" id="eP1">
+          <div class="tf-label"><i class="bi bi-globe2"></i> Select Platform</div>
+          <div class="ext-sites" id="extSitesList">
+            <!-- Rendered by JS -->
+          </div>
+          <button class="tf-btn tf-btn-primary" id="eBtn1Next" disabled>
+            <i class="bi bi-arrow-right-circle-fill"></i> Continue
+          </button>
+        </div>
+
+        <!-- STEP E2: ACCOUNT -->
+        <div class="step-panel" id="eP2">
+          <div class="tf-label">
+            <i class="bi bi-person-badge"></i>
+            Recipient Account on <span id="selectedSiteName">—</span>
+          </div>
+
+          <!-- Connected accounts -->
+          <div id="connectedSection" data-ui="s87c136df">
+            <div class="saved-title">
+              <i class="bi bi-bookmark-fill" data-ui="sa805525b"></i>
+              Saved Accounts
+            </div>
+            <div class="conn-list" id="connList">
+              <div data-ui="s837d97f9">
+                Loading...
+              </div>
+            </div>
+          </div>
+
+          <div class="tf-label"><i class="bi bi-at"></i> Or Enter Account ID</div>
+          <div class="tf-input-group">
+            <input type="text" id="extAccountInput" class="tf-input"
+              placeholder="Enter account ID / username"
+              autocomplete="off" />
+          </div>
+
+          <!-- Save this account checkbox -->
+          <div data-ui="s14968f33">
+            <input type="checkbox" id="saveAccountCheck"
+              data-ui="s47124b21" />
+            <label for="saveAccountCheck"
+              data-ui="saeafaae4">
+              Save this account for next time
+            </label>
+          </div>
+
+          <button class="tf-btn tf-btn-primary" id="eBtn2Next" disabled>
+            <i class="bi bi-arrow-right-circle-fill"></i> Continue
+          </button>
+          <button class="tf-btn tf-btn-ghost" id="eBtn2Back">
+            <i class="bi bi-arrow-left"></i> Back
+          </button>
+        </div>
+
+        <!-- STEP E3: AMOUNT + PIN -->
+        <div class="step-panel" id="eP3">
+
+          <!-- Recap -->
+          <div class="recipient-card show" data-ui="s905d8b3d">
+            <div class="rc-av" data-ui="s2ef3d1df">
+              <i class="bi bi-globe2" data-ui="s101860af"></i>
+            </div>
+            <div class="rc-info">
+              <div class="rc-name" id="extRecapName">—</div>
+              <div class="rc-sub" id="extRecapSub">—</div>
+            </div>
+            <div class="rc-tick"><i class="bi bi-check-lg"></i></div>
+          </div>
+
+          <div class="tf-label"><i class="bi bi-cash-stack"></i> Amount (₦)</div>
+          <div class="tf-input-group">
+            <input type="number" id="extAmountInput" class="tf-input"
+              placeholder="0.00" min="50" max="100000"
+              inputmode="decimal"
+              data-ui="sc7222aa8" />
+          </div>
+          <div class="quick-amts" id="extQuickAmts">
+            <button class="qa" data-a="100">₦100</button>
+            <button class="qa" data-a="500">₦500</button>
+            <button class="qa" data-a="1000">₦1K</button>
+            <button class="qa" data-a="2000">₦2K</button>
+            <button class="qa" data-a="5000">₦5K</button>
+            <button class="qa" data-a="10000">₦10K</button>
+          </div>
+
+          <!-- Summary -->
+          <div class="tf-summary" data-ui="s1b0f4999">
+            <div class="tf-sum-title"><i class="bi bi-receipt"></i> Summary</div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">Platform</span>
+              <span class="tf-sum-val" id="extSumSite">—</span>
+            </div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">Account ID</span>
+              <span class="tf-sum-val" id="extSumAccount">—</span>
+            </div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">Amount</span>
+              <span class="tf-sum-val" id="extSumAmt">₦0.00</span>
+            </div>
+            <div class="tf-sum-row">
+              <span class="tf-sum-lbl">Fee</span>
+              <span class="tf-sum-val free-tag" id="extSumFee">₦0.00 (Free)</span>
+            </div>
+            <div class="tf-sum-row grand">
+              <span class="tf-sum-lbl">You Pay</span>
+              <span class="tf-sum-val" id="extSumTotal">₦0.00</span>
+            </div>
+          </div>
+
+          <!-- PIN -->
+          <div class="tf-label" data-ui="seb173f7b">
+            <i class="bi bi-key-fill"></i> 4-Digit PIN
+          </div>
+          <div class="pin-row" id="extPinRow">
+            <input type="password" class="pin-d ext-pin" maxlength="1" inputmode="numeric" data-i="0" />
+            <input type="password" class="pin-d ext-pin" maxlength="1" inputmode="numeric" data-i="1" />
+            <input type="password" class="pin-d ext-pin" maxlength="1" inputmode="numeric" data-i="2" />
+            <input type="password" class="pin-d ext-pin" maxlength="1" inputmode="numeric" data-i="3" />
+          </div>
+          <div class="pin-err" id="extPinErr"></div>
+
+          <button class="tf-btn tf-btn-primary" id="eBtn3Send" disabled>
+            <i class="bi bi-send-fill"></i>
+            <span id="extSendText">Send ₦0.00</span>
+          </button>
+          <button class="tf-btn tf-btn-ghost" id="eBtn3Back">
+            <i class="bi bi-arrow-left"></i> Back
+          </button>
+        </div>
+
+        <!-- STEP E4: SUCCESS -->
+        <div class="step-panel" id="eP4">
+          <div class="tf-success">
+            <div class="success-icon">✓</div>
+            <div class="success-title">Transfer Successful!</div>
+            <div class="success-sub" id="extSuccessSub">Sent to external platform.</div>
+            <div class="receipt" id="extReceipt">
+              <div class="receipt-row"><span>Platform</span><span id="erSite">—</span></div>
+              <div class="receipt-row"><span>Account ID</span><span id="erAccount">—</span></div>
+              <div class="receipt-row"><span>Amount Sent</span><span id="erAmt">—</span></div>
+              <div class="receipt-row"><span>Fee</span><span id="erFee">—</span></div>
+              <div class="receipt-row"><span>Total Deducted</span><span id="erTotal">—</span></div>
+              <div class="receipt-row"><span>New Balance</span><span id="erBal" data-ui="sf918b2a5">—</span></div>
+              <div class="receipt-row"><span>Reference</span><span id="erRef" class="receipt-ref">—</span></div>
+            </div>
+            <div data-ui="sb3a9883e">
+              <button class="tf-btn tf-btn-primary" id="btnNewExtTransfer">
+                <i class="bi bi-plus-circle"></i> New Transfer
+              </button>
+              <button class="tf-btn tf-btn-ghost"
+                      onclick="window.location.href='/transactions'">
+                <i class="bi bi-clock-history"></i> View History
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <!-- end tab-external -->
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- TAB 3: SCANNER                            -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-scanner">
+      <div class="tf-card">
+        <div class="scanner-wrap">
+          <h5 data-ui="sa57eef9d">
+            Scan QR Code
+          </h5>
+          <p class="scanner-hint">
+            Point camera at a recipient's IA Café QR code
+          </p>
+
+          <div class="scanner-box">
+            <video id="scannerVideo" autoplay playsinline muted></video>
+            <div class="scanner-overlay">
+              <div class="scanner-frame">
+                <div class="scan-line"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scan result -->
+          <div class="scanner-result" id="scanResult">
+            <i class="bi bi-check-circle-fill"></i>
+            <div class="scanner-result-text">
+              <div class="scanner-result-name" id="scanName">—</div>
+              <div class="scanner-result-sub"  id="scanSub">—</div>
+            </div>
+          </div>
+
+          <div data-ui="s72b54a84">
+            <button class="qr-btn qr-btn-primary" id="startScanBtn">
+              <i class="bi bi-camera-fill"></i> Start Camera
+            </button>
+            <button class="qr-btn qr-btn-secondary" id="stopScanBtn"
+              data-ui="s6b99de8b">
+              <i class="bi bi-stop-circle"></i> Stop Camera
+            </button>
+            <button class="qr-btn qr-btn-primary" id="sendToScanned"
+              data-ui="s07f4c5ea">
+              <i class="bi bi-send-fill"></i> Send to This Person
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- end tab-scanner -->
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- TAB 4: MY QR CODE                         -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-myqr">
+      <div class="tf-card">
+        <div class="qr-wrap">
+          <h5 data-ui="sa57eef9d">
+            Your QR Code
+          </h5>
+          <p data-ui="s634da25f">
+            Let others scan this to send you money instantly
+          </p>
+
+          <div class="qr-img-box" id="qrImgBox">
+            <div class="spinner-border text-success"></div>
+          </div>
+
+          <div class="qr-name" id="qrName">Loading...</div>
+          <div class="qr-uid"  id="qrUID">—</div>
+
+          <div class="qr-actions">
+            <button class="qr-btn qr-btn-primary" id="downloadQR">
+              <i class="bi bi-download"></i> Save QR
+            </button>
+            <button class="qr-btn qr-btn-secondary" id="shareQR">
+              <i class="bi bi-share"></i> Share
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- end tab-myqr -->
+
+    <!-- ── RECENT TRANSFERS ───────────────────── -->
+    <div data-ui="s8677744d">
+      <div data-ui="sf6db3c69">
+        <h5 data-ui="s2d6c0c8e">
+          <i class="bi bi-clock-history" data-ui="sa805525b"></i>
+          Recent Transfers
+        </h5>
+        <a href="/transactions" data-ui="s5d1bc908">
+          See all <i class="bi bi-chevron-right"></i>
+        </a>
+      </div>
+
+      <div class="recent-wrap" id="recentWrap">
+        <div class="sk-row">
+          <div class="sk sk-c"></div>
+          <div class="sk-body"><div class="sk sk-l1"></div><div class="sk sk-l2"></div></div>
+          <div class="sk sk-r"></div>
+        </div>
+        <div class="sk-row">
+          <div class="sk sk-c"></div>
+          <div class="sk-body"><div class="sk sk-l1"></div><div class="sk sk-l2"></div></div>
+          <div class="sk sk-r"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <!-- QR Scanner library -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="/js/common.js"   defer></script>
+  <script src="/js/transfer.js" defer></script>
+</body>
+</html>

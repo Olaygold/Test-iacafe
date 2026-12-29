@@ -1,0 +1,84 @@
+<!doctype html>
+<html class="public-tickets-mine bs ui-kit" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Tickets</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <header class="header-bar">
+    <div class="header-left"><button class="btn" onclick="history.back()"><i class="bi bi-arrow-left"></i></button></div>
+    <div class="header-center"><p class="username">My Tickets</p><p class="greeting">Show QR at the gate</p></div>
+    <div class="header-right"><a href="/tickets" class="btn-brand"><i class="bi bi-list"></i> Events</a></div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3">
+    <div id="list" class="row g-3">
+      <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span> Loading...</div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="qrModal">
+    <div class="modal-card">
+      <div class="modal-hero"><i class="bi bi-qr-code fs-1"></i></div>
+      <div class="text-center">
+        <img id="qrImg" alt="Ticket QR" data-ui="sb363df3e"/>
+      </div>
+      <div class="text-center mt-2"><button id="qrClose" class="btn-neutral">Close</button></div>
+    </div>
+  </div>
+
+  <nav class="navbar-bottom">
+    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
+    <a href="/tickets" class="nav-link"><i class="bi bi-ticket-perforated"></i>Tickets</a>
+    <a href="/tickets/mine" class="nav-link active"><i class="bi bi-clock-history"></i>My Tickets</a>
+    <a href="/tickets/scan" class="nav-link"><i class="bi bi-qr-code-scan"></i>Scan</a>
+  </nav>
+
+  <script src="/js/app.js" defer></script>
+  <script>
+  (() => {
+    const list = document.getElementById('list');
+    const modal = document.getElementById('qrModal');
+    const qrImg = document.getElementById('qrImg');
+    const qrClose = document.getElementById('qrClose');
+    function itemTpl(t){
+      const when = new Date(t.issued_at).toLocaleString();
+      const status = t.status;
+      const pill = status === 'used_in' ? 'status-success' : status === 'exited' ? 'status-pending' : 'badge-soft';
+      return `
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card p-3 text-start">
+            <div class="fw-bold">${t.event_name}</div>
+            <div class="small-muted">${t.ticket_name} • ${when}</div>
+            <div class="mt-2"><span class="status-pill ${pill}">${status}</span></div>
+            <div class="mt-2">
+              <button class="btn-brand btn-sm" data-id="${t.id}"><i class="bi bi-qr-code"></i> Show QR</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    async function load(){
+      const r = await fetch('/api/tickets/mine', { credentials:'include' });
+      const j = await r.json();
+      list.innerHTML = (j.success && j.tickets.length) ? j.tickets.map(itemTpl).join('') : '<div class="text-center py-4">No tickets yet</div>';
+    }
+    list.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-id]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-id');
+      qrImg.src = `/api/tickets/${id}/qr.png`;
+      modal.classList.add('open');
+    });
+    qrClose.addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+    load();
+  })();
+  </script>
+</body>
+</html>

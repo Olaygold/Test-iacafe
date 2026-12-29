@@ -1,0 +1,807 @@
+
+<!doctype html>
+<html class="admin-247api-plans admin-kit staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin • Data Plans</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="adminMenu"></div>
+  <div id="loadbar" data-ui="s8f3fa18b"></div>
+
+  <main class="main">
+
+    <!-- ── Top bar ───────────────────────────────────── -->
+    <div class="topbar">
+      <div class="top-left">
+        <div class="title">Data Plans Manager</div>
+        <span class="live"><span class="dot"></span>Live</span>
+      </div>
+      <div class="top-actions row" data-ui="s822392ce">
+        <input id="q" class="input"
+               placeholder="Search name / network / type / provider / plan code…"
+               data-ui="s5af557a5"/>
+        <select id="networkFilter" class="select">
+          <option value="">All networks</option>
+        </select>
+        <select id="providerFilter" class="select">
+          <option value="">All providers</option>
+        </select>
+        <select id="typeFilter" class="select">
+          <option value="">All data types</option>
+        </select>
+        <select id="activeFilter" class="select">
+          <option value="">All status</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+        <select id="overrideFilter" class="select" title="Price Mode Filter">
+          <option value="">All price modes</option>
+          <option value="true">Manual override</option>
+          <option value="false">Rule-based</option>
+        </select>
+        <select id="protectedFilter" class="select" title="Sync Protection Filter">
+          <option value="">All protections</option>
+          <option value="true">Locked (protected)</option>
+          <option value="false">Unlocked (sync-enabled)</option>
+        </select>
+        <select id="fallbackFilter" class="select">
+          <option value="">All plans</option>
+          <option value="false">Primary only</option>
+          <option value="true">Fallbacks only</option>
+        </select>
+        <select id="pageSize" class="select">
+          <option value="10">10/page</option>
+          <option value="20" selected>20/page</option>
+          <option value="50">50/page</option>
+          <option value="100">100/page</option>
+          <option value="200">200/page</option>
+        </select>
+        <button id="refreshBtn" class="btn">↻ Refresh</button>
+        <button id="createBtn" class="btn primary">+ Create Plan</button>
+        <button id="bulkDisableBtn" class="btn orange"
+                data-ui="scc64ace9">
+          ⚡ Bulk Actions
+        </button>
+        <button id="mergeBtn" class="btn purple"
+                data-ui="s2e19fb65">
+          🔗 Merge Plans
+        </button>
+        <a href="/admin/pricing" class="btn ghost">💰 Pricing</a>
+        <a href="/admin/provider-sync" class="btn ghost">🔄 Sync</a>
+        <button id="themeBtn2" class="btn" title="Toggle theme">🌙</button>
+      </div>
+    </div>
+
+    <!-- ── Tab bar (All 5 Tabs wired cleanly) ────────── -->
+    <div class="tab-bar" id="tabBar">
+      <div class="tab active" data-tab="plans">📋 Plans</div>
+      <div class="tab" data-tab="rules">📐 Pricing Rules</div>
+      <div class="tab" data-tab="merges">🔗 Merged Plans</div>
+      <div class="tab" data-tab="bulk">⚡ Bulk Actions</div>
+      <div class="tab" data-tab="diagnostics">🩺 Diagnostics & Sync</div>
+    </div>
+
+
+    <!-- ══════════ TAB: Plans ══════════ -->
+    <div id="tab-plans" class="tab-content">
+
+      <!-- Provider stats bar -->
+      <div class="card" data-ui="s1b2410eb">
+        <div id="providerStats" class="row" data-ui="se4a4232f"></div>
+      </div>
+
+      <!-- Plans table card -->
+      <div class="card">
+        <div class="hd">
+          <div>
+            <b>All Plans</b>
+            <span class="small muted" id="stats" data-ui="s5dd2a678"></span>
+          </div>
+          <div class="small muted">
+            💡 cost calculated dynamically from telecom base value using active rules
+          </div>
+        </div>
+        <div class="bd">
+          <div id="loading" class="skeleton" data-ui="s231645ac"></div>
+          <div class="table-wrap">
+            <table id="plansTable" class="hidden"></table>
+          </div>
+          <div class="row"
+               data-ui="sdf69490a">
+            <div class="small muted" id="pagerStats"></div>
+            <div class="row" data-ui="sd7676839">
+              <button id="prevPage" class="btn">← Prev</button>
+              <input id="pageInput" class="input"
+                     data-ui="s745e4662" value="1"/>
+              <button id="nextPage" class="btn">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══════════ TAB: Pricing Rules (Dynamic Rules Config) ══════════ -->
+    <div id="tab-rules" class="tab-content hidden">
+      <div class="card" data-ui="sf76fd776">
+        <div class="row" data-ui="sba134d82">
+          <span data-ui="sf98bc17a">📐</span>
+          <div>
+            <div data-ui="s1eacef16">
+              Dynamic Percentage-Based Pricing Engine
+            </div>
+            <div class="small muted" data-ui="s77e2fef1">
+              Create automated percentage-based rules. The plan's selling prices are computed as <b data-ui="se0c4c82e">telecom_price × percentage / 100</b>.
+              Cascading priority applies: Level 3 (Network + Type) wins over Level 2 (Network), which wins over Level 1 (Provider broad default).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rules-grid">
+        <!-- Rules table registry -->
+        <div class="card">
+          <div class="hd">
+            <b>Configured Pricing Rules</b>
+            <span class="small muted">Hierarchy resolution is resolved by priority value</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Provider</th>
+                  <th>Network ID</th>
+                  <th>Data Type</th>
+                  <th>User %</th>
+                  <th>Reseller %</th>
+                  <th>VTU Owner %</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th data-ui="s54c2afb7">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rules_rows">
+                <tr><td colspan="9" class="muted" data-ui="s395a512e">Loading pricing rules data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Form for creating/saving rules -->
+        <div class="rule-form-block">
+          <div data-ui="s08b371f0">
+            ⚙️ Create / Update Rule Set
+          </div>
+          <div data-ui="s11bccf01">
+            <div>
+              <label>Provider *</label>
+              <select id="rule_provider" class="select" data-ui="s0466783d">
+                <option value="VTU 2">VTU 2 (247api)</option>
+                <option value="VTU 3">VTU 3 (Amaksub)</option>
+              </select>
+            </div>
+            <div>
+              <label>Network ID</label>
+              <select id="rule_network" class="select" data-ui="s0466783d">
+                <option value="">ALL networks</option>
+                <option value="1">1 — MTN</option>
+                <option value="2">2 — Glo</option>
+                <option value="3">3 — 9mobile (T2)</option>
+                <option value="4">4 — Airtel</option>
+              </select>
+            </div>
+          </div>
+          <div data-ui="s761d3add">
+            <label>Data Type Code</label>
+            <input id="rule_type" class="input" data-ui="s0466783d" placeholder="e.g. SME, GIFTING, CG (blank = ALL)"/>
+          </div>
+          <div data-ui="s5a3a240d">
+            <div>
+              <label>User % *</label>
+              <input id="rule_user" type="number" step="0.01" class="input" data-ui="s0466783d" placeholder="e.g. 97.5"/>
+            </div>
+            <div>
+              <label>API % *</label>
+              <input id="rule_api" type="number" step="0.01" class="input" data-ui="s0466783d" placeholder="e.g. 96.0"/>
+            </div>
+            <div>
+              <label>VTU Owner %</label>
+              <input id="rule_vtu" type="number" step="0.01" class="input" data-ui="s0466783d" placeholder="Leave empty for AUTO"/>
+            </div>
+          </div>
+          <button id="saveRule" class="btn primary" data-ui="s4a270024">💾 Commit Rule to Database</button>
+          <div class="small muted" data-ui="s59d260d3">
+            💡 Example: Setting VTU 3 + MTN + SME user% to 95.00 means any imported VTU 3 MTN SME plan will automatically set user_price to 95% of its telecom base value.
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══════════ TAB: Merges ══════════ -->
+    <div id="tab-merges" class="tab-content hidden">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <b>🔗 Merged Plan Groups</b>
+            <span class="small muted" data-ui="s5dd2a678">
+              Primary plan_id dictates the actual executing API code
+            </span>
+          </div>
+          <div class="row" data-ui="sf0abc1db">
+            <button id="createMergeBtn" class="btn primary">
+              + Create Merge Group
+            </button>
+            <button id="refreshMergesBtn" class="btn">↻</button>
+          </div>
+        </div>
+
+        <div data-ui="s3592aea3">
+          <div class="card"
+               data-ui="sb125ff7c">
+            <div class="small" data-ui="s21a5364d">
+              ℹ️ How Merge Works
+            </div>
+            <div class="small muted">
+              Consolidate duplicate plans across providers. You specify which database record acts as the active <b data-ui="se0c4c82e">Main Plan ID</b>, or configure a globally valid <b data-ui="se0c4c82e">Custom Plan Code</b>. Fallback items are hidden and set to is_fallback = true automatically.
+            </div>
+          </div>
+        </div>
+
+        <div class="bd">
+          <div id="mergesLoading" class="skeleton hidden" data-ui="s66beb193"></div>
+          <div id="mergesList"></div>
+          <div class="row"
+               data-ui="sdf69490a">
+            <div class="small muted" id="mergesPagerStats"></div>
+            <div class="row" data-ui="sd7676839">
+              <button id="mergesPrev" class="btn">← Prev</button>
+              <input id="mergesPageInput" class="input"
+                     data-ui="s745e4662" value="1"/>
+              <button id="mergesNext" class="btn">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══════════ TAB: Bulk Actions ══════════ -->
+    <div id="tab-bulk" class="tab-content hidden">
+
+      <div class="bulk-section">
+        <div class="bulk-title">⚡ Universal Bulk Operations Pipeline</div>
+        <p class="small muted" data-ui="s2b583d73">
+          Execute complex updates in bulk. Snapshots are auto-generated to support immediate and precise Undo history rollbacks.
+        </p>
+
+        <div class="grid"
+             data-ui="s8b02b5c3">
+
+          <div>
+            <label class="small muted">Target Mode *</label>
+            <select id="bulk_target" class="select">
+              <option value="">— Select target —</option>
+              <option value="all">🌐 ALL Plans</option>
+              <option value="provider">🏢 By Provider</option>
+              <option value="network">📡 By Network</option>
+              <option value="type">📦 By Data Type</option>
+              <option value="plan">🎯 Specific Plan IDs</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="small muted">Action *</label>
+            <select id="bulk_active" class="select">
+              <option value="false">❌ Disable (set active = false)</option>
+              <option value="true">✅ Enable (set active = true)</option>
+              <option value="lock">🔒 Lock (Set sync_protected = true)</option>
+              <option value="unlock">🔓 Unlock (Set sync_protected = false)</option>
+              <option value="set_override">🎯 Set Override (price_override = true)</option>
+              <option value="unset_override">📐 Remove Override (price_override = false)</option>
+              <option value="recalculate">🔄 Recalculate Prices via Active Rules</option>
+              <option value="delete">🗑 Permanently Delete Records</option>
+            </select>
+          </div>
+
+          <div id="bulk_provider_wrap">
+            <label class="small muted">Provider (optional filter)</label>
+            <select id="bulk_provider" class="select">
+              <option value="">— Any provider —</option>
+              <option value="VTU 2">VTU 2 (247api)</option>
+              <option value="VTU 3">VTU 3 (Amaksub)</option>
+              <option value="VTU 4">VTU 4</option>
+            </select>
+          </div>
+
+          <div id="bulk_network_wrap">
+            <label class="small muted">Network (optional filter)</label>
+            <select id="bulk_network_id" class="select">
+              <option value="">— Any network —</option>
+              <option value="1">1 — MTN</option>
+              <option value="2">2 — Glo</option>
+              <option value="3">3 — 9mobile (T2)</option>
+              <option value="4">4 — Airtel</option>
+            </select>
+          </div>
+
+          <div id="bulk_type_wrap">
+            <label class="small muted">Data Type (optional filter)</label>
+            <input id="bulk_data_type" class="input"
+                   placeholder="e.g. SME, CG, Corporate…"/>
+          </div>
+
+          <div id="bulk_ids_wrap" class="hidden">
+            <label class="small muted">Plan IDs (comma-separated)</label>
+            <input id="bulk_ids" class="input"
+                   placeholder="e.g. 42, 102, 105"/>
+          </div>
+        </div>
+
+        <div data-ui="s2d294970">
+          <button id="bulkExecuteBtn" class="btn primary" data-ui="s66dbd5d0">
+            ⚡ Execute Bulk Action
+          </button>
+          <span id="bulkResult" class="small muted"></span>
+        </div>
+      </div>
+
+      <!-- Undo / Snapshot history -->
+      <div class="bulk-section">
+        <div class="bulk-title">↩️ Undo History</div>
+        <p class="small muted" data-ui="s761d3add">
+          Restore database plan states to exact snapshot properties.
+        </p>
+        <div id="snapshotList">
+          <div class="small muted" data-ui="s4c4d7855">
+            Loading undo history…
+          </div>
+        </div>
+        <button id="refreshSnapshotsBtn" class="btn ghost"
+                data-ui="s301d97d0">
+          ↻ Refresh History
+        </button>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="bulk-section">
+        <div class="bulk-title">🚀 Quick Toggle Controls</div>
+        <div class="row" data-ui="s4725bb71">
+          <button class="btn red quick-bulk"
+                  data-target="all" data-active="false">
+            ❌ Disable ALL Plans
+          </button>
+          <button class="btn green quick-bulk"
+                  data-target="all" data-active="true">
+            ✅ Enable ALL Plans
+          </button>
+          <button class="btn red quick-bulk"
+                  data-target="provider"
+                  data-provider="VTU 2" data-active="false">
+            ❌ Disable all VTU 2
+          </button>
+          <button class="btn red quick-bulk"
+                  data-target="provider"
+                  data-provider="VTU 3" data-active="false">
+            ❌ Disable all VTU 3
+          </button>
+          <button class="btn green quick-bulk"
+                  data-target="provider"
+                  data-provider="VTU 2" data-active="true">
+            ✅ Enable all VTU 2
+          </button>
+          <button class="btn green quick-bulk"
+                  data-target="provider"
+                  data-provider="VTU 3" data-active="true">
+            ✅ Enable all VTU 3
+          </button>
+        </div>
+        <div class="row" data-ui="sf058322d">
+          <button class="btn red quick-bulk"
+                  data-target="network" data-network="1" data-active="false">
+            ❌ Disable MTN
+          </button>
+          <button class="btn red quick-bulk"
+                  data-target="network" data-network="2" data-active="false">
+            ❌ Disable Glo
+          </button>
+          <button class="btn red quick-bulk"
+                  data-target="network" data-network="3" data-active="false">
+            ❌ Disable 9mobile
+          </button>
+          <button class="btn red quick-bulk"
+                  data-target="network" data-network="4" data-active="false">
+            ❌ Disable Airtel
+          </button>
+          <button class="btn green quick-bulk"
+                  data-target="network" data-network="1" data-active="true">
+            ✅ Enable MTN
+          </button>
+          <button class="btn green quick-bulk"
+                  data-target="network" data-network="2" data-active="true">
+            ✅ Enable Glo
+          </button>
+          <button class="btn green quick-bulk"
+                  data-target="network" data-network="3" data-active="true">
+            ✅ Enable 9mobile
+          </button>
+          <button class="btn green quick-bulk"
+                  data-target="network" data-network="4" data-active="true">
+            ✅ Enable Airtel
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══════════ TAB: Diagnostics & Sync (NEW) ══════════ -->
+    <div id="tab-diagnostics" class="tab-content hidden">
+      <!-- Sync trigger card -->
+      <div class="bulk-section">
+        <div class="bulk-title">🔄 Manual Sync Engine Trigger</div>
+        <p class="small muted" data-ui="s2b583d73">
+          Kicks off an immediate background query to VTU 2 and VTU 3 provider APIs to capture price adjustments, update local telecom bases, and execute auto-pricing rules.
+        </p>
+        <div class="row" data-ui="se4a4232f">
+          <button id="triggerSyncBtn" class="btn primary">🔄 KICK OFF BACKGROUND SYNC JOB</button>
+          <button id="runHealthBtn" class="btn orange" data-ui="scc64ace9">
+            🩺 Run Pricing Health Diagnostics
+          </button>
+        </div>
+      </div>
+
+      <!-- Pricing warnings/loss checks panel -->
+      <div class="bulk-section">
+        <div class="bulk-title">🩺 Live System Warnings Log</div>
+        <p class="small muted" data-ui="s761d3add">
+          Diagnostics scan: detects active plans missing telecom baselines, selling at negative margins, or featuring inverted user/API price configurations.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Provider</th>
+                <th>Telecom Base</th>
+                <th>Cost</th>
+                <th>Selling User</th>
+                <th>Selling API</th>
+                <th>Active Warning Flags</th>
+              </tr>
+            </thead>
+            <tbody id="warnings_rows">
+              <tr><td colspan="7" class="muted" data-ui="s395a512e">Click "Run Health Diagnostics" above to execute the dynamic scanner...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="footer">
+      <div class="muted small">IA-Café Admin — Data Plans Manager</div>
+      <div>© IA-Café</div>
+    </div>
+  </main>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL: Create / Edit Plan
+  ════════════════════════════════════════════════════ -->
+  <div id="createModal" class="modalMask">
+    <div class="modalCard" data-ui="s3e4a62f5">
+      <div class="modalHead">
+        <div><b id="createTitle">Create Plan</b></div>
+        <button class="btn ghost" data-close="#createModal">✕</button>
+      </div>
+      <div class="modalBody">
+        <input type="hidden" id="f_edit_id"/>
+
+        <div class="grid grid-2"
+             data-ui="s2b19b5c9">
+
+          <div>
+            <label class="small muted">Network ID *</label>
+            <select id="f_network_id" class="select">
+              <option value="">— Select —</option>
+              <option value="1">1 — MTN</option>
+              <option value="2">2 — Glo</option>
+              <option value="3">3 — 9mobile</option>
+              <option value="4">4 — Airtel</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="small muted">Network Name *</label>
+            <input id="f_network_name" class="input"
+                   placeholder="Auto-filled — editable"/>
+          </div>
+
+          <div>
+            <label class="small muted">Provider *</label>
+            <select id="f_provider" class="select">
+              <option value="">— Select provider —</option>
+              <option value="VTU 2">VTU 2 (247api)</option>
+              <option value="VTU 3">VTU 3 (Amaksub / 2FAST)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="small muted">Plan Code / Data Plan ID *</label>
+            <input id="f_data_plan" class="input"
+                   placeholder="e.g. 263, abc-123, MTN-1GB…"/>
+            <div class="small muted" data-ui="s7a21c6ac">
+              Letters, numbers, dash, underscore, dot
+            </div>
+          </div>
+
+          <div data-ui="s94a5b462">
+            <label class="small muted">Plan Display Name *</label>
+            <input id="f_name" class="input"
+                   placeholder="e.g. MTN 1.5GB Daily Plan"/>
+          </div>
+
+          <div>
+            <label class="small muted">Volume</label>
+            <input id="f_volume" class="input" placeholder="e.g. 1GB, 500MB…"/>
+          </div>
+
+          <div>
+            <label class="small muted">Data Type</label>
+            <input id="f_data_type" class="input"
+                   placeholder="SME / CG / Corporate…"/>
+          </div>
+
+          <div>
+            <label class="small muted">Validity</label>
+            <input id="f_validity" class="input"
+                   placeholder="1 day / 30 days…"/>
+          </div>
+
+          <div>
+            <label class="small muted">Status</label>
+            <select id="f_active" class="select">
+              <option value="true" selected>Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+
+          <!-- Divider -->
+          <div data-ui="s94a5b462">
+            <hr data-ui="s0447f6aa"/>
+            <div class="small muted" data-ui="s96ad6099">
+              💰 Pricing Fields (Recalculated automatically unless override is enabled)
+            </div>
+          </div>
+
+          <div>
+            <label class="small muted">Telecom Base Price *</label>
+            <input id="f_provider_price" class="input" type="number"
+                   step="0.01" placeholder="Original telecom value (e.g. 350)"/>
+          </div>
+
+          <div>
+            <label class="small muted">Confirm Telecom Base Price *</label>
+            <input id="f_confirm_provider_price" class="input" type="number"
+                   step="0.01" placeholder="Must match exactly"/>
+          </div>
+
+          <div>
+            <label class="small muted">User Selling Price</label>
+            <input id="f_user_price" class="input" type="number"
+                   step="0.01" placeholder="Price for users"/>
+          </div>
+
+          <div>
+            <label class="small muted">API Reseller Price</label>
+            <input id="f_api_user_price" class="input" type="number"
+                   step="0.01" placeholder="Price for API users"/>
+          </div>
+
+          <div>
+            <label class="small muted">
+              VTU Owner Price
+              <span class="small muted" data-ui="s46cec891">
+                (auto-calculated)
+              </span>
+            </label>
+            <input id="f_vtu_owner_price" class="input" type="number"
+                   step="0.01" placeholder="Auto from formula"/>
+            <div class="small muted" data-ui="s7a21c6ac">
+              Formula: Cost + (API − Cost) ÷ 2
+            </div>
+          </div>
+
+          <div data-ui="sc63d2da7">
+            <label class="row" data-ui="s34dea9bd">
+              <input type="checkbox" id="f_auto_vtu" checked/>
+              <span class="small">Auto-calculate VTU price</span>
+            </label>
+            <label class="row" data-ui="s34dea9bd">
+              <input type="checkbox" id="f_price_override"/>
+              <span class="small" data-ui="s4af58882">Manual Price Override (Ignore rules)</span>
+            </label>
+            <label class="row" data-ui="s34dea9bd">
+              <input type="checkbox" id="f_sync_protected"/>
+              <span class="small" data-ui="sed3f2ec4">Lock Sync Protection</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modalFoot">
+        <button class="btn ghost" data-close="#createModal">Cancel</button>
+        <button id="createSaveBtn" class="btn primary">Save Plan</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL: Provider Price (double confirm)
+  ════════════════════════════════════════════════════ -->
+  <div id="providerModal" class="modalMask">
+    <div class="modalCard" data-ui="s4294bfa9">
+      <div class="modalHead">
+        <div><b>Update Provider Cost</b></div>
+        <button class="btn ghost" data-close="#providerModal">✕</button>
+      </div>
+      <div class="modalBody">
+        <div class="small muted" id="provPlanName"
+             data-ui="s761d3add"></div>
+        <div class="row" data-ui="se4a4232f">
+          <div data-ui="sf09611ef">
+            <label class="small muted">Current Cost</label>
+            <input id="provCurrent" class="input" disabled/>
+          </div>
+          <div data-ui="sf09611ef">
+            <label class="small muted">New Cost</label>
+            <input id="provNew" class="input" type="number"
+                   step="0.01" placeholder="e.g. 650"/>
+          </div>
+          <div data-ui="sf09611ef">
+            <label class="small muted">Confirm New Cost</label>
+            <input id="provConfirm" class="input" type="number"
+                   step="0.01" placeholder="Retype to confirm"/>
+          </div>
+        </div>
+      </div>
+      <div class="modalFoot">
+        <button class="btn ghost" data-close="#providerModal">Cancel</button>
+        <button id="provSaveBtn" class="btn primary">Update Cost</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL: Create / Edit Merge Group
+  ════════════════════════════════════════════════════ -->
+  <div id="mergeModal" class="modalMask">
+    <div class="modalCard" data-ui="sbcaa1805">
+      <div class="modalHead">
+        <div><b id="mergeTitle">Create Merge Group</b></div>
+        <button class="btn ghost" data-close="#mergeModal">✕</button>
+      </div>
+      <div class="modalBody">
+        <input type="hidden" id="m_edit_id"/>
+
+        <div class="card"
+             data-ui="s423af8fb">
+          <div class="small" data-ui="sa4862d09">
+            ℹ️ Mapped Product Consolidation
+          </div>
+          <div class="small muted" data-ui="s7a21c6ac">
+            Consolidate identical plans across providers. Specify which plan_id is used for actual provider order routing by populating the <b data-ui="se0c4c82e">Main Plan ID</b> (or input a global <b data-ui="se0c4c82e">Custom Plan Code</b> instead).
+          </div>
+        </div>
+
+        <div class="grid"
+             data-ui="sfccdc8f9">
+          <div data-ui="s94a5b462">
+            <label class="small muted">Merge Group Name *</label>
+            <input id="m_merge_name" class="input"
+                   placeholder="e.g. MTN 1GB Merged (VTU2+VTU3)"/>
+          </div>
+          <div data-ui="s94a5b462">
+            <label class="small muted">Description (optional)</label>
+            <input id="m_description" class="input"
+                   placeholder="Optional notes…"/>
+          </div>
+
+          <div>
+            <label class="small muted">Main Plan ID (from Members below) *</label>
+            <input id="m_selected_main_plan_id" class="input" placeholder="e.g. 102"/>
+          </div>
+          <div>
+            <label class="small muted">Custom Plan Code (Optional override)</label>
+            <input id="m_custom_plan_code" class="input" placeholder="e.g. mtn-sme-1gb-merged"/>
+          </div>
+
+          <div>
+            <label class="small muted">User Price Override (optional)</label>
+            <input id="m_user_price" class="input" type="number"
+                   step="0.01" placeholder="Leave blank to use plan price"/>
+          </div>
+          <div>
+            <label class="small muted">API Price Override (optional)</label>
+            <input id="m_api_user_price" class="input" type="number"
+                   step="0.01" placeholder="Leave blank to use plan price"/>
+          </div>
+          <div>
+            <label class="small muted">Status</label>
+            <select id="m_active" class="select">
+              <option value="true" selected>Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <hr data-ui="sf499f74a"/>
+
+        <!-- Members list -->
+        <div>
+          <label class="small muted" data-ui="s98847c28">
+            Plan Members
+            <span class="small" data-ui="s2e6eb010">
+              (min 2 required)
+            </span>
+          </label>
+          <div id="mergeMembersContainer"></div>
+
+          <!-- Add member -->
+          <div class="row" data-ui="s3e4ffd99">
+            <input id="m_add_plan_id" class="input"
+                   placeholder="Enter Plan ID (from Plans table)"
+                   data-ui="s4ad81db5"/>
+            <input id="m_add_priority" class="input" type="number"
+                   placeholder="Priority" data-ui="s581be415" min="1"/>
+            <button id="m_add_member_btn" class="btn">
+              + Add Plan
+            </button>
+          </div>
+          <div class="small muted" data-ui="s96ad6099">
+            Identify plan IDs directly from the Plans table. Priority 1 is set as Main/Visible product, others act as fallbacks.
+          </div>
+        </div>
+      </div>
+      <div class="modalFoot">
+        <button class="btn ghost" data-close="#mergeModal">Cancel</button>
+        <button id="mergeSaveBtn" class="btn primary">
+          Save Merge Group
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL: Confirm
+  ════════════════════════════════════════════════════ -->
+  <div id="confirmModal" class="modalMask">
+    <div class="modalCard" data-ui="s55210628">
+      <div class="modalHead">
+        <div><b id="confirmTitle">Confirm Action</b></div>
+        <button class="btn ghost" data-close="#confirmModal">✕</button>
+      </div>
+      <div class="modalBody">
+        <p id="confirmMsg" data-ui="sda25a2e5"></p>
+      </div>
+      <div class="modalFoot">
+        <button class="btn ghost" data-close="#confirmModal">Cancel</button>
+        <button id="confirmYesBtn" class="btn red">Yes, Proceed</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/admin/assets/js/admin.js" defer></script>
+  <script src="/admin/assets/js/pages/247api-plans.js" defer></script>
+</body>
+</html>

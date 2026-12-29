@@ -1,0 +1,398 @@
+
+<!DOCTYPE html>
+<html class="public-epins bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ePINs – IA Café VTU</title>
+  <meta name="theme-color" content="#00785f" />
+  <meta name="description" content="Buy bulk recharge ePINs for MTN, Airtel, Glo, 9mobile with instant PDF download" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="headerUserName">
+        <span class="spinner-border spinner-border-sm"></span> Loading...
+      </p>
+      <p class="greeting" id="headerGreeting">ePIN Recharge Cards</p>
+    </div>
+    <div class="header-right">
+      <span id="headerBalance" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="toast-notification">
+    <div class="toast-icon"><i class="bi bi-check-circle-fill"></i></div>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Operation completed successfully</div>
+    </div>
+    <button class="toast-close" onclick="hideToast()"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Hero Section -->
+    <section class="epin-hero">
+      <div class="hero-content">
+        <div class="hero-badge">
+          <i class="bi bi-percent"></i>
+          <span id="pinRate">Loading prices…</span>
+        </div>
+        <h1 class="hero-title">
+          <i class="bi bi-ticket-detailed-fill"></i>
+          Purchase ePIN Cards
+        </h1>
+        <p class="hero-subtitle">Choose a network, unit price and quantity. Download your PINs after payment.</p>
+        <div class="hero-features">
+          <div class="hero-feature">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>Instant Delivery</span>
+          </div>
+          <div class="hero-feature">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>Bulk Purchase</span>
+          </div>
+          <div class="hero-feature">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>PDF Download</span>
+          </div>
+          <div class="hero-feature">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>Email Support</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 1: Network Selection -->
+    <section class="step-section">
+      <div class="step-header">
+        <div class="step-number">1</div>
+        <h3 class="step-title">Select Network Provider</h3>
+      </div>
+      <div class="network-grid" id="networkGrid">
+        <div class="network-card mtn active" data-network="mtn" role="button" tabindex="0">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">MTN</div>
+          <div class="network-name">MTN</div>
+          <div class="network-tag">Recharge Card</div>
+        </div>
+        <div class="network-card airtel" data-network="airtel" role="button" tabindex="0">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">AIR</div>
+          <div class="network-name">Airtel</div>
+          <div class="network-tag">Recharge Card</div>
+        </div>
+        <div class="network-card glo" data-network="glo" role="button" tabindex="0">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">GLO</div>
+          <div class="network-name">Glo</div>
+          <div class="network-tag">Recharge Card</div>
+        </div>
+        <div class="network-card nmobile" data-network="9mobile" role="button" tabindex="0">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">9M</div>
+          <div class="network-name">9mobile</div>
+          <div class="network-tag">Recharge Card</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Denomination Selection -->
+    <section class="step-section">
+      <div class="step-header">
+        <div class="step-number">2</div>
+        <h3 class="step-title">Select Card Denomination</h3>
+      </div>
+      <div class="denom-grid" id="denomGrid">
+        <div class="denom-card active" data-value="100" role="button" tabindex="0">
+          <div class="denom-icon"><i class="bi bi-ticket-perforated-fill"></i></div>
+          <div class="denom-value">₦100</div>
+          <div class="denom-price">—</div>
+          <div class="denom-discount">—</div>
+        </div>
+        <div class="denom-card" data-value="200" role="button" tabindex="0">
+          <div class="denom-icon"><i class="bi bi-ticket-perforated-fill"></i></div>
+          <div class="denom-value">₦200</div>
+          <div class="denom-price">—</div>
+          <div class="denom-discount">—</div>
+        </div>
+        <div class="denom-card" data-value="500" role="button" tabindex="0">
+          <div class="denom-icon"><i class="bi bi-ticket-perforated-fill"></i></div>
+          <div class="denom-value">₦500</div>
+          <div class="denom-price">—</div>
+          <div class="denom-discount">—</div>
+        </div>
+        <div class="denom-card" data-value="1000" role="button" tabindex="0">
+          <div class="denom-icon"><i class="bi bi-ticket-perforated-fill"></i></div>
+          <div class="denom-value">₦1,000</div>
+          <div class="denom-price">—</div>
+          <div class="denom-discount">—</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: Order Details -->
+    <section class="step-section">
+      <div class="step-header">
+        <div class="step-number">3</div>
+        <h3 class="step-title">Order Details</h3>
+      </div>
+      <div class="form-grid">
+        <!-- Quantity -->
+        <div class="form-group">
+          <label><i class="bi bi-hash"></i> Quantity <small>(1-200)</small></label>
+          <div class="quantity-input">
+            <button type="button" class="quantity-btn" id="btnMinus"><i class="bi bi-dash-lg"></i></button>
+            <input type="number" class="quantity-field" id="inputQuantity" value="1" min="1" max="200" />
+            <button type="button" class="quantity-btn" id="btnPlus"><i class="bi bi-plus-lg"></i></button>
+          </div>
+        </div>
+
+        <!-- Business Name -->
+        <div class="form-group">
+          <label><i class="bi bi-building"></i> Business Name <small>(optional)</small></label>
+          <input type="text" class="form-input" id="inputBusiness" placeholder="For PDF header" maxlength="50" />
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label><i class="bi bi-envelope"></i> Email for PDF <small>(optional)</small></label>
+          <input type="email" class="form-input" id="inputEmail" placeholder="you@example.com" />
+        </div>
+
+        <!-- Paper Size -->
+        <div class="form-group">
+          <label><i class="bi bi-file-earmark"></i> Paper Size</label>
+          <select class="form-select form-input" id="selectPaper">
+            <option value="A4" selected>A4</option>
+            <option value="A5">A5</option>
+            <option value="A6">A6</option>
+          </select>
+        </div>
+
+        <!-- Cards Per Page -->
+        <div class="form-group">
+          <label><i class="bi bi-grid-3x3"></i> Cards Per Page</label>
+          <select class="form-select form-input" id="selectCardsPerPage">
+            <option value="10">10 cards</option>
+            <option value="20">20 cards</option>
+            <option value="40" selected>40 cards</option>
+            <option value="60">60 cards</option>
+            <option value="80">80 cards</option>
+          </select>
+        </div>
+
+        <!-- PIN -->
+        <div class="form-group">
+          <label><i class="bi bi-shield-lock"></i> Wallet PIN</label>
+          <div class="pin-input-group">
+            <span class="icon"><i class="bi bi-lock-fill"></i></span>
+            <input type="password" id="inputPin" maxlength="4" inputmode="numeric" placeholder="Enter 4-digit PIN" autocomplete="off" />
+            <button type="button" class="pin-toggle" id="btnTogglePin">
+              <i class="bi bi-eye" id="iconTogglePin"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Order Summary -->
+    <section class="summary-section">
+      <div class="summary-header">
+        <div class="summary-icon"><i class="bi bi-receipt"></i></div>
+        <h3 class="summary-title">Order Summary</h3>
+      </div>
+      <div class="summary-rows">
+        <div class="summary-row">
+          <span class="summary-label">Network</span>
+          <span class="summary-value" id="summaryNetwork">MTN</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Card Value</span>
+          <span class="summary-value" id="summaryValue">₦100</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Quantity</span>
+          <span class="summary-value" id="summaryQty">1 card(s)</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Subtotal</span>
+          <span class="summary-value" id="summarySubtotal">₦100</span>
+        </div>
+        <div class="summary-row discount">
+          <span class="summary-label">Discount</span>
+          <span class="summary-value" id="summaryDiscount">-₦2</span>
+        </div>
+        <div class="summary-row total">
+          <span class="summary-label">Total to Pay</span>
+          <span class="summary-value" id="summaryTotal">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Purchase Button -->
+    <button type="button" class="purchase-btn" id="btnPurchase">
+      <i class="bi bi-cart-check-fill"></i>
+      <span id="btnPurchaseText">Complete purchase</span>
+    </button>
+
+    <!-- Orders History -->
+    <section class="orders-section">
+      <div class="orders-header">
+        <div class="orders-title">
+          <i class="bi bi-clock-history" data-ui="s1c3c2494"></i>
+          <h3>My ePIN Orders</h3>
+          <span class="orders-count" id="ordersCount">0</span>
+        </div>
+        <div class="orders-actions">
+          <button type="button" class="orders-action-btn" id="btnLoadAll">
+            <i class="bi bi-list-ul"></i>
+            <span>View All</span>
+          </button>
+          <button type="button" class="orders-action-btn" id="btnRefreshOrders">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </div>
+      <div id="ordersContainer">
+        <div class="empty-state" id="ordersLoading">
+          <div class="spinner-border text-primary mb-3" role="status"></div>
+          <p>Loading your orders...</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ePIN Viewer Modal -->
+  <div class="epin-modal" id="epinModal">
+    <div class="epin-modal-box">
+
+      <!-- Modal Header -->
+      <div class="modal-header-section">
+        <div class="modal-header-content">
+          <div class="modal-header-info">
+            <h3><i class="bi bi-ticket-detailed-fill"></i> <span id="modalTitle">ePINs Viewer</span></h3>
+            <p id="modalSubtitle">View and manage your purchased ePINs</p>
+          </div>
+          <button type="button" class="modal-close" id="btnCloseModal">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <div class="modal-order-info">
+          <div class="modal-order-stat">
+            <div class="value" id="modalNetwork">MTN</div>
+            <div class="label">Network</div>
+          </div>
+          <div class="modal-order-stat">
+            <div class="value" id="modalCardValue">₦100</div>
+            <div class="label">Card Value</div>
+          </div>
+          <div class="modal-order-stat">
+            <div class="value" id="modalTotalPins">0</div>
+            <div class="label">Total PINs</div>
+          </div>
+          <div class="modal-order-stat">
+            <div class="value" id="modalOrderDate">-</div>
+            <div class="label">Order Date</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Toolbar -->
+      <div class="modal-toolbar">
+        <div class="toolbar-group">
+          <label><i class="bi bi-lock"></i></label>
+          <input type="password" id="modalPinInput" placeholder="PIN" maxlength="4" inputmode="numeric" />
+        </div>
+
+        <div class="toolbar-group">
+          <label>Paper</label>
+          <select id="modalPaperSelect">
+            <option value="A4">A4</option>
+            <option value="A5">A5</option>
+            <option value="A6">A6</option>
+          </select>
+        </div>
+
+        <div class="toolbar-group">
+          <label>Cards/Page</label>
+          <select id="modalCardsSelect">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="40" selected>40</option>
+            <option value="60">60</option>
+            <option value="80">80</option>
+          </select>
+        </div>
+
+        <button type="button" class="toolbar-btn primary" id="btnRevealAll">
+          <i class="bi bi-eye-fill"></i>
+          <span>Reveal All</span>
+        </button>
+
+        <button type="button" class="toolbar-btn success" id="btnDownloadPdf">
+          <i class="bi bi-file-pdf-fill"></i>
+          <span>Download PDF</span>
+        </button>
+
+        <button type="button" class="toolbar-btn info" id="btnSendEmail">
+          <i class="bi bi-envelope-fill"></i>
+          <span>Email PDF</span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body-section">
+        <div class="pins-grid" id="pinsContainer">
+          <!-- PINs will be loaded here -->
+          <div class="empty-state" id="pinsLoading">
+            <div class="spinner-border text-primary mb-3" role="status"></div>
+            <p>Loading ePINs...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer-section">
+        <span class="pagination-info" id="paginationInfo">Showing 0-0 of 0</span>
+        <div class="pagination-buttons">
+          <button type="button" class="pagination-btn" id="btnPrevPage" disabled>
+            <i class="bi bi-chevron-left"></i> Previous
+          </button>
+          <button type="button" class="pagination-btn" id="btnNextPage">
+            Next <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navbar -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Support FAB -->
+
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/epins.js"></script>
+</body>
+</html>

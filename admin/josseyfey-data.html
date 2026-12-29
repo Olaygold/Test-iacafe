@@ -1,0 +1,343 @@
+
+<!doctype html>
+<html class="admin-josseyfey-data staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Jossyfey Data Plans</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+
+      <!-- FULL Desktop group menus -->
+      <nav class="groupbar" aria-label="Primary">
+<details class="dd"><summary>Operations ▾</summary><div class="panel"><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div></details>
+<details class="dd"><summary>Customers ▾</summary><div class="panel"><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div></details>
+<details class="dd"><summary>Ledger ▾</summary><div class="panel"><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div></details>
+<details class="dd"><summary>Catalog ▾</summary><div class="panel"><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div></details>
+<details class="dd"><summary>Developer ▾</summary><div class="panel"><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div></details>
+<details class="dd"><summary>Tools ▾</summary><div class="panel"><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div></details>
+</nav>
+
+      <div class="actions">
+        <span class="live"><span class="dot"></span>Live</span>
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- FULL Mobile overlay menu -->
+  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+    <div class="m-head">
+      <div data-ui="sb3f627f0">Menu</div>
+      <button id="closeMenu" class="btn">Close</button>
+    </div>
+    <div class="sheet">
+      <div class="m-groups">
+<details><summary>Operations</summary><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></details>
+<details><summary>Customers</summary><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></details>
+<details><summary>Ledger</summary><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></details>
+<details><summary>Catalog</summary><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></details>
+<details><summary>Developer</summary><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></details>
+<details><summary>Tools</summary><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></details>
+</div>
+    </div>
+  </div>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="filters">
+        <div class="tags">
+          <input id="q" class="input" placeholder="Search plan / service / network"/>
+          <select id="f_network" class="input" data-ui="s830eb986">
+            <option value="">Any network</option>
+            <option>MTN</option><option>GLO</option><option>AIRTEL</option><option>9MOBILE</option>
+          </select>
+          <select id="f_type" class="input" data-ui="sc6fffdfe">
+            <option value="">Any type</option>
+            <option>CG</option><option>DIRECT</option><option>SME</option><option>SME2</option>
+          </select>
+          <select id="f_active" class="input" data-ui="s830eb986">
+            <option value="">Active: Any</option>
+            <option value="true">Active only</option>
+            <option value="false">Inactive only</option>
+          </select>
+          <select id="f_effective" class="input" data-ui="sd52ddd08">
+            <option value="">Visibility: Any</option>
+            <option value="true">Visible (active & type enabled)</option>
+            <option value="false">Hidden</option>
+          </select>
+          <select id="size" class="input" data-ui="s465bfea3">
+            <option>20</option><option>50</option><option>100</option>
+          </select>
+        </div>
+        <div><button id="addBtn" class="btn">+ Add Plan</button></div>
+      </div>
+
+      <div class="tags" data-ui="sdc5ebbe8">
+        <span class="muted">Type visibility (by network):</span>
+        <select id="t_network" class="input" data-ui="s830eb986">
+          <option>MTN</option><option>GLO</option><option>Airtel</option><option>9mobile</option>
+        </select>
+        <div class="tags" id="typeChips"><span class="muted">Loading types…</span></div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="hd"><div>Jossyfey Data Plans</div><div class="muted" id="count"></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th data-sort="updated_at" class="sortable">Updated</th>
+            <th data-sort="network" class="sortable">Network</th>
+            <th data-sort="type" class="sortable">Type</th>
+            <th data-sort="plan" class="sortable">Plan</th>
+            <th data-sort="service_id" class="sortable">Service</th>
+            <th data-sort="amount_user" class="sortable">Amount (User)</th>
+            <th data-sort="amount_api" class="sortable">Amount (API)</th>
+            <th data-sort="validity" class="sortable">Validity</th>
+            <th>Status</th>
+            <th data-ui="s54c2afb7">Action</th>
+          </tr></thead>
+          <tbody id="rows"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div></div>
+        <div>
+          <button id="prev" class="btn">Prev</button>
+          <button id="next" class="btn">Next</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="mask" class="mask" data-ui="s3f287001"></div>
+  <div id="modal" data-ui="sfe39d9e9">
+    <div data-ui="s046b28b7" id="m_title">Add Plan</div>
+    <div data-ui="sffa91fef">
+      <div data-ui="s906b0617">
+        <select id="m_network" class="input"><option>MTN</option><option>GLO</option><option>Airtel</option><option>9mobile</option></select>
+        <select id="m_type" class="input"><option>CG</option><option>DIRECT</option><option>SME</option><option>SME2</option></select>
+      </div>
+      <input id="m_plan" class="input" placeholder="Plan name (e.g., 1GB 30DAYS)"/>
+      <input id="m_service" class="input" placeholder="Service ID"/>
+      <div data-ui="s906b0617">
+        <input id="m_amt_user" class="input" placeholder="Amount (User)" type="number" step="0.01"/>
+        <input id="m_amt_api" class="input" placeholder="Amount (API)" type="number" step="0.01"/>
+      </div>
+      <input id="m_validity" class="input" placeholder="Validity (e.g., 30 Days)"/>
+      <label data-ui="sb87ca324"><input id="m_active" type="checkbox" checked/> Active</label>
+    </div>
+    <div data-ui="s15b6e7d1">
+      <button id="m_cancel" class="btn">Cancel</button>
+      <button id="m_save" class="btn primary">Save</button>
+    </div>
+  </div>
+
+  <script>
+    // Mobile menu
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('openMenu')?.addEventListener('click', () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden','false'); });
+    document.getElementById('closeMenu')?.addEventListener('click', () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); });
+    mobileMenu?.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
+
+    // Theme
+    const root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+    let theme = localStorage.getItem('theme') || 'light';
+    root.setAttribute('data-theme', theme);
+    if (themeBtn) themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    themeBtn?.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; root.setAttribute('data-theme', theme); localStorage.setItem('theme', theme); themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light'; });
+
+    // Utils
+    const $ = id => document.getElementById(id);
+    const fmt = n => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const API_BASE = '/api/admin/josseyfey-data';
+    const TYPES = ['CG','DIRECT','SME','SME2'];
+
+    const S = { page:1, pageSize:20, sort:'updated_at:desc', rows:[], total:0, editing:null, typeFlags:new Map() };
+
+    function showModal(show){ $('mask').style.opacity=show?1:0; $('mask').style.visibility=show?'visible':'hidden'; $('modal').style.opacity=show?1:0; $('modal').style.visibility=show?'visible':'hidden'; $('modal').style.transform=show?'translate(-50%,-50%) scale(1)':'translate(-50%,-50%) scale(.95)'; }
+    function fillModal(p){
+      $('m_network').value = p?.network || 'MTN';
+      $('m_type').value    = p?.type || 'CG';
+      $('m_plan').value    = p?.plan || '';
+      $('m_service').value = p?.service_id || '';
+      $('m_amt_user').value= p?.amount_user || '';
+      $('m_amt_api').value = p?.amount_api || '';
+      $('m_validity').value= p?.validity || '30 Days';
+      $('m_active').checked= (p?.active ?? true);
+    }
+
+    // Type flags per network (chips)
+    async function loadTypeFlags() {
+      const nw = $('t_network').value.trim().toUpperCase();
+      try {
+        const r = await fetch(`${API_BASE}/types?network=${encodeURIComponent(nw)}`);
+        if (r.status === 401) return location.href='/admin?error='+encodeURIComponent('Please login first');
+        const j = await r.json(); if (!j.success) return;
+        const flags = new Map();
+        (j.types || []).forEach(t => flags.set(String(t.type).toUpperCase(), !!t.disabled));
+        S.typeFlags = flags;
+        renderTypeChips();
+      } catch (e) { console.error(e); }
+    }
+    function renderTypeChips() {
+      const wrap = $('typeChips');
+      const nw = $('t_network').value.trim().toUpperCase();
+      wrap.innerHTML = TYPES.map(tp => {
+        const dis = S.typeFlags.get(tp) || false;
+        const cls = dis ? 'tag bad' : 'tag ok';
+        const label = dis ? 'Disabled' : 'Enabled';
+        return `<span class="${cls} tag" data-type="${tp}" title="${nw} ${tp}">${tp}: ${label}</span>`;
+      }).join('');
+      wrap.querySelectorAll('.tag').forEach(el => {
+        el.addEventListener('click', async () => {
+          const type = el.getAttribute('data-type');
+          const cur = S.typeFlags.get(type) || false;
+          if (!confirm(`Toggle ${$('t_network').value} ${type} to ${cur ? 'Enabled' : 'Disabled'}?`)) return;
+          try {
+            const r = await fetch(`${API_BASE}/types/${encodeURIComponent($('t_network').value)}/${encodeURIComponent(type)}`, {
+              method: 'PATCH',
+              headers: {'Content-Type':'application/json'},
+              body: JSON.stringify({ disabled: !cur })
+            });
+            const j = await r.json();
+            if (!j.success) throw new Error(j.msg || 'Update failed');
+            await loadTypeFlags(); await load();
+          } catch (err) { alert(err.message || 'Failed'); }
+        });
+      });
+    }
+
+    // Table load/render
+    async function load(){
+      const p = new URLSearchParams();
+      p.set('page', S.page); p.set('pageSize', S.pageSize); p.set('sort', S.sort);
+      const q = $('q').value.trim(); if (q) p.set('q', q);
+      const nw = $('f_network').value.trim(); if (nw) p.set('network', nw);
+      const tp = $('f_type').value.trim(); if (tp) p.set('type', tp);
+      const act = $('f_active').value; if (act) p.set('active', act);
+      const eff = $('f_effective').value; if (eff) p.set('effective', eff);
+      try {
+        const r = await fetch(`${API_BASE}?${p.toString()}`);
+        if (r.status === 401) return location.href='/admin?error='+encodeURIComponent('Please login first');
+        const j = await r.json(); if (!j.success) return;
+        S.rows = j.data || []; S.total = j.total || 0;
+        render();
+      } catch (e) { console.error('load error', e); }
+    }
+    function statusTags(row){
+      const a = [];
+      a.push(row.active ? '<span class="tag ok">Plan: Active</span>' : '<span class="tag bad">Plan: Inactive</span>');
+      a.push(row.type_disabled ? '<span class="tag bad">Type: Disabled</span>' : '<span class="tag ok">Type: Enabled</span>');
+      a.push(row.effective_active ? '<span class="tag ok">Visible</span>' : '<span class="tag warn">Hidden</span>');
+      return a.join(' ');
+    }
+    function render(){
+      $('rows').innerHTML = (S.rows.map(x => `
+        <tr>
+          <td>${x.updated_at ? new Date(x.updated_at).toLocaleString() : ''}</td>
+          <td>${x.network}</td>
+          <td>${x.type}</td>
+          <td>${x.plan}</td>
+          <td>${x.service_id}</td>
+          <td>₦${fmt(x.amount_user)}</td>
+          <td>₦${fmt(x.amount_api)}</td>
+          <td>${x.validity || ''}</td>
+          <td>${statusTags(x)}</td>
+          <td data-ui="s54c2afb7">
+            <button class="btn" data-edit="${x.id}">Edit</button>
+            <button class="btn" data-toggle="${x.id}">${x.active ? 'Disable' : 'Enable'}</button>
+            <button class="btn" data-del="${x.id}">Delete</button>
+          </td>
+        </tr>
+      `).join('')) || '<tr><td colspan="10" class="muted">No plans</td></tr>';
+      const pages = Math.max(1, Math.ceil(S.total / S.pageSize));
+      $('count').textContent = `Page ${S.page} of ${pages} • ${S.total}`;
+      $('prev').disabled = S.page <= 1; $('next').disabled = S.page >= pages;
+    }
+
+    // Sorting / Pagination / Filters
+    document.querySelectorAll('th.sortable').forEach(th => th.onclick = () => {
+      const k = th.dataset.sort; const [ck, d] = S.sort.split(':');
+      S.sort = k + ':' + (ck === k && d === 'asc' ? 'desc' : 'asc'); load();
+    });
+    $('prev').onclick = () => { if (S.page > 1) { S.page--; load(); } };
+    $('next').onclick = () => { S.page++; load(); };
+    ;['q','f_network','f_type','f_active','f_effective'].forEach(id => {
+      $(id).addEventListener('input', () => { clearTimeout(window._t); window._t = setTimeout(async () => {
+        if (id === 'f_network' && $('f_network').value) { $('t_network').value = $('f_network').value; await loadTypeFlags(); }
+        S.page = 1; load();
+      }, 250); });
+    });
+    $('size').onchange = () => { S.pageSize = Number($('size').value); S.page = 1; load(); };
+    $('t_network').addEventListener('change', () => loadTypeFlags());
+
+    // Row Actions
+    document.getElementById('rows').addEventListener('click', async (e) => {
+      const idEdit = e.target.dataset.edit, idDel = e.target.dataset.del, idTog = e.target.dataset.toggle;
+      if (idEdit) {
+        const row = S.rows.find(r => r.id == idEdit); if (!row) return;
+        S.editing = row; $('m_title').textContent = 'Edit Plan'; fillModal(row); showModal(true);
+      }
+      if (idDel) {
+        if (!confirm('Delete this plan?')) return;
+        try { const r = await fetch(`${API_BASE}/${idDel}`, { method: 'DELETE' });
+          const j = await r.json(); if (!j.success) throw new Error(j.msg || 'Delete failed'); load();
+        } catch (err) { alert(err.message || 'Failed'); }
+      }
+      if (idTog) {
+        try { const r = await fetch(`${API_BASE}/${idTog}/toggle`, { method: 'PATCH' });
+          const j = await r.json(); if (!j.success) throw new Error(j.msg || 'Toggle failed'); load();
+        } catch (err) { alert(err.message || 'Failed'); }
+      }
+    });
+
+    // Modal events
+    $('addBtn').onclick = () => { S.editing = null; $('m_title').textContent = 'Add Plan'; fillModal(null); showModal(true); };
+    $('m_cancel').onclick = () => showModal(false);
+    $('m_save').onclick = async () => {
+      const payload = {
+        network: $('m_network').value.trim(),
+        type: $('m_type').value.trim(),
+        plan: $('m_plan').value.trim(),
+        service_id: $('m_service').value.trim(),
+        amount_user: Number($('m_amt_user').value),
+        amount_api: Number($('m_amt_api').value),
+        validity: $('m_validity').value.trim(),
+        active: $('m_active').checked
+      };
+      if (!payload.network || !payload.type || !payload.plan || !payload.service_id || !(payload.amount_user >= 0) || !(payload.amount_api >= 0) || !payload.validity) return alert('Fill all fields correctly');
+      try {
+        if (S.editing) {
+          const r = await fetch(`${API_BASE}/${S.editing.id}`, {
+            method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+          });
+          const j = await r.json(); if (!j.success) throw new Error(j.msg || 'Update failed');
+        } else {
+          const r = await fetch(`${API_BASE}`, {
+            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+          });
+          const j = await r.json(); if (!j.success) throw new Error(j.msg || 'Create failed');
+        }
+        showModal(false); await loadTypeFlags(); await load();
+      } catch (err) { alert(err.message || 'Failed'); }
+    };
+
+    (async function init(){
+      const fNw = $('f_network').value || 'MTN';
+      $('t_network').value = fNw;
+      await loadTypeFlags();
+      await load();
+    })();
+  </script>
+</body>
+</html>

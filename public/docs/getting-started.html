@@ -1,0 +1,457 @@
+
+<!DOCTYPE html>
+<html class="public-docs-getting-started ui-docs" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Getting Started - IA-Café API Documentation</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="getting-started">
+    <!-- Sidebar Container -->
+    <div id="sidebarContainer"></div>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/developer">Docs</a>
+            <span>/</span>
+            <span class="current">Getting Started</span>
+        </div>
+
+        <!-- Header -->
+        <header class="page-header">
+            <h1 class="page-title">🚀 Quick Start Guide</h1>
+            <p class="page-subtitle">
+                Get up and running with the IA-Café API in under 5 minutes.
+                This guide will walk you through everything you need to make your first API call.
+            </p>
+        </header>
+
+        <!-- Prerequisites -->
+        <section class="section">
+            <h2 class="section-title">📋 Prerequisites</h2>
+            <div class="section-content">
+                <p>Before you begin, make sure you have:</p>
+                <ul>
+                    <li>An IA-Café account (<a href="/register">Sign up here</a> if you don't have one)</li>
+                    <li>A funded wallet (for making purchases)</li>
+                    <li>Basic knowledge of HTTP/REST APIs</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Step-by-Step -->
+        <section class="section">
+            <h2 class="section-title">📝 Step-by-Step Setup</h2>
+
+            <div class="steps">
+                <!-- Step 1 -->
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Get Your API Key</h3>
+                        <p class="step-text">
+                            Go to your <a href="/profile">Profile page</a> and navigate to the "Developer" section.
+                            Open API Keys, give the key a name, select permissions and click Create. Store the key on your server. The read permission covers balances, plans, verification and order history. Purchases require POST and the matching permission: airtime, budget-data, electricity, epins, smm or a2c. Keys without permissions are read-only. Replace those keys before switching payment traffic. Check Recent API requests for HTTP results; confirm delivery from order status, not HTTP status alone.
+                        </p>
+                        <div class="alert alert-info mt-2">
+                            <div class="alert-icon">💡</div>
+                            <div class="alert-content">
+                                <div class="alert-title">API Key Format</div>
+                                <div class="alert-text">
+                                    Your API key will look like: <code class="inline-code">ak_live_abc123xyz789...</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Fund Your Wallet</h3>
+                        <p class="step-text">
+                            Your API uses the same wallet as your dashboard. Fund your wallet through the dashboard
+                            before making purchase requests. All transactions are deducted from your wallet balance.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Test Your Connection</h3>
+                        <p class="step-text">
+                            Make a simple test request to verify your API key is working:
+                        </p>
+
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">cURL</span>
+                                <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                            </div>
+                            <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/whoami" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+                            </div>
+                        </div>
+
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">Response</span>
+                            </div>
+                            <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"user_id"</span>: <span class="number">123</span>,
+    <span class="key">"username"</span>: <span class="string">"your_username"</span>,
+    <span class="key">"email"</span>: <span class="string">"your@email.com"</span>,
+    <span class="key">"wallet_balance"</span>: <span class="string">"5000.00"</span>
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Make Your First API Call</h3>
+                        <p class="step-text">
+                            Let's buy some airtime! Here's a complete example:
+                        </p>
+
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">cURL - Buy Airtime</span>
+                                <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                            </div>
+                            <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/airtime" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "request_id": "unique_id_12345",
+    "phone": "08012345678",
+    "service_id": "mtn",
+    "amount": 100
+  }'</pre>
+                            </div>
+                        </div>
+
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">Success Response</span>
+                            </div>
+                            <div class="code-content">
+<pre>{
+  <span class="key">"code"</span>: <span class="string">"success"</span>,
+  <span class="key">"message"</span>: <span class="string">"ORDER COMPLETED"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"product_name"</span>: <span class="string">"Airtime"</span>,
+    <span class="key">"service_name"</span>: <span class="string">"MTN"</span>,
+    <span class="key">"status"</span>: <span class="string">"completed-api"</span>,
+    <span class="key">"order_id"</span>: <span class="number">355960</span>,
+    <span class="key">"phone"</span>: <span class="string">"08012345678"</span>,
+    <span class="key">"amount"</span>: <span class="number">100</span>,
+    <span class="key">"discount"</span>: <span class="string">"2.20"</span>,
+    <span class="key">"amount_charged"</span>: <span class="string">"97.80"</span>,
+    <span class="key">"request_id"</span>: <span class="string">"unique_id_12345"</span>
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="step">
+                    <div class="step-number">5</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Set Up Webhooks (Optional but Recommended)</h3>
+                        <p class="step-text">
+                            For the best experience, set up webhooks to receive real-time notifications
+                            when transactions complete. This is especially important for electricity tokens.
+                        </p>
+                        <p class="step-text">
+                            <a href="/docs/webhooks" class="btn btn-outline" data-ui="se5a6d3c3">
+                                <i class="bi bi-broadcast"></i> Learn About Webhooks
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Understanding Request ID -->
+        <section class="section">
+            <h2 class="section-title">🔑 Understanding request_id</h2>
+            <div class="section-content">
+                <p>
+                    The <code class="inline-code">request_id</code> is a unique identifier YOU create for each transaction.
+                    It serves several important purposes:
+                </p>
+
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title"><span class="icon">🔒</span> Prevents Duplicates</div>
+                        <p class="text-muted">
+                            If you accidentally send the same request twice, the API will reject the duplicate
+                            and return the original transaction.
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><span class="icon">🔍</span> Easy Tracking</div>
+                        <p class="text-muted">
+                            Use your own IDs to track transactions in your system.
+                            Query order status anytime using your request_id.
+                        </p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><span class="icon">🔗</span> Webhook Matching</div>
+                        <p class="text-muted">
+                            When you receive a webhook, the request_id helps you match
+                            it to the original transaction in your database.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning">
+                    <div class="alert-icon">⚠️</div>
+                    <div class="alert-content">
+                        <div class="alert-title">Best Practice</div>
+                        <div class="alert-text">
+                            Use a format like: <code class="inline-code">yourapp_airtime_1704067200_abc123</code><br>
+                            Include: prefix + product + timestamp + random string
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rate Limits -->
+        <section class="section">
+            <h2 class="section-title">⏱️ Rate Limits</h2>
+            <div class="section-content">
+                <p>To ensure fair usage and system stability, the API has rate limits:</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Limit</th>
+                                <th>Value</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Requests per minute</td>
+                                <td><strong>60</strong></td>
+                                <td>Maximum API calls per minute per API key</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="mt-2">Rate limit information is included in response headers:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Response Headers</span>
+                    </div>
+                    <div class="code-content">
+<pre>X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1704067260</pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Wallet Balance -->
+        <section class="section">
+            <h2 class="section-title">👛 Wallet Balance</h2>
+            <div class="section-content">
+                <p>
+                    Check your wallet balance, view recent transactions, and get spending statistics.
+                    This endpoint is useful for monitoring your account before making purchases.
+                </p>
+
+                <h3 class="subsection-title">Get Balance</h3>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-method method-get">GET</span>
+                        <span class="code-endpoint">/wallet</span>
+                        <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/wallet" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+                    </div>
+                </div>
+
+                <h3 class="subsection-title">Query Parameters</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Type</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>include_transactions</code></td>
+                                <td>boolean</td>
+                                <td>Set to <code>true</code> to include last 5 transactions</td>
+                            </tr>
+                            <tr>
+                                <td><code>include_stats</code></td>
+                                <td>boolean</td>
+                                <td>Set to <code>true</code> to include spending statistics</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3 class="subsection-title">Response</h3>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">JSON</span>
+                    </div>
+                    <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"Wallet balance retrieved"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"balance"</span>: <span class="number">5000.00</span>,
+    <span class="key">"balance_formatted"</span>: <span class="string">"5000.00"</span>,
+    <span class="key">"currency"</span>: <span class="string">"NGN"</span>,
+    <span class="key">"currency_symbol"</span>: <span class="string">"₦"</span>,
+    <span class="key">"user"</span>: {
+      <span class="key">"name"</span>: <span class="string">"John Doe"</span>,
+      <span class="key">"email"</span>: <span class="string">"john@example.com"</span>,
+      <span class="key">"member_since"</span>: <span class="string">"2024-01-15T10:30:00Z"</span>
+    },
+    <span class="key">"recent_transactions"</span>: [
+      {
+        <span class="key">"id"</span>: <span class="number">12345</span>,
+        <span class="key">"type"</span>: <span class="string">"airtime"</span>,
+        <span class="key">"status"</span>: <span class="string">"completed-api"</span>,
+        <span class="key">"amount"</span>: <span class="string">"100.00"</span>,
+        <span class="key">"amount_charged"</span>: <span class="string">"97.80"</span>,
+        <span class="key">"balance_before"</span>: <span class="string">"5097.80"</span>,
+        <span class="key">"balance_after"</span>: <span class="string">"5000.00"</span>,
+        <span class="key">"created_at"</span>: <span class="string">"2024-01-20T14:30:00Z"</span>
+      }
+    ],
+    <span class="key">"stats"</span>: {
+      <span class="key">"total_spent"</span>: <span class="string">"15000.00"</span>,
+      <span class="key">"total_orders"</span>: <span class="number">45</span>,
+      <span class="key">"spent_today"</span>: <span class="string">"500.00"</span>,
+      <span class="key">"pending_orders"</span>: <span class="number">2</span>
+    }
+  }
+}</pre>
+                    </div>
+                </div>
+
+                <h3 class="subsection-title">Transaction History</h3>
+                <p>Get detailed transaction history with pagination and filters:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-method method-get">GET</span>
+                        <span class="code-endpoint">/wallet/transactions</span>
+                        <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/wallet/transactions?limit=20&page=1" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+                    </div>
+                </div>
+
+                <h3 class="subsection-title">Wallet Summary</h3>
+                <p>Get a comprehensive summary with categorized spending:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-method method-get">GET</span>
+                        <span class="code-endpoint">/wallet/summary</span>
+                        <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/wallet/summary" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+                    </div>
+                </div>
+
+                <p class="mt-3">
+                    <a href="/docs/wallet" class="btn btn-outline">
+                        <i class="bi bi-wallet2"></i> View Full Wallet API Docs
+                    </a>
+                </p>
+            </div>
+        </section>
+
+        <!-- Next Steps -->
+        <section class="section">
+            <h2 class="section-title">🎯 Next Steps</h2>
+            <div class="endpoints-grid">
+                <a href="/docs/airtime" class="endpoint-card">
+                    <div class="endpoint-card-header">
+                        <div class="endpoint-card-icon">📱</div>
+                        <div>
+                            <div class="endpoint-card-title">Airtime API</div>
+                        </div>
+                    </div>
+                    <p class="endpoint-card-text">Learn how to send airtime to any network</p>
+                </a>
+                <a href="/docs/electricity" class="endpoint-card">
+                    <div class="endpoint-card-header">
+                        <div class="endpoint-card-icon">⚡</div>
+                        <div>
+                            <div class="endpoint-card-title">Electricity API</div>
+                        </div>
+                    </div>
+                    <p class="endpoint-card-text">Buy electricity tokens programmatically</p>
+                </a>
+                <a href="/docs/wallet" class="endpoint-card">
+                    <div class="endpoint-card-header">
+                        <div class="endpoint-card-icon">👛</div>
+                        <div>
+                            <div class="endpoint-card-title">Wallet API</div>
+                        </div>
+                    </div>
+                    <p class="endpoint-card-text">Check balance, transactions & statistics</p>
+                </a>
+                <a href="/docs/webhooks" class="endpoint-card">
+                    <div class="endpoint-card-header">
+                        <div class="endpoint-card-icon">📡</div>
+                        <div>
+                            <div class="endpoint-card-title">Webhooks</div>
+                        </div>
+                    </div>
+                    <p class="endpoint-card-text">Set up real-time notifications</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- Footer Container -->
+        <div id="footerContainer"></div>
+    </main>
+
+    <!-- Load the layout JS -->
+    <script src="/docs/js/docs-layout.js"></script>
+</body>
+</html>

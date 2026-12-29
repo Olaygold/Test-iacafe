@@ -1,0 +1,103 @@
+
+<!doctype html>
+<html class="admin-ck-transactions staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • CK Transaction</title>
+
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <div data-ui="s5a5e368d"><div data-ui="sb4ad2856"></div><b>IA-Café Admin</b></div>
+    <div></div>
+    <div data-ui="s01ef7fc9">
+      <a class="btn" href="/admin/ck-plans">CK Plans</a>
+      <a class="btn" href="/admin/logout">Logout</a>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="card">
+    <div class="hd"><b>CK Transaction (Request ID)</b></div>
+    <div class="bd">
+      <div class="grid">
+        <input id="rid" class="input" placeholder="Enter request_id e.g. CK_..." />
+        <button id="inspectBtn" class="btn">Inspect</button>
+      </div>
+      <div id="msg" class="muted" data-ui="s8a77e5a3"></div>
+    </div>
+  </div>
+
+  <div class="card" id="localCard" data-ui="s6b99de8b">
+    <div class="hd"><b>Local Transaction</b></div>
+    <div class="bd" id="localInfo"></div>
+  </div>
+
+  <div class="card" id="provCard" data-ui="s6b99de8b">
+    <div class="hd"><b>Provider (CK) Response</b></div>
+    <div class="bd">
+      <div class="row" id="statusRow"></div>
+      <pre id="provJson"></pre>
+      <div class="row" data-ui="s8a77e5a3">
+        <button id="requeryBtn" class="btn">Requery (auto-update/auto-refund)</button>
+      </div>
+      <div id="actMsg" class="muted" data-ui="sfe7b4979"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id)=>document.getElementById(id);
+const state = { rid:null };
+
+function badge(t, c){ return `<span class="${c}" data-ui="sdb2f629c">${t}</span>`; }
+function showLocal(tx) {
+  $('localCard').style.display = '';
+  const body=$('localInfo');body.replaceChildren();for(const [key,value] of Object.entries(tx)){
+    const line=document.createElement('p');line.textContent=key.replaceAll('_',' ')+': '+(value??'—');body.append(line);
+  }
+}
+function showProvider(p, mapped){
+  $('provCard').style.display = '';
+  $('statusRow').innerHTML =
+    badge(`Mapped: ${mapped}`, mapped==='success'?'ok':mapped==='pending'?'warn':'bad') +
+    badge(`status: ${p.status || p.orderstatus || '—'}`, 'warn') +
+    badge(`statuscode: ${p.statuscode || '—'}`, 'warn') +
+    (p.orderid ? badge(`orderid: ${p.orderid}`, 'ok') : '');
+  $('provJson').textContent = JSON.stringify(p, null, 2);
+}
+
+async function inspect() {
+  const rid = $('rid').value.trim();
+  if (!rid) { $('msg').textContent='Enter request_id'; return; }
+  $('msg').textContent='Inspecting...'; $('localCard').style.display='none'; $('provCard').style.display='none'; $('actMsg').textContent='';
+  try {
+    const r = await fetch('/api/admin/ck/tx/inspect', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ request_id: rid }) });
+    const j = await r.json();
+    if (!r.ok || !j.success) { $('msg').textContent = j.msg || 'Failed'; return; }
+    state.rid = rid; $('msg').textContent = '';
+    showLocal(j.tx);
+    showProvider(j.provider, j.status_mapped);
+  } catch { $('msg').textContent = 'Server error'; }
+}
+$('inspectBtn').onclick = inspect;
+
+$('requeryBtn').onclick = async ()=>{
+  if (!state.rid) return;
+  $('actMsg').textContent='Requerying...';
+  try {
+    const r = await fetch('/api/admin/ck/tx/requery', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ request_id: state.rid }) });
+    const j = await r.json();
+    if (!r.ok || !j.success) { $('actMsg').textContent = j.msg || 'Requery failed'; return; }
+    $('actMsg').textContent = `Updated: ${j.status_mapped} (${j.action})`;
+    inspect();
+  } catch { $('actMsg').textContent='Requery failed'; }
+};
+</script>
+</body>
+</html>

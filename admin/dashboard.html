@@ -1,0 +1,241 @@
+
+<!doctype html>
+<html class="admin-dashboard admin-kit staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin Dashboard</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Menu injection point -->
+  <div id="adminMenu"></div>
+
+  <main class="main">
+    <!-- ── Topbar ─────────────────────────────────────────────────────────── -->
+    <div class="topbar">
+      <div class="top-left">
+        <div class="title">Dashboard</div>
+        <span class="live"><span class="dot"></span>Live</span>
+      </div>
+      <div class="top-actions">
+        <input id="quickText" class="input" placeholder="Search uid / request_id / email"/>
+        <button id="quickGo" class="btn">Search</button>
+        <button id="refreshBtn" class="btn primary">⟳ Refresh</button>
+        <label class="live" data-ui="s3b6a3a65">
+          <input id="autoRefresh" type="checkbox" data-ui="sd9ea4abf">
+          Auto
+        </label>
+        <button id="themeBtn2" class="btn" title="Toggle theme">🌙</button>
+      </div>
+    </div>
+
+    <!-- ── Low Balance Alert Banner ───────────────────────────────────────── -->
+    <div id="alertBanner" class="alert-banner">
+      <span class="alert-icon">⚠️</span>
+      <div>
+        <strong>Low Balance Alert!</strong>
+        <div id="alertList" class="alert-list"></div>
+      </div>
+    </div>
+
+    <!-- ── Provider Balances ──────────────────────────────────────────────── -->
+    <div class="section-title">Provider Balances</div>
+    <div class="grid kpis">
+
+
+      <div class="kpi">
+        <div class="kpi-accent blue"></div>
+        <div class="label"><span id="josseyDot" class="status-dot ok"></span> Jossey VTU</div>
+        <div class="value">₦<span id="josseyBalance" class="skeleton" data-ui="s365b3710"></span></div>
+        <div class="sub">Provider balance</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-accent yellow"></div>
+        <div class="label"><span id="exoDot" class="status-dot ok"></span> EXO Supplier</div>
+        <div class="value"><span id="exoBalance" class="skeleton" data-ui="s365b3710"></span> <span id="exoCurrency" class="sub">NGN</span></div>
+        <div class="sub">Provider balance</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-accent purple"></div>
+        <div class="label"><span id="ckDot" class="status-dot ok"></span> ClubKonnect</div>
+        <div class="value">₦<span id="ckBalance" class="skeleton" data-ui="s365b3710"></span></div>
+        <div class="sub">Provider balance</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-accent cyan"></div>
+        <div class="label"><span id="a247Dot" class="status-dot ok"></span> 247API</div>
+        <div class="value">₦<span id="a247Wallet" class="skeleton" data-ui="s365b3710"></span></div>
+        <div class="sub">User: <b id="a247Name" class="skeleton" data-ui="s7af750ba"></b></div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-accent pink"></div>
+        <div class="label"><span id="amaksubDot" class="status-dot ok"></span> Amaksub <span class="badge info">VTU 3</span></div>
+        <div class="value">₦<span id="amaksubBalance" class="skeleton" data-ui="s365b3710"></span></div>
+        <div class="sub">Provider balance</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-accent red"></div>
+        <div class="label"><span id="exampinDot" class="status-dot ok"></span> Exampin</div>
+        <div class="value">₦<span id="exampinBalance" class="skeleton" data-ui="s365b3710"></span></div>
+        <div class="sub">NaijaResultPins</div>
+      </div>
+
+      <div class="kpi" data-ui="sba8b59bd">
+        <div class="kpi-accent green"></div>
+        <div class="label">💰 Total Provider Funds</div>
+        <div class="value">₦<span id="totalProviderFunds" class="skeleton" data-ui="s6b7fbfbb"></span></div>
+        <div class="sub">All providers combined</div>
+      </div>
+
+    </div>
+
+    <!-- ── Platform Stats ─────────────────────────────────────────────────── -->
+    <div class="section-title">Platform Overview</div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num" id="totalUserBalance2">
+          <span class="skeleton" data-ui="sb7ca961d"></span>
+        </div>
+        <div class="stat-label">User Wallets (₦)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="totalUsersCount">
+          <span class="skeleton" data-ui="s18b7561f"></span>
+        </div>
+        <div class="stat-label">Total Users</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="newUsersToday">
+          <span class="skeleton" data-ui="s3a83f505"></span>
+        </div>
+        <div class="stat-label">New Today</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="activeUsers7d">
+          <span class="skeleton" data-ui="s3a83f505"></span>
+        </div>
+        <div class="stat-label">Active (7 Days)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="todayRevenueBox">
+          <span class="skeleton" data-ui="sb7ca961d"></span>
+        </div>
+        <div class="stat-label">Revenue Today (₦)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="totalOrdersBox">
+          <span class="skeleton" data-ui="s3a83f505"></span>
+        </div>
+        <div class="stat-label">Orders Today</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="depositsCountBox">
+          <span class="skeleton" data-ui="s3a83f505"></span>
+        </div>
+        <div class="stat-label">Deposits Today</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="depositsTotalBox">
+          <span class="skeleton" data-ui="sb7ca961d"></span>
+        </div>
+        <div class="stat-label">Deposits (₦)</div>
+      </div>
+    </div>
+
+    <!-- ── Charts + Tables Row ─────────────────────────────────────────────── -->
+    <div class="grid cards" data-ui="s4c0544d5">
+
+      <!-- Transaction Chart -->
+      <div class="card">
+        <div class="hd">
+          <div>Transactions by Status</div>
+          <div class="live" id="lastUpdated">—</div>
+        </div>
+        <div class="bd">
+          <canvas id="statusChart" data-ui="s914b95b9"></canvas>
+          <div data-ui="sbebc1651">
+            <div class="badge ok">✅ Success: <b id="succCount">0</b></div>
+            <div class="badge warn">⏳ Pending: <b id="pendCount">0</b></div>
+            <div class="badge danger">❌ Failed: <b id="failCount">0</b></div>
+            <div class="badge info">🔄 Processing: <b id="procCount">0</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Users -->
+      <div class="card">
+        <div class="hd">
+          <div>Top Users (by balance)</div>
+          <a class="btn" href="/admin/user">Manage →</a>
+        </div>
+        <div class="bd">
+          <table class="order-table">
+            <thead><tr><th>#</th><th>Name</th><th>Balance (₦)</th></tr></thead>
+            <tbody id="topUsers">
+              <tr><td colspan="3"><div class="skeleton" data-ui="s30de4aee"></div></td></tr>
+              <tr><td colspan="3"><div class="skeleton" data-ui="s30de4aee"></div></td></tr>
+              <tr><td colspan="3"><div class="skeleton" data-ui="s30de4aee"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Order Breakdown ─────────────────────────────────────────────────── -->
+    <div class="section-title">Today's Order Breakdown</div>
+    <div class="card">
+      <div class="hd">
+        <div>Orders by Category & Status</div>
+      </div>
+      <div class="bd">
+        <table class="order-table" id="orderBreakdownTable">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Completed</th>
+              <th>Processing</th>
+              <th>Failed</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="orderBreakdownBody">
+            <tr><td colspan="5"><div class="skeleton" data-ui="s30de4aee"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Quick Actions ──────────────────────────────────────────────────── -->
+    <div class="card" data-ui="sdffc4db2">
+      <div class="hd"><div>Quick Actions</div></div>
+      <div class="bd" data-ui="sbc49c037">
+        <a class="btn primary" href="/admin/analysis">📊 Provider Balances</a>
+        <a class="btn" href="/admin/operations#review">⏳ Pending Transactions</a>
+        <a class="btn" href="/admin/operations">💲 Price Rules</a>
+        <a class="btn" href="/admin/data-plans">📋 Data Plans</a>
+        <a class="btn" href="/admin/api-keys">🔑 API Keys</a>
+        <a class="btn primary" href="/admin/operations">Team &amp; rates →</a>
+      </div>
+    </div>
+
+    <!-- ── Footer ──────────────────────────────────────────────────────────── -->
+    <div class="footer">
+      <div><span class="dot"></span><span id="health">Checking…</span></div>
+      <div>© IA-Café Admin</div>
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="/admin/assets/js/admin.js" defer></script>
+  <script src="/admin/assets/js/admin-dashboard.js" defer></script>
+</body>
+</html>

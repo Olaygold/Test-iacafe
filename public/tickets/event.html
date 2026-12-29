@@ -1,0 +1,84 @@
+<!doctype html>
+<html class="public-tickets-event bs ui-kit" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Event – IA Café Tickets</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" onclick="history.back()" aria-label="Back"><i class="bi bi-arrow-left"></i></button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="evName">Event</p>
+      <p class="greeting" id="evMeta"></p>
+    </div>
+    <div class="header-right">
+      <a href="/tickets/mine" class="btn-brand"><i class="bi bi-ticket-perforated"></i> My Tickets</a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3">
+    <div id="lockedPanel" class="form-card hidden">
+      <h5>This event is private</h5>
+      <p class="small-muted">Enter the access code from the organizer to unlock.</p>
+      <div class="input-group mb-2" data-ui="s4a724ce7">
+        <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
+        <input id="accessCode" class="form-control" placeholder="Access code" />
+      </div>
+      <button id="unlockBtn" class="btn-brand"><i class="bi bi-unlock"></i> Unlock</button>
+      <div id="unlockMsg" class="small mt-2"></div>
+    </div>
+
+    <div id="eventWrap" class="hidden">
+      <div class="hero mb-3">
+        <div id="evDesc" class="small"></div>
+      </div>
+
+      <div class="mb-3">
+        <h5 class="mb-2">Tickets</h5>
+        <div id="typesWrap" class="row g-3"></div>
+      </div>
+
+      <div id="buyBox" class="form-card hidden">
+        <h6>Checkout</h6>
+        <div class="row g-2 align-items-center">
+          <div class="col-sm-5">
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-tag"></i></span>
+              <select id="typeSelect" class="form-select"></select>
+            </div>
+          </div>
+          <div class="col-sm-3">
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-123"></i></span>
+              <input id="qty" type="number" min="1" value="1" class="form-control" />
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <button id="buyBtn" class="btn-brand w-100"><i class="bi bi-cart-check"></i> Buy</button>
+          </div>
+        </div>
+        <div class="small mt-2" id="feeLine"></div>
+        <div class="small text-accent" id="buyMsg"></div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="navbar-bottom">
+    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
+    <a href="/tickets" class="nav-link active"><i class="bi bi-ticket-perforated"></i>Tickets</a>
+    <a href="/tickets/mine" class="nav-link"><i class="bi bi-clock-history"></i>My Tickets</a>
+    <a href="/tickets/scan" class="nav-link"><i class="bi bi-qr-code-scan"></i>Scan</a>
+  </nav>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/tickets/event.js" defer></script>
+</body>
+</html>

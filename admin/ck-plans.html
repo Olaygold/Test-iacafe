@@ -1,0 +1,184 @@
+<!doctype html>
+<html class="admin-ck-plans staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • CK Data Plans</title>
+
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand" data-ui="s5a5e368d">
+        <div class="logo" data-ui="sb4ad2856"></div>
+        <b>IA-Café Admin</b>
+      </div>
+      <div></div>
+      <div class="actions" data-ui="s01ef7fc9">
+        <button id="openFullMenu" class="btn">Menu</button>
+        <a class="btn" href="/admin/logout">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Fullscreen Menu -->
+  <div class="menuModal" id="menuModal" aria-hidden="true">
+    <div class="menu-head">
+      <div data-ui="sb3f627f0">Admin Menu</div>
+      <button id="closeFullMenu" class="btn">Close</button>
+    </div>
+    <div class="menu-sheet">
+      <div class="menu-grid">
+<div class="menu-card"><h4>Operations</h4><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div>
+<div class="menu-card"><h4>Customers</h4><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div>
+<div class="menu-card"><h4>Ledger</h4><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div>
+<div class="menu-card"><h4>Catalog</h4><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div>
+<div class="menu-card"><h4>Developer</h4><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div>
+<div class="menu-card"><h4>Tools</h4><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div>
+</div>
+    </div>
+  </div>
+
+  <main class="main">
+    <div class="card">
+      <div class="hd">
+        <div><b>CK Data Plans</b></div>
+        <div data-ui="sa76d597a">
+          <button id="syncBtn" class="btn">Sync Provider</button>
+          <button id="repriceTiers" class="btn">Reprice Tiers +10/+20/+30</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="grid">
+          <div>
+            <div data-ui="s5dcdf2de">Network</div>
+            <select id="network" class="select">
+              <option value="">All</option>
+              <option value="01">MTN</option>
+              <option value="02">Glo</option>
+              <option value="03">9mobile</option>
+              <option value="04">Airtel</option>
+            </select>
+          </div>
+          <div>
+            <div data-ui="s5dcdf2de">Active</div>
+            <select id="active" class="select">
+              <option value="">Any</option>
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+          <div>
+            <div data-ui="s5dcdf2de">Search</div>
+            <input id="q" class="input" placeholder="Name or plan_code"/>
+          </div>
+          <div>
+            <div data-ui="s5dcdf2de">Page Size</div>
+            <input id="pageSize" class="input" type="number" value="200" min="10"/>
+          </div>
+          <div data-ui="s0237f138">
+            <button id="loadBtn" class="btn">Load</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><div><b>Plans</b></div></div>
+      <div class="bd table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Net</th><th>Code</th><th>Name</th><th>Validity</th><th>Category</th>
+              <th>Prov ₦</th><th>Sell ₦</th><th>Active</th><th data-ui="s54c2afb7">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tblBody"><tr><td colspan="9" class="muted">Click Load</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id)=>document.getElementById(id);
+    const menuModal = $('menuModal');
+    $('openFullMenu').onclick = ()=>{ menuModal.classList.add('show'); menuModal.setAttribute('aria-hidden','false'); };
+    $('closeFullMenu').onclick = ()=>{ menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden','true'); };
+    menuModal.addEventListener('click', (e)=>{ if (e.target===menuModal){menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden','true');} });
+
+    const tblBody = $('tblBody');
+    $('loadBtn').onclick = loadPlans;
+    $('repriceTiers').onclick = async ()=>{
+      if (!confirm('Apply +10/+20/+30 tiers to all active plans?')) return;
+      const r = await fetch('/api/admin/ck/plans/reprice', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ mode:'tiers' }) });
+      const j = await r.json(); if (!r.ok || !j.success) return alert('Reprice failed');
+      alert('Repriced'); loadPlans();
+    };
+    $('syncBtn').onclick = async ()=>{
+      if (!confirm('Sync provider plans from CK?')) return;
+      const btn = $('syncBtn'); const old = btn.textContent; btn.textContent='Syncing…'; btn.disabled=true;
+      try {
+        const r = await fetch('/api/admin/ck/plans/sync', { method:'POST' }); const j = await r.json();
+        alert(r.ok && j.success ? `Synced ${j.count} plans` : 'Sync failed'); loadPlans();
+      } finally { btn.textContent=old; btn.disabled=false; }
+    };
+
+    async function loadPlans(){
+      const p = new URLSearchParams();
+      if ($('network').value) p.set('network',$('network').value);
+      if ($('active').value) p.set('active',$('active').value);
+      if ($('q').value) p.set('q',$('q').value);
+      if ($('pageSize').value) p.set('pageSize',$('pageSize').value);
+      tblBody.innerHTML = `<tr><td colspan="9">Loading…</td></tr>`;
+      try {
+        const r = await fetch('/api/admin/ck/plans?' + p.toString(), { cache:'no-store' }); const j = await r.json();
+        if (!r.ok || !j.success) return tblBody.innerHTML = `<tr><td colspan="9">Failed</td></tr>`;
+        if (!j.data.length) return tblBody.innerHTML = `<tr><td colspan="9">No plans</td></tr>`;
+        const frag = document.createDocumentFragment();
+        j.data.forEach(pl=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${pl.network_code}</td>
+            <td>${pl.plan_code}</td>
+            <td>${pl.name}</td>
+            <td>${pl.validity || ''}</td>
+            <td>${pl.category || ''}</td>
+            <td>₦${Number(pl.provider_price).toLocaleString()}</td>
+            <td><input class="input" data-price="${pl.id}" value="${pl.sell_price ?? ''}" placeholder="auto"/></td>
+            <td>
+              <select class="select" data-active="${pl.id}">
+                <option value="true" ${pl.active ? 'selected':''}>Yes</option>
+                <option value="false" ${!pl.active ? 'selected':''}>No</option>
+              </select>
+            </td>
+            <td data-ui="s54c2afb7"><button class="btn" data-save="${pl.id}">Save</button></td>
+          `;
+          frag.appendChild(tr);
+        });
+        tblBody.innerHTML = ''; tblBody.appendChild(frag);
+      } catch { tblBody.innerHTML = `<tr><td colspan="9">Error</td></tr>`; }
+    }
+
+    tblBody.addEventListener('click', async (e)=>{
+      const btn = e.target.closest('button[data-save]'); if (!btn) return;
+      const id = btn.getAttribute('data-save');
+      const priceEl = document.querySelector(`input[data-price="${id}"]`);
+      const actEl = document.querySelector(`select[data-active="${id}"]`);
+      const body = {
+        sell_price: priceEl.value.trim() === '' ? null : Number(priceEl.value),
+        active: actEl.value === 'true'
+      };
+      btn.disabled=true; const old=btn.textContent; btn.textContent='Saving…';
+      try {
+        const r = await fetch('/api/admin/ck/plan/' + id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        const j = await r.json(); if (!r.ok || !j.success) return alert('Save failed'); alert('Saved');
+      } catch { alert('Save failed'); } finally { btn.disabled=false; btn.textContent=old; }
+    });
+
+    // Auto load
+    loadPlans();
+  </script>
+</body>
+</html>

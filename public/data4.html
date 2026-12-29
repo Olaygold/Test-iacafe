@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html class="public-data4 bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IA Café VTU – Buy Data</title>
+  <meta name="theme-color" content="#00785f" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Offcanvas (shared) -->
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Network Picker -->
+    <div class="glass mb-3">
+      <h5 class="mb-2"><i class="bi bi-wifi me-2 text-warning"></i>Choose Network</h5>
+      <div class="net-grid" id="netGrid">
+        <button class="net-card mtn active"     data-net-id="1"  data-net-name="MTN"      type="button"><div class="logo">M</div><div><div class="t">MTN</div><small>Fast & reliable</small></div></button>
+        <button class="net-card airtel"         data-net-id="4"  data-net-name="Airtel"   type="button"><div class="logo">A</div><div><div class="t">Airtel</div><small>Great value</small></div></button>
+        <button class="net-card glo"            data-net-id="2"  data-net-name="Glo"      type="button"><div class="logo">G</div><div><div class="t">GLO</div><small>Affordable</small></div></button>
+        <button class="net-card nmobile"        data-net-id="3"  data-net-name="9mobile"  type="button"><div class="logo">9</div><div><div class="t">9mobile</div><small>Reliable</small></div></button>
+        <button class="net-card smile"          data-net-id="5"  data-net-name="Smile"    type="button"><div class="logo">S</div><div><div class="t">Smile</div><small>4G/LTE</small></div></button>
+      </div>
+      <div class="small-muted">Tip: Pick a network to view plans. Use the search bar to filter within that network.</div>
+    </div>
+
+    <!-- Search -->
+    <div class="mb-3 d-flex gap-2 align-items-center">
+      <div class="input-group" data-ui="s0fd8744d">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input id="searchInput" class="form-control" placeholder="Search plans (e.g., 1GB, 30 Days)" />
+      </div>
+      <div id="plansStatus" class="ms-auto small-muted">Ready</div>
+    </div>
+
+    <!-- Plans Grid -->
+    <section>
+      <div id="plansGrid" class="data-grid">
+        <!-- skeleton tiles injected by JS -->
+      </div>
+    </section>
+
+    <!-- Recent Transactions -->
+    <div class="mb-4 mt-4">
+      <h5 class="mb-2">Recent Transactions</h5>
+      <div id="recentTx" class="glass p-2">
+        <div class="text-center py-3">
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          <span class="ms-2">Loading transactions...</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Navbar (standardized) -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Floating Support Button -->
+
+
+  <!-- Plan Details Modal (no alert; real modal) -->
+  <div id="planDetailsModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="planTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets10.lottiefiles.com/packages/lf20_tbrwjiv5.json"></lottie-player>
+      </div>
+      <h5 id="planTitle" class="mb-2">Plan Details</h5>
+      <div id="planBody" class="glass text-dark p-2 mb-2"></div>
+      <div class="d-flex gap-2 justify-content-end">
+        <button id="closePlanBtn" class="btn-neutral">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="dataConfirmModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets3.lottiefiles.com/packages/lf20_qp1q7mct.json"></lottie-player>
+      </div>
+      <h5 id="confirmTitle" class="mb-1">Confirm Purchase</h5>
+      <div id="confirmDetails" class="glass text-dark p-2 mb-2"></div>
+
+      <label class="form-label">Phone number</label>
+      <input id="buyPhone" class="form-control" placeholder="e.g. 08012345678 or +2348012345678" />
+
+      <div class="d-flex gap-2 mt-3">
+        <button id="proceedPinBtn" class="btn-brand w-100">Continue</button>
+        <button id="cancelConfirmBtn" class="btn-neutral w-100">Cancel</button>
+      </div>
+      <div id="buyError" class="text-danger mt-2 hidden"></div>
+    </div>
+  </div>
+
+  <!-- PIN Modal -->
+  <div id="dataPinModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="pinTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets10.lottiefiles.com/packages/lf20_rsa8ecmy.json"></lottie-player>
+      </div>
+      <h5 id="pinTitle" class="mb-2">Enter Your 4‑Digit PIN</h5>
+      <input id="buyPin" class="form-control text-center" type="password" maxlength="4" inputmode="numeric"
+             placeholder="••••" data-ui="scaeff925" />
+      <div class="d-flex gap-2 mt-3">
+        <button id="confirmBuyBtn" class="btn-brand w-100">Confirm & Pay</button>
+        <button id="cancelPinBtn" class="btn-neutral w-100">Cancel</button>
+      </div>
+      <div id="pinErr" class="text-danger mt-2 hidden"></div>
+    </div>
+  </div>
+
+  <!-- Processing Modal -->
+  <div id="processingModal" class="modal-overlay" aria-hidden="true" aria-live="polite">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets9.lottiefiles.com/packages/lf20_usmfx6bp.json"></lottie-player>
+      </div>
+      <h5 class="mb-1">Processing...</h5>
+      <p class="small text-muted" id="processingNote">Do not close this page. We’re confirming with the provider.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast-floating hidden" aria-live="polite" role="status"></div>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script defer src="/js/common.js"></script>
+  <script defer src="/js/data-rbs.js"></script>
+</body>
+</html>

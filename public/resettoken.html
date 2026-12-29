@@ -1,0 +1,47 @@
+<!doctype html>
+<html class="public-resettoken studio-kit" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Choose a new password · IA CAFÉ</title>
+    <link rel="icon" href="/icons/icon-192x192.png" />
+
+    <script defer src="/js/account.js"></script>
+    <link rel="stylesheet" href="/style.css">
+</head>
+  <body class="studio access">
+    <header>
+      <div class="wrap bar">
+        <a class="cafe-logo" href="/"><img width="39" height="39" alt="" src="/images/cafe.svg">IA Café</a><a href="/about">About us</a><a href="/pricing">Pricing</a>
+      </div>
+    </header>
+    <div class="access-wrap"><div class="access-art"><strong>Your everyday<br>payments.</strong></div><main class="account">
+      <h1>Choose a new password</h1>
+      <p>Use a password you don’t use on another website.</p>
+      <p id="feedback" role="alert"></p>
+      <form method="post" id="accountForm" action="" data-reset="true">
+        <label for="password">Password · 10 characters minimum</label>
+        <div class="password">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            autocomplete="new-password"
+            minlength="10"
+          /><button id="reveal" type="button">Show</button>
+        </div>
+        <label
+          >Confirm password<input
+            type="password"
+            name="confirmation"
+            autocomplete="new-password"
+            required /></label
+        ><button type="submit" class="primary">Update password</button>
+      </form>
+      <div class="secondary"><a id="alternate" href="/login">Back to sign in</a></div>
+    </main></div>
+  </body>
+</html>

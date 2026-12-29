@@ -1,0 +1,503 @@
+
+<!doctype html>
+<html class="admin-user staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin Users</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Top navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+
+      <!-- Desktop group menus -->
+      <nav class="groupbar" aria-label="Primary">
+<details class="dd"><summary>Operations ▾</summary><div class="panel"><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div></details>
+<details class="dd"><summary>Customers ▾</summary><div class="panel"><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div></details>
+<details class="dd"><summary>Ledger ▾</summary><div class="panel"><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div></details>
+<details class="dd"><summary>Catalog ▾</summary><div class="panel"><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div></details>
+<details class="dd"><summary>Developer ▾</summary><div class="panel"><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div></details>
+<details class="dd"><summary>Tools ▾</summary><div class="panel"><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div></details>
+</nav>
+
+      <!-- Actions -->
+      <div class="actions">
+        <span class="live"><span class="dot"></span>Live</span>
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile overlay menu -->
+  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+    <div class="m-head">
+      <div data-ui="sb3f627f0">Menu</div>
+      <button id="closeMenu" class="btn">Close</button>
+    </div>
+    <div class="sheet">
+      <div class="m-groups">
+<details><summary>Operations</summary><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></details>
+<details><summary>Customers</summary><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></details>
+<details><summary>Ledger</summary><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></details>
+<details><summary>Catalog</summary><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></details>
+<details><summary>Developer</summary><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></details>
+<details><summary>Tools</summary><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></details>
+</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main class="main">
+    <div class="topbar">
+      <div class="title">Users</div>
+      <div class="filters">
+        <input id="q" class="input" placeholder="Search uid / name / email / phone" />
+        <select id="verified" class="input" data-ui="s4592c743">
+          <option value="">Any verified</option>
+          <option value="true">Verified</option>
+          <option value="false">Unverified</option>
+        </select>
+        <select id="locked" class="input" data-ui="s4592c743">
+          <option value="">Any lock</option>
+          <option value="false">Unlocked</option>
+          <option value="true">Locked</option>
+        </select>
+        <input id="min" class="input" placeholder="Min balance" data-ui="s465bfea3"/>
+        <input id="max" class="input" placeholder="Max balance" data-ui="s465bfea3"/>
+        <select id="size" class="input" data-ui="s465bfea3">
+          <option>20</option><option>50</option><option>100</option>
+        </select>
+        <button id="exportBtn" class="btn">Export CSV</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd">
+        <div>All users</div>
+      </div>
+      <div class="bd table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="created_at" class="sortable">Created</th>
+              <th data-sort="uid" class="sortable">UID</th>
+              <th data-sort="full_name" class="sortable">Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th data-sort="balance" class="sortable">Balance</th>
+              <th>Flags</th>
+              <th data-ui="s54c2afb7">Action</th>
+            </tr>
+          </thead>
+          <tbody id="rows"><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div class="muted" id="count"></div>
+        <div>
+          <button id="prev" class="btn">Prev</button>
+          <button id="next" class="btn">Next</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Drawer -->
+  <div class="mask" id="mask"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <header data-ui="s72dbfaaa">
+      <div>
+        <div data-ui="s2b953210" id="d_name">—</div>
+        <div class="muted" id="d_uid">—</div>
+      </div>
+      <button class="btn" id="closeDrawer">✖</button>
+    </header>
+
+    <div>
+      <div class="tabs">
+        <div class="tab active" data-tab="overview">Overview</div>
+        <div class="tab" data-tab="flags">Flags & Roles</div>
+        <div class="tab" data-tab="balance">Balance</div>
+        <div class="tab" data-tab="api">API & Security</div>
+        <div class="tab" data-tab="accounts">Accounts</div>
+        <div class="tab" data-tab="activity">Activity</div>
+      </div>
+
+      <!-- Overview -->
+      <section class="pane active" id="pane-overview">
+        <div class="grid2">
+          <div class="field"><label>Email</label><div id="d_email" class="muted">—</div></div>
+          <div class="field"><label>Phone</label><div id="d_phone" class="muted">—</div></div>
+          <div class="field"><label>Balance</label><div id="d_balance" data-ui="s2b953210">—</div></div>
+          <div class="field"><label>Flags</label><div id="d_flags" class="muted">—</div></div>
+        </div>
+        <div data-ui="s06c0747e"></div>
+        <div class="card">
+          <div class="hd">Recent transactions</div>
+          <div class="bd">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Created</th><th>Request</th><th>Type</th><th>Status</th><th>Amount</th></tr></thead>
+                <tbody id="d_txn"><tr><td colspan="5" class="muted">No data</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Flags & Roles -->
+      <section class="pane" id="pane-flags">
+        <div class="grid2">
+          <div class="field"><label>Full name</label><input id="f_full_name"/></div>
+          <div class="field"><label>Phone</label><input id="f_phone"/></div>
+          <div class="field"><label>Verified</label><div><input id="f_verified" type="checkbox"/> <span class="muted">is_verified</span></div></div>
+          <div class="field"><label>Locked</label><div><input id="f_locked" type="checkbox"/> <span class="muted">is_locked</span></div></div>
+          <div class="field"><label>Phone locked</label><div><input id="f_phone_locked" type="checkbox"/> <span class="muted">phone_locked</span></div></div>
+
+
+        </div>
+        <div data-ui="s6a8e0598"></div>
+        <button class="btn primary" id="saveFlags">Save changes</button>
+      </section>
+
+      <!-- Balance -->
+      <section class="pane" id="pane-balance">
+        <div class="field"><label>Current balance</label><div id="b_current" data-ui="s2b953210">—</div></div>
+        <div class="grid2">
+          <div class="field"><label>Direction</label>
+            <select id="b_dir"><option value="credit">Credit</option><option value="debit">Debit</option></select>
+          </div>
+          <div class="field"><label>Amount (NGN)</label><input id="b_amount" type="number" min="0" step="0.01"/></div>
+        </div>
+        <div class="field"><label>Reason</label><textarea id="b_reason" rows="3" placeholder="Reason (optional)"></textarea></div>
+        <button class="btn primary" id="applyBalance">Apply</button>
+      </section>
+
+      <!-- API & Security -->
+      <section class="pane" id="pane-api">
+        <div class="card"><div class="hd">API Keys</div><div class="bd table-wrap"><table><thead><tr><th>Name</th><th>Prefix</th><th>Last4</th><th>Scopes</th><th>Active</th></tr></thead><tbody id="api_keys"><tr><td colspan="5" class="muted">No keys</td></tr></tbody></table></div></div>
+        <div data-ui="s6a8e0598"></div>
+        <div class="card"><div class="hd">Webhooks</div><div class="bd table-wrap"><table><thead><tr><th>URL</th><th>Events</th><th>Active</th><th>Last delivery</th></tr></thead><tbody id="webhooks"><tr><td colspan="4" class="muted">No webhooks</td></tr></tbody></table></div></div>
+        <div data-ui="s6a8e0598"></div>
+        <button class="btn" id="resetPass">Send password reset email</button>
+        <div class="muted" id="resetInfo" data-ui="s8a77e5a3"></div>
+      </section>
+
+      <!-- Accounts -->
+      <section class="pane" id="pane-accounts">
+        <div class="card">
+          <div class="hd">Virtual accounts</div>
+          <div class="bd table-wrap">
+            <table><thead><tr><th>Bank</th><th>Account name</th><th>Account number</th><th>Reference</th></tr></thead><tbody id="vas"><tr><td colspan="4" class="muted">No virtual accounts</td></tr></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Activity -->
+      <section class="pane" id="pane-activity">
+        <div class="card">
+          <div class="hd">Recent transactions</div>
+          <div class="bd table-wrap">
+            <table>
+              <thead><tr><th>Created</th><th>Request ID</th><th>Type</th><th>Status</th><th>Amount</th></tr></thead>
+              <tbody id="act_txn"><tr><td colspan="5" class="muted">No data</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <button class="btn" id="closeDrawer2">Close</button>
+    </footer>
+  </aside>
+
+  <script>
+    // Mobile menu
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('openMenu').onclick = () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); };
+    document.getElementById('closeMenu').onclick = () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); };
+    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
+
+    // Theme toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    let theme = localStorage.getItem('theme') || 'light';
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    themeBtn.onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    };
+
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+    const fmtMoney = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const csv = (rows) => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\n');
+    function qs(k) { const u = new URLSearchParams(location.search); return u.get(k); }
+
+    // State
+    const S = { page: 1, pageSize: 20, sort: 'created_at:desc', data: [], total: 0, selected: null };
+
+    // Elements
+    const els = { q: $('q'), verified: $('verified'), locked: $('locked'), min: $('min'), max: $('max'), size: $('size'), rows: $('rows'), count: $('count'), prev: $('prev'), next: $('next'), exportBtn: $('exportBtn') };
+
+    // Sorting
+    document.querySelectorAll('th.sortable').forEach(th => {
+      th.onclick = () => {
+        const key = th.getAttribute('data-sort');
+        const [curKey, dir] = S.sort.split(':');
+        S.sort = key + ':' + (key === curKey && dir === 'asc' ? 'desc' : 'asc');
+        loadUsers();
+      };
+    });
+
+    // Load users
+    async function loadUsers() {
+      const p = new URLSearchParams();
+      p.set('page', S.page); p.set('pageSize', S.pageSize); p.set('sort', S.sort);
+      if (els.q.value) p.set('q', els.q.value);
+      if (els.verified.value) p.set('is_verified', els.verified.value);
+      if (els.locked.value) p.set('is_locked', els.locked.value);
+      if (els.min.value) p.set('min_balance', els.min.value);
+      if (els.max.value) p.set('max_balance', els.max.value);
+
+      const r = await fetch('/api/admin/users?' + p.toString());
+      if (r.status === 401) return location.href = '/admin?error=' + encodeURIComponent('Please login first');
+      const json = await r.json();
+      if (!json.success) { els.rows.innerHTML = `<tr><td colspan="8" class="muted">Error loading users</td></tr>`; return; }
+
+      S.data = json.data; S.total = json.total;
+      renderUsers();
+    }
+
+    function renderUsers() {
+      if (!S.data.length) {
+        els.rows.innerHTML = `<tr><td colspan="8" class="muted">No users</td></tr>`;
+      } else {
+        els.rows.innerHTML = S.data.map(u => `
+          <tr>
+            <td>${new Date(u.created_at).toLocaleString()}</td>
+            <td>${u.uid}</td>
+            <td>${u.full_name}</td>
+            <td>${u.email}</td>
+            <td>${u.phone ?? ''}</td>
+            <td>${fmtMoney(u.balance)}</td>
+            <td class="muted">${u.is_admin ? 'Admin · ' : ''}${u.is_verified ? 'Verified' : 'Unverified'}${u.is_locked ? ' · Locked' : ''}${u.phone_locked ? ' · PhoneLocked' : ''}</td>
+            <td data-ui="s54c2afb7"><button class="btn" data-uid="${u.uid}">Manage</button></td>
+          </tr>
+        `).join('');
+      }
+      const totalPages = Math.max(1, Math.ceil(S.total / S.pageSize));
+      els.count.textContent = `Page ${S.page} of ${totalPages} • ${S.total} total`;
+      els.prev.disabled = S.page <= 1;
+      els.next.disabled = S.page >= totalPages;
+    }
+
+    // Pagination/filter bindings
+    els.prev.onclick = () => { if (S.page > 1) { S.page--; loadUsers(); } };
+    els.next.onclick = () => { S.page++; loadUsers(); };
+    els.size.onchange = () => { S.pageSize = Number(els.size.value); S.page = 1; loadUsers(); };
+    [els.q, els.verified, els.locked, els.min, els.max].forEach(el => {
+      el.addEventListener('change', () => { S.page = 1; loadUsers(); });
+      el.addEventListener('keyup', (e) => { if (e.key === 'Enter') { S.page = 1; loadUsers(); } });
+    });
+
+    // CSV export (current page)
+    els.exportBtn.onclick = () => {
+      const headers = ['created_at','uid','full_name','email','phone','balance','is_admin','is_verified','is_locked','phone_locked','api_discount_percent'];
+      const rows = [headers].concat(S.data.map(u => headers.map(h => u[h])));
+      const blob = new Blob([csv(rows)], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'users.csv'; a.click(); URL.revokeObjectURL(url);
+    };
+
+    // Manage button -> open drawer
+    els.rows.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-uid]');
+      if (!btn) return;
+      openDrawer(btn.dataset.uid);
+    });
+
+    // Drawer logic
+    const mask = $('mask'), drawer = $('drawer'), closeDrawer = $('closeDrawer'), closeDrawer2 = $('closeDrawer2');
+    function showDrawer(show) {
+      if (show) { mask.classList.add('show'); drawer.classList.add('show'); drawer.setAttribute('aria-hidden','false'); }
+      else { mask.classList.remove('show'); drawer.classList.remove('show'); drawer.setAttribute('aria-hidden','true'); }
+    }
+    mask.onclick = () => showDrawer(false);
+    closeDrawer.onclick = () => showDrawer(false);
+    closeDrawer2.onclick = () => showDrawer(false);
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('pane-' + tab.dataset.tab).classList.add('active');
+      };
+    });
+
+    // Detail loading
+    async function openDrawer(uid) {
+      const r = await fetch(`/api/admin/users/${encodeURIComponent(uid)}`);
+      if (!r.ok) return alert('Error loading user');
+      const j = await r.json();
+      if (!j.success) return alert('Error loading user');
+      const u = j.user;
+      S.selected = u;
+
+      // Header/overview
+      $('d_name').textContent = u.full_name;
+      $('d_uid').textContent = 'UID: ' + u.uid;
+      $('d_email').textContent = u.email;
+      $('d_phone').textContent = u.phone || '—';
+      $('d_balance').textContent = fmtMoney(u.balance);
+      $('d_flags').textContent = `${u.is_admin ? 'Admin · ' : ''}${u.is_verified ? 'Verified' : 'Unverified'}${u.is_locked ? ' · Locked' : ''}${u.phone_locked ? ' · PhoneLocked' : ''}`;
+
+      // Flags form
+      $('f_full_name').value = u.full_name || '';
+      $('f_phone').value = u.phone || '';
+      $('f_verified').checked = !!u.is_verified;
+      $('f_locked').checked = !!u.is_locked;
+      $('f_phone_locked').checked = !!u.phone_locked;
+
+      // Balance
+      $('b_current').textContent = fmtMoney(u.balance);
+
+      // Recent transactions (overview)
+      const tx = j.recentTransactions || [];
+      $('d_txn').innerHTML = tx.length ? tx.map(t => `
+        <tr>
+          <td>${new Date(t.created_at).toLocaleString()}</td>
+          <td>${t.request_id}</td>
+          <td>${t.type || ''}</td>
+          <td>${t.status}</td>
+          <td>${fmtMoney(t.amount)}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" class="muted">No transactions</td></tr>`;
+
+      // Activity tab (list up to 50)
+      const r2 = await fetch(`/api/admin/users/${encodeURIComponent(uid)}/transactions`);
+      const j2 = await r2.json();
+      const list = j2.success ? j2.data : [];
+      $('act_txn').innerHTML = list.length ? list.map(t => `
+        <tr>
+          <td>${new Date(t.created_at).toLocaleString()}</td>
+          <td>${t.request_id}</td>
+          <td>${t.type || ''}</td>
+          <td>${t.status}</td>
+          <td>${fmtMoney(t.amount)}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" class="muted">No transactions</td></tr>`;
+
+      // API keys
+      const ak = await fetch(`/api/admin/users/${encodeURIComponent(uid)}/api-keys`).then(r => r.json()).catch(()=>({success:false,data:[]}));
+      $('api_keys').innerHTML = ak.success && ak.data.length ? ak.data.map(k => `
+        <tr><td>${k.name}</td><td>${k.prefix}</td><td>${k.last4}</td><td>${(k.scopes||[]).join(' , ')}</td><td>${k.active ? 'Yes' : 'No'}</td></tr>
+      `).join('') : `<tr><td colspan="5" class="muted">No keys</td></tr>`;
+
+      // Webhooks
+      const wh = await fetch(`/api/admin/users/${encodeURIComponent(uid)}/webhooks`).then(r => r.json()).catch(()=>({success:false,data:[]}));
+      $('webhooks').innerHTML = wh.success && wh.data.length ? wh.data.map(w => `
+        <tr><td>${w.url}</td><td>${(w.events||[]).join(' , ')}</td><td>${w.active ? 'Yes' : 'No'}</td><td>${w.last_delivery_at ? new Date(w.last_delivery_at).toLocaleString() : '—'}</td></tr>
+      `).join('') : `<tr><td colspan="4" class="muted">No webhooks</td></tr>`;
+
+      // Virtual accounts
+      const va = await fetch(`/api/admin/users/${encodeURIComponent(uid)}/virtual-accounts`).then(r => r.json()).catch(()=>({success:false,data:[]}));
+      $('vas').innerHTML = va.success && va.data.length ? va.data.map(v => `
+        <tr><td>${v.bank_name}</td><td>${v.account_name}</td><td>${v.account_number}</td><td>${v.account_reference}</td></tr>
+      `).join('') : `<tr><td colspan="4" class="muted">No virtual accounts</td></tr>`;
+
+      // Show drawer (default to overview)
+      showDrawer(true);
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelector('[data-tab="overview"]').classList.add('active');
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+      document.getElementById('pane-overview').classList.add('active');
+
+      // Update URL param
+      const uurl = new URL(location.href);
+      uurl.searchParams.set('uid', uid);
+      history.replaceState({}, '', uurl.toString());
+    }
+
+    // Save flags/roles
+    document.getElementById('saveFlags').onclick = async () => {
+      if (!S.selected) return;
+      const reason=prompt('Reason for this account change (6–300 characters)');if(!reason||reason.trim().length<6)return;
+      const body = {reason,
+        full_name: document.getElementById('f_full_name').value.trim(),
+        phone: document.getElementById('f_phone').value.trim(),
+        is_verified: document.getElementById('f_verified').checked,
+        is_locked: document.getElementById('f_locked').checked,
+        phone_locked: document.getElementById('f_phone_locked').checked,
+
+
+      };
+      const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      const j = await r.json();
+      if (!r.ok || !j.success) return alert('Update failed');
+      S.selected = j.user;
+      document.getElementById('d_name').textContent = j.user.full_name;
+      document.getElementById('d_phone').textContent = j.user.phone || '—';
+      document.getElementById('d_flags').textContent = `${j.user.is_admin ? 'Admin · ' : ''}${j.user.is_verified ? 'Verified' : 'Unverified'}${j.user.is_locked ? ' · Locked' : ''}${j.user.phone_locked ? ' · PhoneLocked' : ''}`;
+      loadUsers();
+    };
+
+    // Balance adjust
+    document.getElementById('applyBalance').onclick = async () => {
+      if (!S.selected) return;
+      const dir = document.getElementById('b_dir').value;
+      const amt = Number(document.getElementById('b_amount').value);
+      const reason = document.getElementById('b_reason').value.trim();
+      if (!(amt > 0)) return alert('Enter amount');
+      if(reason.length<6)return alert('A reason of at least six characters is required');
+      const fingerprint=JSON.stringify([S.selected.uid,dir,amt,reason]);
+      if(S.adjustment?.fingerprint!==fingerprint)S.adjustment={fingerprint,key:crypto.randomUUID()};
+      const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}/adjust-balance`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ direction: dir, amount: amt, reason,idempotency_key:S.adjustment.key })
+      });
+      const j = await r.json();
+      if (!r.ok || !j.success) return alert(j.msg||'Adjust failed');
+      S.adjustment=null;
+      document.getElementById('b_current').textContent = fmtMoney(j.after);
+      document.getElementById('d_balance').textContent = fmtMoney(j.after);
+      document.getElementById('b_amount').value = '';
+      document.getElementById('b_reason').value = '';
+      loadUsers();
+    };
+
+    // Reset password token
+    document.getElementById('resetPass').onclick = async () => {
+      if (!S.selected) return;
+      const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}/reset-password`, { method: 'POST' });
+      const j = await r.json();
+      if (!r.ok || !j.success) return alert('Failed to create reset link');
+      document.getElementById('resetInfo').textContent='A reset email was requested for the customer.';
+    };
+
+    // Deep link and initial load
+    const q_uid = qs('uid');
+    loadUsers().then(() => {
+      if (q_uid) {
+        const exists = S.data.find(x => x.uid === q_uid);
+        if (exists) openDrawer(q_uid);
+      }
+    });
+  </script>
+</body>
+</html>

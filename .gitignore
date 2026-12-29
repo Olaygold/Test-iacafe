@@ -2,7 +2,8 @@ node_modules/
 .env
 .env.*
 !.env.example
-*.pem
+*.log
+whatsapp-bot/auth/
+*.log.*
 *.key
-.DS_Store
-npm-debug.log*
+*.p12

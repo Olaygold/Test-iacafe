@@ -1,0 +1,793 @@
+
+<!DOCTYPE html>
+<html class="public-social-boost bs ui-kit" lang="en-NG">
+<!--
+  ═══════════════════════════════════════════════════════════════
+  SMM PANEL — Social Boost Page
+  ═══════════════════════════════════════════════════════════════
+
+  HOW THIS PAGE WORKS:
+  ────────────────────
+  1. Page loads → fetches all active services from server
+     (prices are already in NGN, calculated by admin sync)
+
+  2. User picks a category → service dropdown filters
+
+  3. User picks a service → detail card shows
+     (min, max, price per 1k, refill/cancel support)
+
+  4. User types quantity → amount auto-calculates
+     OR user types amount → quantity auto-calculates
+     (two-way sync, user can type freely, no auto-clamp)
+
+  5. User clicks Place Order → we validate THEN:
+     - Check qty is within min/max range
+     - Show clear error if not
+     - Open confirm modal if all good
+
+  6. User confirms → server deducts wallet → sends to provider
+
+  7. Recent orders shown below with:
+     - Live status updates every 30 seconds
+     - Refill button (if service supports it)
+     - Cancel button (if service supports it and order active)
+
+  FILES NEEDED:
+  ─────────────
+  /CSS/style.css        → your main stylesheet
+  /js/common.js         → wallet loader, greeting, offcanvas
+  /js/social-boost.js   → all the JS logic for this page
+  ═══════════════════════════════════════════════════════════════
+-->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Social Boost – IA Café VTU</title>
+  <meta name="theme-color" content="#00785f" />
+  <meta name="description"
+    content="Buy followers, likes, views and more. Instant delivery, best prices in Naira." />
+
+  <!--
+    Bootstrap 5 — grid system, spinners, modals
+    Bootstrap Icons — all the bi-* icons used throughout
+    Poppins font — matches your brand style
+  -->
+
+  <!-- Your main app styles (navbar, cards, brand colours etc.) -->
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!--
+    Offcanvas sidebar is loaded dynamically by Common.loadOffcanvas()
+    in /js/common.js — the slot below is where it gets injected
+  -->
+  <div id="offcanvasSlot"></div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       TOP HEADER BAR
+       Loaded/updated by Common.loadDashboardPieces()
+       Shows username, greeting and wallet balance
+       ═══════════════════════════════════════════════════════ -->
+  <header class="header-bar">
+    <div class="header-left">
+      <!-- Opens the side menu offcanvas -->
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <!-- Username and greeting — filled by common.js -->
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <!-- Wallet balance badge — updated by common.js -->
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2">
+        <i class="bi bi-plus-circle"></i> Fund
+      </a>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════
+       TOAST NOTIFICATION
+       Appears at top of screen for success/error feedback.
+       Controlled by showToast() / hideToast() in social-boost.js
+       ═══════════════════════════════════════════════════════ -->
+  <div id="toastNotification" class="toast-notification" role="alert" aria-live="assertive">
+    <div class="toast-icon"><i class="bi bi-check-circle-fill"></i></div>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Action completed</div>
+    </div>
+    <button class="toast-close" onclick="hideToast()" aria-label="Close notification">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <div class="toast-progress"></div>
+  </div>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- ═════════════════════════════════════════════════════
+         HERO BANNER
+         Decorative top section with title and feature badges
+         ═════════════════════════════════════════════════════ -->
+    <section class="page-hero">
+      <div class="hero-content">
+        <div class="hero-top">
+          <div>
+            <div class="hero-icon"><i class="bi bi-rocket-takeoff-fill"></i></div>
+            <h1 class="hero-title">Social boost</h1>
+            <p class="hero-subtitle">Choose a platform and compare services, prices and delivery times.</p>
+            <div class="hero-badges">
+              <div class="hero-badge"><i class="bi bi-lightning-charge-fill"></i> Instant Delivery</div>
+              <div class="hero-badge"><i class="bi bi-shield-check"></i> Safe & Secure</div>
+              <div class="hero-badge"><i class="bi bi-cash-coin"></i> Pay in ₦ Naira</div>
+            </div>
+          </div>
+          <!-- Link to transaction history -->
+          <a href="/transactions" class="hero-orders-btn">
+            <i class="bi bi-clock-history"></i> My Orders
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════════════════════════════════════════════
+         PLATFORM FILTER PILLS
+         Clicking a pill filters the browse list on the right.
+         JavaScript in social-boost.js handles the filtering.
+         "all" shows everything, others filter by platform name.
+         ═════════════════════════════════════════════════════ -->
+    <div class="platform-scroll" id="platformFilter">
+      <button class="platform-pill active" data-platform="all">
+        <i class="bi bi-grid-3x3-gap-fill"></i> All
+      </button>
+      <button class="platform-pill instagram" data-platform="instagram">
+        <i class="bi bi-instagram"></i> Instagram
+      </button>
+      <button class="platform-pill tiktok" data-platform="tiktok">
+        <i class="bi bi-tiktok"></i> TikTok
+      </button>
+      <button class="platform-pill youtube" data-platform="youtube">
+        <i class="bi bi-youtube"></i> YouTube
+      </button>
+      <button class="platform-pill facebook" data-platform="facebook">
+        <i class="bi bi-facebook"></i> Facebook
+      </button>
+      <button class="platform-pill twitter" data-platform="twitter">
+        <i class="bi bi-twitter-x"></i> X / Twitter
+      </button>
+      <button class="platform-pill telegram" data-platform="telegram">
+        <i class="bi bi-telegram"></i> Telegram
+      </button>
+      <button class="platform-pill spotify" data-platform="spotify">
+        <i class="bi bi-spotify"></i> Spotify
+      </button>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════
+         MAIN TWO-COLUMN GRID
+         Left  → Create Order form
+         Right → Browse services + Recent orders
+         On mobile: stacks vertically
+         ═════════════════════════════════════════════════════ -->
+    <div class="row g-4">
+
+      <!-- ══════════════════════════════════════════════════
+           LEFT COLUMN — Create Order
+           ══════════════════════════════════════════════════ -->
+      <div class="col-lg-6">
+
+        <!-- ── STEP 1: Pick category + service ─────────── -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title-text">
+              <i class="bi bi-ui-checks"></i> Create Order
+            </h3>
+            <span class="step-badge">Step 1 of 2</span>
+          </div>
+
+          <!--
+            CATEGORY DROPDOWN
+            Populated by populateCategories() in social-boost.js
+            after services load from the server.
+            Changing this filters the service dropdown below.
+          -->
+          <div class="mb-4">
+            <label class="form-label-custom" for="categorySelect">
+              <i class="bi bi-grid"></i> Category
+            </label>
+            <select id="categorySelect" class="form-select-custom">
+              <option value="" disabled selected>Loading categories...</option>
+            </select>
+          </div>
+
+          <!--
+            SERVICE DROPDOWN
+            Starts disabled. Enabled + populated when user
+            picks a category above.
+            Changing this shows the service detail card below.
+          -->
+          <div class="mb-4">
+            <label class="form-label-custom" for="serviceSelect">
+              <i class="bi bi-collection"></i> Service
+            </label>
+            <select id="serviceSelect" class="form-select-custom" disabled>
+              <option value="" disabled selected>Select a category first</option>
+            </select>
+          </div>
+
+          <!--
+            SEARCH BOX
+            Filters the browse list on the right panel.
+            Works together with the active category filter.
+            The clear (×) button appears when there is text.
+          -->
+          <div>
+            <label class="form-label-custom" for="serviceSearch">
+              <i class="bi bi-search"></i> Search Services
+            </label>
+            <div class="search-wrapper">
+              <i class="bi bi-search search-icon"></i>
+              <input
+                type="search"
+                id="serviceSearch"
+                class="search-input"
+                placeholder="e.g. Instagram Followers, TikTok Views..."
+                autocomplete="off"
+              />
+              <button id="clearSearch" class="search-clear" aria-label="Clear search">
+                <i class="bi bi-x"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SERVICE DETAIL CARD ──────────────────────── -->
+        <!--
+          Hidden by default (display:none).
+          Shows with class "show" when user selects a service.
+          Displays: name, category, type, min, max, rate per 1K,
+          and coloured badges for Cancelable / Refill / Drip Feed.
+        -->
+        <div class="service-detail-card" id="serviceDetailCard">
+          <div class="service-name" id="svcName">—</div>
+          <div class="service-category-text" id="svcCategory">—</div>
+          <div class="service-badges">
+            <span class="svc-badge" id="svcType">Default</span>
+            <!-- These badges only show if the service supports them -->
+            <span class="svc-badge green" id="svcCancelable" data-ui="s6b99de8b">
+              <i class="bi bi-x-circle"></i> Cancelable
+            </span>
+            <span class="svc-badge blue" id="svcRefill" data-ui="s6b99de8b">
+              <i class="bi bi-arrow-repeat"></i> Refill
+            </span>
+            <span class="svc-badge gold" id="svcDripfeed" data-ui="s6b99de8b">
+              <i class="bi bi-droplet"></i> Drip Feed
+            </span>
+          </div>
+          <!-- 4 stat boxes in a grid -->
+          <div class="service-stats">
+            <div class="stat-box">
+              <div class="stat-label">Min</div>
+              <div class="stat-value" id="svcMin">—</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Max</div>
+              <div class="stat-value" id="svcMax">—</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Rate / 1K</div>
+              <div class="stat-value accent" id="svcRate">—</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Delivery</div>
+              <div class="stat-value" id="svcETA">Varies</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 2: Order form ───────────────────────── -->
+        <!--
+          Hidden by default.
+          Slides in with class "show" after service is selected.
+          Contains: link input, optional custom comments,
+          quantity + amount fields (two-way synced),
+          order summary card, terms toggle, place order button.
+        -->
+        <div class="order-form-section" id="orderFormSection">
+          <div class="section-card">
+            <div class="section-header">
+              <h3 class="section-title-text">
+                <i class="bi bi-pencil-square"></i> Order Details
+              </h3>
+              <span class="step-badge">Step 2 of 2</span>
+            </div>
+
+            <!--
+              TARGET LINK / USERNAME
+              Required for all orders.
+              User pastes their profile URL or @username here.
+            -->
+            <div class="mb-4">
+              <label class="form-label-custom" for="targetLink">
+                <i class="bi bi-link-45deg"></i> Target Link / Username
+              </label>
+              <input
+                type="text"
+                id="targetLink"
+                class="form-input-custom"
+                placeholder="https://instagram.com/yourpage  or  @username"
+                autocomplete="off"
+              />
+              <div class="input-hint">
+                <i class="bi bi-info-circle"></i>
+                Paste the exact link or handle for your content
+              </div>
+            </div>
+
+            <!--
+              CUSTOM COMMENTS TEXTAREA
+              Only visible for "Custom Comments" type services.
+              Shown/hidden by showOrderForm() in social-boost.js.
+              Quantity = number of non-empty lines entered here.
+            -->
+            <div class="mb-4" id="commentsWrap" data-ui="s6b99de8b">
+              <label class="form-label-custom" for="commentsText">
+                <i class="bi bi-chat-text"></i> Custom Comments
+              </label>
+              <textarea
+                id="commentsText"
+                class="form-input-custom"
+                placeholder="Enter one comment per line&#10;Great post!&#10;Amazing content!&#10;Love this!"
+              ></textarea>
+              <div class="input-hint">
+                <i class="bi bi-info-circle"></i>
+                Each line = 1 comment. Quantity is calculated from line count.
+              </div>
+            </div>
+
+            <!--
+              QUANTITY AND AMOUNT — TWO-WAY SYNC
+              ─────────────────────────────────────────────
+              HOW IT WORKS:
+              • User types a quantity → amount auto-updates
+              • User types an amount  → quantity auto-updates
+              • User can type ANYTHING freely — no auto-correction
+              • Validation ONLY happens when "Place Order" is clicked
+              • If quantity is outside min/max — clear error is shown
+              ─────────────────────────────────────────────
+              The hint below the qty field shows the min/max
+              for the selected service (updated by showOrderForm())
+            -->
+            <div class="qty-amount-grid mb-4">
+              <div>
+                <label class="form-label-custom" for="quantity">
+                  <i class="bi bi-hash"></i> Quantity
+                </label>
+                <input
+                  type="number"
+                  id="quantity"
+                  class="form-input-custom"
+                  min="1"
+                  placeholder="Enter quantity"
+                  inputmode="numeric"
+                />
+                <!--
+                  This hint is updated by showOrderForm()
+                  to show the actual min/max for the service
+                -->
+                <div class="input-hint" id="qtyHint">
+                  <i class="bi bi-info-circle"></i>
+                  Select a service to see limits
+                </div>
+              </div>
+              <div>
+                <label class="form-label-custom" for="amountNgn">
+                  <i class="bi bi-currency-exchange"></i> Amount (₦)
+                </label>
+                <input
+                  type="number"
+                  id="amountNgn"
+                  class="form-input-custom"
+                  min="0"
+                  step="0.01"
+                  placeholder="Or enter ₦ amount"
+                  inputmode="decimal"
+                />
+                <div class="input-hint">
+                  <i class="bi bi-arrow-left-right"></i>
+                  Qty and Amount sync automatically
+                </div>
+              </div>
+            </div>
+
+            <!--
+              ORDER SUMMARY CARD
+              Updates in real time as user changes quantity.
+              Shows: service name, quantity, rate per 1K, total ₦
+              The big gold price at the bottom is what gets charged.
+            -->
+            <div class="order-summary-card">
+              <div class="summary-row">
+                <span class="summary-label">Service</span>
+                <span class="summary-value" id="sumService">—</span>
+              </div>
+              <div class="summary-row">
+                <span class="summary-label">Quantity</span>
+                <span class="summary-value" id="sumQty">0</span>
+              </div>
+              <div class="summary-row">
+                <span class="summary-label">Rate (per 1,000)</span>
+                <span class="summary-value" id="sumRate">₦0.00</span>
+              </div>
+              <div class="summary-row">
+                <span class="summary-label">Total Amount</span>
+                <span class="summary-value price" id="estPrice">₦0.00</span>
+              </div>
+            </div>
+
+            <!--
+              TERMS & CONDITIONS TOGGLE
+              User must switch this ON before the
+              Place Order button becomes active.
+              Clicking the whole row toggles it.
+            -->
+            <div class="terms-row">
+              <div class="custom-toggle" id="termsToggle" role="checkbox"
+                   aria-checked="false" tabindex="0"
+                   aria-label="Accept Terms and Conditions">
+                <div class="toggle-track" id="termsTrack">
+                  <div class="toggle-thumb"></div>
+                </div>
+                <span class="toggle-label">I accept the Terms &amp; Conditions</span>
+              </div>
+            </div>
+
+            <!--
+              PLACE ORDER BUTTON
+              Disabled until:
+               - A service is selected
+               - Link/username is entered
+               - Quantity is greater than 0
+               - Terms are accepted
+              Clicking this validates qty against min/max
+              and shows an error if outside range.
+              If all good → opens the confirm modal.
+            -->
+            <button class="place-order-btn" id="placeOrderBtn" disabled>
+              <i class="bi bi-rocket-takeoff-fill"></i>
+              <span id="placeOrderText">Place Order</span>
+            </button>
+
+            <!--
+              INLINE ERROR ALERT
+              Shows below the button when validation fails.
+              e.g. "Minimum quantity for this service is 100"
+              Auto-hides after 6 seconds.
+            -->
+            <div class="alert-card error" id="orderError" role="alert">
+              <i class="bi bi-exclamation-circle-fill"></i>
+              <span id="orderErrorText">Error message here</span>
+            </div>
+
+            <!--
+              INLINE SUCCESS ALERT
+              Not heavily used (success modal does the main job)
+              but kept for quick feedback if needed.
+            -->
+            <div class="alert-card success" id="orderSuccess" role="alert">
+              <i class="bi bi-check-circle-fill"></i>
+              <span id="orderSuccessText">Order placed!</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── EMPTY STATE (shown before service picked) ── -->
+        <!--
+          Visible when no service is selected yet.
+          Replaced by the order form once user picks a service.
+        -->
+        <div class="empty-state" id="emptyState">
+          <i class="bi bi-rocket-takeoff"></i>
+          <h5>Ready to Boost?</h5>
+          <p>Select a category and service above to get started</p>
+        </div>
+
+      </div><!-- end left column -->
+
+      <!-- ══════════════════════════════════════════════════
+           RIGHT COLUMN — Browse + Recent Orders
+           ══════════════════════════════════════════════════ -->
+      <div class="col-lg-6">
+
+        <!-- ── BROWSE SERVICES LIST ─────────────────────── -->
+        <!--
+          Shows all active services as cards.
+          - Platform pills filter this list
+          - Search box also filters this list
+          - Clicking any card OR "Select" button picks the service
+          - Count badge at top shows how many are shown
+          - Scrollable list (max-height: 420px)
+        -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title-text">
+              <i class="bi bi-search"></i> Browse Services
+            </h3>
+            <!-- Updated when services load / filter changes -->
+            <span id="serviceCountBadge" class="step-badge">Loading...</span>
+          </div>
+
+          <!--
+            id="servicesList" — renderServicesList() in social-boost.js
+            injects browse cards here.
+            Shows skeleton lines while loading.
+          -->
+          <div class="services-grid" id="servicesList">
+            <!-- Skeleton loading state -->
+            <div data-ui="s8ebc4372">
+              <div class="skeleton-line" data-ui="s69a0fd5a"></div>
+              <div class="skeleton-line" data-ui="sdc39b8f5"></div>
+            </div>
+            <div data-ui="s8ebc4372">
+              <div class="skeleton-line" data-ui="sfe6b4e4a"></div>
+              <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
+            </div>
+            <div data-ui="s8ebc4372">
+              <div class="skeleton-line" data-ui="saa550ac6"></div>
+              <div class="skeleton-line" data-ui="s67098520"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── RECENT ORDERS ────────────────────────────── -->
+        <!--
+          Shows last 20 orders for the current user.
+          Loaded by loadRecentOrders() on page init.
+          Refreshed after placing a new order.
+          Manual refresh via the ↻ button top-right.
+
+          Each order shows:
+          - Platform icon (detected from service name)
+          - Service name + link + quantity + time ago
+          - Amount charged in ₦
+          - Coloured status badge (live-updated every 30s)
+          - Refill button (only if service.refill = true)
+          - Cancel button (only if cancelable and still active)
+
+          Status polling:
+          Every 30 seconds social-boost.js calls the status
+          endpoint for any pending/processing orders and
+          updates the badge in the UI without reload.
+        -->
+        <div class="section-card" data-ui="sb5c9e88f">
+          <div class="section-header">
+            <h3 class="section-title-text">
+              <i class="bi bi-clock-history"></i> Recent Orders
+            </h3>
+            <!-- Manual refresh button -->
+            <button class="hero-orders-btn" id="refreshOrders"
+              data-ui="sab51a276"
+              aria-label="Refresh orders">
+              <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+          </div>
+
+          <!--
+            id="recentSocialOrders" — loadRecentOrders() injects here.
+            Shows skeleton while loading.
+          -->
+          <div id="recentSocialOrders">
+            <div data-ui="s8ebc4372">
+              <div class="skeleton-line" data-ui="s50379a01"></div>
+              <div class="skeleton-line" data-ui="sfd386784"></div>
+            </div>
+            <div data-ui="s8ebc4372">
+              <div class="skeleton-line" data-ui="s8d750a56"></div>
+              <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end right column -->
+    </div><!-- end row -->
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════
+       BOTTOM NAVIGATION BAR
+       ═══════════════════════════════════════════════════════ -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Floating support chat button -->
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       CONFIRM ORDER MODAL
+       Opens when user clicks "Place Order" and all is valid.
+       Shows a summary of what they are about to pay.
+       Optional PIN field for extra security.
+       Confirm button calls confirmOrder() in social-boost.js.
+       ═══════════════════════════════════════════════════════ -->
+  <div id="confirmModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card">
+      <!-- Teal top section with rocket icon -->
+      <div class="modal-hero-section">
+        <div class="modal-hero-icon">
+          <i class="bi bi-rocket-takeoff-fill"></i>
+        </div>
+      </div>
+
+      <div class="modal-body-section">
+        <h4 class="modal-title" id="confirmModalTitle">Confirm Order</h4>
+        <p class="modal-subtitle">Review your order details before we charge your wallet</p>
+
+        <!--
+          Order details table — filled by openConfirmModal()
+          in social-boost.js before the modal opens.
+        -->
+        <div class="confirm-details">
+          <div class="confirm-row">
+            <span class="confirm-label">Service</span>
+            <span class="confirm-value" id="confirmService">—</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-label">Target Link</span>
+            <span class="confirm-value" id="confirmTarget">—</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-label">Quantity</span>
+            <span class="confirm-value" id="confirmQty">—</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-label">Total Charge</span>
+            <!-- Big teal price number -->
+            <span class="confirm-value accent" id="confirmAmount">₦0.00</span>
+          </div>
+        </div>
+
+        <!--
+          TRANSACTION PIN (optional)
+          If user has set a PIN on their account it is verified
+          server-side. If not set, leaving this empty is fine.
+        -->
+        <p>Delivery times vary and counts may drop. Refills and cancellation depend on the service.</p><div class="pin-input-wrapper">
+          <div class="pin-label">
+            <i class="bi bi-shield-lock"></i>
+            Transaction PIN
+            <small>(required)</small>
+          </div>
+          <input
+            type="password"
+            id="confirmPin"
+            class="pin-input"
+            maxlength="4"
+            inputmode="numeric"
+            placeholder="• • • •"
+            autocomplete="off"
+          />
+          <button type="button" id="toggleConfirmPin" class="pin-toggle" aria-label="Toggle PIN visibility">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+
+        <!-- Error shown here if confirm fails (e.g. wrong PIN, no balance) -->
+        <div class="modal-error" id="confirmErr" role="alert">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <span id="confirmErrText">Error</span>
+        </div>
+
+        <div class="modal-buttons">
+          <button class="modal-btn secondary" id="cancelOrderBtn">
+            Cancel
+          </button>
+          <button class="modal-btn primary" id="confirmOrderBtn">
+            <i class="bi bi-check-lg"></i> Confirm &amp; Pay
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       PROCESSING MODAL
+       Shows a spinner while the order is being sent
+       to ExoSupplier. Prevents user from tapping twice.
+       Auto-closes after server responds.
+       ═══════════════════════════════════════════════════════ -->
+  <div id="processingModal" class="modal-overlay" aria-hidden="true" aria-label="Processing order">
+    <div class="modal-card">
+      <div class="modal-body-section">
+        <div class="processing-modal">
+          <div class="processing-spinner"></div>
+          <h5>Processing Your Order...</h5>
+          <p>Please wait. Do not close or refresh this page.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SUCCESS MODAL
+       Shows after order is confirmed by ExoSupplier.
+       Displays: order ID, service name, amount charged.
+       Triggers confetti if Common.confettiBurst is available.
+       ═══════════════════════════════════════════════════════ -->
+  <div id="successModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="successModalTitle">
+    <div class="modal-card">
+      <!-- Green success top section -->
+      <div class="modal-hero-section success">
+        <div class="modal-hero-icon">
+          <i class="bi bi-check-lg"></i>
+        </div>
+      </div>
+
+      <div class="modal-body-section" data-ui="s91a87015">
+        <h4 class="modal-title" id="successModalTitle" data-ui="s72389269">
+          Order received
+        </h4>
+        <p class="modal-subtitle" id="successMessage">
+          Awaiting delivery.
+        </p>
+
+        <!-- Final order summary -->
+        <div class="confirm-details">
+          <div class="confirm-row">
+            <span class="confirm-label">Order ID</span>
+            <span class="confirm-value" id="successOrderId">—</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-label">Service</span>
+            <span class="confirm-value" id="successService">—</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-label">Amount Charged</span>
+            <span class="confirm-value accent" id="successAmount">₦0.00</span>
+          </div>
+        </div>
+
+        <p data-ui="sb2446afa">
+          Your order is now being processed. Track progress in Recent Orders below.
+          Status updates automatically every 30 seconds.
+        </p>
+
+        <div class="modal-buttons" data-ui="s49fcd855">
+          <button
+            class="modal-btn primary"
+            id="closeSuccessBtn"
+            data-ui="se9eaee66">
+            <i class="bi bi-check-lg"></i> Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!--
+    Confetti canvas — drawn on top of everything.
+    Used by Common.confettiBurst() after successful order.
+    pointer-events:none so it does not block clicks.
+  -->
+  <canvas id="confettiCanvas" aria-hidden="true"
+    data-ui="s501ab5bb"></canvas>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCRIPTS
+       Order matters:
+       1. Bootstrap (modals, offcanvas, tooltips)
+       2. common.js (wallet, greeting, offcanvas loader)
+       3. social-boost.js (all SMM page logic)
+       ═══════════════════════════════════════════════════════ -->
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/social-boost.js"></script>
+</body>
+</html>

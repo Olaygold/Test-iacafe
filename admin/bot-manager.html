@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html class="admin-bot-manager staff" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp Bot Manager — IA-Café Admin</title>
+
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🤖 WhatsApp Bot Manager</h1>
+    <a href="/admin/dashboard" class="back-btn">← Back to Dashboard</a>
+  </div>
+
+  <!-- Alert -->
+  <div data-ui="se988d6ab">
+    <div id="alert" class="alert"></div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="container">
+
+    <!-- ── STATUS CARD ── -->
+    <div class="card">
+      <div class="card-title">📡 Connection Status</div>
+
+      <div id="statusBadge" class="status-badge connecting">
+        <div class="status-dot pulse"></div>
+        <span id="statusText">Checking...</span>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-row">
+          <span class="info-label">📱 Bot Number</span>
+          <span class="info-value" id="botNumber">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">⏰ Connected At</span>
+          <span class="info-value" id="connectedAt">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">⏱️ Uptime</span>
+          <span class="info-value green" id="uptime">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">💾 Memory</span>
+          <span class="info-value" id="memory">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">🔄 Reconnect Attempts</span>
+          <span class="info-value" id="reconnects">0</span>
+        </div>
+      </div>
+
+      <div data-ui="s9d101810">
+        <button class="btn btn-primary" onclick="refreshStatus()">
+          🔄 Refresh
+        </button>
+        <button class="btn btn-secondary" onclick="window.location.reload()">
+          ↺ Reload Page
+        </button>
+      </div>
+    </div>
+<!-- Bot Enable / Disable Toggle -->
+<div class="card" data-ui="sa66f410a">
+  <div class="card-title">🤖 Bot Control</div>
+
+  <div data-ui="s4e1dae57">
+
+    <!-- Status indicator -->
+    <div id="botEnabledStatus" data-ui="s5d5284f7">Checking...</div>
+
+    <!-- Toggle button -->
+    <button id="botToggleBtn" onclick="toggleBot()" data-ui="s4953f7bd">Loading...</button>
+
+    <!-- Active chats -->
+    <div data-ui="s91ff1b3a">
+      💬 Active Human Chats: <strong id="activeChatsCount">—</strong>
+    </div>
+
+  </div>
+</div>
+    <!-- ── QR CARD ── -->
+    <div class="card">
+      <div class="card-title">📷 QR Code Scanner</div>
+
+      <div class="qr-wrapper">
+        <div class="qr-box" id="qrBox">
+          <div class="qr-placeholder" id="qrPlaceholder">
+            <div class="icon">📱</div>
+            <div>Loading QR Code...</div>
+          </div>
+        </div>
+
+        <div class="qr-timer" id="qrTimer"></div>
+
+        <div data-ui="sd1956ddc">
+          <button class="btn btn-primary" onclick="loadQR()" id="refreshQRBtn">
+            🔄 Refresh QR
+          </button>
+          <button class="btn btn-secondary" onclick="downloadQR()" id="downloadQRBtn" data-ui="s6b99de8b">
+            ⬇️ Download
+          </button>
+        </div>
+
+        <p data-ui="s39440f1e">
+          Open WhatsApp → Settings → Linked Devices → Link a Device
+        </p>
+      </div>
+    </div>
+
+    <!-- ── BOT STATS CARD ── -->
+    <div class="card">
+      <div class="card-title">📊 Bot Statistics</div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-number" id="statSessions">—</div>
+          <div class="stat-label">Total Sessions</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number" id="statLinked">—</div>
+          <div class="stat-label">Linked Users</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number" id="statActive">—</div>
+          <div class="stat-label">Active Now</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-number" id="statTickets">—</div>
+          <div class="stat-label">Open Tickets</div>
+        </div>
+      </div>
+
+      <div data-ui="s4c0544d5">
+        <button class="btn btn-primary" onclick="loadStats()">
+          📊 Load Stats
+        </button>
+      </div>
+    </div>
+
+    <!-- ── BROADCAST CARD ── -->
+    <div class="card">
+      <div class="card-title">📢 Send Broadcast</div>
+
+      <textarea
+        class="broadcast-area"
+        id="broadcastMsg"
+        placeholder="Type your message to send to all linked WhatsApp users...">
+      </textarea>
+
+      <div data-ui="sf120801a">
+        <span data-ui="sddf67740" id="charCount">0 characters</span>
+        <button class="btn btn-primary" onclick="sendBroadcast()" id="broadcastBtn">
+          📢 Send to All Users
+        </button>
+      </div>
+    </div>
+
+    <!-- ── ACTIVITY LOG ── -->
+    <div class="card full-width">
+      <div class="card-title" data-ui="s40cb37ba">
+        <span>📋 Activity Log</span>
+        <button class="btn btn-secondary" onclick="clearLog()" data-ui="saf6eabb1">
+          Clear
+        </button>
+      </div>
+
+      <div class="log-box" id="logBox">
+        <div class="log-entry">
+          <span class="time">[--:--:--]</span>
+          <span class="text-gray"> Bot manager loaded. Fetching status...</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ══════════════════════════════════════════════════
+       BOT MANAGER JAVASCRIPT
+    ══════════════════════════════════════════════════ */
+
+    let qrInterval = null;
+    let statusInterval = null;
+    let qrTimerInterval = null;
+    let currentQRData = null;
+    let qrExpiresAt = null;
+
+    // ── Log Helper ──────────────────────────────────
+    function addLog(message, type = 'gray') {
+      const box = document.getElementById('logBox');
+      const time = new Date().toLocaleTimeString('en-NG');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="time">[${time}]</span> <span class="text-${type}"> ${message}</span>`;
+      box.appendChild(entry);
+      box.scrollTop = box.scrollHeight;
+
+      // Keep max 50 entries
+      while (box.children.length > 50) {
+        box.removeChild(box.firstChild);
+      }
+    }
+
+    // ── Alert Helper ─────────────────────────────────
+    function showAlert(message, type = 'success') {
+      const alert = document.getElementById('alert');
+      alert.textContent = message;
+      alert.className = `alert ${type} show`;
+      setTimeout(() => alert.classList.remove('show'), 4000);
+    }
+
+    // ── Format Uptime ─────────────────────────────────
+    function formatUptime(seconds) {
+      if (!seconds) return '—';
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      if (h > 0) return `${h}h ${m}m`;
+      if (m > 0) return `${m}m ${s}s`;
+      return `${s}s`;
+    }
+
+    // ══════════════════════════════════════════════════
+    // STATUS
+    // ══════════════════════════════════════════════════
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/bot/status', {
+          headers: { 'x-bot-secret': '' }
+        });
+
+        // Status endpoint is admin-only — use admin session
+        const data = await res.json();
+
+        const badge = document.getElementById('statusBadge');
+        const text = document.getElementById('statusText');
+        const dot = badge.querySelector('.status-dot');
+
+        if (data.connected) {
+          badge.className = 'status-badge online';
+          text.textContent = 'Online & Active';
+          dot.className = 'status-dot pulse';
+
+          document.getElementById('botNumber').textContent =
+            data.phoneNumber || '—';
+          document.getElementById('connectedAt').textContent =
+            data.connectedAt
+              ? new Date(data.connectedAt).toLocaleString('en-NG')
+              : '—';
+          document.getElementById('uptime').textContent =
+            formatUptime(data.uptime);
+          document.getElementById('memory').textContent =
+            `${data.memory || 0} MB`;
+          document.getElementById('reconnects').textContent =
+            data.reconnectAttempts || 0;
+
+          addLog('✅ Bot is online and connected', 'green');
+
+          // If connected, stop QR refresh
+          if (qrInterval) {
+            clearInterval(qrInterval);
+            qrInterval = null;
+          }
+
+          showConnectedQR();
+
+        } else {
+          badge.className = 'status-badge ' + (data.hasQR ? 'connecting' : 'offline');
+          text.textContent = data.hasQR ? 'Awaiting QR Scan' : 'Offline';
+          dot.className = 'status-dot' + (data.hasQR ? ' pulse' : '');
+
+          document.getElementById('botNumber').textContent = '—';
+          document.getElementById('connectedAt').textContent = '—';
+          document.getElementById('uptime').textContent =
+            formatUptime(data.uptime);
+          document.getElementById('memory').textContent =
+            `${data.memory || 0} MB`;
+
+          addLog(
+            data.hasQR ? '⏳ Waiting for QR scan...' : '❌ Bot is offline',
+            data.hasQR ? 'yellow' : 'red'
+          );
+
+          // Auto load QR if available
+          if (data.hasQR) loadQR();
+        }
+
+      } catch (err) {
+        addLog('⚠️ Could not fetch bot status', 'red');
+      }
+    }
+/* ══════════════════════════════════════════════════
+   BOT ENABLE / DISABLE
+══════════════════════════════════════════════════ */
+
+let botCurrentlyEnabled = true;
+
+async function loadBotEnabledState() {
+  try {
+    const res  = await fetch('/api/bot/bot-enabled');
+    const data = await res.json();
+    if (data.success) {
+      botCurrentlyEnabled = data.enabled;
+      updateBotToggleUI(data.enabled);
+    }
+  } catch (err) {
+    addLog('⚠️ Could not load bot state', 'red');
+  }
+}
+
+function updateBotToggleUI(enabled) {
+  const status = document.getElementById('botEnabledStatus');
+  const btn    = document.getElementById('botToggleBtn');
+
+  if (!status || !btn) return;
+
+  if (enabled) {
+    status.textContent         = '✅ Bot: ENABLED';
+    status.style.background    = 'rgba(34,197,94,0.15)';
+    status.style.color         = '#22c55e';
+    status.style.border        = '1px solid rgba(34,197,94,0.3)';
+    btn.textContent            = '🔴 Disable Bot';
+    btn.style.background       = 'rgba(239,68,68,0.15)';
+    btn.style.color            = '#ef4444';
+    btn.style.border           = '1px solid rgba(239,68,68,0.3)';
+  } else {
+    status.textContent         = '🔴 Bot: DISABLED';
+    status.style.background    = 'rgba(239,68,68,0.15)';
+    status.style.color         = '#ef4444';
+    status.style.border        = '1px solid rgba(239,68,68,0.3)';
+    btn.textContent            = '✅ Enable Bot';
+    btn.style.background       = 'rgba(34,197,94,0.15)';
+    btn.style.color            = '#22c55e';
+    btn.style.border           = '1px solid rgba(34,197,94,0.3)';
+  }
+}
+
+async function toggleBot() {
+  const newState = !botCurrentlyEnabled;
+  const btn      = document.getElementById('botToggleBtn');
+
+  btn.disabled    = true;
+  btn.textContent = '⏳ Updating...';
+
+  try {
+    const res  = await fetch('/api/bot/toggle', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ enabled: newState }),
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      botCurrentlyEnabled = newState;
+      updateBotToggleUI(newState);
+      showAlert(
+        newState ? '✅ Bot enabled successfully' : '🔴 Bot disabled successfully',
+        newState ? 'success' : 'error'
+      );
+      addLog(
+        newState ? '✅ Bot ENABLED by admin' : '🔴 Bot DISABLED by admin',
+        newState ? 'green' : 'red'
+      );
+    } else {
+      showAlert('❌ Could not toggle bot: ' + (data.msg || ''), 'error');
+    }
+  } catch (err) {
+    showAlert('❌ Network error', 'error');
+    addLog('⚠️ Toggle error: ' + err.message, 'red');
+  } finally {
+    btn.disabled = false;
+    updateBotToggleUI(botCurrentlyEnabled);
+  }
+}
+
+// Load on page start
+loadBotEnabledState();
+    // ══════════════════════════════════════════════════
+    // QR CODE
+    // ══════════════════════════════════════════════════
+
+    async function loadQR() {
+      const btn = document.getElementById('refreshQRBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Loading...';
+
+      try {
+        const res = await fetch('/api/bot/qr', {
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+
+        if (data.success && data.qr) {
+          showQRImage(data.qr);
+          qrExpiresAt = Date.now() + (data.expiresIn * 1000);
+          startQRTimer();
+          addLog('📷 QR Code loaded — please scan with WhatsApp', 'yellow');
+
+        } else if (data.msg?.includes('already connected')) {
+          showConnectedQR();
+          addLog('✅ Bot already connected', 'green');
+
+        } else {
+          showQRWaiting(data.msg || 'QR not ready yet');
+          addLog('⏳ ' + (data.msg || 'QR not available'), 'gray');
+
+          // Retry in 5 seconds
+          setTimeout(loadQR, 5000);
+        }
+
+      } catch (err) {
+        showQRWaiting('Error loading QR');
+        addLog('⚠️ QR load error: ' + err.message, 'red');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🔄 Refresh QR';
+      }
+    }
+
+    function showQRImage(qrDataUrl) {
+      const box = document.getElementById('qrBox');
+      currentQRData = qrDataUrl;
+
+      box.innerHTML = `<img src="${qrDataUrl}" alt="WhatsApp QR Code" id="qrImage">`;
+      document.getElementById('downloadQRBtn').style.display = 'inline-flex';
+    }
+
+    function showConnectedQR() {
+      const box = document.getElementById('qrBox');
+      box.innerHTML = `
+        <div class="qr-success">
+          <div class="icon">✅</div>
+          <div data-ui="s6a0976b9">Connected!</div>
+          <div data-ui="sc0e80d01">Bot is running</div>
+        </div>
+      `;
+      document.getElementById('qrTimer').textContent = '';
+      document.getElementById('downloadQRBtn').style.display = 'none';
+
+      if (qrTimerInterval) {
+        clearInterval(qrTimerInterval);
+        qrTimerInterval = null;
+      }
+    }
+
+    function showQRWaiting(message) {
+      const box = document.getElementById('qrBox');
+      box.innerHTML = `
+        <div class="qr-placeholder">
+          <div class="icon">⏳</div>
+          <div>${message}</div>
+        </div>
+      `;
+    }
+
+    function startQRTimer() {
+      if (qrTimerInterval) clearInterval(qrTimerInterval);
+
+      const timerEl = document.getElementById('qrTimer');
+
+      qrTimerInterval = setInterval(() => {
+        const remaining = Math.max(0, Math.round((qrExpiresAt - Date.now()) / 1000));
+
+        if (remaining <= 0) {
+          timerEl.textContent = '⚠️ QR expired — refreshing...';
+          clearInterval(qrTimerInterval);
+          setTimeout(loadQR, 1000);
+        } else {
+          timerEl.textContent = `⏱️ QR expires in ${remaining}s`;
+        }
+      }, 1000);
+    }
+
+    function downloadQR() {
+      if (!currentQRData) return;
+      const link = document.createElement('a');
+      link.download = 'ia-cafe-bot-qr.png';
+      link.href = currentQRData;
+      link.click();
+    }
+
+    // ══════════════════════════════════════════════════
+    // STATS
+    // ══════════════════════════════════════════════════
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/bot/admin/stats-summary');
+        const data = await res.json();
+
+        if (data.success) {
+          document.getElementById('statSessions').textContent =
+            data.totalSessions || 0;
+          document.getElementById('statLinked').textContent =
+            data.linkedUsers || 0;
+          document.getElementById('statActive').textContent =
+            data.activeNow || 0;
+          document.getElementById('statTickets').textContent =
+            data.openTickets || 0;
+
+          addLog(`📊 Stats: ${data.linkedUsers} linked, ${data.activeNow} active`, 'blue');
+        }
+      } catch (err) {
+        addLog('⚠️ Could not load stats', 'red');
+      }
+    }
+
+    // ══════════════════════════════════════════════════
+    // BROADCAST
+    // ══════════════════════════════════════════════════
+
+    document.getElementById('broadcastMsg').addEventListener('input', function () {
+      document.getElementById('charCount').textContent =
+        this.value.length + ' characters';
+    });
+
+    async function sendBroadcast() {
+      const message = document.getElementById('broadcastMsg').value.trim();
+
+      if (!message || message.length < 5) {
+        showAlert('Please enter a message (at least 5 characters)', 'error');
+        return;
+      }
+
+      if (!confirm(`Send this message to ALL linked WhatsApp users?\n\n"${message}"`)) {
+        return;
+      }
+
+      const btn = document.getElementById('broadcastBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Sending...';
+
+      try {
+        const res = await fetch('/api/bot/admin/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          showAlert(`✅ Broadcast sent to ${data.sent} users!`, 'success');
+          addLog(`📢 Broadcast sent: ${data.sent} delivered, ${data.failed} failed`, 'green');
+          document.getElementById('broadcastMsg').value = '';
+          document.getElementById('charCount').textContent = '0 characters';
+        } else {
+          showAlert('❌ Broadcast failed: ' + (data.msg || 'Unknown error'), 'error');
+        }
+
+      } catch (err) {
+        showAlert('❌ Network error — please try again', 'error');
+        addLog('⚠️ Broadcast error: ' + err.message, 'red');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '📢 Send to All Users';
+      }
+    }
+
+    // ══════════════════════════════════════════════════
+    // LOG
+    // ══════════════════════════════════════════════════
+
+    function clearLog() {
+      document.getElementById('logBox').innerHTML = '';
+      addLog('Log cleared', 'gray');
+    }
+
+    // ══════════════════════════════════════════════════
+    // AUTO REFRESH
+    // ══════════════════════════════════════════════════
+
+    // Refresh status every 10 seconds
+    statusInterval = setInterval(refreshStatus, 10000);
+
+    // Initial load
+    refreshStatus();
+    loadQR();
+    loadStats();
+
+    // Cleanup on leave
+    window.addEventListener('beforeunload', () => {
+      if (statusInterval) clearInterval(statusInterval);
+      if (qrInterval) clearInterval(qrInterval);
+      if (qrTimerInterval) clearInterval(qrTimerInterval);
+    });
+  </script>
+
+</body>
+</html>

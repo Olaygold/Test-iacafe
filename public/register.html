@@ -1,0 +1,69 @@
+<!doctype html>
+<html class="public-register studio-kit" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Create your account · IA CAFÉ</title>
+    <link rel="icon" href="/icons/icon-192x192.png" />
+
+    <script defer src="/js/account.js"></script>
+    <link rel="stylesheet" href="/style.css">
+</head>
+  <body class="studio access">
+    <header>
+      <div class="wrap bar">
+        <a class="cafe-logo" href="/"><img width="39" height="39" alt="" src="/images/cafe.svg">IA Café</a><a href="/about">About us</a><a href="/pricing">Pricing</a>
+      </div>
+    </header>
+    <div class="access-wrap"><div class="access-art"><strong>Your everyday<br>payments.</strong></div><main class="account">
+      <h1>Create your account</h1>
+      <p>Use a phone number and email you can access.</p>
+      <p id="feedback" role="alert"></p>
+      <form method="post" id="accountForm" action="/register">
+        <label>Full name<input name="fullName" required autocomplete="name" maxlength="100" /></label
+        ><label
+          >Email address<input
+            name="email"
+            required
+            type="email"
+            autocomplete="username"
+            maxlength="254"
+            inputmode="email" /></label
+        ><label
+          >Nigerian mobile number<input
+            type="tel"
+            name="phone"
+            inputmode="numeric"
+            pattern="0[789][01][0-9]{8}"
+            maxlength="11"
+            placeholder="08012345678"
+            required
+            autocomplete="tel" /></label
+        ><label for="password">Password · 10 characters minimum</label>
+        <div class="password">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            autocomplete="new-password"
+            minlength="10"
+          /><button id="reveal" type="button">Show</button>
+        </div>
+        <input type="hidden" name="ref" />
+        <p id="referral"></p>
+        <label
+          ><input type="checkbox" name="terms" required /><span
+            >I agree to the
+            <a href="/terms" target="_blank" rel="noopener">terms and privacy notice</a>.</span
+          ></label
+        ><input type="hidden" name="returnUrl" /><button type="submit" class="primary">
+          Create account
+        </button>
+      </form>
+      <div class="secondary"><a id="alternate" href="/login">Back to sign in</a></div>
+    </main></div>
+  </body>
+</html>

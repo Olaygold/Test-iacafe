@@ -1,0 +1,74 @@
+<!doctype html>
+<html class="public-docs-webhooks studio-kit" lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signed API webhooks · IA CAFÉ</title>
+    <meta
+      name="description"
+      content="Configure IA CAFÉ API order events, verify delivery signatures and handle retries."
+    />
+    <link rel="canonical" href="https://iacafe.com.ng/docs/webhooks" />
+
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+  <body class="studio">
+    <header>
+      <nav class="wrap bar">
+        <a class="mark" href="/">IA CAFÉ</a><a href="/developer">Developer guide</a
+        ><a href="/profile">Manage webhooks</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <h1>API order webhooks</h1>
+      <p>
+        In Profile → Developer Tools, add a public HTTPS endpoint on port 443. Choose
+        <code>transaction.created</code>, <code>transaction.status_changed</code> or both. Leave the
+        secret blank to generate one, then copy it to your server’s secret store. Do not put it in
+        your browser or logs.
+      </p>
+      <h2>Verify every delivery</h2>
+      <p>
+        IA CAFÉ sends a JSON POST with <code>id</code>, <code>type</code>,
+        <code>created_at</code> and <code>data</code>. Read the unmodified body as a Buffer before
+        parsing JSON. The Unix timestamp is in seconds. This Node.js example allows five minutes of
+        clock difference.
+      </p>
+      <pre>
+const crypto = require('node:crypto');
+function verified(headers, raw, secret) {
+  const t = headers['x-vtu-timestamp'];
+  const sig = headers['x-vtu-signature'];
+  if (!secret || !Buffer.isBuffer(raw)) return false;
+  if (!/^[0-9]{10}$/.test(t) ||
+      Math.abs(Date.now()/1000 - Number(t)) &gt; 300 ||
+      !/^[0-9a-f]{64}$/.test(sig)) return false;
+  const expected = crypto.createHmac('sha256',secret)
+    .update(t + '.').update(raw).digest();
+  return crypto.timingSafeEqual(expected,
+    Buffer.from(sig,'hex'));
+}</pre>
+      <h2>Handle retries safely</h2>
+      <p>
+        Reject invalid signatures. Ignore test deliveries with <code>data.sample</code> set. Match
+        the event type to your subscription. Store the payload ID under a unique constraint and
+        acknowledge with a 2xx response only after durable storage. A duplicate should receive 2xx
+        without repeating your business action.
+      </p>
+      <p>
+        The <code>X-VTU-Delivery</code> header identifies an attempt, not the event. A retry can
+        carry a different delivery header. Do not credit a wallet on an order-created event. For
+        missing, delayed or contradictory updates, <a href="/docs/orders">check the order</a> using
+        the original request ID.
+      </p>
+      <h2>Delivery log</h2>
+      <p>
+        Profile shows the last 30 queued deliveries and their attempt counts. A dead entry needs
+        review. Delivery requires a running worker; do not assume that an absent notification means
+        a failed payment.
+      </p>
+      <p><a href="/docs/wallet">Wallet API</a> · <a href="/support">Support</a></p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,1480 @@
+
+<!DOCTYPE html>
+<html class="public-docs-a2c ui-docs" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airtime to Cash API - IA-Café Documentation</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="airtime-to-cash">
+
+    <!-- Sidebar -->
+    <div id="sidebarContainer"></div>
+
+    <main class="main">
+
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/developer">Docs</a>
+            <span>/</span>
+            <a href="/developer#endpoints">Endpoints</a>
+            <span>/</span>
+            <span class="current">Airtime to Cash</span>
+        </div>
+
+        <!-- Header -->
+        <header class="page-header">
+            <h1 class="page-title">💸 Airtime to Cash (A2C) API</h1>
+            <p class="page-subtitle">
+                Convert airtime to wallet cash instantly. Supports MTN, Airtel, Glo and 9mobile.
+                Uses a secure 3-step OTP flow with smart session caching —
+                verified users skip re-verification for up to 2 hours.
+            </p>
+        </header>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- QUICK OVERVIEW                                  -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">📊 Quick Overview</h2>
+
+            <div class="cards-grid">
+                <div class="info-card">
+                    <div class="info-card-icon">⚡</div>
+                    <h3 class="info-card-title">Instant Credit</h3>
+                    <p class="info-card-text">Wallet credited immediately on success</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">🔒</div>
+                    <h3 class="info-card-title">OTP Secured</h3>
+                    <p class="info-card-text">3-step verification protects every transfer</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">♻️</div>
+                    <h3 class="info-card-title">Smart Sessions</h3>
+                    <p class="info-card-text">Verified sessions cached for 2 hours</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">📞</div>
+                    <h3 class="info-card-title">All Networks</h3>
+                    <p class="info-card-text">MTN, Airtel, Glo, 9mobile</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- PRICING                                         -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">💰 Pricing & Charges</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User Type</th>
+                            <th>Charge %</th>
+                            <th>Flat Fee</th>
+                            <th>Example — ₦1,000 airtime</th>
+                            <th>Example — ₦200 airtime</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>API Users</strong></td>
+                            <td><code class="inline-code">8%</code></td>
+                            <td>
+                                ₦0 if amount ≥ ₦500<br>
+                                <small data-ui="s5872de20">Configured via env</small>
+                            </td>
+                            <td>
+                                Charge: ₦80<br>
+                                <strong data-ui="sf918b2a5">You get: ₦920</strong>
+                            </td>
+                            <td>
+                                Charge: ₦16<br>
+                                <strong data-ui="sf918b2a5">You get: ₦184</strong>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Website Users</strong></td>
+                            <td><code class="inline-code">10%</code></td>
+                            <td>
+                                ₦0 if amount ≥ ₦500<br>
+                                <small data-ui="s5872de20">Configured via env</small>
+                            </td>
+                            <td>
+                                Charge: ₦100<br>
+                                <strong data-ui="sf918b2a5">You get: ₦900</strong>
+                            </td>
+                            <td>
+                                Charge: ₦20<br>
+                                <strong data-ui="sf918b2a5">You get: ₦180</strong>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-info" data-ui="s1b0f4999">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>
+                    <strong>Limits:</strong>
+                    Minimum <strong>₦100</strong> · Maximum <strong>₦50,000</strong> per transaction.
+                    Flat fee (if any) is set server-side via environment config —
+                    always call <code class="inline-code">GET /a2c/config</code> to get current rates.
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- HOW IT WORKS                                    -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🔄 How It Works</h2>
+
+            <div class="flow-steps">
+
+                <div class="flow-step">
+                    <div class="flow-step-num">1</div>
+                    <div class="flow-step-body">
+                        <h4>Request OTP</h4>
+                        <p>
+                            Send the phone number and network.
+                            An OTP is sent to the SIM card.
+                            If a valid cached session exists (within 2 hours),
+                            we return it immediately —
+                            <strong>no new OTP is sent.</strong>
+                            Check the <code class="inline-code">step</code> field in the response.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-step-num">2</div>
+                    <div class="flow-step-body">
+                        <h4>Verify OTP</h4>
+                        <p>
+                            Submit the OTP received on the phone.
+                            On success the session is marked as verified
+                            and cached for <strong>2 hours</strong>.
+                            Skip this step if step 1 returned
+                            <code class="inline-code">"step": 3</code>.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-step-num">3</div>
+                    <div class="flow-step-body">
+                        <h4>Transfer Airtime</h4>
+                        <p>
+                            Submit the airtime amount and the SIM's
+                            <strong>Share &amp; Sell PIN</strong>.
+                            The network transfers the airtime and
+                            your wallet is credited instantly on success.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flow-step flow-step-success">
+                    <div class="flow-step-num">✓</div>
+                    <div class="flow-step-body">
+                        <h4>Wallet Credited</h4>
+                        <p>
+                            Your wallet balance is updated instantly.
+                            A webhook fires with event
+                            <code class="inline-code">transaction.status_changed</code>
+                            and status <code class="inline-code">completed-api</code>
+                            to your configured webhook URL.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="alert alert-success" data-ui="sa26bda7d">
+                <i class="bi bi-lightning-charge-fill"></i>
+                <div>
+                    <strong>Session Caching (2 Hours):</strong>
+                    Once OTP is verified, the <code class="inline-code">session_id</code>
+                    stays active for 2 hours. Calling step 1 again for the same
+                    phone + network within that window returns
+                    <code class="inline-code">"step": 3</code> —
+                    skip straight to transfer with no new OTP!
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- NETWORK IDS                                     -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">📡 Network IDs & Aliases</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Network</th>
+                            <th>Key</th>
+                            <th>ID</th>
+                            <th>All Accepted Values</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>MTN</strong></td>
+                            <td><code class="inline-code">mtn</code></td>
+                            <td><code class="inline-code">1</code></td>
+                            <td><code class="inline-code">mtn</code> · <code class="inline-code">mtn-ng</code> · <code class="inline-code">1</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Airtel</strong></td>
+                            <td><code class="inline-code">airtel</code></td>
+                            <td><code class="inline-code">2</code></td>
+                            <td><code class="inline-code">airtel</code> · <code class="inline-code">airtel-ng</code> · <code class="inline-code">2</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Glo</strong></td>
+                            <td><code class="inline-code">glo</code></td>
+                            <td><code class="inline-code">3</code></td>
+                            <td><code class="inline-code">glo</code> · <code class="inline-code">glo-ng</code> · <code class="inline-code">3</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>9mobile</strong></td>
+                            <td><code class="inline-code">9mobile</code></td>
+                            <td><code class="inline-code">4</code></td>
+                            <td><code class="inline-code">9mobile</code> · <code class="inline-code">etisalat</code> · <code class="inline-code">9mobile-ng</code> · <code class="inline-code">4</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ALL ENDPOINTS TABLE                             -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🗂️ All Endpoints</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th>Endpoint</th>
+                            <th>Auth</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="method method-get">GET</span></td>
+                            <td><code class="inline-code">/devapi/v1/a2c/config</code></td>
+                            <td>None</td>
+                            <td>Get current pricing, limits, networks</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><code class="inline-code">/devapi/v1/a2c/check-session</code></td>
+                            <td>Required</td>
+                            <td>Check if active session exists for phone + network</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><code class="inline-code">/devapi/v1/a2c/request-otp</code></td>
+                            <td>Required</td>
+                            <td>Step 1 — Request OTP (or return cached session)</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><code class="inline-code">/devapi/v1/a2c/verify-otp</code></td>
+                            <td>Required</td>
+                            <td>Step 2 — Verify OTP received on phone</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><code class="inline-code">/devapi/v1/a2c/transfer</code></td>
+                            <td>Required</td>
+                            <td>Step 3 — Transfer airtime &amp; credit wallet</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-get">GET</span></td>
+                            <td><code class="inline-code">/devapi/v1/a2c/recent</code></td>
+                            <td>Required</td>
+                            <td>Get recent A2C transactions</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ENDPOINT 1: CONFIG                              -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">⚙️ GET /a2c/config</h2>
+            <p data-ui="sd73cbb44">
+                Returns the current A2C pricing configuration — charge percent,
+                flat fee, limits and supported networks.
+                <strong>No authentication required.</strong>
+                Call this first to show accurate pricing to your users.
+            </p>
+
+            <div class="endpoint-box">
+                <span class="method method-get">GET</span>
+                <span class="endpoint-url">/devapi/v1/a2c/config</span>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/a2c/config"</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"charge_percent"</span>:     <span class="number">8</span>,
+    <span class="key">"flat_fee"</span>:           <span class="number">0</span>,
+    <span class="key">"flat_fee_threshold"</span>: <span class="number">500</span>,
+    <span class="key">"min_amount"</span>:         <span class="number">100</span>,
+    <span class="key">"max_amount"</span>:         <span class="number">50000</span>,
+    <span class="key">"session_hours"</span>:      <span class="number">2</span>,
+    <span class="key">"note"</span>:              <span class="string">"8% charge only. No flat fee."</span>,
+    <span class="key">"networks"</span>: [
+      { <span class="key">"key"</span>: <span class="string">"mtn"</span>,     <span class="key">"id"</span>: <span class="string">"1"</span>, <span class="key">"name"</span>: <span class="string">"MTN"</span>     },
+      { <span class="key">"key"</span>: <span class="string">"airtel"</span>,  <span class="key">"id"</span>: <span class="string">"2"</span>, <span class="key">"name"</span>: <span class="string">"Airtel"</span>  },
+      { <span class="key">"key"</span>: <span class="string">"glo"</span>,     <span class="key">"id"</span>: <span class="string">"3"</span>, <span class="key">"name"</span>: <span class="string">"Glo"</span>     },
+      { <span class="key">"key"</span>: <span class="string">"9mobile"</span>, <span class="key">"id"</span>: <span class="string">"4"</span>, <span class="key">"name"</span>: <span class="string">"9mobile"</span> }
+    ]
+  }
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ENDPOINT 2: CHECK SESSION                       -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🔍 POST /a2c/check-session</h2>
+            <p data-ui="sd73cbb44">
+                Check if a valid verified session already exists for a phone + network.
+                Call this <strong>before step 1</strong> to avoid unnecessary OTP requests.
+                Returns the current step the user is on.
+            </p>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/a2c/check-session</span>
+            </div>
+
+            <h3 data-ui="sbf720c4b">Request Body</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">phone</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Phone number to check</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">network</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Network key or ID</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/a2c/check-session" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "phone":   "08012345678",
+    "network": "mtn"
+  }'</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — Active Session Found</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>:     <span class="boolean">true</span>,
+  <span class="key">"has_session"</span>: <span class="boolean">true</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"session_id"</span>:   <span class="number">42</span>,
+    <span class="key">"client_id"</span>:    <span class="string">"abc123xyz"</span>,
+    <span class="key">"phone"</span>:        <span class="string">"08012345678"</span>,
+    <span class="key">"network"</span>:      <span class="string">"mtn"</span>,
+    <span class="key">"network_name"</span>: <span class="string">"MTN"</span>,
+    <span class="key">"otp_verified"</span>: <span class="boolean">true</span>,
+    <span class="key">"current_step"</span>: <span class="number">3</span>,
+    <span class="key">"expires_at"</span>:   <span class="string">"2024-01-01T14:00:00Z"</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — No Active Session</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>:     <span class="boolean">true</span>,
+  <span class="key">"has_session"</span>: <span class="boolean">false</span>,
+  <span class="key">"message"</span>:     <span class="string">"No active session. Start with step 1."</span>
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ENDPOINT 3: STEP 1                             -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">📱 Step 1 — POST /a2c/request-otp</h2>
+            <p data-ui="sd73cbb44">
+                Initiates the A2C flow by sending an OTP to the SIM card.
+                If a valid session already exists for the same phone + network,
+                it is returned immediately — <strong>no new OTP is sent.</strong>
+                Always check the <code class="inline-code">step</code> field in the response
+                to know what to do next.
+            </p>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/a2c/request-otp</span>
+            </div>
+
+            <h3 data-ui="sbf720c4b">Request Body</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Accepted Aliases</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">phone</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>mobile, phoneNumber, phone_number</td>
+                            <td>Phone number on the SIM with airtime</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">network</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>service_id, network_id</td>
+                            <td>Network name or numeric ID</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/a2c/request-otp" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "phone":   "08012345678",
+    "network": "mtn"
+  }'</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — OTP Sent (New Session)</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"step"</span>:    <span class="number">2</span>,
+  <span class="key">"message"</span>: <span class="string">"OTP sent. Verify with step 2."</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"session_id"</span>:   <span class="number">42</span>,
+    <span class="key">"client_id"</span>:    <span class="string">"abc123xyz"</span>,
+    <span class="key">"phone"</span>:        <span class="string">"08012345678"</span>,
+    <span class="key">"network"</span>:      <span class="string">"mtn"</span>,
+    <span class="key">"network_name"</span>: <span class="string">"MTN"</span>,
+    <span class="key">"network_id"</span>:   <span class="string">"1"</span>,
+    <span class="key">"otp_verified"</span>: <span class="boolean">false</span>,
+    <span class="key">"expires_at"</span>:   <span class="string">"2024-01-01T14:00:00Z"</span>,
+    <span class="key">"cached"</span>:       <span class="boolean">false</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — Cached Session (Go Straight to Step 3)</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"step"</span>:    <span class="number">3</span>,
+  <span class="key">"message"</span>: <span class="string">"Active session. Skip to step 3 (transfer)."</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"session_id"</span>:   <span class="number">42</span>,
+    <span class="key">"client_id"</span>:    <span class="string">"abc123xyz"</span>,
+    <span class="key">"phone"</span>:        <span class="string">"08012345678"</span>,
+    <span class="key">"network"</span>:      <span class="string">"mtn"</span>,
+    <span class="key">"network_name"</span>: <span class="string">"MTN"</span>,
+    <span class="key">"network_id"</span>:   <span class="string">"1"</span>,
+    <span class="key">"otp_verified"</span>: <span class="boolean">true</span>,
+    <span class="key">"expires_at"</span>:   <span class="string">"2024-01-01T14:00:00Z"</span>,
+    <span class="key">"cached"</span>:       <span class="boolean">true</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>
+                    <strong>Always check <code class="inline-code">step</code> in the response.</strong>
+                    If it returns <code class="inline-code">3</code>, jump straight to
+                    <code class="inline-code">/a2c/transfer</code> —
+                    no OTP verification needed!
+                    If it returns <code class="inline-code">2</code>,
+                    proceed to <code class="inline-code">/a2c/verify-otp</code>.
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ENDPOINT 4: STEP 2                             -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">✅ Step 2 — POST /a2c/verify-otp</h2>
+            <p data-ui="sd73cbb44">
+                Submit the OTP received on the phone to verify the session.
+                Once verified, the session is cached for 2 hours.
+                If you already verified before, calling this again returns success immediately.
+            </p>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/a2c/verify-otp</span>
+            </div>
+
+            <h3 data-ui="sbf720c4b">Request Body</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">session_id</code></td>
+                            <td>number</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>
+                                The <code class="inline-code">session_id</code>
+                                returned from step 1
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">otp</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>The OTP code received on the phone via SMS</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/a2c/verify-otp" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "session_id": 42,
+    "otp":        "123456"
+  }'</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — OTP Verified</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"step"</span>:    <span class="number">3</span>,
+  <span class="key">"message"</span>: <span class="string">"OTP verified. Proceed to step 3 (transfer)."</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"session_id"</span>:   <span class="number">42</span>,
+    <span class="key">"client_id"</span>:    <span class="string">"abc123xyz"</span>,
+    <span class="key">"phone"</span>:        <span class="string">"08012345678"</span>,
+    <span class="key">"network"</span>:      <span class="string">"mtn"</span>,
+    <span class="key">"network_name"</span>: <span class="string">"MTN"</span>,
+    <span class="key">"network_id"</span>:   <span class="string">"1"</span>,
+    <span class="key">"otp_verified"</span>: <span class="boolean">true</span>,
+    <span class="key">"expires_at"</span>:   <span class="string">"2024-01-01T14:00:00Z"</span>
+  }
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ENDPOINT 5: STEP 3 — TRANSFER                  -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">💸 Step 3 — POST /a2c/transfer</h2>
+            <p data-ui="sd73cbb44">
+                The final step. Submit the airtime amount and the SIM's
+                Share &amp; Sell PIN to complete the conversion.
+                On success your wallet is credited immediately.
+            </p>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/a2c/transfer</span>
+            </div>
+
+            <h3 data-ui="sbf720c4b">Request Body</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Aliases</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">session_id</code></td>
+                            <td>number</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>—</td>
+                            <td>From step 1 or step 2 response</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">amount</code></td>
+                            <td>number</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>amt</td>
+                            <td>Airtime amount to convert (₦100 – ₦50,000)</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">pin</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>sim_pin</td>
+                            <td>
+                                SIM Share &amp; Sell PIN (4–6 digits).
+                                This is set on the SIM card by the network —
+                                <strong>not your IA Café PIN.</strong>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">request_id</code></td>
+                            <td>string</td>
+                            <td><span class="optional">Optional</span></td>
+                            <td>requestId, ref</td>
+                            <td>
+                                Your unique transaction reference.
+                                Auto-generated if not provided.
+                                Used for idempotency — same ID never processes twice.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    <strong>About the SIM PIN:</strong>
+                    This is the <strong>Share &amp; Sell PIN</strong> the SIM owner
+                    set on their network (usually by dialing a USSD code on the SIM).
+                    It is <strong>NOT</strong> your IA Café account PIN or password.
+                    PIN length varies by network — typically 4 to 6 digits.
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/a2c/transfer" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "session_id": 42,
+    "amount":     1000,
+    "pin":        "1234",
+    "request_id": "a2c_myref_1704067200"
+  }'</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Success Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"₦920 credited to wallet"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"request_id"</span>:     <span class="string">"a2c_myref_1704067200"</span>,
+    <span class="key">"phone"</span>:          <span class="string">"08012345678"</span>,
+    <span class="key">"network"</span>:        <span class="string">"mtn"</span>,
+    <span class="key">"network_name"</span>:   <span class="string">"MTN"</span>,
+    <span class="key">"airtime_amount"</span>: <span class="number">1000</span>,
+    <span class="key">"charge_percent"</span>: <span class="number">8</span>,
+    <span class="key">"flat_fee"</span>:       <span class="number">0</span>,
+    <span class="key">"total_charge"</span>:   <span class="number">80</span>,
+    <span class="key">"payout"</span>:         <span class="number">920</span>,
+    <span class="key">"balance_before"</span>: <span class="string">"5000.00"</span>,
+    <span class="key">"balance_after"</span>:  <span class="string">"5920.00"</span>,
+    <span class="key">"status"</span>:         <span class="string">"success"</span>,
+    <span class="key">"provider"</span>:       <span class="string">"VTU 3"</span>
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Success Response — With Flat Fee (when enabled)</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"₦114 credited to wallet"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"request_id"</span>:     <span class="string">"a2c_myref_1704067201"</span>,
+    <span class="key">"phone"</span>:          <span class="string">"08012345678"</span>,
+    <span class="key">"network"</span>:        <span class="string">"mtn"</span>,
+    <span class="key">"network_name"</span>:   <span class="string">"MTN"</span>,
+    <span class="key">"airtime_amount"</span>: <span class="number">200</span>,
+    <span class="key">"charge_percent"</span>: <span class="number">8</span>,
+    <span class="key">"flat_fee"</span>:       <span class="number">50</span>,
+    <span class="key">"total_charge"</span>:   <span class="number">66</span>,
+    <span class="key">"payout"</span>:         <span class="number">134</span>,
+    <span class="key">"balance_before"</span>: <span class="string">"5000.00"</span>,
+    <span class="key">"balance_after"</span>:  <span class="string">"5134.00"</span>,
+    <span class="key">"status"</span>:         <span class="string">"success"</span>,
+    <span class="key">"provider"</span>:       <span class="string">"VTU 3"</span>
+  }
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ENDPOINT 6: RECENT                             -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🕐 GET /a2c/recent</h2>
+            <p data-ui="sd73cbb44">
+                Returns your most recent A2C transactions.
+                Use the optional <code class="inline-code">limit</code> query
+                parameter to control how many records to return (max 50).
+            </p>
+
+            <div class="endpoint-box">
+                <span class="method method-get">GET</span>
+                <span class="endpoint-url">/devapi/v1/a2c/recent?limit=10</span>
+            </div>
+
+            <h3 data-ui="sbf720c4b">Query Parameters</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Default</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">limit</code></td>
+                            <td>number</td>
+                            <td><span class="optional">Optional</span></td>
+                            <td>10</td>
+                            <td>Number of records to return (max 50)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/a2c/recent?limit=5" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"count"</span>:   <span class="number">2</span>,
+  <span class="key">"data"</span>: [
+    {
+      <span class="key">"id"</span>:             <span class="number">101</span>,
+      <span class="key">"request_id"</span>:    <span class="string">"a2c_myref_1704067200"</span>,
+      <span class="key">"phone_number"</span>:  <span class="string">"08012345678"</span>,
+      <span class="key">"network_name"</span>:  <span class="string">"mtn"</span>,
+      <span class="key">"amount"</span>:         <span class="string">"1000.00"</span>,
+      <span class="key">"charge_percent"</span>: <span class="number">8</span>,
+      <span class="key">"flat_fee"</span>:       <span class="string">"0.00"</span>,
+      <span class="key">"total_charge"</span>:   <span class="string">"80.00"</span>,
+      <span class="key">"payout_amount"</span>:  <span class="string">"920.00"</span>,
+      <span class="key">"balance_before"</span>: <span class="string">"5000.00"</span>,
+      <span class="key">"balance_after"</span>:  <span class="string">"5920.00"</span>,
+      <span class="key">"status"</span>:         <span class="string">"success"</span>,
+      <span class="key">"message"</span>:        <span class="string">"Transfer successful"</span>,
+      <span class="key">"created_at"</span>:    <span class="string">"2024-01-01T12:00:00Z"</span>,
+      <span class="key">"completed_at"</span>:  <span class="string">"2024-01-01T12:00:05Z"</span>
+    },
+    {
+      <span class="key">"id"</span>:             <span class="number">100</span>,
+      <span class="key">"request_id"</span>:    <span class="string">"a2c_myref_1704060000"</span>,
+      <span class="key">"phone_number"</span>:  <span class="string">"08098765432"</span>,
+      <span class="key">"network_name"</span>:  <span class="string">"airtel"</span>,
+      <span class="key">"amount"</span>:         <span class="string">"500.00"</span>,
+      <span class="key">"charge_percent"</span>: <span class="number">8</span>,
+      <span class="key">"flat_fee"</span>:       <span class="string">"0.00"</span>,
+      <span class="key">"total_charge"</span>:   <span class="string">"40.00"</span>,
+      <span class="key">"payout_amount"</span>:  <span class="string">"460.00"</span>,
+      <span class="key">"balance_before"</span>: <span class="string">"4540.00"</span>,
+      <span class="key">"balance_after"</span>:  <span class="string">"5000.00"</span>,
+      <span class="key">"status"</span>:         <span class="string">"success"</span>,
+      <span class="key">"message"</span>:        <span class="string">"Transfer successful"</span>,
+      <span class="key">"created_at"</span>:    <span class="string">"2024-01-01T10:00:00Z"</span>,
+      <span class="key">"completed_at"</span>:  <span class="string">"2024-01-01T10:00:04Z"</span>
+    }
+  ]
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ERROR CODES                                     -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">⚠️ Error Codes & What They Mean</h2>
+
+            <div class="alert alert-warning" data-ui="s8677744d">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    <strong>Important:</strong>
+                    A <code class="inline-code">400</code> or
+                    <code class="inline-code">422</code> does NOT always mean
+                    <em>you sent wrong data.</em>
+                    It can also mean the <strong>network/provider rejected the request</strong>
+                    — for example wrong PIN, insufficient airtime balance, Share &amp; Sell
+                    not enabled on the SIM, or daily transfer limit exceeded.
+                    Always read <code class="inline-code">error.message</code> carefully.
+                </div>
+            </div>
+
+            <!-- Validation Errors -->
+            <h3 data-ui="scfb0cd1d">
+                🔴 Validation Errors (Your Request)
+            </h3>
+            <div class="table-wrapper" data-ui="sc071b4ab">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HTTP</th>
+                            <th>error.code</th>
+                            <th>What it means</th>
+                            <th>How to fix</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">400</code></td>
+                            <td><code class="inline-code">missing_fields</code></td>
+                            <td>Required field(s) not sent</td>
+                            <td>Check the request body — add the missing fields</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">400</code></td>
+                            <td><code class="inline-code">invalid_phone</code></td>
+                            <td>Phone number format is wrong</td>
+                            <td>Use 11-digit format: 08012345678 or 2348012345678</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">400</code></td>
+                            <td><code class="inline-code">invalid_network</code></td>
+                            <td>Network not recognised</td>
+                            <td>Use: mtn / airtel / glo / 9mobile or IDs 1–4</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">400</code></td>
+                            <td><code class="inline-code">invalid_amount</code></td>
+                            <td>Amount out of allowed range</td>
+                            <td>Amount must be between ₦100 and ₦50,000</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">400</code></td>
+                            <td><code class="inline-code">invalid_pin</code></td>
+                            <td>PIN format is wrong</td>
+                            <td>PIN must be 4–6 digits (numbers only, no letters)</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">400</code></td>
+                            <td><code class="inline-code">otp_not_verified</code></td>
+                            <td>Tried to transfer before verifying OTP</td>
+                            <td>Complete step 2 (verify-otp) first</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">400</code></td>
+                            <td><code class="inline-code">amount_too_small</code></td>
+                            <td>Payout is zero or negative after charges</td>
+                            <td>Increase the amount</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">404</code></td>
+                            <td><code class="inline-code">session_expired</code></td>
+                            <td>Session not found or older than 2 hours</td>
+                            <td>Start from step 1 again</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">409</code></td>
+                            <td><code class="inline-code">duplicate_request</code></td>
+                            <td>request_id already used</td>
+                            <td>Use a new unique request_id</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Provider Errors -->
+            <h3 data-ui="scfb0cd1d">
+                🟠 Provider / Network Errors (Not Your Fault)
+            </h3>
+            <p data-ui="sd73cbb44">
+                These errors return as <code class="inline-code">422</code> or
+                <code class="inline-code">502</code>.
+                Your request was valid but the <strong>network or provider rejected it.</strong>
+                The user needs to fix something on their SIM.
+            </p>
+            <div class="table-wrapper" data-ui="sc071b4ab">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HTTP</th>
+                            <th>error.code</th>
+                            <th>What it means</th>
+                            <th>What to do</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">422</code></td>
+                            <td><code class="inline-code">otp_invalid</code></td>
+                            <td>Wrong OTP entered</td>
+                            <td>
+                                Check SMS inbox and enter the correct OTP.
+                                OTPs expire quickly — request a new one if needed.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">422</code></td>
+                            <td><code class="inline-code">otp_request_failed</code></td>
+                            <td>Provider could not send OTP to the phone</td>
+                            <td>
+                                The number may not be registered for Share &amp; Sell.
+                                Ask the user to activate it via USSD on their SIM first.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">422</code></td>
+                            <td><code class="inline-code">transfer_failed</code></td>
+                            <td>Provider rejected the airtime transfer</td>
+                            <td>
+                                Common causes:
+                                <ul data-ui="sbba44073">
+                                    <li>
+                                        <strong>Wrong PIN</strong> —
+                                        SIM Share &amp; Sell PIN is incorrect.
+                                        This is NOT the account password.
+                                    </li>
+                                    <li>
+                                        <strong>Insufficient airtime</strong> —
+                                        The SIM does not have enough airtime balance.
+                                    </li>
+                                    <li>
+                                        <strong>Share &amp; Sell not activated</strong> —
+                                        The user has not enabled this feature on their SIM.
+                                    </li>
+                                    <li>
+                                        <strong>Daily/monthly limit reached</strong> —
+                                        Networks impose caps on airtime sharing.
+                                        Try again the next day.
+                                    </li>
+                                    <li>
+                                        <strong>Wrong amount</strong> —
+                                        Some networks have minimum transfer amounts.
+                                    </li>
+                                </ul>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">502</code></td>
+                            <td><code class="inline-code">provider_error</code></td>
+                            <td>Provider API returned an unexpected error</td>
+                            <td>
+                                Retry after a few seconds.
+                                If it persists, contact IA Café support.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">503</code></td>
+                            <td><code class="inline-code">provider_unavailable</code></td>
+                            <td>A2C service is temporarily unavailable</td>
+                            <td>Try again later or contact support</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Auth Errors -->
+            <h3 data-ui="scfb0cd1d">
+                🔑 Authentication & Server Errors
+            </h3>
+            <div class="table-wrapper" data-ui="sc071b4ab">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HTTP</th>
+                            <th>error.code</th>
+                            <th>What it means</th>
+                            <th>How to fix</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">401</code></td>
+                            <td><code class="inline-code">unauthorized</code></td>
+                            <td>Missing or invalid API key</td>
+                            <td>
+                                Add your API key in the
+                                <code class="inline-code">Authorization: Bearer YOUR_KEY</code> header
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">429</code></td>
+                            <td><code class="inline-code">rate_limited</code></td>
+                            <td>Too many requests sent too fast</td>
+                            <td>Slow down — default limit is 60 requests per minute</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">500</code></td>
+                            <td><code class="inline-code">server_error</code></td>
+                            <td>Something broke on our server</td>
+                            <td>Retry once. If it persists contact support immediately</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Error response format -->
+            <h3 data-ui="scfb0cd1d">
+                Error Response Format
+            </h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Error Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">false</span>,
+  <span class="key">"error"</span>: {
+    <span class="key">"code"</span>:    <span class="string">"transfer_failed"</span>,
+    <span class="key">"message"</span>: <span class="string">"Incorrect PIN. Please check your share and sell PIN."</span>
+  },
+  <span class="key">"request_id"</span>: <span class="string">"a2c_myref_1704067200"</span>
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- IMPORTANT NOTES                                 -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">📌 Important Notes</h2>
+
+            <div class="alert alert-danger" data-ui="s87c136df">
+                <i class="bi bi-shield-exclamation"></i>
+                <div>
+                    <strong>Share &amp; Sell PIN is Required:</strong>
+                    The SIM owner must activate Share &amp; Sell on their SIM
+                    and set a PIN before A2C can work.
+                    This is done by dialing a USSD code on the SIM card —
+                    it is <strong>NOT</strong> the same as an IA Café account PIN,
+                    ATM PIN, or password. Each network has a different USSD code to set it up.
+                </div>
+            </div>
+
+            <div class="alert alert-warning" data-ui="s87c136df">
+                <i class="bi bi-clock-fill"></i>
+                <div>
+                    <strong>Session Expires in 2 Hours:</strong>
+                    After OTP is verified, the
+                    <code class="inline-code">session_id</code> is active for 2 hours.
+                    Within that window the same phone + network goes straight to step 3.
+                    After 2 hours start from step 1 again.
+                </div>
+            </div>
+
+            <div class="alert alert-info" data-ui="s87c136df">
+                <i class="bi bi-fingerprint"></i>
+                <div>
+                    <strong>Use request_id for Idempotency:</strong>
+                    Always send your own unique
+                    <code class="inline-code">request_id</code>.
+                    If you send the same ID twice, the second request returns
+                    <code class="inline-code">409 duplicate_request</code> —
+                    protecting you from accidental double transfers.
+                </div>
+            </div>
+
+            <div class="alert alert-info" data-ui="s87c136df">
+                <i class="bi bi-wallet2"></i>
+                <div>
+                    <strong>Wallet Credited Instantly:</strong>
+                    On success your API wallet is updated immediately.
+                    A webhook event
+                    <code class="inline-code">transaction.status_changed</code>
+                    with status <code class="inline-code">completed-api</code>
+                    fires to your webhook URL if configured.
+                    The transaction also appears in your
+                    <code class="inline-code">/wallet/transactions</code> history.
+                </div>
+            </div>
+
+            <div class="alert alert-info" data-ui="s87c136df">
+                <i class="bi bi-sliders"></i>
+                <div>
+                    <strong>Rates Come From Config:</strong>
+                    Charge percent, flat fee and limits are all set server-side
+                    via environment variables.
+                    Always call
+                    <code class="inline-code">GET /a2c/config</code>
+                    at startup to get the current values — never hardcode them.
+                </div>
+            </div>
+
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-diamond-fill"></i>
+                <div>
+                    <strong>Network Daily Limits:</strong>
+                    MTN, Airtel, Glo and 9mobile all impose daily and monthly
+                    caps on airtime sharing. If a transfer fails with
+                    <code class="inline-code">transfer_failed</code>
+                    and the PIN is correct, the SIM may have hit its daily limit.
+                    Try a different SIM or retry the next day.
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- COMPLETE FLOW EXAMPLE — PYTHON                  -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🐍 Complete Flow Example (Python)</h2>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Python — Full A2C Flow</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>import requests, time
+
+BASE    = "https://iacafe.com.ng/devapi/v1"
+KEY     = "YOUR_API_KEY"
+HEADERS = {
+    "Authorization": f"Bearer {KEY}",
+    "Content-Type":  "application/json"
+}
+
+def post(path, body):
+    return requests.post(f"{BASE}{path}", json=body, headers=HEADERS).json()
+
+def get(path, params=None):
+    return requests.get(f"{BASE}{path}", params=params, headers=HEADERS).json()
+
+# ── 0. Get config (always do this first) ──────────────────────
+cfg = get("/a2c/config")
+print(f"Charge: {cfg['data']['charge_percent']}% | Flat fee: ₦{cfg['data']['flat_fee']}")
+
+# ── 1. Request OTP ─────────────────────────────────────────────
+r1 = post("/a2c/request-otp", {
+    "phone":   "08012345678",
+    "network": "mtn"
+})
+print(f"Step: {r1['step']} | Message: {r1['message']}")
+
+session_id   = r1["data"]["session_id"]
+otp_verified = r1["data"]["otp_verified"]
+
+# ── 2. Verify OTP (skip if session already verified) ──────────
+if r1["step"] < 3:
+    otp = input("Enter OTP from phone: ")
+    r2  = post("/a2c/verify-otp", {
+        "session_id": session_id,
+        "otp":        otp
+    })
+    print(f"Verified: {r2['data']['otp_verified']}")
+else:
+    print("⚡ Cached session — skipping OTP!")
+
+# ── 3. Transfer ────────────────────────────────────────────────
+r3 = post("/a2c/transfer", {
+    "session_id": session_id,
+    "amount":     1000,
+    "pin":        "1234",
+    "request_id": f"a2c_{int(time.time())}"
+})
+
+if r3["success"]:
+    d = r3["data"]
+    print(f"✅ Credited ₦{d['payout']}")
+    print(f"   Charge:  ₦{d['total_charge']} ({d['charge_percent']}% + ₦{d['flat_fee']} fee)")
+    print(f"   Balance: ₦{d['balance_before']} → ₦{d['balance_after']}")
+else:
+    print(f"❌ {r3['error']['code']}: {r3['error']['message']}")</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- COMPLETE FLOW EXAMPLE — JAVASCRIPT              -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🟨 Complete Flow Example (JavaScript)</h2>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">JavaScript (fetch)</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>const BASE    = 'https://iacafe.com.ng/devapi/v1';
+const API_KEY = 'YOUR_API_KEY';
+
+const post = async (path, body) => {
+  const res = await fetch(`${BASE}${path}`, {
+    method:  'POST',
+    headers: {
+      'Authorization': `Bearer ${API_KEY}`,
+      'Content-Type':  'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  return res.json();
+};
+
+const get = async (path) => {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { 'Authorization': `Bearer ${API_KEY}` }
+  });
+  return res.json();
+};
+
+// ── 0. Get config ──────────────────────────────────────────────
+const cfg = await get('/a2c/config');
+console.log(`Charge: ${cfg.data.charge_percent}% | Flat fee: ₦${cfg.data.flat_fee}`);
+
+// ── 1. Request OTP ─────────────────────────────────────────────
+const r1 = await post('/a2c/request-otp', {
+  phone:   '08012345678',
+  network: 'mtn'
+});
+console.log(`Step: ${r1.step} | ${r1.message}`);
+
+const { session_id } = r1.data;
+
+// ── 2. Verify OTP (skip if step = 3) ──────────────────────────
+if (r1.step < 3) {
+  const otp = prompt('Enter OTP from phone:');
+  const r2  = await post('/a2c/verify-otp', { session_id, otp });
+  console.log(`Verified: ${r2.data.otp_verified}`);
+} else {
+  console.log('⚡ Cached session — skipping OTP!');
+}
+
+// ── 3. Transfer ────────────────────────────────────────────────
+const r3 = await post('/a2c/transfer', {
+  session_id,
+  amount:     1000,
+  pin:        '1234',
+  request_id: `a2c_${Date.now()}`
+});
+
+if (r3.success) {
+  const d = r3.data;
+  console.log(`✅ Credited ₦${d.payout}`);
+  console.log(`   Charge:  ₦${d.total_charge} (${d.charge_percent}% + ₦${d.flat_fee} fee)`);
+  console.log(`   Balance: ₦${d.balance_before} → ₦${d.balance_after}`);
+} else {
+  console.error(`❌ ${r3.error.code}: ${r3.error.message}`);
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- PHP EXAMPLE                                     -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🐘 Complete Flow Example (PHP)</h2>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">PHP (cURL)</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>&lt;?php
+define('BASE',    'https://iacafe.com.ng/devapi/v1');
+define('API_KEY', 'YOUR_API_KEY');
+
+function apiPost($path, $body) {
+    $ch = curl_init(BASE . $path);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode($body),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . API_KEY,
+            'Content-Type: application/json'
+        ]
+    ]);
+    $res = curl_exec($ch);
+    curl_close($ch);
+    return json_decode($res, true);
+}
+
+// ── 1. Request OTP ─────────────────────────────────────────────
+$r1 = apiPost('/a2c/request-otp', [
+    'phone'   => '08012345678',
+    'network' => 'mtn'
+]);
+
+$session_id = $r1['data']['session_id'];
+echo "Step: {$r1['step']} | {$r1['message']}\n";
+
+// ── 2. Verify OTP ──────────────────────────────────────────────
+if ($r1['step'] < 3) {
+    $otp = readline('Enter OTP: ');
+    $r2  = apiPost('/a2c/verify-otp', [
+        'session_id' => $session_id,
+        'otp'        => $otp
+    ]);
+    echo "Verified: " . ($r2['data']['otp_verified'] ? 'yes' : 'no') . "\n";
+}
+
+// ── 3. Transfer ────────────────────────────────────────────────
+$r3 = apiPost('/a2c/transfer', [
+    'session_id' => $session_id,
+    'amount'     => 1000,
+    'pin'        => '1234',
+    'request_id' => 'a2c_' . time()
+]);
+
+if ($r3['success']) {
+    $d = $r3['data'];
+    echo "✅ Credited ₦{$d['payout']}\n";
+    echo "   Balance: ₦{$d['balance_before']} → ₦{$d['balance_after']}\n";
+} else {
+    echo "❌ {$r3['error']['code']}: {$r3['error']['message']}\n";
+}
+?&gt;</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <div id="footerContainer"></div>
+
+    </main>
+
+    <script src="/docs/js/docs-layout.js"></script>
+</body>
+</html>

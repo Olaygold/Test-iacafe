@@ -1,0 +1,335 @@
+
+
+<!DOCTYPE html>
+<html class="public-spin bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Spin & Win 🎰 – IA Café VTU</title>
+  <meta name="theme-color" content="#00785f" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Casino BG -->
+  <div class="casino-bg" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="casino-glow-top"></div>
+    <div class="casino-glow-bottom"></div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas" aria-hidden="true"
+    data-ui="sa34d8566">
+  </canvas>
+
+  <!-- Offcanvas -->
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar" data-ui="s5764845d">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas"
+        data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2">
+        <i class="bi bi-plus-circle"></i> Fund
+      </a>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="toast-notification"
+    role="alert" aria-live="assertive">
+    <div class="toast-icon">
+      <i class="bi bi-check-circle-fill"></i>
+    </div>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Action completed</div>
+    </div>
+    <button class="toast-close" onclick="hideToast()" aria-label="Close">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <div class="toast-progress"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       MAIN CONTENT
+       ═══════════════════════════════════════════ -->
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Casino Banner -->
+    <section class="casino-banner">
+      <div class="banner-content">
+        <div class="casino-logo-text">Spin &amp; Win</div>
+        <div class="casino-subtitle">IA Café rewards</div>
+        <div class="casino-banner-badges">
+          <div class="casino-badge">
+            <i class="bi bi-lightning-charge-fill"></i>
+            Instant Payout
+          </div>
+          <div class="casino-badge teal">
+            <i class="bi bi-shield-check"></i>
+            Fair &amp; Secure
+          </div>
+          <div class="casino-badge">
+            <i class="bi bi-cash-coin"></i>
+            Real Cash
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid -->
+    <div class="row g-4">
+
+      <!-- LEFT: Wheel -->
+      <div class="col-12 col-lg-7">
+        <div class="wheel-card">
+
+          <!-- Wheel -->
+          <div class="wheel-wrap">
+            <div class="wheel-inner">
+
+              <!-- Outer rotating ring -->
+              <div class="wheel-outer-ring"></div>
+
+              <!-- Pointer -->
+              <div class="wheel-pointer">
+                <svg viewBox="0 0 36 44" xmlns="http://www.w3.org/2000/svg">
+                  <polygon points="18,44 2,10 34,10" fill="#ef4444"/>
+                  <polygon points="18,44 6,14 30,14" fill="#fca5a5" opacity="0.5"/>
+                  <circle cx="18" cy="10" r="7" fill="#ef4444" stroke="#fff" stroke-width="2"/>
+                  <circle cx="18" cy="10" r="3" fill="#fff"/>
+                </svg>
+              </div>
+
+              <!-- Wheel Canvas - ID must match JS -->
+              <canvas
+                id="wheel"
+                width="380"
+                height="380"
+                role="img"
+                aria-label="Spin the prize wheel"
+              ></canvas>
+
+            </div>
+          </div>
+
+          <!-- Chances + Spin -->
+          <div class="spin-controls">
+
+            <div class="chances-badge">
+              <span class="chances-icon">🎰</span>
+              <div>
+                <div class="chances-label">Remaining Spins</div>
+                <!-- ID must be "chances" -->
+                <div class="chances-count" id="chances">0</div>
+              </div>
+            </div>
+
+            <!-- ID must be "spinBtn" -->
+            <button id="spinBtn" class="spin-btn" disabled>
+              <i class="bi bi-arrow-repeat me-2"></i>
+              SPIN NOW
+            </button>
+
+            <!-- ID must be "spinError", inner span "spinErrorText" -->
+            <div class="spin-error" id="spinError" role="alert">
+              <i class="bi bi-exclamation-circle-fill"></i>
+              <span id="spinErrorText">You have no spins remaining</span>
+            </div>
+
+          </div>
+
+          <!-- Buy Spins -->
+          <div class="buy-spins-card">
+            <div class="buy-spins-title">
+              <i class="bi bi-cart-plus-fill"></i>
+              Buy More Spins
+            </div>
+
+            <div class="buy-spins-row">
+              <!-- ID must be "qtyMinus" -->
+              <div class="qty-wrap">
+                <button class="qty-btn" id="qtyMinus" type="button">−</button>
+                <!-- ID must be "buyQuantity" -->
+                <input type="number" id="buyQuantity" class="qty-input"
+                  value="1" min="1" max="10" />
+                <!-- ID must be "qtyPlus" -->
+                <button class="qty-btn" id="qtyPlus" type="button">+</button>
+              </div>
+
+              <!-- ID must be "buySpinBtn", inner span "buyBtnText" -->
+              <button id="buySpinBtn" class="buy-spins-btn" type="button">
+                <i class="bi bi-cart-plus"></i>
+                <span id="buyBtnText">Buy 1 Spin</span>
+              </button>
+            </div>
+
+            <div class="buy-price-note">
+              <i class="bi bi-info-circle"></i>
+              <span id="spinCost">Loading price…</span><label>Transaction PIN <input type="password" id="purchasePin" inputmode="numeric" maxlength="4" autocomplete="off" data-ui="s8569b2c3"></label>
+            </div>
+
+            <!-- ID must be "buySpinMessage" -->
+            <div id="buySpinMessage" data-ui="s8a77e5a3"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- RIGHT: Info + Wins -->
+      <div class="col-12 col-lg-5">
+
+        <!-- Prize Info -->
+        <div class="info-card">
+          <div class="card-title">
+            <i class="bi bi-trophy-fill"></i>
+            Prize Tiers
+          </div>
+
+          <p>Prizes have different odds. Your prize may be less than the cost of a spin. Percentages are rounded.</p>
+          <div class="prize-tiers" id="prizeOdds">Loading prize odds…</div>
+
+          <div class="card-title">
+            <i class="bi bi-question-circle-fill"></i>
+            How It Works
+          </div>
+
+          <ul class="steps-list">
+            <li class="step-item">
+              <div class="step-num">1</div>
+              <div class="step-text">
+                Review the prize amounts and odds before buying.
+                — spin to win! 🎉
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-num">2</div>
+              <div class="step-text">
+                Winnings credited <strong>instantly</strong> to your wallet
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-num">3</div>
+              <div class="step-text">
+                Review your <a href="/transactions">transaction history</a> before repeating a purchase.
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-num">4</div>
+              <div class="step-text">
+                Watch <strong>announcements</strong> for hidden bonus rewards
+              </div>
+            </li>
+          </ul>
+
+          <div data-ui="se2c8d4c0">
+            <i class="bi bi-envelope" data-ui="s6b908083"></i>
+            <a href="mailto:iaworld.ng@gmail.com" data-ui="s3a0dca6b">iaworld.ng@gmail.com</a>
+            &nbsp;•&nbsp;
+            <i class="bi bi-telegram" data-ui="se4bddd77"></i>
+            <a href="https://t.me/iacafevtu1" target="_blank" rel="noopener" data-ui="sf1489e6b">@iacafevtu1</a>
+          </div>
+        </div>
+
+        <!-- Recent Wins -->
+        <div class="wins-card">
+          <div class="card-title">
+            <i class="bi bi-stars"></i>
+            Your Recent Wins
+          </div>
+
+          <!-- ID must be "recentWins" -->
+          <div id="recentWins">
+            <!-- Skeleton -->
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="s69a0fd5a"></div>
+              <div class="skeleton-line" data-ui="sdc39b8f5"></div>
+            </div>
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="sfe6b4e4a"></div>
+              <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
+            </div>
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="saa550ac6"></div>
+              <div class="skeleton-line" data-ui="s67098520"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Support FAB -->
+
+
+  <!-- ═══════════════════════════════════════════
+       WIN OVERLAY - ID must be "winOverlay"
+       ═══════════════════════════════════════════ -->
+  <div id="winOverlay" class="win-overlay" role="dialog" aria-modal="true">
+    <div class="win-card">
+      <div class="c c-tl"></div>
+      <div class="c c-tr"></div>
+      <div class="c c-bl"></div>
+      <div class="c c-br"></div>
+
+      <!-- ID must be "winTrophy" -->
+      <span class="win-trophy" id="winTrophy">🏆</span>
+
+      <div class="win-title">YOU WON!</div>
+      <div class="win-subtitle">Congratulations! Your lucky spin paid off!</div>
+
+      <!-- ID must be "winAmountDisplay" -->
+      <div class="win-amount-display" id="winAmountDisplay">₦0.00</div>
+
+      <div class="win-credited">
+        <i class="bi bi-check-circle-fill"></i>
+        Credited to your wallet instantly!
+      </div>
+
+      <!-- ID must be "winCloseBtn" -->
+      <button class="win-close-btn" id="winCloseBtn">
+        🎉 Awesome! Collect
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PROCESSING OVERLAY - ID must be "processingOverlay"
+       ═══════════════════════════════════════════ -->
+  <div id="processingOverlay" class="processing-overlay">
+    <div class="processing-card">
+      <div class="casino-spinner"></div>
+      <div class="processing-text">Spinning the wheel...</div>
+      <div class="processing-sub">Please wait for your result!</div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/spin.js"></script>
+</body>
+</html>

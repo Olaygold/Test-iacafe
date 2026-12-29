@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html class="public-docs-epins ui-docs" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ePINs API - IA-Café Documentation</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="epins">
+    <!-- Sidebar Container -->
+    <div id="sidebarContainer"></div>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/developer">Docs</a>
+            <span>/</span>
+            <a href="/developer#endpoints">Endpoints</a>
+            <span>/</span>
+            <span class="current">ePINs</span>
+        </div>
+
+        <!-- Header -->
+        <header class="page-header">
+            <h1 class="page-title">🎫 ePINs API (Recharge Cards)</h1>
+            <p class="page-subtitle">
+                Generate recharge card PINs in bulk for all Nigerian networks.
+                Perfect for resellers, vendors, and businesses that sell recharge cards.
+            </p>
+        </header>
+
+        <section><h2>Delivery and recovery</h2><p>Send a POST request with the epins scope. Use a unique request ID of 1–100 letters, digits, underscores or hyphens. Use that ID to check an order rather than submitting again. HTTP 202 means the funds remain reserved and delivery needs confirmation, not success or refund.</p><p>For an issued API order, retrieve the saved cards with a key that has both read and epins scopes. The key must belong to the same account. Keep the returned PINs out of logs and browser storage.</p><pre>curl 'https://iacafe.com.ng/devapi/v1/epins/delivery/your-request-id' \
+  -H "Authorization: Bearer $IA_API_KEY"</pre><p>This endpoint returns 404 when no completed delivery is available to the caller. Check <a href="/docs/orders">order status</a> separately.</p></section>
+        <!-- Quick Overview -->
+        <section class="section">
+            <h2 class="section-title">🎟️ Quick Overview</h2>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/epins</span>
+            </div>
+
+            <div class="cards-grid mt-2">
+                <div class="info-card">
+                    <div class="info-card-icon">📦</div>
+                    <h3 class="info-card-title">Bulk Generation</h3>
+                    <p class="info-card-text">Generate up to 200 PINs per request</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">💰</div>
+                    <h3 class="info-card-title">2.5% Discount</h3>
+                    <p class="info-card-text">Default discount on all ePIN purchases</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">📞</div>
+                    <h3 class="info-card-title">All Networks</h3>
+                    <p class="info-card-text">MTN, Airtel, Glo, 9mobile</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Request Parameters -->
+        <section class="section">
+            <h2 class="section-title">📋 Request Parameters</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">request_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Your unique transaction ID</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">service_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td><code class="inline-code">mtn</code>, <code class="inline-code">airtel</code>, <code class="inline-code">glo</code>, <code class="inline-code">9mobile</code></td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">value</code></td>
+                            <td>number</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Card denomination: 100, 200, 500, or 1000</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">quantity</code></td>
+                            <td>number</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>Number of PINs to generate (1-200)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Code Example -->
+        <section class="section">
+            <h2 class="section-title">💻 Code Example</h2>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL - Generate 5 MTN ₦500 PINs</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/epins" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "request_id": "epins_mtn_1704067200_abc",
+    "service_id": "mtn",
+    "value": 500,
+    "quantity": 5
+  }'</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Response Example -->
+        <section class="section">
+            <h2 class="section-title">📤 Response Example</h2>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Success Response - ePINs Generated</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"code"</span>: <span class="string">"success"</span>,
+  <span class="key">"message"</span>: <span class="string">"ORDER COMPLETED"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"product_name"</span>: <span class="string">"ePINs"</span>,
+    <span class="key">"service_name"</span>: <span class="string">"MTN"</span>,
+    <span class="key">"status"</span>: <span class="string">"completed-api"</span>,
+    <span class="key">"order_id"</span>: <span class="number">123456</span>,
+    <span class="key">"value"</span>: <span class="number">500</span>,
+    <span class="key">"quantity"</span>: <span class="number">5</span>,
+    <span class="key">"amount"</span>: <span class="string">"2500.00"</span>,
+    <span class="key">"discount"</span>: <span class="string">"62.50"</span>,
+    <span class="key">"amount_charged"</span>: <span class="string">"2437.50"</span>,
+    <span class="key">"request_id"</span>: <span class="string">"epins_mtn_1704067200_abc"</span>,
+
+    <span class="comment">// 🎫 THE PINS!</span>
+    <span class="key">"pins"</span>: [
+      { <span class="key">"pin"</span>: <span class="string">"1234-5678-9012-345"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-001"</span> },
+      { <span class="key">"pin"</span>: <span class="string">"2345-6789-0123-456"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-002"</span> },
+      { <span class="key">"pin"</span>: <span class="string">"3456-7890-1234-567"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-003"</span> },
+      { <span class="key">"pin"</span>: <span class="string">"4567-8901-2345-678"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-004"</span> },
+      { <span class="key">"pin"</span>: <span class="string">"5678-9012-3456-789"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-005"</span> }
+    ],
+
+    <span class="key">"load_pin"</span>: <span class="string">"*555*PIN#"</span>,
+    <span class="key">"check_balance"</span>: <span class="string">"*556#"</span>
+  }
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- How to Load -->
+        <section class="section">
+            <h2 class="section-title">📱 How to Load PINs</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Network</th>
+                            <th>Load Code</th>
+                            <th>Check Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>MTN</strong></td><td><code class="inline-code">*555*PIN#</code></td><td><code class="inline-code">*556#</code></td></tr>
+                        <tr><td><strong>Airtel</strong></td><td><code class="inline-code">*126*PIN#</code></td><td><code class="inline-code">*123#</code></td></tr>
+                        <tr><td><strong>Glo</strong></td><td><code class="inline-code">*123*PIN#</code></td><td><code class="inline-code">*124#</code></td></tr>
+                        <tr><td><strong>9mobile</strong></td><td><code class="inline-code">*222*PIN#</code></td><td><code class="inline-code">*232#</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Footer Container -->
+        <div id="footerContainer"></div>
+    </main>
+
+    <script src="/docs/js/docs-layout.js"></script>
+</body>
+</html>

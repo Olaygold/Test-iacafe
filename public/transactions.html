@@ -1,0 +1,471 @@
+
+<!DOCTYPE html>
+<html class="public-transactions bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café VTU – Transactions</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container-fluid px-3 pt-3" data-ui="s1814f1f1">
+
+    <!-- Page Title -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h4 class="mb-0 d-flex align-items-center gap-2">
+          <i class="bi bi-receipt-cutoff text-accent"></i>
+          <span>Transactions</span>
+        </h4>
+        <p class="small-muted mb-0 mt-1">Track all your payment activities</p>
+      </div>
+      <button class="btn btn-brand ripple btn-sm" data-bs-toggle="offcanvas" data-bs-target="#filtersDrawer">
+        <i class="bi bi-sliders me-1"></i> Filters
+      </button>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="stats-overview" id="statsOverview">
+      <div class="stat-card total">
+        <div class="stat-icon"><i class="bi bi-layers"></i></div>
+        <div class="stat-value" id="statTotal">--</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card success">
+        <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-value" id="statSuccess">--</div>
+        <div class="stat-label">Successful</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-icon"><i class="bi bi-clock"></i></div>
+        <div class="stat-value" id="statPending">--</div>
+        <div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-card failed">
+        <div class="stat-icon"><i class="bi bi-x-circle"></i></div>
+        <div class="stat-value" id="statFailed">--</div>
+        <div class="stat-label">Failed</div>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-wrapper" id="searchWrapper">
+      <i class="bi bi-search search-icon"></i>
+      <input type="text" id="searchInput" placeholder="Search by type, status, product, ID..." />
+      <button class="clear-btn" onclick="clearSearch()"><i class="bi bi-x"></i></button>
+    </div>
+
+    <!-- Quick Filter Chips -->
+    <div class="filter-row">
+      <button class="filter-chip active" data-filter="all">
+        <i class="bi bi-grid-3x3-gap"></i> All
+      </button>
+      <button class="filter-chip" data-filter="data">
+        <i class="bi bi-wifi"></i> Data
+      </button>
+      <button class="filter-chip" data-filter="airtime">
+        <i class="bi bi-phone"></i> Airtime
+      </button>
+      <button class="filter-chip" data-filter="electricity">
+        <i class="bi bi-lightning-charge"></i> Electricity
+      </button>
+      <button class="filter-chip" data-filter="tv">
+        <i class="bi bi-tv"></i> TV
+      </button>
+      <button class="filter-chip" data-filter="fund">
+        <i class="bi bi-wallet2"></i> Funding
+      </button>
+      <button class="filter-chip" data-filter="epin">
+        <i class="bi bi-upc-scan"></i> ePIN
+      </button>
+    </div>
+
+    <!-- Transaction List -->
+    <div class="tx-list" id="cardsGrid">
+      <!-- Loading Skeletons -->
+      <div class="tx-skeleton">
+        <div class="skeleton-icon"></div>
+        <div class="skeleton-lines">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+        </div>
+        <div class="skeleton-amount"></div>
+      </div>
+      <div class="tx-skeleton">
+        <div class="skeleton-icon"></div>
+        <div class="skeleton-lines">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+        </div>
+        <div class="skeleton-amount"></div>
+      </div>
+      <div class="tx-skeleton">
+        <div class="skeleton-icon"></div>
+        <div class="skeleton-lines">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+        </div>
+        <div class="skeleton-amount"></div>
+      </div>
+    </div>
+
+    <!-- Empty State (hidden by default) -->
+    <div class="empty-state hidden" id="emptyState">
+      <div class="empty-icon">
+        <i class="bi bi-inbox"></i>
+      </div>
+      <h4>No transactions found</h4>
+      <p>Your transaction history will appear here once you make a purchase.</p>
+      <a href="/dashboard" class="btn btn-brand ripple mt-3">
+        <i class="bi bi-bag-plus me-1"></i> Make a Purchase
+      </a>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-wrapper" id="paginationWrapper">
+      <div class="page-info" id="pageInfo">
+        Showing <strong>1-10</strong> of <strong>50</strong> transactions
+      </div>
+      <div class="pagination-btns">
+        <button class="page-btn" id="prevBtn" disabled>
+          <i class="bi bi-chevron-left"></i> Previous
+        </button>
+        <button class="page-btn" id="nextBtn">
+          Next <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Filters Drawer -->
+  <div class="offcanvas offcanvas-end filters-drawer" tabindex="-1" id="filtersDrawer" aria-labelledby="filtersTitle">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="filtersTitle">
+        <i class="bi bi-sliders me-2 text-accent"></i> Advanced Filters
+      </h5>
+      <button class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+
+      <div class="filter-section">
+        <div class="filter-section-title">
+          <i class="bi bi-search"></i> Search
+        </div>
+        <div class="filter-grid single">
+          <input id="f_q" class="form-control" placeholder="Type, status, product, request ID..." />
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-section-title">
+          <i class="bi bi-funnel"></i> Filter By
+        </div>
+        <div class="filter-grid">
+          <div>
+            <label class="form-label">Type</label>
+            <select id="f_type" class="form-select">
+              <option value="">All Types</option>
+              <option value="data">Data</option>
+              <option value="airtime">Airtime</option>
+              <option value="electricity">Electricity</option>
+              <option value="tv">TV</option>
+              <option value="epin">ePIN</option>
+              <option value="fund">Fund</option>
+              <option value="withdrawal">Withdrawal</option>
+              <option value="spin">Spin</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Status</label>
+            <select id="f_status" class="form-select">
+              <option value="">All Status</option>
+              <option value="success">Success</option>
+              <option value="completed">Completed</option>
+              <option value="completed-api">Completed (API)</option>
+              <option value="processing">Processing</option>
+              <option value="processing-api">Processing (API)</option>
+              <option value="pending">Pending</option>
+              <option value="failed">Failed</option>
+              <option value="refunded">Refunded</option>
+              <option value="refunded-api">Refunded (API)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Provider</label>
+            <select id="f_provider" class="form-select">
+              <option value="">All Providers</option>
+              <option value="vtu">VTU</option>
+              <option value="jossyfey">JossyFey</option>
+              <option value="ia-cafe">IA-Café</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Per Page</label>
+            <select id="f_limit" class="form-select">
+              <option value="10">10 items</option>
+              <option value="20">20 items</option>
+              <option value="50">50 items</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-section-title">
+          <i class="bi bi-calendar3"></i> Date Range
+        </div>
+        <div class="filter-grid">
+          <div>
+            <label class="form-label">From</label>
+            <input id="f_from" type="date" class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">To</label>
+            <input id="f_to" type="date" class="form-control" />
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-section-title">
+          <i class="bi bi-sort-down"></i> Sorting
+        </div>
+        <div class="filter-grid">
+          <div>
+            <label class="form-label">Sort By</label>
+            <select id="f_sort" class="form-select">
+              <option value="created_at">Date</option>
+              <option value="amount_charged">Amount Charged</option>
+              <option value="amount">Amount</option>
+              <option value="id">ID</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Order</label>
+            <select id="f_order" class="form-select">
+              <option value="desc">Newest First</option>
+              <option value="asc">Oldest First</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-grid gap-2 mt-4">
+        <button id="applyFilters" class="btn btn-brand ripple">
+          <i class="bi bi-check2-circle me-1"></i> Apply Filters
+        </button>
+        <button id="resetFilters" class="btn btn-ghost">
+          <i class="bi bi-arrow-counterclockwise me-1"></i> Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navbar -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions" aria-current="page"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <div id="toast" class="toast-floating hidden" aria-live="polite" role="status"></div>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- ============================================== -->
+  <!-- PROFESSIONAL RECEIPT MODAL - SCROLLABLE -->
+  <!-- ============================================== -->
+  <div class="modal fade receipt-modal" id="txModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+
+        <!-- Fixed Header -->
+        <div class="receipt-header">
+          <button class="modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+            <i class="bi bi-x-lg"></i>
+          </button>
+          <div class="receipt-logo" id="receiptLogo">
+            <i class="bi bi-receipt"></i>
+          </div>
+          <h4>IA Café VTU</h4>
+          <p>Transaction Receipt</p>
+        </div>
+
+        <!-- Fixed Toggles -->
+        <div class="receipt-toggles">
+          <label class="receipt-toggle">
+            <input type="checkbox" id="resellerToggle">
+            <span>Reseller View</span>
+          </label>
+          <label class="receipt-toggle">
+            <input type="checkbox" id="hideBalancesToggle">
+            <span>Hide Balances</span>
+          </label>
+        </div>
+
+        <!-- Scrollable Body Wrapper -->
+        <div class="receipt-body-wrapper">
+          <div class="receipt-body" id="receiptArea">
+
+            <!-- Status Badge -->
+            <div class="text-center">
+              <div class="receipt-status-badge success" id="receiptStatus">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Successful</span>
+              </div>
+            </div>
+
+            <!-- Amount Box -->
+            <div class="receipt-amount-box">
+              <div class="receipt-amount-label">Amount</div>
+              <div class="receipt-amount-value" id="receiptAmount">₦0.00</div>
+            </div>
+
+            <!-- Transaction Details -->
+            <div class="receipt-details" id="receiptDetails">
+              <div class="receipt-row">
+                <span class="receipt-label">Loading...</span>
+                <span class="receipt-value"><span class="spinner-border spinner-border-sm"></span></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Fixed Footer -->
+        <div class="receipt-footer">
+          <p>Thank you for using our service!</p>
+          <p class="powered">Powered by IA Café VTU</p>
+        </div>
+
+        <!-- Fixed Actions -->
+        <div class="receipt-actions">
+          <button class="receipt-action-btn" id="copyReqBtn">
+            <i class="bi bi-clipboard"></i>
+            <span>Copy ID</span>
+          </button>
+          <button class="receipt-action-btn" id="emailBtn">
+            <i class="bi bi-envelope"></i>
+            <span>Email</span>
+          </button>
+          <button class="receipt-action-btn" id="shareBtn">
+            <i class="bi bi-share"></i>
+            <span>Share</span>
+          </button>
+          <button class="receipt-action-btn primary" id="saveImgBtn">
+            <i class="bi bi-image"></i>
+            <span>Save Image</span>
+          </button>
+          <button class="receipt-action-btn primary" id="savePdfBtn">
+            <i class="bi bi-file-earmark-pdf"></i>
+            <span>Save PDF</span>
+          </button>
+          <button class="receipt-action-btn" id="copyTxIdBtn">
+            <i class="bi bi-files"></i>
+            <span>Copy Tx ID</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Email Modal -->
+  <div class="modal fade" id="emailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" data-ui="sa12dc5fc">
+        <div class="modal-body p-4">
+
+          <div class="text-center mb-4">
+            <div data-ui="s5e3875ce">
+              <i class="bi bi-envelope-paper text-white" data-ui="s77f96809"></i>
+            </div>
+            <h5 class="mt-3 mb-1">Send Receipt via Email</h5>
+            <p class="text-muted small">We'll send a copy of this receipt to your email</p>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email Address</label>
+            <div class="input-group" data-ui="s8492940e">
+              <span class="input-group-text" data-ui="s6ff11c1a">
+                <i class="bi bi-envelope"></i>
+              </span>
+              <input id="emailTo" type="email" class="form-control" placeholder="you@example.com" data-ui="s10b968ac" />
+            </div>
+          </div>
+
+          <div id="epinOptions" class="hidden">
+            <hr data-ui="sd22023d3" />
+            <div class="form-check mb-3">
+              <input id="includeEpins" class="form-check-input" type="checkbox" data-ui="sffa791ac">
+              <label class="form-check-label fw-medium" for="includeEpins">Include ePIN PDF attachment</label>
+              <div id="receiptPinBox" hidden><label for="receiptPin">Wallet PIN · PDF goes to your account email only</label><input id="receiptPin" type="password" class="form-control" autocomplete="off" inputmode="numeric" maxlength="4"></div>
+            </div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6">
+                <label class="form-label small">Business Name</label>
+                <input id="bizName" class="form-control" placeholder="IA Café" data-ui="saa013136" />
+              </div>
+              <div class="col-6 col-sm-3">
+                <label class="form-label small">Layout</label>
+                <select id="layout" class="form-select" data-ui="saa013136">
+                  <option value="A4">A4</option>
+                  <option value="A5">A5</option>
+                  <option value="A6">A6</option>
+                </select>
+              </div>
+              <div class="col-6 col-sm-3">
+                <label class="form-label small">Pins/sheet</label>
+                <input id="pps" type="number" class="form-control" value="10" min="1" max="20" data-ui="saa013136" />
+              </div>
+            </div>
+            <p class="text-muted small mt-2"><i class="bi bi-info-circle me-1"></i> Requires EPINS_KEY on server.</p>
+          </div>
+
+          <div id="emailErr" class="alert alert-danger py-2 hidden"></div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-light flex-fill" data-bs-dismiss="modal" data-ui="s3b1202cd">
+              Cancel
+            </button>
+            <button id="sendEmailBtn" class="btn btn-brand ripple flex-fill" data-ui="sf7b67439">
+              <span class="btn-text">Send Receipt</span>
+              <span class="spinner-border spinner-border-sm ms-2 hidden"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export libs -->
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <script defer src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script defer src="/js/common.js"></script>
+  <script defer src="/js/transactions.js"></script>
+</body>
+</html>

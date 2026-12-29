@@ -1,0 +1,520 @@
+
+<!DOCTYPE html>
+<html class="public-electricity bs ui-kit" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Electricity – IA Café VTU</title>
+  <meta name="theme-color" content="#00785f" />
+  <meta name="description" content="Pay electricity bills for all DISCOs instantly. IKEDC, EKEDC, AEDC, PHED and more." />
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas"
+        data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2">
+        <i class="bi bi-plus-circle"></i> Fund
+      </a>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toastNotification" class="toast-notification" role="alert" aria-live="assertive">
+    <div class="toast-icon"><i class="bi bi-check-circle-fill"></i></div>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Action completed</div>
+    </div>
+    <button class="toast-close" onclick="hideToast()" aria-label="Close">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <div class="toast-progress"></div>
+  </div>
+
+  <main class="container-fluid px-3 pt-3" role="main">
+
+    <!-- Hero Section -->
+    <section class="page-hero">
+      <div class="hero-content">
+        <div class="hero-top">
+          <div>
+            <div class="hero-icon">
+              <i class="bi bi-lightning-charge-fill"></i>
+            </div>
+            <h1 class="hero-title">Electricity Bills</h1>
+            <p class="hero-subtitle">
+              Choose your electricity provider and verify your meter before paying.
+            </p>
+            <div class="hero-badges">
+              <div class="hero-badge">
+                <i class="bi bi-lightning-charge-fill"></i>
+                Instant Token
+              </div>
+              <div class="hero-badge">
+                <i class="bi bi-shield-check"></i>
+                All DISCOs
+              </div>
+              <div class="hero-badge">
+                <i class="bi bi-cash-coin"></i>
+                Best Rates
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 1: Select DISCO -->
+    <div class="section-card">
+      <div class="section-header">
+        <h3 class="section-title">
+          <i class="bi bi-building"></i>
+          Select DISCO
+        </h3>
+        <span class="step-badge">Step 1 of 3</span>
+      </div>
+
+      <div class="disco-grid" id="discoGrid">
+        <div class="disco-card disco-ikeja" data-value="ikeja-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">IKEDC</div>
+          <div class="disco-name">Ikeja</div>
+          <div class="disco-code">IKEDC</div>
+        </div>
+        <div class="disco-card disco-eko" data-value="eko-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">EKEDC</div>
+          <div class="disco-name">Eko</div>
+          <div class="disco-code">EKEDC</div>
+        </div>
+        <div class="disco-card disco-kano" data-value="kano-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">KEDCO</div>
+          <div class="disco-name">Kano</div>
+          <div class="disco-code">KEDCO</div>
+        </div>
+        <div class="disco-card disco-ph" data-value="portharcourt-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">PHED</div>
+          <div class="disco-name">Port Harcourt</div>
+          <div class="disco-code">PHED</div>
+        </div>
+        <div class="disco-card disco-jos" data-value="jos-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">JED</div>
+          <div class="disco-name">Jos</div>
+          <div class="disco-code">JED</div>
+        </div>
+        <div class="disco-card disco-ibadan" data-value="ibadan-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">IBEDC</div>
+          <div class="disco-name">Ibadan</div>
+          <div class="disco-code">IBEDC</div>
+        </div>
+        <div class="disco-card disco-kaduna" data-value="kaduna-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">KAEDCO</div>
+          <div class="disco-name">Kaduna</div>
+          <div class="disco-code">KAEDCO</div>
+        </div>
+        <div class="disco-card disco-abuja" data-value="abuja-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">AEDC</div>
+          <div class="disco-name">Abuja</div>
+          <div class="disco-code">AEDC</div>
+        </div>
+        <div class="disco-card disco-enugu" data-value="enugu-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">EEDC</div>
+          <div class="disco-name">Enugu</div>
+          <div class="disco-code">EEDC</div>
+        </div>
+        <div class="disco-card disco-benin" data-value="benin-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">BEDC</div>
+          <div class="disco-name">Benin</div>
+          <div class="disco-code">BEDC</div>
+        </div>
+        <div class="disco-card disco-aba" data-value="aba-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">ABA</div>
+          <div class="disco-name">Aba</div>
+          <div class="disco-code">ABA Power</div>
+        </div>
+        <div class="disco-card disco-yola" data-value="yola-electric" role="button" tabindex="0">
+          <div class="disco-check"><i class="bi bi-check"></i></div>
+          <div class="disco-icon">YEDC</div>
+          <div class="disco-name">Yola</div>
+          <div class="disco-code">YEDC</div>
+        </div>
+      </div>
+
+      <!-- Hidden select for form submission -->
+      <input type="hidden" id="serviceId" />
+    </div>
+
+    <!-- STEP 2: Meter Type & Number -->
+    <div class="section-card">
+      <div class="section-header">
+        <h3 class="section-title">
+          <i class="bi bi-speedometer2"></i>
+          Meter Details
+        </h3>
+        <span class="step-badge">Step 2 of 3</span>
+      </div>
+
+      <!-- Meter Type -->
+      <div class="mb-4">
+        <label class="form-label-custom">
+          <i class="bi bi-grid-1x2"></i>
+          Meter Type
+        </label>
+        <div class="meter-grid">
+          <div class="meter-card prepaid" data-type="prepaid" role="button" tabindex="0">
+            <div class="meter-icon"><i class="bi bi-lightning-charge"></i></div>
+            <div class="meter-info">
+              <h5>Prepaid</h5>
+              <p>Buy credit & get token</p>
+            </div>
+            <div class="meter-check"><i class="bi bi-check"></i></div>
+          </div>
+          <div class="meter-card postpaid" data-type="postpaid" role="button" tabindex="0">
+            <div class="meter-icon"><i class="bi bi-receipt"></i></div>
+            <div class="meter-info">
+              <h5>Postpaid</h5>
+              <p>Pay outstanding bill</p>
+            </div>
+            <div class="meter-check"><i class="bi bi-check"></i></div>
+          </div>
+        </div>
+        <input type="hidden" id="variationId" />
+      </div>
+
+      <!-- Meter Number -->
+      <div class="mb-4">
+        <label class="form-label-custom" for="customerId">
+          <i class="bi bi-upc-scan"></i>
+          Meter / Account Number
+        </label>
+        <div class="input-wrap">
+          <input
+            type="text"
+            id="customerId"
+            class="form-input-custom"
+            placeholder="Enter meter or account number"
+            inputmode="numeric"
+            maxlength="20"
+          />
+          <i class="bi bi-123 input-icon"></i>
+        </div>
+        <div class="input-hint">
+          <i class="bi bi-info-circle"></i>
+          Usually 11-13 digits printed on your meter or bill
+        </div>
+      </div>
+
+      <!-- Verify Button -->
+      <button type="button" class="verify-btn" id="verifyBtn">
+        <i class="bi bi-search"></i>
+        <span id="verifyBtnText">Verify Customer</span>
+      </button>
+    </div>
+
+    <!-- Customer Info (shown after verify) -->
+    <div class="customer-card" id="customerCard">
+      <div class="customer-header">
+        <div class="customer-avatar">
+          <i class="bi bi-person-check"></i>
+        </div>
+        <div>
+          <p class="customer-name" id="vName">-</p>
+          <p class="customer-verified">
+            <i class="bi bi-patch-check-fill"></i>
+            Customer Verified
+          </p>
+        </div>
+      </div>
+      <div class="customer-stats">
+        <div class="stat-box">
+          <div class="stat-label">Meter No.</div>
+          <div class="stat-value" id="vMeter">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Account</div>
+          <div class="stat-value" id="vAccount">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Band</div>
+          <div class="stat-value" id="vBand">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Address</div>
+          <div class="stat-value" id="vAddress" data-ui="sca0c6487">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Min Amount</div>
+          <div class="stat-value accent">₦<span id="vMin">0</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Max Amount</div>
+          <div class="stat-value">₦<span id="vMax">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: Amount & Pay -->
+    <div class="section-card" id="paySection" data-ui="s6b99de8b">
+      <div class="section-header">
+        <h3 class="section-title">
+          <i class="bi bi-cash-stack"></i>
+          Payment Details
+        </h3>
+        <span class="step-badge">Step 3 of 3</span>
+      </div>
+
+      <!-- Amount -->
+      <div class="mb-4">
+        <label class="form-label-custom" for="amount">
+          <i class="bi bi-currency-exchange"></i>
+          Amount (₦)
+        </label>
+        <div class="input-wrap">
+          <input
+            type="number"
+            id="amount"
+            class="form-input-custom"
+            placeholder="Enter amount"
+            min="100" step="50"
+            inputmode="numeric"
+          />
+          <i class="bi bi-currency-dollar input-icon"></i>
+        </div>
+        <div class="quick-amounts" id="quickAmounts">
+          <button type="button" class="quick-btn" data-amount="500">₦500</button>
+          <button type="button" class="quick-btn" data-amount="1000">₦1K</button>
+          <button type="button" class="quick-btn" data-amount="2000">₦2K</button>
+          <button type="button" class="quick-btn" data-amount="5000">₦5K</button>
+          <button type="button" class="quick-btn" data-amount="10000">₦10K</button>
+          <button type="button" class="quick-btn" data-amount="20000">₦20K</button>
+        </div>
+      </div>
+
+      <!-- PIN -->
+      <div class="mb-4">
+        <label class="form-label-custom" for="pin">
+          <i class="bi bi-shield-lock"></i>
+          Transaction PIN
+        </label>
+        <div class="pin-input-wrap">
+          <input
+            type="password"
+            id="pin"
+            class="form-input-custom"
+            placeholder="••••"
+            maxlength="4"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <button type="button" class="pin-toggle" id="pinToggle">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="summary-card">
+        <div class="summary-title">
+          <i class="bi bi-receipt"></i>
+          Order Summary
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">DISCO</span>
+          <span class="summary-value" id="sumDisco">-</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Meter Type</span>
+          <span class="summary-value" id="sumType">-</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Meter Number</span>
+          <span class="summary-value" id="sumMeter">-</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Customer</span>
+          <span class="summary-value" id="sumCustomer">-</span>
+        </div>
+        <div class="summary-row total">
+          <span class="summary-label">Amount</span>
+          <span class="summary-value" id="sumAmount">₦0</span>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div class="alert-card error" id="formError">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span id="formErrorText">Error message</span>
+      </div>
+
+      <!-- Pay Button -->
+      <button type="button" class="pay-btn" id="payBtn" disabled>
+        <i class="bi bi-shield-check"></i>
+        <span id="payBtnText">Confirm & Pay</span>
+      </button>
+    </div>
+
+    <!-- Token Result -->
+    <div class="token-card" id="tokenBox">
+      <div class="token-header">
+        <div class="token-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+        <div>
+          <p class="token-title">Payment Successful!</p>
+          <p class="token-subtitle">
+            <i class="bi bi-check-circle-fill"></i>
+            Token generated & ready to use
+          </p>
+        </div>
+      </div>
+
+      <div class="token-number">
+        <div class="token-number-label">Your Electricity Token</div>
+        <div class="token-number-value" id="tToken">-</div>
+      </div>
+
+      <div class="token-stats">
+        <div class="stat-box">
+          <div class="stat-label">Units</div>
+          <div class="stat-value accent" id="tUnits">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Status</div>
+          <div class="stat-value" id="tStatus">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Amount</div>
+          <div class="stat-value" id="tAmount">-</div>
+        </div>
+      </div>
+
+      <button type="button" class="copy-token-btn" id="copyTokenBtn">
+        <i class="bi bi-clipboard"></i>
+        Copy Token
+      </button>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="recent-section">
+      <div class="recent-header">
+        <h3 class="recent-title">
+          <i class="bi bi-clock-history"></i>
+          Recent Payments
+        </h3>
+        <a href="/transactions?type=electricity" class="view-all-link">
+          View All <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div id="recentTx">
+        <div data-ui="s4c629856">
+          <div class="skeleton-line" data-ui="s8d750a56"></div>
+          <div class="skeleton-line" data-ui="sdc39b8f5"></div>
+        </div>
+        <div data-ui="s4c629856">
+          <div class="skeleton-line" data-ui="s50379a01"></div>
+          <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
+        </div>
+        <div data-ui="s4c629856">
+          <div class="skeleton-line" data-ui="saa550ac6"></div>
+          <div class="skeleton-line" data-ui="s67098520"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-overlay" role="dialog" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <div class="modal-hero-icon">
+          <i class="bi bi-lightning-charge-fill"></i>
+        </div>
+      </div>
+      <div class="modal-body-inner">
+        <h4 class="modal-title-text">Confirm Payment</h4>
+        <p class="modal-subtitle-text">Review your electricity payment details</p>
+
+        <div class="confirm-details">
+          <div class="confirm-row">
+            <span class="confirm-lbl">DISCO</span>
+            <span class="confirm-val" id="cDisco">-</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-lbl">Meter Type</span>
+            <span class="confirm-val" id="cType">-</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-lbl">Meter Number</span>
+            <span class="confirm-val" id="cMeter">-</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-lbl">Customer</span>
+            <span class="confirm-val" id="cCustomer">-</span>
+          </div>
+          <div class="confirm-row">
+            <span class="confirm-lbl">Amount</span>
+            <span class="confirm-val accent" id="cAmount">₦0</span>
+          </div>
+        </div>
+
+        <div class="modal-error-box" id="confirmError">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <span id="confirmErrorText">Error</span>
+        </div>
+
+        <div class="modal-buttons">
+          <button class="modal-btn secondary" id="cancelBtn">Cancel</button>
+          <button class="modal-btn primary" id="confirmPayBtn">
+            <i class="bi bi-check-lg"></i> Pay Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing Modal -->
+  <div id="processingModal" class="processing-overlay" aria-hidden="true">
+    <div class="processing-card">
+      <div class="proc-spinner"></div>
+      <div class="proc-title">Processing Payment...</div>
+      <div class="proc-sub">Please wait. Do not close this page.</div>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/electricity.js"></script>
+</body>
+</html>

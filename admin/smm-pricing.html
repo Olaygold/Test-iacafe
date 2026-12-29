@@ -1,0 +1,480 @@
+
+<!doctype html>
+<html class="admin-smm-pricing staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • SMM Pricing</title>
+
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Top navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+      <div></div>
+      <div class="actions">
+        <span class="live" id="fxBadge"><span class="dot green"></span>FX: Loading...</span>
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openFullMenu" class="btn" aria-label="Open menu">Menu</button>
+        <a class="btn" href="/admin/logout">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Fullscreen Menu Modal -->
+  <div class="menuModal" id="menuModal" aria-hidden="true">
+    <div class="menu-head">
+      <div data-ui="sb3f627f0">Admin Menu</div>
+      <button id="closeFullMenu" class="btn">Close</button>
+    </div>
+    <div class="menu-sheet">
+      <div class="menu-grid">
+<div class="menu-card"><h4>Operations</h4><a href="/admin/operations">Overview</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/dashboard">Legacy dashboard</a><a href="/admin/analysis">Provider balances</a></div>
+<div class="menu-card"><h4>Customers</h4><a href="/admin/operations#customers">Customer search</a><a href="/admin/user">User controls</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/referrals">Referrals</a><a href="/admin/sessions">Sessions</a><a href="/admin/spin-chance">Spin chances</a></div>
+<div class="menu-card"><h4>Ledger</h4><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Needs review</a><a href="/admin/operations#finance">Financial report</a><a href="/admin/operations#orders?service=withdrawal">Withdrawals</a><a href="/admin/operations#orders?service=deposit">Funding</a><a href="/admin/transactions">Payment review</a><a href="/admin/airtime-cash">Airtime sales</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK history</a><a href="/admin/jossyfey-refund">JO review</a></div>
+<div class="menu-card"><h4>Catalog</h4><a href="/admin/operations#rates">Service rates</a><a href="/admin/247api-plans">Budget plans</a><a href="/admin/josseyfey-data">JO plans</a><a href="/admin/ck-plans">CK plans</a><a href="/admin/smm-pricing">Social services</a><a href="/admin/pricing">Pricing manager</a><a href="/admin/provider-sync">Provider sync</a></div>
+<div class="menu-card"><h4>Developer</h4><a href="/admin/api-keys">API keys</a><a href="/admin/operations#api">API orders</a><a href="/admin/operations#usage">Requests</a><a href="/admin/operations#deliveries">Webhook log</a></div>
+<div class="menu-card"><h4>Tools</h4><a href="/admin/notifications">Notifications</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Emails</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/bot-manager">Bot manager</a><a href="/admin/logout">Sign out</a></div>
+</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="title">SMM Pricing</div>
+        <div class="muted" data-ui="s799ecde8">
+          Provider: ExoSupplier API v2 • Admin profit: 10% • API user profit: 8% • Prices auto-converted to ₦
+        </div>
+      </div>
+      <div class="row-actions">
+        <button id="syncNowBtn" class="btn success">⟳ Sync Now</button>
+        <button id="refreshFxBtn" class="btn">💱 Check FX Rate</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Live FX Rate</div>
+        <div class="value" id="statFx">—</div>
+        <div class="sub">NGN per 1 USD</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Services</div>
+        <div class="value" id="statTotal">—</div>
+        <div class="sub">From provider</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Active Services</div>
+        <div class="value" id="statActive">—</div>
+        <div class="sub">Visible to users</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Categories</div>
+        <div class="value" id="statCats">—</div>
+        <div class="sub">Service categories</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Last Sync</div>
+        <div class="value" id="statLastSync" data-ui="s433de30b">—</div>
+        <div class="sub">Auto-syncs daily 3AM</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">FX Rate Used</div>
+        <div class="value" id="statFxUsed">—</div>
+        <div class="sub">Rate at last sync</div>
+      </div>
+    </div>
+
+    <!-- Sync Log -->
+    <div class="card">
+      <div class="hd">
+        <div class="section-title">Recent Sync History</div>
+        <button id="loadLogBtn" class="btn">Refresh Log</button>
+      </div>
+      <div class="bd" id="syncLogBody">
+        <div class="muted">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Services -->
+    <div class="card">
+      <div class="hd">
+        <div class="section-title">Services</div>
+        <div class="row-actions">
+          <input id="q" class="input" placeholder="Search name or category..." data-ui="s47b618fc" />
+          <select id="catFilter" class="select">
+            <option value="">All Categories</option>
+          </select>
+          <select id="activeFilter" class="select">
+            <option value="">Any Status</option>
+            <option value="true">Active Only</option>
+            <option value="false">Inactive Only</option>
+          </select>
+          <button id="loadBtn" class="btn primary">Load Services</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div data-ui="s8e823ea5">
+          <div class="muted" id="serviceCount">—</div>
+          <div class="row-actions">
+            <button id="prevPage" class="btn" disabled>← Prev</button>
+            <span class="muted" id="pageInfo">Page 1</span>
+            <button id="nextPage" class="btn" disabled>Next →</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Min</th>
+                <th>Max</th>
+                <th>Provider ($/1k)</th>
+                <th>FX Used</th>
+                <th>User Price (₦/1k)</th>
+                <th>API Price (₦/1k)</th>
+                <th>Status</th>
+                <th data-ui="s54c2afb7">Action</th>
+              </tr>
+            </thead>
+            <tbody id="svcBody">
+              <tr><td colspan="11" class="muted" data-ui="s89517b02">Click "Load Services" to view</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ── Helpers ──
+    const $ = id => document.getElementById(id);
+    const fmtN = n => Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtInt = n => Number(n || 0).toLocaleString();
+
+    // ── Toast system ──
+    function toast(msg, type = 'info') {
+      const container = $('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 3500);
+    }
+
+    // ── Theme toggle ──
+    const root = document.documentElement;
+    const themeBtn = $('themeBtn');
+    let theme = localStorage.getItem('theme') || 'light';
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? '☀ Light' : '🌙 Dark';
+    themeBtn.onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      themeBtn.textContent = theme === 'dark' ? '☀ Light' : '🌙 Dark';
+    };
+
+    // ── Menu modal ──
+    const menuModal = $('menuModal');
+    $('openFullMenu').onclick = () => { menuModal.classList.add('show'); menuModal.setAttribute('aria-hidden', 'false'); };
+    $('closeFullMenu').onclick = () => { menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden', 'true'); };
+    menuModal.addEventListener('click', e => { if (e.target === menuModal) { menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden', 'true'); } });
+
+    // ── State ──
+    let currentPage = 1;
+    const pageSize = 50;
+    let totalServices = 0;
+    let liveFxRate = null;
+
+    // ── Fetch live FX rate ──
+    async function fetchFxRate() {
+      try {
+        const r = await fetch('/api/admin/smm/fx-rate', { cache: 'no-store' });
+        const j = await r.json();
+        if (j.success) {
+          liveFxRate = j.usd_to_ngn;
+          $('statFx').textContent = `₦${fmtN(liveFxRate)}`;
+          $('fxBadge').innerHTML = `<span class="dot green"></span>FX: ₦${fmtN(liveFxRate)}/$1`;
+          return liveFxRate;
+        }
+      } catch (e) {
+        console.error('FX fetch failed:', e);
+        $('fxBadge').innerHTML = `<span class="dot red"></span>FX: Error`;
+      }
+      return null;
+    }
+
+    // ── Load sync log ──
+    async function loadSyncLog() {
+      try {
+        const r = await fetch('/api/admin/smm/sync-log', { cache: 'no-store' });
+        const j = await r.json();
+        if (!j.success || !j.data.length) {
+          $('syncLogBody').innerHTML = '<div class="muted">No sync history yet. Click "Sync Now" to start.</div>';
+          return;
+        }
+
+        // Update stats from latest sync
+        const latest = j.data[0];
+        $('statLastSync').textContent = new Date(latest.synced_at).toLocaleString();
+        $('statFxUsed').textContent = `₦${fmtN(latest.fx_rate)}`;
+
+        let html = '';
+        j.data.forEach(log => {
+          const d = new Date(log.synced_at);
+          html += `
+            <div class="sync-log-item">
+              <span class="badge-info">${d.toLocaleDateString()}</span>
+              <span>${d.toLocaleTimeString()}</span>
+              <span>FX: ₦${fmtN(log.fx_rate)}</span>
+              <span>${fmtInt(log.total_services)} services</span>
+              <span class="ok">+${log.inserted} new</span>
+              <span class="badge-info">${log.updated} updated</span>
+            </div>
+          `;
+        });
+        $('syncLogBody').innerHTML = html;
+      } catch (e) {
+        $('syncLogBody').innerHTML = '<div class="muted">Failed to load sync log</div>';
+      }
+    }
+
+    // ── Load categories ──
+    async function loadCategories() {
+      try {
+        const r = await fetch('/api/admin/smm/categories', { cache: 'no-store' });
+        const j = await r.json();
+        if (j.success && j.data.length) {
+          const sel = $('catFilter');
+          // Keep the first "All" option
+          sel.innerHTML = '<option value="">All Categories</option>';
+          j.data.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            sel.appendChild(opt);
+          });
+          $('statCats').textContent = j.data.length;
+        }
+      } catch (e) {
+        console.error('Categories load failed:', e);
+      }
+    }
+
+    // ── Sync Now ──
+    $('syncNowBtn').onclick = async () => {
+      if (!confirm('Sync services from ExoSupplier now?\n\nThis will fetch the latest services and convert prices using the live NGN rate with your profit margins applied.')) return;
+
+      const btn = $('syncNowBtn');
+      btn.textContent = '⟳ Syncing...';
+      btn.disabled = true;
+
+      try {
+        const r = await fetch('/api/admin/smm/sync', { method: 'POST' });
+        const j = await r.json();
+
+        if (!r.ok || !j.success) {
+          toast(j.msg || 'Sync failed', 'error');
+          return;
+        }
+
+        toast(`Synced ${j.total} services! (FX: ₦${fmtN(j.fx_rate_used)}/$1) | New: ${j.inserted} | Updated: ${j.updated}`, 'success');
+
+        // Refresh everything
+        await Promise.all([loadSyncLog(), loadCategories(), fetchFxRate()]);
+        await loadServices();
+      } catch (e) {
+        toast('Sync failed: ' + e.message, 'error');
+      } finally {
+        btn.textContent = '⟳ Sync Now';
+        btn.disabled = false;
+      }
+    };
+
+    // ── Check FX rate button ──
+    $('refreshFxBtn').onclick = async () => {
+      const btn = $('refreshFxBtn');
+      btn.textContent = '💱 Checking...';
+      btn.disabled = true;
+      try {
+        const rate = await fetchFxRate();
+        if (rate) {
+          toast(`Live FX rate: ₦${fmtN(rate)} per $1 USD`, 'info');
+        } else {
+          toast('Could not fetch FX rate', 'error');
+        }
+      } finally {
+        btn.textContent = '💱 Check FX Rate';
+        btn.disabled = false;
+      }
+    };
+
+    // ── Load services ──
+    async function loadServices() {
+      const p = new URLSearchParams();
+      const qVal = $('q').value.trim();
+      const catVal = $('catFilter').value;
+      const activeVal = $('activeFilter').value;
+
+      if (qVal) p.set('q', qVal);
+      if (catVal) p.set('category', catVal);
+      if (activeVal) p.set('active', activeVal);
+      p.set('page', currentPage);
+      p.set('pageSize', pageSize);
+
+      $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" data-ui="s89517b02">Loading services...</td></tr>';
+
+      try {
+        const r = await fetch('/api/admin/smm/services?' + p.toString(), { cache: 'no-store' });
+        const j = await r.json();
+
+        if (!r.ok || !j.success) {
+          $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" data-ui="s91a87015">Failed to load</td></tr>';
+          return;
+        }
+
+        totalServices = j.total;
+        $('statTotal').textContent = fmtInt(j.total);
+        $('serviceCount').textContent = `Showing ${j.data.length} of ${fmtInt(j.total)} services`;
+
+        // Active count
+        if (!activeVal) {
+          // We'll estimate — or we can make a separate call
+          $('statActive').textContent = '—';
+        }
+
+        const totalPages = Math.ceil(j.total / pageSize);
+        $('pageInfo').textContent = `Page ${currentPage} of ${totalPages || 1}`;
+        $('prevPage').disabled = currentPage <= 1;
+        $('nextPage').disabled = currentPage >= totalPages;
+
+        if (!j.data.length) {
+          $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" data-ui="s89517b02">No services found</td></tr>';
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        j.data.forEach(s => {
+          const providerUSD = Number(s.provider_rate_usd_per_1k || 0);
+          const priceNGN = Number(s.price_ngn_per_1k || 0);
+          const priceNGN_api = Number(s.price_ngn_per_1k_api || 0);
+          const fxUsed = Number(s.fx_rate_used || 0);
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><span class="badge-info">${s.category || '—'}</span></td>
+            <td data-ui="sfe54514e">${s.name || '—'}</td>
+            <td>${s.type || '—'}</td>
+            <td>${fmtInt(s.min)}</td>
+            <td>${fmtInt(s.max)}</td>
+            <td>$${providerUSD.toFixed(4)}</td>
+            <td>₦${fmtN(fxUsed)}</td>
+            <td data-ui="s6d8ef9cd">₦${fmtN(priceNGN)}</td>
+            <td data-ui="se09b5811">₦${fmtN(priceNGN_api)}</td>
+            <td>${s.active
+              ? '<span class="ok">ACTIVE</span>'
+              : '<span class="badge-danger">OFF</span>'
+            }</td>
+            <td data-ui="s54c2afb7">
+              <button class="btn" data-toggle="${s.id}" data-current="${s.active}">
+                ${s.active ? 'Disable' : 'Enable'}
+              </button>
+            </td>
+          `;
+          frag.appendChild(tr);
+        });
+
+        $('svcBody').innerHTML = '';
+        $('svcBody').appendChild(frag);
+      } catch (e) {
+        console.error('Load services error:', e);
+        $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" data-ui="s91a87015">Error loading services</td></tr>';
+      }
+    }
+
+    // ── Toggle service active/inactive ──
+    $('svcBody').addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-toggle]');
+      if (!btn) return;
+
+      const id = btn.getAttribute('data-toggle');
+      const currentlyActive = btn.getAttribute('data-current') === 'true';
+      const newState = !currentlyActive;
+
+      btn.textContent = '...';
+      btn.disabled = true;
+
+      try {
+        const r = await fetch('/api/admin/smm/services/' + id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active: newState })
+        });
+        const j = await r.json();
+
+        if (!r.ok || !j.success) {
+          toast('Failed to update service', 'error');
+          return;
+        }
+
+        toast(`Service ${newState ? 'enabled' : 'disabled'}`, 'success');
+        await loadServices(); // Refresh the table
+      } catch (e) {
+        toast('Update failed: ' + e.message, 'error');
+      }
+    });
+
+    // ── Pagination ──
+    $('prevPage').onclick = () => { if (currentPage > 1) { currentPage--; loadServices(); } };
+    $('nextPage').onclick = () => { currentPage++; loadServices(); };
+
+    // ── Search/filter ──
+    $('loadBtn').onclick = () => { currentPage = 1; loadServices(); };
+
+    // Also search on Enter key
+    $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { currentPage = 1; loadServices(); } });
+
+    // Filter change auto-loads
+    $('catFilter').addEventListener('change', () => { currentPage = 1; loadServices(); });
+    $('activeFilter').addEventListener('change', () => { currentPage = 1; loadServices(); });
+
+    // ── Sync log button ──
+    $('loadLogBtn').onclick = loadSyncLog;
+
+    // ── Initial load ──
+    (async () => {
+      // Load everything in parallel for fast first paint
+      await Promise.all([
+        fetchFxRate(),
+        loadSyncLog(),
+        loadCategories(),
+      ]);
+
+      // Then load services
+      await loadServices();
+
+      // Get active count
+      try {
+        const r = await fetch('/api/admin/smm/services?active=true&pageSize=1', { cache: 'no-store' });
+        const j = await r.json();
+        if (j.success) $('statActive').textContent = fmtInt(j.total);
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,993 @@
+
+<!DOCTYPE html>
+<html class="public-docs-smm ui-docs" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMM Panel API - IA-Café Documentation</title>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="smm">
+
+  <!-- Sidebar injected by docs-layout.js -->
+  <div id="sidebarContainer"></div>
+
+  <main class="main">
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+      <a href="/developer">Docs</a>
+      <span>/</span>
+      <a href="/developer#endpoints">Endpoints</a>
+      <span>/</span>
+      <span class="current">SMM Panel</span>
+    </div>
+
+    <!-- Page Header -->
+    <header class="page-header">
+      <h1 class="page-title">👥 SMM Panel API</h1>
+      <p class="page-subtitle">
+        Social Media Marketing services — buy followers, likes, views, comments and more
+        for Instagram, TikTok, YouTube, Twitter, Facebook, Telegram, Spotify and more.
+        All prices are in <strong>Nigerian Naira (₦)</strong> and include your discount
+        as an API user.
+      </p>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════
+         PRICING NOTE
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <div class="info-box" data-ui="sc2678795">
+        <div data-ui="s6ed8e93b">
+          <span data-ui="sf98bc17a">💰</span>
+          <div>
+            <div data-ui="sdbc8700d">
+              API User Pricing — You Pay Less
+            </div>
+            <div data-ui="se30753c7">
+              As an API user you get a <strong data-ui="s729d2fa4">special discounted price</strong>
+              on all SMM services. Prices are updated automatically every day using the
+              live NGN/USD exchange rate. The <code class="inline-code">rate_ngn_per_1k</code>
+              field in the services response already shows your discounted API price —
+              no need to calculate anything.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         ALL ENDPOINTS TABLE
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">📚 Available Endpoints</h2>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td><code class="inline-code">/smm/services</code></td>
+              <td>Get all active SMM services with NGN prices</td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td><code class="inline-code">/smm/order</code></td>
+              <td>Place a new SMM order</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td><code class="inline-code">/smm/orders</code></td>
+              <td>List your SMM orders (paginated)</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td><code class="inline-code">/smm/status/:id</code></td>
+              <td>Get live status of a single order</td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td><code class="inline-code">/smm/status</code></td>
+              <td>Get status of multiple orders at once</td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td><code class="inline-code">/smm/refill</code></td>
+              <td>Request a refill for a dropped order</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td><code class="inline-code">/smm/refill-status</code></td>
+              <td>Check status of a refill request</td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td><code class="inline-code">/smm/cancel</code></td>
+              <td>Cancel one or more active orders</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         STEP 1 — GET SERVICES
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">📋 Step 1 — Get Available Services</h2>
+      <p class="section-desc">
+        Fetch all active SMM services. Use the optional filters to narrow down results.
+        The <code class="inline-code">rate_ngn_per_1k</code> is your API price per 1,000 units
+        in Naira — already discounted, updated daily with the live exchange rate.
+      </p>
+
+      <div class="endpoint-box">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-url">/devapi/v1/smm/services</span>
+      </div>
+
+      <!-- Optional filters -->
+      <h3 data-ui="sa8144308">
+        Optional Query Parameters
+      </h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Parameter</th><th>Example</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline-code">category</code></td>
+              <td><code class="inline-code">Instagram</code></td>
+              <td>Filter by exact category name</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">q</code></td>
+              <td><code class="inline-code">followers</code></td>
+              <td>Search by service name or category</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- cURL example -->
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL — Get All Services</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/services" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+        </div>
+      </div>
+
+      <!-- cURL with filter -->
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL — Filter by Category</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/services?category=Instagram" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+        </div>
+      </div>
+
+      <!-- cURL search -->
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL — Search Services</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/services?q=followers" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+        </div>
+      </div>
+
+      <!-- Response -->
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Response</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"SMM services retrieved"</span>,
+  <span class="key">"count"</span>: <span class="number">3</span>,
+  <span class="key">"categories"</span>: [
+    <span class="string">"Facebook"</span>,
+    <span class="string">"Instagram"</span>,
+    <span class="string">"TikTok"</span>
+  ],
+  <span class="key">"filters"</span>: {
+    <span class="key">"category"</span>: <span class="null">null</span>,
+    <span class="key">"search"</span>: <span class="null">null</span>
+  },
+  <span class="key">"data"</span>: {
+    <span class="key">"services"</span>: [
+      {
+        <span class="key">"id"</span>: <span class="number">101</span>,
+        <span class="key">"provider_service_id"</span>: <span class="number">1</span>,
+        <span class="key">"category"</span>: <span class="string">"Instagram"</span>,
+        <span class="key">"name"</span>: <span class="string">"IG Followers [Real - 30 Days Refill]"</span>,
+        <span class="key">"type"</span>: <span class="string">"Default"</span>,
+        <span class="key">"min"</span>: <span class="number">100</span>,
+        <span class="key">"max"</span>: <span class="number">100000</span>,
+
+        <span class="comment">// Your API price per 1,000 units in Naira</span>
+        <span class="comment">// This is already discounted — updated daily with live FX rate</span>
+        <span class="key">"rate_ngn_per_1k"</span>: <span class="number">1040.00</span>,
+
+
+  <span class="key">"refill"</span>: <span class="boolean">true</span>,
+        <span class="key">"cancelable"</span>: <span class="boolean">true</span>,
+        <span class="key">"dripfeed"</span>: <span class="boolean">false</span>
+      }
+    ]
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- Field reference -->
+      <h3 data-ui="sa8144308">
+        Service Fields Explained
+      </h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline-code">id</code></td>
+              <td>number</td>
+              <td>Use this as <code class="inline-code">serviceId</code> when placing an order</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">rate_ngn_per_1k</code></td>
+              <td>number</td>
+              <td>
+                Your API price per 1,000 units in ₦ Naira.
+                Cost = <code class="inline-code">(quantity / 1000) × rate_ngn_per_1k</code>
+              </td>
+            </tr>
+
+            <tr>
+              <td><code class="inline-code">min</code></td>
+              <td>number</td>
+              <td>Minimum quantity you can order</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">max</code></td>
+              <td>number</td>
+              <td>Maximum quantity you can order</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">refill</code></td>
+              <td>boolean</td>
+              <td>
+                <code class="inline-code">true</code> = you can request a free refill
+                if count drops
+              </td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">cancelable</code></td>
+              <td>boolean</td>
+              <td>
+                <code class="inline-code">true</code> = you can cancel this order
+                while it is still active
+              </td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">dripfeed</code></td>
+              <td>boolean</td>
+              <td>
+                <code class="inline-code">true</code> = drip feed delivery is supported
+                (gradual delivery over time)
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         STEP 2 — PLACE ORDER
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">🛒 Step 2 — Place an Order</h2>
+      <p class="section-desc">
+        Place a new SMM order. The cost in Naira is automatically calculated and
+        deducted from your wallet. You must send a unique
+        <code class="inline-code">request_id</code> with every order to prevent duplicates.
+      </p>
+
+      <div class="endpoint-box">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-url">/devapi/v1/smm/order</span>
+      </div>
+
+      <!-- Required fields -->
+      <h3 data-ui="sa8144308">
+        Request Parameters
+      </h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Parameter</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline-code">request_id</code></td>
+              <td>✅ Always</td>
+              <td>
+                Unique ID you generate for this request.
+                Used to prevent duplicate orders.
+                Also accepted as: <code class="inline-code">requestId</code>,
+                <code class="inline-code">ref</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">serviceId</code></td>
+              <td>✅ Always</td>
+              <td>
+                The <code class="inline-code">id</code> from GET /smm/services.
+                Also accepted as: <code class="inline-code">service_id</code>,
+                <code class="inline-code">service</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">link</code></td>
+              <td>✅ Standard orders</td>
+              <td>
+                Full URL or @username of the target.
+                Also accepted as: <code class="inline-code">url</code>,
+                <code class="inline-code">target</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">quantity</code></td>
+              <td>✅ Standard orders</td>
+              <td>
+                How many units to order. Must be between service
+                <code class="inline-code">min</code> and <code class="inline-code">max</code>.
+                Also accepted as: <code class="inline-code">qty</code>,
+                <code class="inline-code">count</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">comments</code></td>
+              <td>✅ Custom Comments only</td>
+              <td>
+                One comment per line. Quantity = number of lines.
+                Also accepted as: <code class="inline-code">comment</code>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- How price is calculated -->
+      <div class="info-box" data-ui="se374fbf9">
+        <div data-ui="sa1bbc619">
+          💡 How Your Cost Is Calculated
+        </div>
+        <div data-ui="sfd8b6631">
+          <code class="inline-code">cost = (quantity / 1000) × rate_ngn_per_1k</code>
+          <br><br>
+          <strong>Example:</strong><br>
+          Service rate: ₦1,040 per 1,000<br>
+          Quantity: 1,500<br>
+          Cost = (1500 / 1000) × 1040 = <strong data-ui="s729d2fa4">₦1,560</strong>
+          <br><br>
+          This is deducted from your wallet automatically when the order is placed.
+          If the provider fails — your wallet is refunded immediately.
+        </div>
+      </div>
+
+      <!-- Standard order example -->
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL — Standard Order (Followers / Likes / Views)</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/order" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "request_id": "my_order_001",
+    "serviceId": 101,
+    "link": "https://instagram.com/yourpage",
+    "quantity": 1500
+  }'</pre>
+        </div>
+      </div>
+
+      <!-- Custom comments example -->
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL — Custom Comments Order</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/order" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "request_id": "my_order_002",
+    "serviceId": 205,
+    "link": "https://instagram.com/p/postid",
+    "comments": "Amazing post!\nLove this content!\nGreat work!"
+  }'</pre>
+        </div>
+      </div>
+
+      <!-- Success response -->
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Success Response</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"code"</span>: <span class="string">"success"</span>,
+  <span class="key">"message"</span>: <span class="string">"ORDER PROCESSING"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"product_name"</span>: <span class="string">"SMM"</span>,
+    <span class="key">"service_name"</span>: <span class="string">"IG Followers [Real - 30 Days Refill]"</span>,
+    <span class="key">"status"</span>: <span class="string">"processing-api"</span>,
+    <span class="key">"order_id"</span>: <span class="number">98765</span>,
+    <span class="key">"link"</span>: <span class="string">"https://instagram.com/yourpage"</span>,
+    <span class="key">"quantity"</span>: <span class="number">1500</span>,
+    <span class="key">"amount"</span>: <span class="string">"1560.00"</span>,
+    <span class="key">"discount"</span>: <span class="string">"0.00"</span>,
+    <span class="key">"amount_charged"</span>: <span class="string">"1560.00"</span>,
+    <span class="key">"initial_balance"</span>: <span class="string">"10000.00"</span>,
+    <span class="key">"final_balance"</span>: <span class="string">"8440.00"</span>,
+    <span class="key">"request_id"</span>: <span class="string">"my_order_001"</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- Error responses -->
+      <h3 data-ui="sa8144308">
+        Common Error Responses
+      </h3>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Error — Quantity Out of Range</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">false</span>,
+  <span class="key">"error"</span>: {
+    <span class="key">"code"</span>: <span class="string">"invalid_quantity"</span>,
+    <span class="key">"message"</span>: <span class="string">"Quantity must be between 100 and 100000"</span>
+  },
+  <span class="key">"received"</span>: <span class="number">50</span>,
+  <span class="key">"min"</span>: <span class="number">100</span>,
+  <span class="key">"max"</span>: <span class="number">100000</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Error — Insufficient Balance</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">false</span>,
+  <span class="key">"error"</span>: {
+    <span class="key">"code"</span>: <span class="string">"insufficient_balance"</span>,
+    <span class="key">"message"</span>: <span class="string">"Insufficient wallet balance"</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">HTTP 202 — Awaiting provider confirmation</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"code"</span>: <span class="string">"success"</span>,
+  <span class="key">"message"</span>: <span class="string">"ORDER PROCESSING"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"order_id"</span>: <span class="number">98765</span>,
+    <span class="key">"request_id"</span>: <span class="string">"my_order_001"</span>
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         CHECK ORDER STATUS
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">📡 Check Order Status</h2>
+      <p class="section-desc">
+        Get the live status of an order directly from the provider.
+        The local database is updated automatically with the latest status.
+      </p>
+
+      <div class="endpoint-box">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-url">/devapi/v1/smm/status/:id</span>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/status/98765" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Response</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"order"</span>: {
+      <span class="key">"id"</span>: <span class="number">98765</span>,
+      <span class="key">"service_name"</span>: <span class="string">"IG Followers [Real - 30 Days Refill]"</span>,
+      <span class="key">"link"</span>: <span class="string">"https://instagram.com/yourpage"</span>,
+      <span class="key">"quantity"</span>: <span class="number">1500</span>,
+      <span class="key">"amount_ngn"</span>: <span class="number">1560.00</span>,
+      <span class="key">"status"</span>: <span class="string">"in progress"</span>,
+      <span class="key">"start_count"</span>: <span class="number">4200</span>,
+      <span class="key">"remains"</span>: <span class="number">900</span>,
+      <span class="key">"can_refill"</span>: <span class="boolean">true</span>,
+      <span class="key">"can_cancel"</span>: <span class="boolean">true</span>,
+      <span class="key">"created_at"</span>: <span class="string">"2025-01-15T10:30:00Z"</span>,
+      <span class="key">"updated_at"</span>: <span class="string">"2025-01-15T11:00:00Z"</span>
+    },
+    <span class="key">"provider"</span>: {
+      <span class="key">"status"</span>: <span class="string">"In progress"</span>,
+      <span class="key">"start_count"</span>: <span class="string">"4200"</span>,
+      <span class="key">"remains"</span>: <span class="string">"900"</span>,
+      <span class="key">"currency"</span>: <span class="string">"USD"</span>
+    }
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- Status values -->
+      <h3 data-ui="sa8144308">
+        Possible Status Values
+      </h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Status</th><th>Meaning</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline-code">pending</code></td>
+              <td>Order received, waiting to start</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">in progress</code></td>
+              <td>Order is currently being delivered</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">processing</code></td>
+              <td>Being processed by provider</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">completed</code></td>
+              <td>Order fully delivered ✅</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">partial</code></td>
+              <td>Partially delivered — some could not be completed</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">cancelled</code></td>
+              <td>Order was cancelled</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">failed</code></td>
+              <td>Order failed to deliver</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         BULK STATUS
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">📡 Bulk Order Status</h2>
+      <p class="section-desc">
+        Check the status of up to 100 orders in a single request.
+        Much faster than calling the single status endpoint repeatedly.
+      </p>
+
+      <div class="endpoint-box">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-url">/devapi/v1/smm/status</span>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/status" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "orderIds": [98765, 98766, 98767]
+  }'</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Response</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"Bulk status retrieved"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"554433"</span>: {
+      <span class="key">"status"</span>: <span class="string">"In progress"</span>,
+      <span class="key">"remains"</span>: <span class="string">"900"</span>,
+      <span class="key">"currency"</span>: <span class="string">"USD"</span>
+    },
+    <span class="key">"554434"</span>: {
+      <span class="key">"status"</span>: <span class="string">"Completed"</span>,
+      <span class="key">"remains"</span>: <span class="string">"0"</span>,
+      <span class="key">"currency"</span>: <span class="string">"USD"</span>
+    }
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         LIST YOUR ORDERS
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">📜 List Your Orders</h2>
+      <p class="section-desc">
+        Get a paginated list of all your SMM orders.
+        Filter by status or service ID.
+      </p>
+
+      <div class="endpoint-box">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-url">/devapi/v1/smm/orders</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline-code">page</code></td>
+              <td>1</td>
+              <td>Page number</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">limit</code></td>
+              <td>20</td>
+              <td>Results per page (max 100)</td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">status</code></td>
+              <td>—</td>
+              <td>
+                Filter by status:
+                <code class="inline-code">pending</code>,
+                <code class="inline-code">processing</code>,
+                <code class="inline-code">completed</code>,
+                <code class="inline-code">partial</code>,
+                <code class="inline-code">cancelled</code>,
+                <code class="inline-code">failed</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">service_id</code></td>
+              <td>—</td>
+              <td>Filter by service ID</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/orders?page=1&limit=20&status=processing" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Response</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"orders"</span>: [
+      {
+        <span class="key">"id"</span>: <span class="number">98765</span>,
+        <span class="key">"service_name"</span>: <span class="string">"IG Followers [Real - 30 Days Refill]"</span>,
+        <span class="key">"category"</span>: <span class="string">"Instagram"</span>,
+        <span class="key">"link"</span>: <span class="string">"https://instagram.com/yourpage"</span>,
+        <span class="key">"quantity"</span>: <span class="number">1500</span>,
+        <span class="key">"amount_ngn"</span>: <span class="number">1560.00</span>,
+        <span class="key">"status"</span>: <span class="string">"processing"</span>,
+        <span class="key">"remains"</span>: <span class="number">900</span>,
+        <span class="key">"can_refill"</span>: <span class="boolean">true</span>,
+        <span class="key">"can_cancel"</span>: <span class="boolean">true</span>,
+        <span class="key">"created_at"</span>: <span class="string">"2025-01-15T10:30:00Z"</span>
+      }
+    ]
+  },
+  <span class="key">"pagination"</span>: {
+    <span class="key">"total"</span>: <span class="number">45</span>,
+    <span class="key">"count"</span>: <span class="number">20</span>,
+    <span class="key">"limit"</span>: <span class="number">20</span>,
+    <span class="key">"page"</span>: <span class="number">1</span>,
+    <span class="key">"pages"</span>: <span class="number">3</span>
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         REFILL
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">🔄 Request a Refill</h2>
+      <p class="section-desc">
+        If your follower or like count drops after delivery, you can request a free
+        refill — as long as the service supports it
+        (<code class="inline-code">can_refill: true</code> in the order response).
+        Refills are free — no extra charge.
+      </p>
+
+      <div class="endpoint-box">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-url">/devapi/v1/smm/refill</span>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/refill" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "orderId": 98765
+  }'</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Response</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"Refill request submitted successfully"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"refill"</span>: <span class="number">7821</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+      <!-- Refill status -->
+      <h3 data-ui="sa8144308">
+        Check Refill Status
+      </h3>
+
+      <div class="endpoint-box">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-url">/devapi/v1/smm/refill-status?refill=7821</span>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL — Single Refill</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/refill-status?refill=7821" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL — Multiple Refills</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/refill-status?refills=7821,7822,7823" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Response</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"Refill status retrieved"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"status"</span>: <span class="string">"Completed"</span>
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         CANCEL
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">❌ Cancel Orders</h2>
+      <p class="section-desc">
+        Cancel one or more active orders. Only works if the service supports cancellation
+        (<code class="inline-code">can_cancel: true</code>) and the order is not yet
+        completed or failed. A 202 response only acknowledges a request. Check order status before assuming cancellation. Refunds require confirmed failure or cancellation and full unfilled quantity. Partial results can remain pending for reconciliation.
+      </p>
+
+      <div class="endpoint-box">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-url">/devapi/v1/smm/cancel</span>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">cURL</span>
+          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
+        <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/cancel" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "orderIds": [98765, 98766]
+  }'</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Response</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"Cancellation requested; check status"</span>,
+  <span class="key">"accepted_count"</span>: <span class="number">2</span>,
+  <span class="key">"data"</span>: [
+    {
+      <span class="key">"order_id"</span>: <span class="number">554433</span>,
+      <span class="key">"success"</span>: <span class="boolean">true</span>
+    },
+    {
+      <span class="key">"order_id"</span>: <span class="number">554434</span>,
+      <span class="key">"success"</span>: <span class="boolean">true</span>
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Response — Order Not Cancelable</span>
+        </div>
+        <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"No cancelable orders found"</span>,
+  <span class="key">"data"</span>: [],
+  <span class="key">"note"</span>: <span class="string">"Orders must be cancelable, still active, and confirmed with provider"</span>
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         QUICK REFERENCE
+         ═══════════════════════════════════════════════════════ -->
+    <section class="section">
+      <h2 class="section-title">⚡ Quick Reference</h2>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Parameter</th><th>Alternative Names Accepted</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline-code">request_id</code></td>
+              <td><code class="inline-code">requestId</code>, <code class="inline-code">ref</code></td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">serviceId</code></td>
+              <td><code class="inline-code">service_id</code>, <code class="inline-code">service</code></td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">link</code></td>
+              <td><code class="inline-code">url</code>, <code class="inline-code">target</code></td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">quantity</code></td>
+              <td><code class="inline-code">qty</code>, <code class="inline-code">count</code></td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">comments</code></td>
+              <td><code class="inline-code">comment</code></td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">orderIds</code></td>
+              <td><code class="inline-code">order_ids</code>, <code class="inline-code">ids</code></td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">orderId</code></td>
+              <td><code class="inline-code">order_id</code>, <code class="inline-code">id</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer injected by docs-layout.js -->
+    <div id="footerContainer"></div>
+
+  </main>
+
+  <script src="/docs/js/docs-layout.js"></script>
+</body>
+</html>

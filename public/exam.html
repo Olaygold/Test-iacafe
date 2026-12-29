@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html class="public-exam bs ui-kit" lang="en-NG">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Exam PINs – IA Café VTU</title>
+<meta name="theme-color" content="#00785f" />
+<meta name="description" content="Purchase WAEC, NECO, NABTEB & JAMB exam scratch cards securely." />
+
+<!-- GLOBAL APP STYLESHEET (loaded FIRST so page styles can override) -->
+
+
+<!-- Image export library -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div id="offcanvasSlot"></div>
+
+<!-- ════════ HEADER (uses global .header-bar) ════════ -->
+<header class="header-bar">
+  <div class="header-left">
+    <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+      <i class="bi bi-list"></i>
+    </button>
+  </div>
+  <div class="header-center">
+    <p class="username" id="userNameHeader">
+      <span class="spinner-border spinner-border-sm"></span> Loading...
+    </p>
+    <p class="greeting" id="greetingText">Good day!</p>
+  </div>
+  <div class="header-right">
+    <span id="walletHeader" class="balance-badge">
+      <span class="spinner-border spinner-border-sm"></span>
+    </span>
+    <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
+  </div>
+</header>
+
+<!-- ════════ TOAST ════════ -->
+<div id="toastNotification" class="toast-notification" role="alert" aria-live="assertive">
+  <div class="toast-icon"><i id="toastIcon" class="bi bi-check-circle-fill"></i></div>
+  <div class="toast-content">
+    <div class="toast-title" id="toastTitle">Success</div>
+    <div class="toast-message" id="toastMessage">Done</div>
+  </div>
+  <button class="toast-close" id="toastCloseBtn" type="button" aria-label="Close">
+    <i class="bi bi-x-lg"></i>
+  </button>
+</div>
+
+<!-- ════════ MAIN ════════ -->
+<main class="container-fluid px-3 pt-3" data-ui="s3f3a2437">
+
+  <!-- HERO -->
+  <section class="page-hero">
+    <div class="hero-content">
+      <div class="hero-top">
+        <div data-ui="s9405df25">
+          <div class="hero-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+          <h1 class="hero-title">Exam PINs &amp; Cards</h1>
+          <p class="hero-subtitle">
+            Buy genuine WAEC, NECO, NABTEB &amp; JAMB scratch cards instantly.
+            Delivered securely to your personal vault.
+          </p>
+          <div class="hero-badges">
+            <div class="hero-badge"><i class="bi bi-shield-check"></i> 100% Genuine</div>
+            <div class="hero-badge"><i class="bi bi-lightning-charge"></i> Instant Delivery</div>
+            <div class="hero-badge"><i class="bi bi-safe"></i> Secure Vault</div>
+          </div>
+        </div>
+
+        <div class="hero-wallet-pill">
+          <div class="hero-wallet-label">Wallet Balance</div>
+          <div class="hero-wallet-amount" id="heroBalance">
+            <span class="spinner-border spinner-border-sm"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-val" id="statProducts">—</div>
+          <div class="hero-stat-lbl">Card Types</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val" id="statInStock">—</div>
+          <div class="hero-stat-lbl">In Stock</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val" id="statTxCount">—</div>
+          <div class="hero-stat-lbl">My Orders</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <div class="info-card">
+    <div class="info-title"><i class="bi bi-info-circle-fill"></i> How It Works</div>
+    <ul class="info-list">
+      <li><i class="bi bi-1-circle-fill"></i> Pick your exam card type and tap <strong>Buy Now</strong></li>
+      <li><i class="bi bi-2-circle-fill"></i> Choose how many cards you need (1 – 100)</li>
+      <li><i class="bi bi-3-circle-fill"></i> Enter your 4-digit wallet PIN to authorise</li>
+      <li><i class="bi bi-4-circle-fill"></i> PINs appear instantly — copy, print, share or download</li>
+      <li><i class="bi bi-safe2-fill"></i> Every card is stored forever in your <strong>PINs Vault</strong></li>
+    </ul>
+  </div>
+
+  <!-- AVAILABLE CARDS -->
+  <div class="ep-section">
+    <div class="ep-head">
+      <h3 class="ep-head-title"><i class="bi bi-grid-3x3-gap"></i> Available Cards</h3>
+      <div data-ui="s01f8d692">
+        <div class="search-wrap">
+          <i class="bi bi-search search-icon"></i>
+          <input type="text" id="searchInput" placeholder="Search WAEC, NECO, JAMB..." autocomplete="off" />
+        </div>
+        <div id="cardsStatus" data-ui="s1e939d8c"></div>
+      </div>
+    </div>
+
+    <div id="cardsGrid" class="cards-grid">
+      <div class="skeleton-card">
+        <div class="skeleton-circle"></div>
+        <div class="skeleton-line" data-ui="s69a0fd5a"></div>
+        <div class="skeleton-line" data-ui="sdc39b8f5"></div>
+        <div class="skeleton-line" data-ui="sd8e7bd98"></div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-circle"></div>
+        <div class="skeleton-line" data-ui="saa550ac6"></div>
+        <div class="skeleton-line" data-ui="s67098520"></div>
+        <div class="skeleton-line" data-ui="sd8e7bd98"></div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-circle"></div>
+        <div class="skeleton-line" data-ui="s8d750a56"></div>
+        <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
+        <div class="skeleton-line" data-ui="sd8e7bd98"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PINS VAULT -->
+  <div class="ep-section">
+    <div class="ep-head">
+      <h3 class="ep-head-title"><i class="bi bi-safe-fill"></i> My Exam PINs Vault</h3>
+      <span class="vault-pill" id="vaultCount">0 Cards</span>
+    </div>
+    <div class="pins-portfolio-grid" id="pinsPortfolioGrid">
+      <div class="empty-state">
+        <i class="bi bi-safe"></i>
+        <h6>Loading your vault...</h6>
+        <p>Fetching your saved exam cards</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECENT PURCHASES -->
+  <div class="ep-section">
+    <div class="ep-head">
+      <h3 class="ep-head-title"><i class="bi bi-clock-history"></i> Recent Purchases</h3>
+      <a href="/transactions" data-ui="sd9ebc306">
+        View All <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+    <div id="recentList">
+      <div data-ui="sd8c02261">
+        <div class="skeleton-line" data-ui="s8d750a56"></div>
+        <div class="skeleton-line" data-ui="sdc39b8f5"></div>
+      </div>
+      <div data-ui="sd8c02261">
+        <div class="skeleton-line" data-ui="s50379a01"></div>
+        <div class="skeleton-line" data-ui="sfd386784"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- PRINT TARGET -->
+<div id="printAreaContainer"></div>
+
+<!-- ════════ BOTTOM NAV (global) ════════ -->
+<nav class="dock" aria-label="Mobile navigation"><a href="/dashboard"><svg aria-hidden="true" class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg><span>Home</span></a><a href="/transactions"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span></a><a href="/more" aria-current="page"><svg aria-hidden="true" class="lucide lucide-layout-grid" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg><span>Services</span></a><a href="/support"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Support</span></a><a href="/profile"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>Profile</span></a></nav>
+
+<!-- ══════════════ MODAL 1 · CONFIRM PURCHASE ══════════════ -->
+<div id="confirmModal" class="ia-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="sheet">
+    <div class="sheet-hero purple">
+      <div class="sheet-hero-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+    </div>
+    <div class="sheet-body">
+      <h4 class="sheet-title" id="confirmTitle">Confirm Purchase</h4>
+      <p class="sheet-sub">Choose quantity and review your order</p>
+
+      <div class="qty-selector">
+        <button class="qty-btn" id="qtyMinus" type="button" aria-label="Decrease"><i class="bi bi-dash"></i></button>
+        <div class="qty-display" id="qtyDisplay" aria-live="polite">1</div>
+        <button class="qty-btn" id="qtyPlus" type="button" aria-label="Increase"><i class="bi bi-plus"></i></button>
+      </div>
+
+      <div class="qty-shortcuts" id="qtyShortcuts">
+        <button class="qty-shortcut active" data-qty="1"  type="button">×1</button>
+        <button class="qty-shortcut" data-qty="2"  type="button">×2</button>
+        <button class="qty-shortcut" data-qty="5"  type="button">×5</button>
+        <button class="qty-shortcut" data-qty="10" type="button">×10</button>
+        <button class="qty-shortcut" data-qty="20" type="button">×20</button>
+        <button class="qty-shortcut" data-qty="50" type="button">×50</button>
+      </div>
+
+      <div class="kv-box">
+        <div class="kv-row"><span class="kv-lbl">Card Type</span><span class="kv-val" id="cCardName">—</span></div>
+        <div class="kv-row"><span class="kv-lbl">Price per Card</span><span class="kv-val" id="cUnitPrice">₦0.00</span></div>
+        <div class="kv-row"><span class="kv-lbl">Quantity</span><span class="kv-val" id="cQtyDisplay">1</span></div>
+        <div class="kv-row"><span class="kv-lbl">Total</span><span class="kv-val accent" id="cTotal">₦0.00</span></div>
+        <div class="kv-row"><span class="kv-lbl">Wallet Balance</span><span class="kv-val" id="cBalance">—</span></div>
+        <div class="kv-row"><span class="kv-lbl">Balance After</span><span class="kv-val" id="cBalanceAfter">—</span></div>
+      </div>
+
+      <div class="err-box" id="confirmError">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span id="confirmErrorText"></span>
+      </div>
+
+      <div class="sheet-btns">
+        <button class="sbtn secondary" id="cancelConfirmBtn" type="button"><i class="bi bi-x-lg"></i> Cancel</button>
+        <button class="sbtn primary" id="proceedToPinBtn" type="button">Continue <i class="bi bi-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════ MODAL 2 · PIN ENTRY ══════════════ -->
+<div id="pinModal" class="ia-overlay" role="dialog" aria-modal="true" aria-labelledby="pinTitle" aria-hidden="true">
+  <div class="sheet">
+    <div class="sheet-hero blue">
+      <div class="sheet-hero-icon"><i class="bi bi-shield-lock-fill"></i></div>
+    </div>
+    <div class="sheet-body">
+      <h4 class="sheet-title" id="pinTitle">Enter Wallet PIN</h4>
+      <p class="sheet-sub">Authorise this payment with your 4-digit PIN</p>
+
+      <div class="pin-dots" aria-hidden="true">
+        <div class="pin-dot" id="dot0"></div>
+        <div class="pin-dot" id="dot1"></div>
+        <div class="pin-dot" id="dot2"></div>
+        <div class="pin-dot" id="dot3"></div>
+      </div>
+
+      <div class="pin-input-wrap">
+        <input type="password" id="pinInput" class="pin-input-field" maxlength="4"
+               inputmode="numeric" placeholder="••••" autocomplete="off" aria-label="4-digit PIN" />
+        <button class="pin-eye-btn" id="pinEyeBtn" type="button" aria-label="Toggle PIN visibility">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+
+      <div class="pin-reminder">
+        <div data-ui="s3922d326">
+          <div class="pr-lbl">Paying for</div>
+          <div class="pr-val" id="pinSummaryText">—</div>
+        </div>
+        <div data-ui="s1d6bcfa9">
+          <div class="pr-lbl">Total</div>
+          <div class="pr-total" id="pinSummaryTotal">₦0.00</div>
+        </div>
+      </div>
+
+      <div class="err-box" id="pinError">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span id="pinErrorText"></span>
+      </div>
+
+      <div class="sheet-btns">
+        <button class="sbtn secondary" id="cancelPinBtn" type="button"><i class="bi bi-arrow-left"></i> Back</button>
+        <button class="sbtn primary" id="confirmBuyBtn" type="button" disabled><i class="bi bi-lock-fill"></i> Pay Now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════ PROCESSING ══════════════ -->
+<div id="processingOverlay" class="ia-overlay" aria-hidden="true" aria-live="polite">
+  <div class="proc-card">
+    <div class="proc-spinner"></div>
+    <div class="proc-title">Processing Purchase...</div>
+    <div class="proc-sub">Please wait. Do not close this page.<br/>Generating your exam PINs.</div>
+  </div>
+</div>
+
+
+<!-- ══════════════ SUCCESS ══════════════ -->
+<div id="successOverlay" class="ia-overlay" aria-hidden="true">
+  <div class="sheet wide">
+    <div class="sheet-hero green">
+      <span class="sheet-hero-emoji">🎉</span>
+      <h4>Purchase Successful!</h4>
+      <p id="successMsg">Your exam cards are ready</p>
+    </div>
+    <div class="sheet-body">
+      <div class="ref-bar">
+        <div data-ui="s3922d326">
+          <div class="ref-label">Transaction Reference</div>
+          <div class="ref-value" id="successRef">—</div>
+        </div>
+        <button class="copy-ref-btn" id="copyRefBtn" type="button"><i class="bi bi-copy"></i> Copy</button>
+      </div>
+
+      <div class="kv-box">
+        <div class="kv-row"><span class="kv-lbl">Card Type</span><span class="kv-val" id="sCardName">—</span></div>
+        <div class="kv-row"><span class="kv-lbl">Quantity</span><span class="kv-val" id="sQty">—</span></div>
+        <div class="kv-row"><span class="kv-lbl">Total Paid</span><span class="kv-val accent" id="sTotalPaid">—</span></div>
+        <div class="kv-row"><span class="kv-lbl">Date &amp; Time</span><span class="kv-val" id="sDate">—</span></div>
+      </div>
+
+      <div class="pins-section-label"><i class="bi bi-key-fill"></i> Your PINs — keep these safe!</div>
+      <div class="pins-list" id="pinsList"></div>
+
+      <div class="success-actions">
+        <button class="action-btn secondary" id="printPinsBtn" type="button"><i class="bi bi-printer"></i> Print</button>
+        <button class="action-btn secondary" id="copyAllPinsBtn" type="button"><i class="bi bi-copy"></i> Copy All</button>
+        <button class="action-btn primary" id="doneSuccessBtn" type="button"><i class="bi bi-check-lg"></i> Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════ TRANSACTION DETAIL ══════════════ -->
+<div id="detailOverlay" class="ia-overlay" aria-hidden="true">
+  <div class="sheet wide">
+    <div class="sheet-hero amber" id="detailHero">
+      <div class="sheet-hero-icon"><i class="bi bi-receipt" id="detailHeroIcon"></i></div>
+      <h4 id="detailHeroTitle">Transaction Detail</h4>
+      <p id="detailHeroSub">—</p>
+    </div>
+    <div class="sheet-body">
+      <div class="detail-section-title">Transaction Info</div>
+      <div class="detail-row"><span class="detail-lbl">Reference</span><span class="detail-val" id="dRef">—</span></div>
+      <div class="detail-row"><span class="detail-lbl">Card Type</span><span class="detail-val" id="dCard">—</span></div>
+      <div class="detail-row"><span class="detail-lbl">Quantity</span><span class="detail-val" id="dQty">—</span></div>
+      <div class="detail-row"><span class="detail-lbl">Amount Paid</span><span class="detail-val" id="dAmount">—</span></div>
+      <div class="detail-row"><span class="detail-lbl">Status</span><span class="detail-val" id="dStatus">—</span></div>
+      <div class="detail-row"><span class="detail-lbl">Date &amp; Time</span><span class="detail-val" id="dDate">—</span></div>
+
+      <div id="detailPinsSection" data-ui="s6b99de8b">
+        <div class="pins-section-label"><i class="bi bi-key-fill"></i> Purchased PINs</div>
+        <div class="pins-list" id="detailPinsList"></div>
+      </div>
+
+      <button class="detail-close-btn" id="closeDetailBtn" type="button"><i class="bi bi-x-lg"></i> Close</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════ SCRIPTS ════════ -->
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script defer src="/js/common.js"></script>
+<script defer src="/js/exampins.js"></script>
+
+</body>
+</html>

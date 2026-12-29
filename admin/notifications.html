@@ -1,0 +1,201 @@
+<!doctype html>
+<html class="admin-notifications admin-kit staff" lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin • Notifications & Announcements</title>
+
+
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="adminMenu"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <div class="title">Notifications & Announcements</div>
+        <span class="live"><span class="dot"></span>Live</span>
+      </div>
+      <div class="top-actions">
+        <button id="annReloadBtn" class="btn" title="Reload announcements">Reload</button>
+        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
+      </div>
+    </div>
+
+    <!-- User picker (reusable for UIDs audience/target) -->
+    <div class="card">
+      <div class="hd">
+        <div><b>User Picker</b></div>
+        <div class="row"><span class="small muted">Search by UID, email, phone or name, then add to “Selected UIDs”.</span></div>
+      </div>
+      <div class="bd">
+        <div class="row" data-ui="s33fcd4c3">
+          <input id="uSearch" class="input" placeholder="Search users..." />
+          <button id="uSearchBtn" class="btn">Search</button>
+          <button id="uClearSel" class="btn ghost">Clear selected</button>
+        </div>
+
+        <div class="table-wrap" data-ui="sd2c171b1">
+          <table>
+            <thead>
+              <tr>
+                <th>UID</th><th>Name</th><th>Email</th><th>Phone</th><th>Balance</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="uResults">
+              <tr><td colspan="6" class="small muted">Use search to find users…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div data-ui="sd2c171b1">
+          <div class="small">Selected UIDs</div>
+          <div id="uSelected" class="row" data-ui="s48807bcf"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Notification -->
+    <div class="card">
+      <div class="hd">
+        <div><b>Create Notification (Inbox)</b></div>
+        <div class="row">
+          <span class="small muted">Send to all users, selected UIDs, or a segment. Optional expiry.</span>
+        </div>
+      </div>
+      <div class="bd">
+        <form id="nForm" class="grid" data-ui="s660231c7">
+          <div class="grid"><label class="small">Title</label><input id="n_title" class="input" placeholder="e.g. System maintenance" required /></div>
+          <div><label class="small">Type</label>
+            <select id="n_type" class="select">
+              <option value="info" selected>info</option><option value="success">success</option>
+              <option value="warn">warn</option><option value="danger">danger</option>
+            </select>
+          </div>
+          <div><label class="small">Priority</label><input id="n_priority" type="number" class="input" value="0" /></div>
+          <div class="grid" data-ui="sa66f410a"><label class="small">Body</label><input id="n_body" class="input" placeholder="Short message…" /></div>
+
+          <div><label class="small">Expiry</label>
+            <select id="n_expMode" class="select">
+              <option value="none" selected>None</option><option value="absolute">Absolute</option><option value="duration">Duration</option>
+            </select>
+          </div>
+          <div id="n_expAbsoluteWrap" class="hidden"><label class="small">Expires At</label><input id="n_expiresAt" type="datetime-local" class="input"/></div>
+          <div id="n_expDurationWrap" class="hidden"><label class="small">Duration</label>
+            <div class="row">
+              <input id="n_d_days" class="input" type="number" min="0" placeholder="days" data-ui="s0143f2a4"/>
+              <input id="n_d_hours" class="input" type="number" min="0" placeholder="hours" data-ui="s0143f2a4"/>
+              <input id="n_d_minutes" class="input" type="number" min="0" placeholder="minutes" data-ui="s365391b2"/>
+            </div>
+          </div>
+
+          <div><label class="small">Target</label>
+            <select id="n_targetMode" class="select">
+              <option value="all" selected>All users</option>
+              <option value="uids">Selected UIDs</option>
+              <option value="segment">Segment</option>
+            </select>
+          </div>
+          <div id="n_segmentWrap" class="hidden">
+            <label class="small">Segment</label>
+            <select id="n_segment" class="select">
+              <option value="no_pin">No PIN set</option>
+              <option value="low_balance">Low balance</option>
+              <option value="inactive_30d">Inactive (30 days)</option>
+            </select>
+            <div id="n_segOpt_low_balance" class="row hidden" data-ui="s8a77e5a3">
+              <input id="n_balanceLT" class="input" type="number" min="0" placeholder="Balance less than (₦)" />
+            </div>
+          </div>
+
+          <div class="row" data-ui="sa66f410a">
+            <button id="n_send" type="submit" class="btn primary">Send Notification</button>
+            <button type="reset" class="btn ghost">Clear</button>
+          </div>
+        </form>
+        <div id="n_result" class="small muted" data-ui="s8a77e5a3"></div>
+      </div>
+    </div>
+
+    <!-- Create Announcement -->
+    <div class="card">
+      <div class="hd">
+        <div><b>Create Announcement (Banner)</b></div>
+        <div class="row"><span class="small muted">Shows as a top banner. Optional start and expiry.</span></div>
+      </div>
+      <div class="bd">
+        <form id="aForm" class="grid" data-ui="s660231c7">
+          <div class="grid" data-ui="sa66f410a"><label class="small">Message</label><input id="a_message" class="input" placeholder="e.g. Welcome to IA Café VTU 🎉" required /></div>
+          <div><label class="small">Priority</label><input id="a_priority" type="number" class="input" value="0" /></div>
+          <div><label class="small">Starts At</label><input id="a_startsAt" type="datetime-local" class="input" /></div>
+
+          <div><label class="small">Expiry</label>
+            <select id="a_expMode" class="select">
+              <option value="none" selected>None</option><option value="absolute">Absolute</option><option value="duration">Duration</option>
+            </select>
+          </div>
+          <div id="a_expAbsoluteWrap" class="hidden"><label class="small">Expires At</label><input id="a_expiresAt" type="datetime-local" class="input"/></div>
+          <div id="a_expDurationWrap" class="hidden"><label class="small">Duration</label>
+            <div class="row">
+              <input id="a_d_days" class="input" type="number" min="0" placeholder="days" data-ui="s0143f2a4"/>
+              <input id="a_d_hours" class="input" type="number" min="0" placeholder="hours" data-ui="s0143f2a4"/>
+              <input id="a_d_minutes" class="input" type="number" min="0" placeholder="minutes" data-ui="s365391b2"/>
+            </div>
+          </div>
+
+          <div><label class="small">Audience</label>
+            <select id="a_audience" class="select">
+              <option value="all" selected>All users</option>
+              <option value="uids">Selected UIDs</option>
+              <option value="segment">Segment</option>
+            </select>
+          </div>
+          <div id="a_segmentWrap" class="hidden">
+            <label class="small">Segment</label>
+            <select id="a_segment" class="select">
+              <option value="no_pin">No PIN set</option>
+              <option value="low_balance">Low balance</option>
+              <option value="inactive_30d">Inactive (30 days)</option>
+            </select>
+            <div id="a_segOpt_low_balance" class="row hidden" data-ui="s8a77e5a3">
+              <input id="a_balanceLT" class="input" type="number" min="0" placeholder="Balance less than (₦)" />
+            </div>
+          </div>
+
+          <div class="row" data-ui="sa66f410a">
+            <button id="a_send" type="submit" class="btn primary">Publish Announcement</button>
+            <button type="reset" class="btn ghost">Clear</button>
+          </div>
+        </form>
+        <div id="a_result" class="small muted" data-ui="s8a77e5a3"></div>
+      </div>
+    </div>
+
+    <!-- Recent Announcements -->
+    <div class="card">
+      <div class="hd">
+        <div><b>Recent Announcements</b></div>
+        <div class="row"><span class="small muted">Deactivate to hide or Delete to remove.</span></div>
+      </div>
+      <div class="bd table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Active</th><th>Message</th><th>Audience</th><th>Priority</th><th>Start</th><th>Expires</th><th>Created</th><th></th></tr>
+          </thead>
+          <tbody id="annListBody"><tr><td colspan="9" class="small muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="muted small">IA-Café Admin</div><div>© IA-Café</div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/admin/assets/js/admin.js" defer></script>
+  <script src="/admin/assets/js/pages/notifications.js" defer></script>
+</body>
+</html>
