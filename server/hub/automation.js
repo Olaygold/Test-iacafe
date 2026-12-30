@@ -410,14 +410,11 @@ async function deliver(r) {
   const q = r.quote,
     ref = r.reference;
   if (q.provider === 'amaksub') {
-    const d = await require('../../API/utils/provider_amaksub').airtime({
-      networkId: [0, 1, 3, 4, 2][nets.indexOf(q.network)],
-      amount: q.amount,
-      phoneNumber: q.phone,
-      reference: ref,
-      type: process.env.AMAKSUB_AIRTIME_TYPE || 'Share & Sell',
-    });
-    if (d?.status === 'success' && d.success !== false && d.reference === ref) return { state: 'delivered' };
+    const state = await require('../../lib/airDelivery').contact(
+      { ...q, provider: 'VTU 3', reference: ref },
+      false,
+    );
+    if (state === 'success') return { state: 'delivered' };
   } else {
     const d = await require('../../routes/airtime').sendGift('247', ref, q.phone, q.network, q.amount);
     if (d.status === 'success' && d.raw?.['request-id'] === ref) return { state: 'delivered' };
@@ -611,25 +608,16 @@ async function reconcile(
   const r = await atomic(pool, (c) =>
     one(
       c,
-      `with due as (select i.id from cafe_ops.hub_items i join cafe_ops.hub_batches b on b.id=i.batch where i.state='pending_verification' and i.rechecks<12 and i.next_check<=now() and (b.kind='data' or i.quote->>'provider'='amaksub') order by i.next_check limit 1 for update of i skip locked) update cafe_ops.hub_items i set rechecks=rechecks+1,next_check=now()+make_interval(mins=>least(120,2*(1<<rechecks))) from due where i.id=due.id returning i.reference,i.quote`,
+      `with due as (select i.id from cafe_ops.hub_items i join cafe_ops.hub_batches b on b.id=i.batch where i.state='pending_verification' and i.rechecks<12 and i.next_check<=now() and (b.kind='data' or i.quote->>'provider' in ('amaksub','247')) order by i.next_check limit 1 for update of i skip locked) update cafe_ops.hub_items i set rechecks=rechecks+1,next_check=now()+make_interval(mins=>least(120,2*(1<<rechecks))) from due where i.id=due.id returning i.reference,i.quote`,
     ),
   );
   if (!r) return;
   if (r.quote.plan) return orders.review(pool, r.reference);
-  const res = await lookup(r.reference),
-    d = res?.data,
-    q = r.quote;
-  if (
-    res?.success === false ||
-    res?.status !== 'success' ||
-    d?.status !== 'Successful' ||
-    d.reference !== r.reference ||
-    String(d.network).toLowerCase() !== q.network ||
-    String(d.beneficiary).slice(-10) !== q.phone.slice(-10) ||
-    Number(d.amount) !== q.amount ||
-    String(d.type).toLowerCase() !== 'airtime'
-  )
-    return;
+  const air = require('../../lib/airDelivery'),
+    q = { ...r.quote, reference: r.reference, provider: r.quote.provider === 'amaksub' ? 'VTU 3' : 'VTU 2' };
+  const result =
+    q.provider === 'VTU 3' ? air.outcome(q, await lookup(r.reference), true) : await air.contact(q, true);
+  if (result !== 'success') return;
   await atomic(pool, (c) => settle(c, r.reference, 'successful', 'Delivery verified.'));
 }
 async function tick(pool) {

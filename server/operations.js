@@ -137,6 +137,7 @@ exports.mount = (app, pool, _requireAdmin, sendPage) => {
       return res.sendStatus(403);
     next();
   });
+  require('./delivery.admin')({router,pool,allow,handle,check,writeLog});
   require('./reports')({ router, pool, allow, handle, check, reason, writeLog });
   router.get('/me', (req, res) => res.json(req.actor));
   router.get(
@@ -178,7 +179,7 @@ exports.mount = (app, pool, _requireAdmin, sendPage) => {
         check(Number.isInteger(page) && page >= 0 && page < 10000);
         const query = {
           customers: `SELECT uid,full_name,email,phone,is_locked FROM users WHERE ($3::boolean IS NULL OR is_locked=$3) AND ($1='' OR email ILIKE $1||'%' OR phone::text=$1 OR uid::text=$1 OR full_name ILIKE $1||'%') ORDER BY created_at DESC,uid`,
-          orders: `SELECT id,created_at,request_id,type,service_id,phone,amount,status FROM transactions WHERE ($1='' OR id::text=$1 OR transaction_ref=$1 OR request_id=$1 OR phone::text=$1 OR uid::text=$1) AND ($3='' OR lower(status::text)=lower($3)) AND ($4='' OR lower(type::text)=lower($4)) AND ($5='' OR service_id::text=$5) AND ($6::date IS NULL OR created_at >= $6::date) AND ($7::date IS NULL OR created_at < $7::date+1) ORDER BY created_at DESC,id DESC`,
+          orders: `SELECT id,created_at,request_id,type,service_id,phone,amount,status FROM transactions WHERE ($1='' OR id::text=$1 OR transaction_ref=$1 OR request_id=$1 OR phone::text=$1 OR uid::text=$1) AND ($3='' OR ${require('../lib/paymentState').sql()}=lower($3)) AND ($4='' OR lower(type::text)=lower($4)) AND ($5='' OR service_id::text=$5) AND ($6::date IS NULL OR created_at >= $6::date) AND ($7::date IS NULL OR created_at < $7::date+1) ORDER BY created_at DESC,id DESC`,
           audit: `SELECT created_at,actor,action,subject,reason,previous,current_value FROM cafe_ops.audit WHERE $1='' OR actor=$1 OR subject=$1 ORDER BY id DESC`,
         }[section];
         const values = [q, page * 25];
@@ -194,7 +195,9 @@ exports.mount = (app, pool, _requireAdmin, sendPage) => {
             req.query.from || null,
             req.query.to || null,
           );
+        if(section==='orders'&&values[2])values[2]=require('../lib/paymentState').filter(values[2]);
         const { rows } = await pool.query(query + ' LIMIT 26 OFFSET $2', values);
+        if(section==='orders')for(const t of rows)t.outcome=require('../lib/paymentState').label(t.status);
         res.json({ rows: rows.slice(0, 25), more: rows.length > 25 });
       }),
     );

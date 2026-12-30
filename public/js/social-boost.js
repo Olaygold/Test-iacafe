@@ -831,7 +831,7 @@ async function confirmOrder() {
   setLoading(btn, true, 'Placing Order...');
 
   try {
-    const res  = await fetch(EP.order, {
+    const res  = await Atlas.checkout(EP.order, {
       method      : 'POST',
       headers     : { 'Content-Type': 'application/json' },
       credentials : 'include',

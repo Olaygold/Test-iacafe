@@ -536,7 +536,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // YOUR EXACT API CALL
       const intent = JSON.stringify([service_id, variation_id, customer_id, amount]);
       if (submission?.intent !== intent) submission = { intent, id: crypto.randomUUID() };
-      const r = await fetch('/api/electricity/purchase', {
+      const r = await Atlas.checkout('/api/electricity/purchase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -552,12 +552,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       const j = await r.json();
-      if (['processing', 'pending', 'refunded'].includes(j.trx?.status)) {
+      if(r.status===202||r.status>=500||r.status===409||['processing', 'pending', 'refunded'].includes(j.trx?.status)) {
         hideProcessing();
         if (pinInput) pinInput.value = '';
-        const refunded = j.trx.status === 'refunded';
+        const refunded = j.trx?.status === 'refunded';
         if (refunded) submission = null;
-        showToast('info', refunded ? 'Funds returned' : 'Payment pending', j.msg);
+        Atlas.payment(r,r.status===409?{...j,status:'pending'}:j);
         loadDashboard();
         loadElectricityTransactions(5);
         return;
@@ -705,13 +705,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* ─────────────────────────────────────────────
      RECENT TRANSACTIONS (your exact API call + new UI)
      ───────────────────────────────────────────── */
-  function statusClass(s) {
-    const t = (s || '').toLowerCase();
-    if (t.includes('success') || t.includes('complet') || t.includes('deliver')) return 'success';
-    if (t.includes('process') || t.includes('pending')) return 'pending';
-    return 'failed';
-  }
-
+  const statusClass=IAState.tone;
   function timeAgo(dateStr) {
     if (!dateStr) return '';
     const diff = Date.now() - new Date(dateStr).getTime();
@@ -778,7 +772,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="tx-right">
               <div class="tx-amount">${money(tx.amount_charged || tx.amount)}</div>
               <span class="tx-status ${sc}">
-                <i class="bi bi-${si}"></i> ${tx.status || '-'}
+                <i class="bi bi-${si}"></i> ${IAState.label(tx.status)}
               </span>
             </div>
           </div>

@@ -12,7 +12,7 @@ const fs = require('fs');
   let count = 0;
   let path = '';
   try {
-    for (const width of [320, 375, 390, 430, 768, 1366]) {
+    for (const width of process.env.LAYOUT_WIDTH ? [Number(process.env.LAYOUT_WIDTH)] : [320, 375, 390, 430, 768, 1366]) {
       browser = await launch();
       const page = await browser.newPage({ serviceWorkers: 'block' });
       page.setDefaultTimeout(6000);
@@ -32,7 +32,7 @@ const fs = require('fs');
           active_month: 1,
           ledger: { orders: 1, successful: 1, failed: 0, pending: 0, returned: 0, volume: 50 },
         },
-        activity: [],
+        activity: [],readiness:[],alerts:[],delivery:{timeline:[]},
         rates: [{ key: 'airtime.web.247', value: 2, unit: '%', revision: 1 }],
         team: [],
         switches: [{ service: 'spin', enabled: true, revision: 1 }],
@@ -210,8 +210,6 @@ const fs = require('fs');
         'exam',
         'withdraw',
         'data2',
-        'data3',
-        'data4',
         'profile',
         'fund',
         'airtime-cash',
@@ -220,6 +218,7 @@ const fs = require('fs');
         'admin/operations',
       ]) {
         await page.goto('https://local.test/' + path + '.html');
+        if(path==='admin/operations')await page.evaluate(()=>history.replaceState(null,'','/admin/operations'));
         await page.waitForLoadState('load');
         // Wait for chained account requests before navigating away from their screen.
         if (['withdraw', 'fund', 'transfer', 'datack', 'profile'].includes(path))
@@ -244,7 +243,7 @@ const fs = require('fs');
           await page.locator('#amountInput').waitFor();
           await check('transfer amount');
         }
-        if (path === 'data3') {
+        if (path === 'data') {
           await page.click('.plan-buy-btn');
           await page.locator('#buyPhone').waitFor();
           await check('data confirmation');
@@ -270,7 +269,7 @@ const fs = require('fs');
           await page.getByText('₦ ••••••').waitFor();
           await page.click('#toggleBal');
           await page.click('#expandServices');
-          await page.locator('#grid a[href="/data3"]').waitFor();
+          await page.locator('#grid a[href="/data"]').waitFor();
           await check('all services');
           await page.keyboard.press('/');
           await page.fill('#query', 'airtime');
@@ -295,7 +294,7 @@ const fs = require('fs');
           await page.click('#confirmPayBtn');
           const data = (await posted).postDataJSON();
           if (!data.request_id || data.quoted_rate !== 0.5) throw Error('Power quote missing');
-          await page.getByText('Payment pending', { exact: true }).first().waitFor();
+          await page.getByText('Check your payment', { exact: true }).first().waitFor();
           await check('pending payment');
         }
         if (path === 'spin') {
@@ -325,21 +324,21 @@ const fs = require('fs');
           for (const label of [
             'Availability',
             'Financial report',
-            'Needs review',
-            'API orders',
+            'Pending review',
+            'Developer orders',
             'API requests',
             'Webhook log',
             'Social orders',
-            'Transactions',
+            'All transactions',
             'Customers',
             'Audit log',
             'Service rates',
             'Staff access',
           ]) {
-            if (width <= 1000) await page.click('body>.ia-bar .ia-open');
+            if (width <= 1000) await page.click('#workOpen');
             await page
-              .locator(width <= 1000 ? '.ia-sheet' : '#tabs')
-              .getByRole('button', { name: label, exact: true })
+              .locator('#workNav nav')
+              .getByRole('link', { name: label, exact: true })
               .click();
             await page.locator('#notice').filter({ hasText: 'Loading' }).waitFor({ state: 'hidden' });
             await check(label);
@@ -348,7 +347,7 @@ const fs = require('fs');
               await page.getByText('Balance checks', { exact: true }).waitFor();
               await check('period report');
             }
-            if (label === 'Transactions') {
+            if (label === 'All transactions') {
               await page.locator('#view').getByRole('button', { name: 'View', exact: true }).click();
               await page.locator('#details select').selectOption('matched');
               await page.fill('[name=evidence]', 'QA-001');

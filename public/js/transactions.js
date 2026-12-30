@@ -52,160 +52,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
-  // Normalize status - handles all variations, case-insensitive, with/without hyphens
-  const normalizeStatus = (s) => {
-    if (!s) return 'unknown';
-    const status = String(s).toLowerCase().trim().replace(/[\s_]/g, '-');
-
-    // Map variations to standard statuses
-    const statusMap = {
-      // Success variations
-      'success': 'success',
-      'successful': 'success',
-      'succeed': 'success',
-      'completed': 'completed',
-      'complete': 'completed',
-      'done': 'success',
-      'delivered': 'success',
-
-      // Success API variations
-      'completed-api': 'completed-api',
-      'completedapi': 'completed-api',
-      'success-api': 'completed-api',
-      'successapi': 'completed-api',
-
-      // Pending variations
-      'pending': 'pending',
-      'awaiting': 'pending',
-      'waiting': 'pending',
-      'queued': 'pending',
-      'initiated': 'pending',
-
-      // Processing variations
-      'processing': 'processing',
-      'process': 'processing',
-      'in-progress': 'processing',
-      'inprogress': 'processing',
-
-      // Processing API variations
-      'processing-api': 'processing-api',
-      'processingapi': 'processing-api',
-
-      // Failed variations
-      'failed': 'failed',
-      'fail': 'failed',
-      'failure': 'failed',
-      'error': 'failed',
-      'rejected': 'failed',
-      'declined': 'failed',
-      'cancelled': 'failed',
-      'canceled': 'failed',
-
-      // Refunded variations
-      'refunded': 'refunded',
-      'refund': 'refunded',
-      'reversed': 'refunded',
-      'reversal': 'refunded',
-
-      // Refunded API variations
-      'refunded-api': 'refunded-api',
-      'refundedapi': 'refunded-api',
-      'refund-api': 'refunded-api',
-      'refundapi': 'refunded-api',
-      'reversed-api': 'refunded-api',
-      'reversedapi': 'refunded-api'
-    };
-
-    return statusMap[status] || status;
-  };
-
-  // Get status class for CSS
-  const statusClass = (s) => {
-    const normalized = normalizeStatus(s);
-
-    // Group similar statuses
-    if (['success', 'successful', 'completed', 'completed-api'].includes(normalized)) {
-      return normalized === 'completed-api' ? 'completed-api' : 'success';
-    }
-    if (['pending', 'processing', 'awaiting'].includes(normalized)) {
-      return 'pending';
-    }
-    if (normalized === 'processing-api') {
-      return 'processing-api';
-    }
-    if (['refunded', 'reversed'].includes(normalized)) {
-      return 'refunded';
-    }
-    if (normalized === 'refunded-api') {
-      return 'refunded-api';
-    }
-    if (['failed', 'error', 'rejected', 'declined', 'cancelled'].includes(normalized)) {
-      return 'failed';
-    }
-
-    return 'pending'; // Default
-  };
-
-  // Status configurations for display
-  const statusConfig = {
-    'success': {
-      icon: 'bi-check-circle-fill',
-      text: 'Successful',
-      class: 'success'
-    },
-    'completed': {
-      icon: 'bi-check-circle-fill',
-      text: 'Completed',
-      class: 'success'
-    },
-    'completed-api': {
-      icon: 'bi-check2-all',
-      text: 'Completed (API)',
-      class: 'completed-api'
-    },
-    'pending': {
-      icon: 'bi-clock-fill',
-      text: 'Pending',
-      class: 'pending'
-    },
-    'processing': {
-      icon: 'bi-hourglass-split',
-      text: 'Processing',
-      class: 'pending'
-    },
-    'processing-api': {
-      icon: 'bi-arrow-repeat',
-      text: 'Processing (API)',
-      class: 'processing-api'
-    },
-    'failed': {
-      icon: 'bi-x-circle-fill',
-      text: 'Failed',
-      class: 'failed'
-    },
-    'refunded': {
-      icon: 'bi-arrow-counterclockwise',
-      text: 'Refunded',
-      class: 'refunded'
-    },
-    'refunded-api': {
-      icon: 'bi-arrow-left-right',
-      text: 'Refunded (API)',
-      class: 'refunded-api'
-    },
-    'unknown': {
-      icon: 'bi-question-circle',
-      text: 'Unknown',
-      class: 'pending'
-    }
-  };
-
-  // Get config for a status
-  const getStatusConfig = (s) => {
-    const normalized = normalizeStatus(s);
-    return statusConfig[normalized] || statusConfig['unknown'];
-  };
-
+  const normalizeStatus=s=>String(s||'').toLowerCase().replaceAll('_','-');
+  const statusClass=s=>IAState.tone(s);
+  function getStatusConfig(s){const tone=statusClass(s);return {class:tone,text:IAState.label(s),icon:({success:'bi-check-circle-fill',pending:'bi-clock-fill',failed:'bi-x-circle-fill',refunded:'bi-arrow-counterclockwise',reversed:'bi-arrow-counterclockwise'})[tone]}}
   const typeIcon = t => {
     switch ((t || '').toLowerCase()) {
       case 'data': return 'bi-wifi';
@@ -303,8 +152,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const label=document.createElement('h3');label.className='tx-day';label.textContent=key===today?'Today':key===yesterday?'Yesterday':key;cardsGrid.append(label);previous=key;
       }
       const type=String(tx.type||'').toLowerCase(),status=statusClass(tx.status),config=getStatusConfig(tx.status);
-      const incoming=['giveaway_return','ticket_earning','referral_withdrawal','fund','deposit','wallet_funding','transfer_in','refund','credit'].includes(type);
-      const credit=incoming||status.startsWith('refund');
+      const incoming=type.endsWith('_api_credit')||['wallet_refund','giveaway_return','ticket_earning','referral_withdrawal','fund','deposit','wallet_funding','transfer_in','refund','credit'].includes(type);
+      const credit=tx.balance_before!=null&&tx.balance_after!=null&&Number(tx.balance_after)!==Number(tx.balance_before)?Number(tx.balance_after)>Number(tx.balance_before):incoming;
       const isFinal=status==='success'||status==='completed-api';
       const icon=type.startsWith('transfer')?(incoming?'bi-arrow-down-left':'bi-arrow-up-right'):typeIcon(type);
       const label=typeLabel(type)==='Transaction'?(type.replace(/[_-]/g,' ')||'Transaction'):typeLabel(type);
@@ -678,10 +527,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const notice=$('#paymentNotice');notice.replaceChildren();
     const state=statusClass(selectedTx.status);
-    if(state.startsWith('refund'))notice.append(Atlas.note('Refund recorded. Check your wallet history for the credit.','info'));
+    if(state==='reversed')notice.append(Atlas.note('Reversal recorded. Check wallet history for the matching entry.','info'));
+    else if(state.startsWith('refund'))notice.append(Atlas.note('Refund recorded. Check your wallet history for the credit.','info'));
     else if(state==='failed')notice.append(Atlas.note('Payment failed. This status does not confirm a refund. Check your balance or contact support.','error'));
     else if(!['success','completed-api'].includes(state))notice.append(Atlas.note('Not confirmed. Check this payment again before retrying.','warning'));
-    else if(['epin','exampin'].includes(type)&&!reseller)notice.append(Atlas.link('Check delivery in My PINs →','/exam#library'));
+    else if(['epin','exampin'].includes(type)&&!reseller)notice.append(Atlas.link('Check delivery in My PINs →',type==='epin'?'/epins#library':'/exam#library'));
     // Render to details container
     if (receiptDetails) {
       receiptDetails.innerHTML = rows.join('');

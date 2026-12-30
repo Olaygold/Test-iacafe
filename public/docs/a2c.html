@@ -7,7 +7,7 @@
     <title>Airtime to Cash API - IA-Café Documentation</title>
 
   <link rel="stylesheet" href="/style.css">
-<script src="/js/atlas.js"></script>
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
 <body data-page="airtime-to-cash">
 
@@ -29,9 +29,8 @@
         <header class="page-header">
             <h1 class="page-title">Airtime to Cash (A2C) API</h1>
             <p class="page-subtitle">
-                Convert airtime to wallet cash instantly. Supports MTN, Airtel, Glo and 9mobile.
-                Uses a secure 3-step OTP flow with smart session caching —
-                verified users skip re-verification for up to 2 hours.
+                Confirm an eligible conversion by OTP. Each verified session authorizes at most one transfer. Check the current network list and charges in the configuration endpoint.
+                HTTP 202 means confirmation is outstanding, not that cash was credited. Do not repeat the transfer. Check /devapi/v1/a2c/recent or contact support with your reference.
             </p>
         </header>
 
@@ -1016,7 +1015,7 @@
                             <td><code class="inline-code">409</code></td>
                             <td><code class="inline-code">duplicate_request</code></td>
                             <td>request_id already used</td>
-                            <td>Use a new unique request_id</td>
+                            <td>Check conversion history and contact support before sending again.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1084,7 +1083,7 @@
                                     <li>
                                         <strong>Daily/monthly limit reached</strong> —
                                         Networks impose caps on airtime sharing.
-                                        Try again the next day.
+                                        Check conversion history and contact support before sending again.
                                     </li>
                                     <li>
                                         <strong>Wrong amount</strong> —
@@ -1098,7 +1097,7 @@
                             <td><code class="inline-code">provider_error</code></td>
                             <td>Provider API returned an unexpected error</td>
                             <td>
-                                Retry after a few seconds.
+                                Check conversion history and contact support before sending again.
                                 If it persists, contact IA Café support.
                             </td>
                         </tr>
@@ -1106,7 +1105,7 @@
                             <td><code class="inline-code">503</code></td>
                             <td><code class="inline-code">provider_unavailable</code></td>
                             <td>A2C service is temporarily unavailable</td>
-                            <td>Try again later or contact support</td>
+                            <td>Check conversion history and contact support before sending again.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1146,7 +1145,7 @@
                             <td><code class="inline-code">500</code></td>
                             <td><code class="inline-code">server_error</code></td>
                             <td>Something broke on our server</td>
-                            <td>Retry once. If it persists contact support immediately</td>
+                            <td>Check conversion history and contact support before sending again.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1194,11 +1193,7 @@
             <div class="alert alert-warning" data-ui="s87c136df">
                 <i class="bi bi-clock-fill"></i>
                 <div>
-                    <strong>Session Expires in 2 Hours:</strong>
-                    After OTP is verified, the
-                    <code class="inline-code">session_id</code> is active for 2 hours.
-                    Within that window the same phone + network goes straight to step 3.
-                    After 2 hours start from step 1 again.
+                    <strong>Single-use transfer session:</strong> an unused session can be cached until expires_at. Start at step 1 for a new transfer. A pending result must be reconciled first.
                 </div>
             </div>
 
@@ -1208,9 +1203,7 @@
                     <strong>Use request_id for Idempotency:</strong>
                     Always send your own unique
                     <code class="inline-code">request_id</code>.
-                    If you send the same ID twice, the second request returns
-                    <code class="inline-code">409 duplicate_request</code> —
-                    protecting you from accidental double transfers.
+                    Use 1–64 letters, digits or . _ : - and no personal information. After a timeout, 202, 404 or 409, check recent conversions before any further action. A consumed session may appear expired.
                 </div>
             </div>
 
@@ -1248,7 +1241,7 @@
                     caps on airtime sharing. If a transfer fails with
                     <code class="inline-code">transfer_failed</code>
                     and the PIN is correct, the SIM may have hit its daily limit.
-                    Try a different SIM or retry the next day.
+                    Check conversion history and contact support before sending again.
                 </div>
             </div>
         </section>

@@ -220,14 +220,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const apiBase = '/api/withdrawal';
 
   async function api(path, opts = {}) {
-    const r = await fetch(apiBase + path, {
+    const r = await (path==='/request'?Atlas.checkout:window.fetch.bind(window))(apiBase + path, {
       method:      opts.method || 'GET',
       headers:     { 'Content-Type': 'application/json', ...(opts.headers || {}) },
       body:        opts.body ? JSON.stringify(opts.body) : undefined,
       credentials: 'include'
     });
     const data = await r.json().catch(() => ({}));
-    if(path==='/request' && (r.status===202 || r.status>=500 || data.success==null))return {processing:true,msg:'Not confirmed. Check history before trying again.'};
+    if(path==='/request'&&data.error?.code==='service_unavailable')throw Error(data.message);
+    if(path==='/request'&&r.status===400&&data.status==='refunded')return data;
+    if(path==='/request' && (r.status===202 || r.status>=500 || data.success==null || (r.ok&&data.status!=='success')))return {processing:true,msg:'Not confirmed. Check history before trying again.'};
     if (!r.ok || data.success === false) {
       throw new Error(data.msg || data.message || 'Request failed');
     }
@@ -326,13 +328,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       recentList.innerHTML = items.map(tx => {
-        const sc = (() => {
-          const s = (tx.status || '').toLowerCase();
-          if (s === 'success' || s === 'completed') return 'success';
-          if (s === 'pending' || s === 'processing') return 'pending';
-          return 'failed';
-        })();
-
+        const sc=IAState.tone(tx.status);
         const si = sc === 'success' ? 'check' : sc === 'pending' ? 'clock' : 'x';
 
         const timeAgo = (() => {
@@ -366,7 +362,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ${tx.fee ? `<span data-ui="s36bcd919"> + ${ngn(tx.fee)} fee</span>` : ''}
               </div>
               <span class="tx-status ${sc}">
-                <i class="bi bi-${si}"></i> ${tx.status || '-'}
+                <i class="bi bi-${si}"></i> ${IAState.label(tx.status)}
               </span>
             </div>
           </div>
@@ -550,7 +546,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       hideProcessing();
 
       requestId=null;
-      showToast(r.processing?'info':'success',r.processing?'Awaiting bank confirmation':'Withdrawal completed', r.msg || `Request submitted • Ref: ${r.requestId || '-'}`);
+      if(r.status==='refunded')Atlas.result('Wallet credited',r.msg,'info');else showToast(r.processing?'info':'success',r.processing?'Awaiting bank confirmation':'Withdrawal completed', r.msg || `Request submitted • Ref: ${r.requestId || '-'}`);
 
       // Reset form
       if (amountInput) amountInput.value = '';

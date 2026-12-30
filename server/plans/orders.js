@@ -40,7 +40,7 @@ async function reserve(
     p.alias !== provider ||
     p.code !== String(code) ||
     p.network !== network ||
-    p[channel === 'api'||channel==='hub-api' ? 'api' : 'web'] !== amount
+    p[channel === 'api' || channel === 'hub-api' ? 'api' : 'web'] !== amount
   )
     throw Object.assign(Error('Plan not found or inactive. Refresh plans.'), { publicStatus: 409 });
   if (
@@ -136,45 +136,53 @@ async function history(o, io) {
     return { state: 'pending' };
   }
 }
-async function record(pool, o, result, hub=false) {
-  await atomic(pool, async (c) => {
-    const t = await one(
+async function record(pool, o, result, hub = false) {
+  return atomic(pool, (c) => recordLocked(c, o, result, hub));
+}
+async function recordLocked(c, o, result, hub = false) {
+  const t = await one(
+    c,
+    `update cafe_ops.dp_checks set state=$2,checked=now(),attempts=attempts+1,actual=coalesce($3,actual) where reference=$1 and (state='pending' or (state='delivered' and $2='delivered' and actual is null and $3::int is not null)) returning reference`,
+    [o.reference, result.state, result.actual],
+  );
+  if (!t) return;
+  if (hub && result.state !== 'pending') {
+    const done = result.state === 'delivered';
+    await require('../hub/automation').settle(
       c,
-      `update cafe_ops.dp_checks set state=$2,checked=now(),attempts=attempts+1,actual=coalesce($3,actual) where reference=$1 and (state='pending' or (state='delivered' and $2='delivered' and actual is null and $3::int is not null)) returning reference`,
-      [o.reference, result.state, result.actual],
+      o.reference,
+      done ? 'successful' : 'refunded',
+      done ? 'Delivered' : 'Signed failure. Wallet returned.',
     );
-    if (!t) return;
-    if(hub && result.state!=='pending'){
-      const done=result.state==='delivered';
-      await require('../hub/automation').settle(c,o.reference,done?'successful':'refunded',done?'Delivered':'Signed failure. Wallet returned.');
-    }
-    if (result.state !== 'pending')
-      await event(c, 'settled', 'provider', result.state, o.provider, null, {
-        reference: o.reference,
-        actual: result.actual ?? null,
-      });
-    if (result.actual && result.actual !== o.cost) {
-      await revision(c, 'for update');
-      const order = await one(c, 'select * from cafe_ops.dp_orders where reference=$1', [o.reference]);
-      await c.query('update cafe_ops.dp_sources set basis=null,verified_at=null where sid=$1', [order.sid]);
-      await c.query(
-        `update cafe_ops.dp_catalogue set active=false,approved=false,loss_reason=null,updated=now() where id in(select id from cafe_ops.dp_routes where sid=$1)`,
-        [order.sid],
-      );
-      await event(c, 'alert', 'settlement', 'Wallet debit differs from approved cost', o.provider, order.id, {
-        actual: result.actual,
-        expected: o.cost,
-        reference: o.reference,
-      });
-      await bump(c);
-    }
-  });
+  }
+  if (result.state !== 'pending')
+    await event(c, 'settled', 'provider', result.state, o.provider, null, {
+      reference: o.reference,
+      actual: result.actual ?? null,
+    });
+  if (result.actual && result.actual !== o.cost) {
+    await revision(c, 'for update');
+    const order = await one(c, 'select * from cafe_ops.dp_orders where reference=$1', [o.reference]);
+    await c.query('update cafe_ops.dp_sources set basis=null,verified_at=null where sid=$1', [order.sid]);
+    await c.query(
+      `update cafe_ops.dp_catalogue set active=false,approved=false,loss_reason=null,updated=now() where id in(select id from cafe_ops.dp_routes where sid=$1)`,
+      [order.sid],
+    );
+    await event(c, 'alert', 'settlement', 'Wallet debit differs from approved cost', o.provider, order.id, {
+      actual: result.actual,
+      expected: o.cost,
+      reference: o.reference,
+    });
+    await bump(c);
+  }
 }
 async function finish(pool, r, result) {
   const o = r.snapshot;
+  if (!['web', 'api', 'hub-api', 'hub-web', 'gift'].includes(r.channel)) throw Error('Unknown channel');
+  if (!['delivered', 'refunded', 'pending'].includes(result?.state)) throw Error('Unknown provider outcome');
   if (result.state === 'pending') return record(pool, o, result);
   const done = result.state === 'delivered';
-  if (r.channel.startsWith('hub-')) return record(pool,o,result,true);
+  if (r.channel.startsWith('hub-')) return record(pool, o, result, true);
   if (r.channel === 'api') {
     const api = require('../../API/controllers/_createOrder');
     const t = await one(pool, 'select status from api_transactions where uid=$1 and request_id=$2', [
@@ -182,8 +190,9 @@ async function finish(pool, r, result) {
       r.request,
     ]);
     if (t?.status === 'processing-api') {
-      if (done) await api.updateStatus(r.uid, r.request, 'completed-api', {});
-      else await api.refund(r.uid, r.request, 'verified_refund', {});
+      if (done)
+        await api.updateStatus(r.uid, r.request, 'completed-api', {}, (c) => recordLocked(c, o, result));
+      else await api.refund(r.uid, r.request, 'verified_refund', {}, (c) => recordLocked(c, o, result));
     }
     const final = await one(pool, 'select status from api_transactions where uid=$1 and request_id=$2', [
       r.uid,
@@ -194,24 +203,18 @@ async function finish(pool, r, result) {
     const ok = await atomic(pool, async (c) => {
       const tx = await one(
         c,
-        `select id,status,amount from transactions where uid=$1 and request_id=$2 and type='data' for update`,
+        `select id,uid,status,amount,balance_before,balance_after from transactions where uid=$1 and request_id=$2 and type='data' for update`,
         [r.uid, r.request],
       );
       if (!tx || Number(tx.amount) !== r.amount / 100) return false;
-      if (tx.status !== 'PROCESSING') return tx.status === (done ? 'SUCCESS' : 'FAILED');
-      let balance = null;
-      if (!done) {
-        balance = (
-          await one(c, 'update users set balance=balance+$2 where uid=$1 returning balance', [
-            r.uid,
-            tx.amount,
-          ])
-        ).balance;
-      }
-      await c.query(
-        `update transactions set status=$2,message=$3,updated_at=now(),balance_after=coalesce($4,balance_after) where id=$1`,
-        [tx.id, done ? 'SUCCESS' : 'FAILED', done ? 'Data delivered' : 'Verified refund', balance],
-      );
+      if (tx.status !== 'PROCESSING') return tx.status === (done ? 'SUCCESS' : 'REFUNDED');
+      if (!done) await require('../../lib/settle').returnDebit(c, tx, tx.amount);
+      await c.query(`update transactions set status=$2,message=$3,updated_at=now() where id=$1`, [
+        tx.id,
+        done ? 'SUCCESS' : 'REFUNDED',
+        done ? 'Data delivered' : 'Verified refund credited',
+      ]);
+      await recordLocked(c, o, result);
       return true;
     });
     if (!ok) return;
@@ -225,7 +228,12 @@ async function finish(pool, r, result) {
     if ((await one(pool, 'select state from cafe_ops.entries where id=$1', [r.request]))?.state !== expected)
       return false;
   }
-  await record(pool, o, result);
+  if (
+    r.channel === 'gift' ||
+    (await one(pool, 'select state from cafe_ops.dp_checks where reference=$1', [o.reference]))?.state ===
+      'pending'
+  )
+    await record(pool, o, result);
   return true;
 }
 async function review(pool, reference, io) {

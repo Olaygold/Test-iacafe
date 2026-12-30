@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <title>Giveaways · IA Café</title>
     <link rel="stylesheet" href="/style.css" />
-    <script src="/js/atlas.js"></script>
+    <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
     <script defer src="/js/community.js"></script>
   </head>
   <body class="studio">
@@ -81,8 +81,8 @@
           </form>
         </div>
         <div id="result" hidden>
-          <h3 id="outcome"></h3>
-          <p>Keep this page link private. Bookmark it to check your result.</p>
+          <h3 id="outcome" aria-live="polite"></h3>
+          <p>Bookmark this private receipt. It checks for updates while open. If you signed in before entering, check Notifications too.</p>
           <button id="refresh">Check status</button>
         </div>
       </section>

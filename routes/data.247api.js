@@ -99,6 +99,7 @@ router.get('/plans', ensureAuth, limiter, async (req, res) => {
 
     res.json({
       success: true,
+      available:await require('../lib/serviceGate').open(pool,'data'),
       data: rows.filter(catalogue.valid).filter(r=>isProviderConfigured(r.provider)).map(r => ({
         data_plan   : r.id,
         network_id  : r.network_id,
@@ -223,12 +224,12 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       const ins = await client.query(
         `INSERT INTO public.transactions
            (request_id, transaction_ref, uid, type, status,
-            amount, fee, balance_before, balance_after,
+            amount, amount_charged, fee, balance_before, balance_after,
             phone, product, service_id, customer_id,
             message, provider, created_at, updated_at)
          VALUES
            ($1,$1,$2,'data','PROCESSING',
-            $3,0,$4,$5,
+            $3,$3,0,$4,$5,
             $6,$7,$8,$9,
             'Initialized',$10,now(),now())
          RETURNING id`,
@@ -276,7 +277,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     // ══════════════════════════════════════════════════════
     if(managed){const result=await catalogue.send(managed);const ok=await catalogue.finish(pool,{uid,request:request_id,channel:'web',amount:Math.round(amount*100),snapshot:managed},result);
       if(ok&&result.state==='delivered')return res.json({success:true,status:'SUCCESS',request_id,msg:'Data purchase successful'});
-      if(ok&&result.state==='refunded')return res.status(400).json({success:false,status:'FAILED',request_id,msg:'Verified refund credited.'});
+      if(ok&&result.state==='refunded')return res.status(400).json({success:false,status:'REFUNDED',request_id,msg:'Verified refund credited.'});
       return res.status(202).json({success:false,status:'PROCESSING',request_id,msg:'Order is being verified. Do not resend.'});}
     let providerJson = null;
     let httpStatus   = 0;

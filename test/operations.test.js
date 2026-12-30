@@ -27,7 +27,7 @@ test('retired services stop before purchase', async () => {
 });
 test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_SOCKET }, async (t) => {
   process.env.NODE_ENV = 'test';
-  process.env.PLAN_TEST_LEGACY_FIXTURE='true';
+  process.env.PLAN_TEST_LEGACY_FIXTURE = 'true';
   process.env.JOBS_ENABLED = 'false';
   process.env.BOT_ENABLED = 'false';
   const socket = process.env.CAFE_TEST_SOCKET;
@@ -59,9 +59,9 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
  CREATE TABLE virtual_accounts_legacy(uid text,account_number text);INSERT INTO virtual_accounts_legacy VALUES('one','0123456789');
  CREATE TABLE virtual_accounts AS SELECT * FROM virtual_accounts_legacy;
  `);
-  await run(fs.readFileSync('migrations/011_mail.sql','utf8'));
-  await run(fs.readFileSync("migrations/012_plan_centre.sql","utf8"));
-  await run(fs.readFileSync('migrations/013_hub.sql','utf8'));
+  await run(fs.readFileSync('migrations/011_mail.sql', 'utf8'));
+  await run(fs.readFileSync('migrations/012_plan_centre.sql', 'utf8'));
+  await run(fs.readFileSync('migrations/013_hub.sql', 'utf8'));
   const ddl9 = fs.readFileSync('migrations/009_reconciliation.sql', 'utf8');
   await run(ddl9);
   await run(ddl9);
@@ -70,7 +70,9 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
   await run(controls);
   const provisions = fs.readFileSync('migrations/002_platform.sql', 'utf8');
   await run(provisions);
+  for (let n = 0; n < 2; n++) await run(fs.readFileSync('migrations/014_delivery_watch.sql', 'utf8'));
   await run(provisions);
+  for (let n = 0; n < 2; n++) await run(fs.readFileSync('migrations/016_conversion_claims.sql', 'utf8'));
   const env = process.env;
   Object.assign(env, {
     ADMIN_EMAIL: 'owner@example.test',
@@ -93,10 +95,19 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
 
   let calls = 0,
     answer = 'success';
-  stub('node-fetch', async () => {
+  stub('node-fetch', async (url, opts) => {
     calls++;
     if (answer === 'timeout') throw Error('Timeout');
-    return { ok: true, json: async () => ({ status: answer }) };
+    const ref = opts?.body ? JSON.parse(opts.body)['request-id'] : url.split('/').pop();
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        status: answer,
+        Status: answer === 'success' ? 'successful' : answer,
+        'request-id': ref,
+      }),
+    };
   });
   const app = express();
   app.use('/deposit', express.raw({ type: '*/*' }), require('../routes/deposit'));
@@ -150,6 +161,16 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       .expect(302)
       .expect('Location', '/admin/operations');
     await staff.get(base + 'orders').expect(200);
+    const held = express();
+    require('../lib/serviceGate')(held, pool);
+    held.all('/devapi/v1/airtime', (_, res) => res.sendStatus(204));
+    await run("update cafe_ops.switches set enabled=false where service='airtime'");
+    await request(held).get('/devapi/v1/airtime').expect(503);
+    await request(held).post('/devapi/v1/airtime').expect(503);
+    await run("update cafe_ops.switches set enabled=true where service='airtime'");
+    await request(held).get('/devapi/v1/airtime').expect(204);
+    await staff.get(base + 'health').expect(403);
+    await post(staff, 'delivery', { id: 1 }).expect(403);
     await post(staff, 'reconcile', {}).expect(403);
     await staff.get(base + 'reconcile?id=1').expect(403);
     await staff.get(base + 'team').expect(403);
@@ -219,25 +240,22 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
         amount: 100,
         ...opts,
       });
-  await t.test(
-    'airtime: validation, stale rate, simultaneous submit, rejection, ambiguity',
-    async () => {
-      await buy('bad', { pin: '1230' }).expect(403);
-      await buy('bad', { amount: -1 }).expect(400);
-      await buy('bad', { quoted_rate: 2 }).expect(409);
-      const before = await balance();
-      const all = await Promise.all([buy('a'), buy('a')]);
-      assert.deepEqual(all.map((r) => r.status).sort(), [200, 409]);
-      assert.equal(calls, 1);
-      assert.equal(await balance(), before - 96.5);
-      answer = 'failed';
-      await buy('b').expect(422);
-      assert.equal(await balance(), before - 96.5);
-      answer = 'timeout';
-      await buy('c').expect(202);
-      assert.equal(await balance(), before - 193);
-    },
-  );
+  await t.test('airtime: validation, stale rate, simultaneous submit, rejection, ambiguity', async () => {
+    await buy('bad', { pin: '1230' }).expect(403);
+    await buy('bad', { amount: -1 }).expect(400);
+    await buy('bad', { quoted_rate: 2 }).expect(409);
+    const before = await balance();
+    const all = await Promise.all([buy('a'), buy('a')]);
+    assert.deepEqual(all.map((r) => r.status).sort(), [200, 409]);
+    assert.equal(calls, 1);
+    assert.equal(await balance(), before - 96.5);
+    answer = 'failed';
+    await buy('b').expect(422);
+    assert.equal(await balance(), before - 96.5);
+    answer = 'timeout';
+    await buy('c').expect(202);
+    assert.equal(await balance(), before - 193);
+  });
   const sign = (url, key, data) => {
     const at = String(Math.floor(Date.now() / 1000));
     return request(app)
@@ -256,11 +274,194 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
     const before = await balance(),
       event = { request_id: 'c', status: 'failed', provider: 'VTU 2' };
     await request(app).post('/air/webhook').send(event).expect(401);
-    await Promise.all(
-      [1, 2, 3].map(() => sign('/air/webhook', env.AIRTIME_RELAY_SECRET, event).expect(200)),
-    );
+    await Promise.all([1, 2, 3].map(() => sign('/air/webhook', env.AIRTIME_RELAY_SECRET, event).expect(200)));
     assert.equal(await balance(), before + 96.5);
   });
+  await t.test(
+    'Airtime status checks: one enquiry under concurrency; no resale, audit trail and receipt notice',
+    async () => {
+      const watch = require('../lib/airDelivery');
+      const before = await balance();
+      answer = 'timeout';
+      await buy('air-hold').expect(202);
+      const after = calls;
+      const ref = (
+        await run(
+          "update cafe_ops.air_watch set due=now()-interval '1 minute' where request='air-hold' returning reference",
+        )
+      ).rows[0].reference;
+      await watch.send(pool, ref);
+      assert.equal(calls, after);
+      answer = 'success';
+      await Promise.all([watch.tick(pool), watch.tick(pool)]);
+      assert.equal(calls, after + 1);
+      assert.equal(await balance(), before - 96.5);
+      const tx = (await run("select * from transactions where request_id='air-hold'")).rows[0];
+      assert.equal(tx.status, 'success');
+      const audit = await agent.get(base + 'delivery?id=' + tx.id).expect(200);
+      assert.equal(audit.body.timeline.length, 2);
+      assert.equal(audit.body.canCheck, false);
+      await post(agent, 'delivery', { id: tx.id }).expect(409);
+      assert.equal(
+        (await run("select 1 from notifications where data->>'transaction_id'=$1", [tx.id])).rowCount,
+        1,
+      );
+      await sign('/air/webhook', env.AIRTIME_RELAY_SECRET, {
+        request_id: 'air-hold',
+        provider: 'VTU 2',
+        status: 'failed',
+      }).expect(200);
+      assert.equal(await balance(), before - 96.5);
+      answer = 'timeout';
+      await buy('air-review').expect(202);
+      await run("update cafe_ops.air_watch set attempts=11,due=now() where request='air-review'");
+      await watch.tick(pool);
+      assert.equal(
+        (await run("select state from cafe_ops.air_watch where request='air-review'")).rows[0].state,
+        'review',
+      );
+    },
+  );
+  await t.test(
+    '2FAST direct success without echo; strict history; signed callbacks; replay and mismatched target',
+    async () => {
+      const w = require('../lib/airDelivery'),
+        r = {
+          reference: w.reference(),
+          provider: 'VTU 3',
+          network: 'airtel',
+          phone: '08030000000',
+          amount: 100,
+        };
+      for (const b of [
+        { status: 'success', reference: 'wrong' },
+        { status: 'success', data: { status: 'pending' } },
+        { status: 'pending' },
+        { status: 'success', success: false },
+        { status: 'success', code: 202 },
+      ])
+        assert.equal(w.outcome(r, b), 'pending');
+      assert.equal(
+        w.outcome(
+          r,
+          { status: 'error', message: 'Duplicate reference. This transaction has already been processed.' },
+          false,
+          400,
+        ),
+        'pending',
+      );
+      assert.equal(
+        w.outcome(
+          r,
+          { status: 'error', message: 'Insufficient wallet balance for this transaction.' },
+          false,
+          400,
+        ),
+        'refunded',
+      );
+      assert.equal(w.outcome(r, { status: 'success', message: 'Sent' }), 'success');
+      assert.equal(w.outcome(r, { status: 'success' }, true), 'pending');
+      const d = {
+        reference: r.reference,
+        beneficiary: '2348030000000',
+        network: 'Airtel',
+        type: 'Airtime',
+        amount: 100,
+        status: 'Successful',
+      };
+      assert.equal(w.outcome(r, { status: 'success', data: d }, true), 'success');
+      assert.equal(w.outcome(r, { status: 'success', data: { ...d, amount: 99 } }, true), 'pending');
+      const orig = require.cache[require.resolve('../routes/airtime')];
+      delete require.cache[require.resolve('../routes/airtime')];
+      env.AIRTIME_DEFAULT_PROVIDER = 'amaksub';
+      env.TWOFAST_API_KEY = secret();
+      env.TWOFAST_WEBHOOK_SECRET = secret();
+      const provider = require('../API/utils/provider_amaksub'),
+        save = provider.airtime;
+      let sent = 0;
+      provider.airtime = async (b) => {
+        sent++;
+        assert.equal(b.type, 'VTU');
+        assert.equal(b.networkId, 2);
+        return { status: sent === 1 ? 'success' : 'pending' };
+      };
+      app.use(
+        '/fast-air',
+        (req, res, next) => {
+          req.session.user = { uid: 'one' };
+          next();
+        },
+        require('../routes/airtime'),
+      );
+      const order = (request_id) =>
+        request(app)
+          .post('/fast-air')
+          .send({ request_id, pin: '1234', phone: r.phone, service_id: r.network, amount: 100 });
+      await order('fast-ok').expect(200);
+      const before = await balance();
+      await order('fast-late').expect(202);
+      assert.equal(sent, 2);
+      const tx = (await run("select * from transactions where request_id='fast-late'")).rows[0];
+      const receiver = express().post(
+        '/',
+        express.raw({ type: 'application/json' }),
+        require('../server/plans/webhook')(pool),
+      );
+      const callback = (amount, ok = false) => {
+        const body = JSON.stringify({
+          'request-id': tx.transaction_ref,
+          service: 'airtime',
+          event: ok ? 'transaction.success' : 'transaction.failed',
+          status: ok ? 'success' : 'fail',
+          phone_number: r.phone,
+          network: 'Airtel',
+          amount,
+        });
+        const stamp = Math.floor(Date.now() / 1000);
+        return request(receiver)
+          .post('/')
+          .set('Content-Type', 'application/json')
+          .set(
+            'X-2Fast-Signature',
+            `t=${stamp},v1=` +
+              crypto
+                .createHmac('sha256', env.TWOFAST_WEBHOOK_SECRET)
+                .update(stamp + '.' + body)
+                .digest('hex'),
+          )
+          .send(body);
+      };
+      await callback(101).expect(202);
+      assert.equal(await balance(), before - 97.5);
+      await Promise.all([callback(100).expect(200), callback(100).expect(200)]);
+      await callback(100, true).expect(200);
+      assert.equal(await balance(), before);
+      assert.equal((await run("select 1 from cafe_ops.audit where action='order.conflict'")).rowCount, 1);
+      const old = (
+        await run(
+          "insert into transactions(uid,request_id,order_id,reference,provider,type,service_id,amount,amount_charged,phone,status) values('one','req_old_321','req_old_321','req_old_321','VTU 3','airtime','airtel',100,97.5,'08030000000','pending') returning id",
+        )
+      ).rows[0];
+      const lookup = provider.verifyTransaction;
+      provider.verifyTransaction = async () => ({
+        status: 'success',
+        data: { ...d, status: 'Pending', reference: 'req_old_321' },
+      });
+      assert.equal((await post(agent, 'delivery', { id: old.id }).expect(200)).body.status, 'pending');
+      provider.verifyTransaction = async () => ({
+        status: 'success',
+        data: { ...d, type: 'VTU', reference: 'req_old_321' },
+      });
+      assert.equal((await post(agent, 'delivery', { id: old.id }).expect(200)).body.status, 'success');
+      assert.equal(await balance(), before);
+      assert.equal(sent, 2);
+      provider.verifyTransaction = lookup;
+      provider.airtime = save;
+      env.AIRTIME_DEFAULT_PROVIDER = 'vtu2';
+      delete env.TWOFAST_API_KEY;
+      require.cache[require.resolve('../routes/airtime')] = orig;
+    },
+  );
   await t.test('PluzzPay mock callback: signature and concurrent credit', async () => {
     const before = await balance(),
       body = {
@@ -326,14 +527,8 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       app.use('/data', user, data);
       app.use('/legacy', user, require('../routes/data.rbsapi'), data);
       app.use('/prices', require('../routes/pricing'));
-      assert.equal(
-        (await request(app).get('/prices/meta').expect(200)).body.meta.airtime_discount_user,
-        3.5,
-      );
-      assert.equal(
-        (await request(app).get('/prices/budget-data/plans').expect(200)).body.items.length,
-        1,
-      );
+      assert.equal((await request(app).get('/prices/meta').expect(200)).body.meta.airtime_discount_user, 3.5);
+      assert.equal((await request(app).get('/prices/budget-data/plans').expect(200)).body.items.length, 1);
       assert.equal(
         (await request(app).get('/data/plans?network_id=1').expect(200)).body.data[0].data_plan,
         10,
@@ -378,9 +573,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       app.use('/api/admin/funding', require('../server/manual-funding.admin'));
       const before = await balance();
       const credit = (note) =>
-        agent
-          .post('/api/admin/funding/credit')
-          .send({ uid: 'one', ref: 'unique_qa', amount: 2100, note });
+        agent.post('/api/admin/funding/credit').send({ uid: 'one', ref: 'unique_qa', amount: 2100, note });
       await credit('').expect(400);
       const results = await Promise.all([credit('Payment verified'), credit('Payment verified')]);
       assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
@@ -391,38 +584,35 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       );
     },
   );
-  await t.test(
-    'JO: duplicate reservation and unconfirmed delivery retain exactly one debit',
-    async () => {
-      await run(`CREATE TABLE josseyfey_data(id int,network text,plan text,type text,service_id text,amount_user numeric,amount_api numeric,validity text,active boolean);
+  await t.test('JO: duplicate reservation and unconfirmed delivery retain exactly one debit', async () => {
+    await run(`CREATE TABLE josseyfey_data(id int,network text,plan text,type text,service_id text,amount_user numeric,amount_api numeric,validity text,active boolean);
  CREATE TABLE josseyfey_data_type_flags(network text,type text,disabled boolean);INSERT INTO josseyfey_data VALUES(1,'MTN','1GB','SME','QA1',125,110,'30d',true)`);
-      env.DATAVTU_KEY = secret();
-      answer = 'timeout';
-      app.use(
-        '/jo',
-        (req, res, next) => {
-          req.session.user = { uid: 'one' };
-          next();
-        },
-        require('../routes/data2'),
-      );
-      const order = {
-        service_id: 'QA1',
-        mobileNumber: '08030000000',
-        pin: '1234',
-        quoted_price: 125,
-        requestId: crypto.randomUUID(),
-      };
-      const before = await balance();
-      await request(app)
-        .post('/jo/purchase')
-        .send({ ...order, quoted_price: 100 })
-        .expect(400);
-      await request(app).post('/jo/purchase').send(order).expect(202);
-      await request(app).post('/jo/purchase').send(order).expect(409);
-      assert.equal(await balance(), before - 125);
-    },
-  );
+    env.DATAVTU_KEY = secret();
+    answer = 'timeout';
+    app.use(
+      '/jo',
+      (req, res, next) => {
+        req.session.user = { uid: 'one' };
+        next();
+      },
+      require('../routes/data2'),
+    );
+    const order = {
+      service_id: 'QA1',
+      mobileNumber: '08030000000',
+      pin: '1234',
+      quoted_price: 125,
+      requestId: crypto.randomUUID(),
+    };
+    const before = await balance();
+    await request(app)
+      .post('/jo/purchase')
+      .send({ ...order, quoted_price: 100 })
+      .expect(400);
+    await request(app).post('/jo/purchase').send(order).expect(202);
+    await request(app).post('/jo/purchase').send(order).expect(409);
+    assert.equal(await balance(), before - 125);
+  });
   await t.test(
     'mock bank timeout leaves reservation; signed failure including fee reimbursed once',
     async () => {
@@ -479,32 +669,41 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
         'pending',
       );
       await run(
-        "INSERT INTO transactions(uid,request_id,type,status,amount,fee) VALUES('one','wd1','withdrawal','processing',120,55),('one','wd2','withdrawal','pending',200,55)",
+        "INSERT INTO transactions(uid,request_id,type,status,amount,fee,balance_before,balance_after) VALUES('one','wd1','withdrawal','processing',120,55,500,325),('one','wd2','withdrawal','pending',200,55,500,245),('one','wd3','withdrawal','processing',175,0,500,500)",
       );
       const before = await balance();
       await Promise.all([1, 2, 3].map(() => w.settle(pool, 'wd1', 'failed')));
       assert.equal(await balance(), before + 175);
+      await assert.rejects(w.settle(pool, 'wd3', 'failed'));
+      assert.equal(
+        (await run(`select status from transactions where request_id='wd1'`)).rows[0].status,
+        'refunded',
+      );
+      assert.equal(
+        (
+          await run(
+            `select count(*)::int n from transactions where type='wallet_refund' and message='Return for transaction #'||(select id from transactions where request_id='wd1')`,
+          )
+        ).rows[0].n,
+        1,
+      );
       await w.settle(pool, 'wd2', 'success');
       await assert.rejects(w.settle(pool, 'wd2', 'failed'));
       assert.equal(await balance(), before + 175);
     },
   );
-  await t.test(
-    'manual conversion: require receipt and link once before concurrent approval',
-    async () => {
-      await run(`CREATE TABLE airtime_sales(id serial,request_id text,uid text,network text,expected_amount numeric,payout_amount numeric,expected_sender text,status text,matched_sms_id int,message text,completed_at timestamptz,updated_at timestamptz);
+  await t.test('manual conversion: require receipt and link once before concurrent approval', async () => {
+    await run(`CREATE TABLE airtime_sales(id serial,request_id text,uid text,network text,expected_amount numeric,payout_amount numeric,expected_sender text,status text,matched_sms_id int,message text,completed_at timestamptz,updated_at timestamptz);
  CREATE TABLE sms_inbox(id serial,network text,parsed_amount numeric,matched boolean);INSERT INTO airtime_sales(request_id,uid,network,expected_amount,payout_amount,status) VALUES('cash-qa','one','MTN',100,85,'user_sent');INSERT INTO sms_inbox(network,parsed_amount,matched)VALUES('MTN',100,false);`);
-      app.use('/cash', require('../routes/airtime-cash'));
-      const before = await balance();
-      const approve = () =>
-        agent.post('/cash/admin/approve').send({ id: 1, reason: 'Receipt verified' });
-      await approve().expect(409);
-      await agent.post('/cash/admin/link').send({ sale_id: 1, sms_id: 1 }).expect(200);
-      const results = await Promise.all([approve(), approve()]);
-      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
-      assert.equal(await balance(), before + 85);
-    },
-  );
+    app.use('/cash', require('../routes/airtime-cash'));
+    const before = await balance();
+    const approve = () => agent.post('/cash/admin/approve').send({ id: 1, reason: 'Receipt verified' });
+    await approve().expect(409);
+    await agent.post('/cash/admin/link').send({ sale_id: 1, sms_id: 1 }).expect(200);
+    const results = await Promise.all([approve(), approve()]);
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+    assert.equal(await balance(), before + 85);
+  });
   await t.test('API authentication and locked user', async () => {
     const key = secret();
     await run(
@@ -695,11 +894,18 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       );
       env.CLUBKONNECT_USER_ID = 'qa';
       env.CLUBKONNECT_API_KEY = secret();
-      env.CLUBKONNECT_CALLBACK_BASE = 'https://shop.example.test';
+      delete env.CLUBKONNECT_CALLBACK_BASE;
+      env.PUBLIC_ORIGIN = 'https://shop.example.test';
       let data = { orderid: '111', status: 'ORDER_RECEIVED', statuscode: '100' },
         sends = 0;
       stub('node-fetch', async (url) => {
-        if (url.includes('APIDatabundle')) sends++;
+        if (url.includes('APIDatabundle')) {
+          sends++;
+          assert.equal(
+            new URL(url).searchParams.get('CallBackURL'),
+            'https://shop.example.test/api/data/ck/callback',
+          );
+        }
         return { ok: true, status: 200, json: async () => data };
       });
       qa.use('/api/data/ck', require('../routes/data.clubkonnect'));
@@ -731,6 +937,14 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       await Promise.all([verify(pool, { ref }), verify(pool, { ref })]);
       assert.equal(await funds(), before);
       assert.equal((await verify(pool, { ref })).status_mapped, 'refunded');
+      data = { orderid: '4321', status: 'ORDER_COMPLETED', statuscode: '200' };
+      const confirmed = await send({ request_id: crypto.randomUUID() }).expect(200);
+      assert.equal(confirmed.body.status, 'SUCCESS');
+      assert.equal(sends, 2);
+      assert.equal(await funds(), before - 50);
+      const report = (await agent.get(base + 'health').expect(200)).body;
+      assert.ok(report.routes.some((x) => x.route === 'Electricity'));
+      assert.ok(!JSON.stringify(report).includes(env.CLUBKONNECT_API_KEY));
     },
   );
   await t.test(
@@ -779,106 +993,99 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       delete env.FULFILL_UPSTREAM;
     },
   );
-  await t.test(
-    'API social status: single, bulk, cancel, worker, partial and ledger rollback',
-    async (t) => {
-      const smm = require('../API/controllers/smm');
-      env.FULFILL_UPSTREAM = 'true';
-      const auth = (req, res, next) => {
-        req.api = { uid: 'one' };
-        next();
+  await t.test('API social status: single, bulk, cancel, worker, partial and ledger rollback', async (t) => {
+    const smm = require('../API/controllers/smm');
+    env.FULFILL_UPSTREAM = 'true';
+    const auth = (req, res, next) => {
+      req.api = { uid: 'one' };
+      next();
+    };
+    qa.get('/social-test/:id', auth, smm.statusOne);
+    qa.post('/social-test', auth, smm.statusBulk);
+    qa.post('/cancel-test', auth, smm.cancel);
+    const states = {};
+    let sequence = 9700;
+    t.mock.method(require('axios'), 'post', async (url, data) => {
+      const params = new URLSearchParams(data);
+      const action = params.get('action');
+      const ids = (params.get('orders') || '').split(',');
+      return {
+        status: 200,
+        data:
+          action === 'add'
+            ? { order: ++sequence }
+            : action === 'cancel'
+              ? ids.map((order) => ({ order, cancel: 1 }))
+              : params.get('order')
+                ? states[params.get('order')]
+                : Object.fromEntries(ids.map((id) => [id, states[id]])),
       };
-      qa.get('/social-test/:id', auth, smm.statusOne);
-      qa.post('/social-test', auth, smm.statusBulk);
-      qa.post('/cancel-test', auth, smm.cancel);
-      const states = {};
-      let sequence = 9700;
-      t.mock.method(require('axios'), 'post', async (url, data) => {
-        const params = new URLSearchParams(data);
-        const action = params.get('action');
-        const ids = (params.get('orders') || '').split(',');
-        return {
-          status: 200,
-          data:
-            action === 'add'
-              ? { order: ++sequence }
-              : action === 'cancel'
-                ? ids.map((order) => ({ order, cancel: 1 }))
-                : params.get('order')
-                  ? states[params.get('order')]
-                  : Object.fromEntries(ids.map((id) => [id, states[id]])),
-        };
-      });
-      await run("UPDATE users SET balance=1000 WHERE uid='one'");
-      const buy = async (ref) => {
-        await request(qa)
-          .post('/qa-api')
-          .send({ serviceId: 1, quantity: 1000, link: 'https://example.test/post', request_id: ref })
-          .expect(202);
-        return (await run('SELECT id FROM smm_orders WHERE request_id=$1', [ref])).rows[0].id;
-      };
-      const a = await buy('case-cancel'),
-        b = await buy('case-partial'),
-        c = await buy('case-complete');
-      const funds = async () =>
-        Number((await run("SELECT balance FROM users WHERE uid='one'")).rows[0].balance);
-      const one = async (id) =>
-        (
-          await request(qa)
-            .get('/social-test/' + id)
-            .expect(200)
-        ).body.data.order;
-      const bulk = async () =>
-        (
-          await request(qa)
-            .post('/social-test')
-            .send({ orderIds: [a, b, c] })
-            .expect(200)
-        ).body.data;
+    });
+    await run("UPDATE users SET balance=1000 WHERE uid='one'");
+    const buy = async (ref) => {
       await request(qa)
-        .post('/cancel-test')
-        .send({ orderIds: [a] })
+        .post('/qa-api')
+        .send({ serviceId: 1, quantity: 1000, link: 'https://example.test/post', request_id: ref })
         .expect(202);
-      assert.equal(await funds(), 700);
-      states[9701] = { status: 'Canceled', remains: 99 };
-      assert.equal((await one(a)).status, 'processing');
-      states[9701] = { status: 'Cancelled', remains: 1000 };
-      await run(
-        "ALTER TABLE smm_orders ADD CONSTRAINT test_order_stop CHECK(status<>'cancelled') NOT VALID",
-      );
-      assert.equal((await one(a)).status, 'processing');
-      assert.equal(await funds(), 700);
-      await run('ALTER TABLE smm_orders DROP CONSTRAINT test_order_stop');
-      await Promise.all([one(a), bulk()]);
-      assert.equal(await funds(), 800);
-      states[9702] = { status: 'Partial', remains: 250 };
-      states[9703] = { status: 'Completed', order: 9999, remains: 0 };
-      delete env.SMM_PARTIAL_FINAL;
-      assert.equal((await one(b)).status, 'processing');
-      assert.equal((await one(c)).status, 'processing');
-      env.SMM_PARTIAL_FINAL = 'true';
-      states[9703].order = 9703;
-      await smm.runSmmSyncTick();
-      const result = await bulk();
-      assert.equal(result.find((r) => r.id === b).status, 'partial');
-      assert.equal(result.find((r) => r.id === c).remains, 0);
-      assert.equal(await funds(), 825);
-      states[9703] = { status: 'Cancelled', remains: 1000 };
-      await bulk();
-      assert.equal((await one(c)).status, 'completed');
-      assert.equal(await funds(), 825);
-      assert.deepEqual(
-        (
-          await run(
-            "SELECT status FROM api_transactions WHERE request_id LIKE 'case-%' ORDER BY request_id",
-          )
-        ).rows.map((x) => x.status),
-        ['refunded-api', 'completed-api', 'completed-api'],
-      );
-      delete env.SMM_PARTIAL_FINAL;
-      delete env.FULFILL_UPSTREAM;
-    },
-  );
+      return (await run('SELECT id FROM smm_orders WHERE request_id=$1', [ref])).rows[0].id;
+    };
+    const a = await buy('case-cancel'),
+      b = await buy('case-partial'),
+      c = await buy('case-complete');
+    const funds = async () =>
+      Number((await run("SELECT balance FROM users WHERE uid='one'")).rows[0].balance);
+    const one = async (id) =>
+      (
+        await request(qa)
+          .get('/social-test/' + id)
+          .expect(200)
+      ).body.data.order;
+    const bulk = async () =>
+      (
+        await request(qa)
+          .post('/social-test')
+          .send({ orderIds: [a, b, c] })
+          .expect(200)
+      ).body.data;
+    await request(qa)
+      .post('/cancel-test')
+      .send({ orderIds: [a] })
+      .expect(202);
+    assert.equal(await funds(), 700);
+    states[9701] = { status: 'Canceled', remains: 99 };
+    assert.equal((await one(a)).status, 'processing');
+    states[9701] = { status: 'Cancelled', remains: 1000 };
+    await run("ALTER TABLE smm_orders ADD CONSTRAINT test_order_stop CHECK(status<>'cancelled') NOT VALID");
+    assert.equal((await one(a)).status, 'processing');
+    assert.equal(await funds(), 700);
+    await run('ALTER TABLE smm_orders DROP CONSTRAINT test_order_stop');
+    await Promise.all([one(a), bulk()]);
+    assert.equal(await funds(), 800);
+    states[9702] = { status: 'Partial', remains: 250 };
+    states[9703] = { status: 'Completed', order: 9999, remains: 0 };
+    delete env.SMM_PARTIAL_FINAL;
+    assert.equal((await one(b)).status, 'processing');
+    assert.equal((await one(c)).status, 'processing');
+    env.SMM_PARTIAL_FINAL = 'true';
+    states[9703].order = 9703;
+    await smm.runSmmSyncTick();
+    const result = await bulk();
+    assert.equal(result.find((r) => r.id === b).status, 'partial');
+    assert.equal(result.find((r) => r.id === c).remains, 0);
+    assert.equal(await funds(), 825);
+    states[9703] = { status: 'Cancelled', remains: 1000 };
+    await bulk();
+    assert.equal((await one(c)).status, 'completed');
+    assert.equal(await funds(), 825);
+    assert.deepEqual(
+      (
+        await run("SELECT status FROM api_transactions WHERE request_id LIKE 'case-%' ORDER BY request_id")
+      ).rows.map((x) => x.status),
+      ['refunded-api', 'completed-api', 'completed-api'],
+    );
+    delete env.SMM_PARTIAL_FINAL;
+    delete env.FULFILL_UPSTREAM;
+  });
   const ddl8 = fs.readFileSync('migrations/008_fulfillment.sql', 'utf8');
   await run(ddl8);
   await run(ddl8);
@@ -935,8 +1142,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       );
       const voucher = (await run('SELECT id,pin_cipher FROM epin_vouchers')).rows[0];
       assert.ok(!voucher.pin_cipher.includes(sample));
-      const reveal = (pin) =>
-        request(qa).post('/api/epins/reveal').send({ voucher_id: voucher.id, pin });
+      const reveal = (pin) => request(qa).post('/api/epins/reveal').send({ voucher_id: voucher.id, pin });
       await reveal('0000').expect(400);
       assert.equal((await reveal('1234').expect(200)).body.pin, sample);
       for (const quantity of [1, 2, 1]) {
@@ -947,45 +1153,40 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       assert.equal((await run('SELECT id FROM epin_vouchers')).rowCount, 1);
     },
   );
-  await t.test(
-    'API vouchers: scoped delivery recovery without plaintext transaction metadata',
-    async () => {
-      env.FULFILL_UPSTREAM = 'true';
-      const sample = '1234567890123456';
-      let sends = 0;
-      stub('../API/utils/provider_247', {
-        rechargeCard: async () => {
-          if (++sends === 2) throw Error('unknown');
-          return { [Symbol.for('ia.httpStatus')]: 200, pin: sample, serial: '200', status: 'success' };
-        },
-      });
-      const api = require('../API/controllers/epins');
-      const auth = (req, res, next) => {
-        req.api = { uid: 'one', scopes: ['read', 'epins'] };
-        next();
-      };
-      qa.post('/dev-epins', auth, api.create);
-      qa.get('/dev-epins/:id', auth, api.delivery);
-      const send = (id) =>
-        request(qa)
-          .post('/dev-epins')
-          .send({ request_id: id, value: 100, quantity: 1, service_id: 'mtn' });
-      const before = await fundsOne();
-      await send('cards1').expect(200);
-      await send('cards1').expect(409);
-      await send('cards2').expect(202);
-      assert.equal(await fundsOne(), before - 195);
-      assert.equal((await request(qa).get('/dev-epins/cards1').expect(200)).body.pins[0].pin, sample);
-      await request(qa).get('/dev-epins/cards2').expect(404);
-      assert.ok(
-        !JSON.stringify(
-          (await run("SELECT meta_data FROM api_transactions WHERE request_id='cards1'")).rows,
-        ).includes(sample),
-      );
-      assert.equal(await require('../lib/fulfillment').retrieve(pool, 'second', 'cards1'), null);
-      delete env.FULFILL_UPSTREAM;
-    },
-  );
+  await t.test('API vouchers: scoped delivery recovery without plaintext transaction metadata', async () => {
+    env.FULFILL_UPSTREAM = 'true';
+    const sample = '1234567890123456';
+    let sends = 0;
+    stub('../API/utils/provider_247', {
+      rechargeCard: async () => {
+        if (++sends === 2) throw Error('unknown');
+        return { [Symbol.for('ia.httpStatus')]: 200, pin: sample, serial: '200', status: 'success' };
+      },
+    });
+    const api = require('../API/controllers/epins');
+    const auth = (req, res, next) => {
+      req.api = { uid: 'one', scopes: ['read', 'epins'] };
+      next();
+    };
+    qa.post('/dev-epins', auth, api.create);
+    qa.get('/dev-epins/:id', auth, api.delivery);
+    const send = (id) =>
+      request(qa).post('/dev-epins').send({ request_id: id, value: 100, quantity: 1, service_id: 'mtn' });
+    const before = await fundsOne();
+    await send('cards1').expect(200);
+    await send('cards1').expect(409);
+    await send('cards2').expect(202);
+    assert.equal(await fundsOne(), before - 195);
+    assert.equal((await request(qa).get('/dev-epins/cards1').expect(200)).body.pins[0].pin, sample);
+    await request(qa).get('/dev-epins/cards2').expect(404);
+    assert.ok(
+      !JSON.stringify(
+        (await run("SELECT meta_data FROM api_transactions WHERE request_id='cards1'")).rows,
+      ).includes(sample),
+    );
+    assert.equal(await require('../lib/fulfillment').retrieve(pool, 'second', 'cards1'), null);
+    delete env.FULFILL_UPSTREAM;
+  });
   await t.test('exam PIN full batch required, no timeout refund or duplicate dispatch', async () => {
     let calls = 0;
     stub('node-fetch', async () => {
@@ -1025,19 +1226,28 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
   await t.test(
     'Issued web cards: retrieve both real encrypted formats from successful orders only',
     async () => {
-      require('../server/vouchers').mount(qa, pool, (req,res) => res.sendStatus(403), {
-        epins: require('../routes/epins'), exampins: require('../routes/exampins'),
+      require('../server/vouchers').mount(qa, pool, (req, res) => res.sendStatus(403), {
+        epins: require('../routes/epins'),
+        exampins: require('../routes/exampins'),
       });
-      for (const [type, expected] of [['epin','1234567890123456'], ['exampin','001234']]) {
-        const history = await request(qa).get('/api/epins/library?type=' + type).expect(200);
+      for (const [type, expected] of [
+        ['epin', '1234567890123456'],
+        ['exampin', '001234'],
+      ]) {
+        const history = await request(qa)
+          .get('/api/epins/library?type=' + type)
+          .expect(200);
         assert.ok(!history.text.includes(expected));
-        const order = history.body.orders.find(t=>t.status==='success' && t.issued===1);
+        const order = history.body.orders.find((t) => t.status === 'success' && t.issued === 1);
         assert.ok(order);
-        const cards = await request(qa).post('/api/epins/unlock').send({id:order.id,pin:'1234'}).expect(200);
-        assert.ok(cards.body.cards[0].pin===expected);
-        const waiting = history.body.orders.find(t=>t.status==='processing');
+        const cards = await request(qa)
+          .post('/api/epins/unlock')
+          .send({ id: order.id, pin: '1234' })
+          .expect(200);
+        assert.ok(cards.body.cards[0].pin === expected);
+        const waiting = history.body.orders.find((t) => t.status === 'processing');
         assert.ok(waiting);
-        await request(qa).post('/api/epins/unlock').send({id:waiting.id,pin:'1234'}).expect(404);
+        await request(qa).post('/api/epins/unlock').send({ id: waiting.id, pin: '1234' }).expect(404);
       }
     },
   );
@@ -1077,10 +1287,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       assert.deepEqual(responses.map((r) => r.status).sort(), [202, 409]);
       assert.equal(calls, 1);
       assert.equal(responses.find((r) => r.status === 202).body.success, false);
-      assert.equal(
-        (await send({ request_id: crypto.randomUUID() }).expect(200)).body.trx.status,
-        'refunded',
-      );
+      assert.equal((await send({ request_id: crypto.randomUUID() }).expect(200)).body.trx.status, 'refunded');
       assert.equal(await fundsOne(), before - 99.5);
       assert.equal(
         (await send({ request_id: crypto.randomUUID() }).expect(200)).body.trx.token,
@@ -1089,66 +1296,112 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       assert.equal(await fundsOne(), before - 199);
     },
   );
-  await t.test(
-    'signed webhook subscription, individual delivery lease, retry and history',
-    async (t) => {
-      const delivery = require('../lib/delivery');
-      let delivered = 0;
-      const ids = [];
-      t.mock.method(delivery, 'send', async (url, headers, body) => {
-        ids.push(JSON.parse(body).id);
-        assert.ok(headers['X-VTU-Signature']);
-        return { ok: ++delivered > 1 };
-      });
+  await t.test('signed webhook subscription, individual delivery lease, retry and history', async (t) => {
+    const delivery = require('../lib/delivery');
+    let delivered = 0;
+    const ids = [];
+    t.mock.method(delivery, 'send', async (url, headers, body) => {
+      ids.push(JSON.parse(body).id);
+      assert.ok(headers['X-VTU-Signature']);
+      return { ok: ++delivered > 1 };
+    });
 
-      const hooks = require('../API/utils/webhooks');
-      qa.use('/dev', require('../routes/dev'));
-      const event = 'transaction.created';
-      await request(qa)
-        .post('/dev/webhooks')
-        .send({ url: 'https://receiver.example.test/notify', events: [event] })
-        .expect(200);
-      await hooks.queue('one', 'transaction.status_changed', {});
-      await hooks.queue('one', event, { order: 'test' });
-      await Promise.all([hooks.drain(1), hooks.drain(1)]);
-      assert.equal(delivered, 1);
-      await run('UPDATE webhook_outbox SET next_attempt_at=now()');
-      await hooks.drain(1);
-      assert.equal(ids[0], ids[1]);
-      const log = (await request(qa).get('/dev/deliveries').expect(200)).body.rows;
-      assert.equal(log.length, 1);
-      assert.equal(log[0].status, 'delivered');
-    },
-  );
+    const hooks = require('../API/utils/webhooks');
+    qa.use('/dev', require('../routes/dev'));
+    const event = 'transaction.created';
+    await request(qa)
+      .post('/dev/webhooks')
+      .send({ url: 'https://receiver.example.test/notify', events: [event] })
+      .expect(200);
+    await hooks.queue('one', 'transaction.status_changed', {});
+    await hooks.queue('one', event, { order: 'test' });
+    await Promise.all([hooks.drain(1), hooks.drain(1)]);
+    assert.equal(delivered, 1);
+    await run('UPDATE webhook_outbox SET next_attempt_at=now()');
+    await hooks.drain(1);
+    assert.equal(ids[0], ids[1]);
+    const log = (await request(qa).get('/dev/deliveries').expect(200)).body.rows;
+    assert.equal(log.length, 1);
+    assert.equal(log[0].status, 'delivered');
+  });
+  await t.test('transactional delivery queue: failed enqueue cannot commit an orphan debit', async () => {
+    const api = require('../API/controllers/_createOrder');
+    const before = await fundsOne();
+    const order = {
+      uid: 'one',
+      category: 'airtime',
+      product_name: 'Airtime',
+      service_id: 'mtn',
+      request_id: 'atomic-event',
+      baseAmount: 100,
+      meta_data: { internal: 'private' },
+    };
+    await run("ALTER TABLE webhook_outbox ADD CONSTRAINT qa_stop CHECK(status<>'queued') NOT VALID");
+    await assert.rejects(api.createOrder(order));
+    assert.equal(await fundsOne(), before);
+    assert.equal((await run("SELECT 1 FROM api_transactions WHERE request_id='atomic-event'")).rowCount, 0);
+    await run('ALTER TABLE webhook_outbox DROP CONSTRAINT qa_stop');
+    await api.createOrder(order);
+    const events = await run(
+      "SELECT payload FROM webhook_outbox WHERE payload->'data'->>'request_id'='atomic-event'",
+    );
+    assert.equal(events.rowCount, 1);
+    assert.ok(!JSON.stringify(events.rows).includes('private'));
+    assert.equal(await fundsOne(), before - 100);
+  });
   await t.test(
-    'transactional delivery queue: failed enqueue cannot commit an orphan debit',
+    'Developer airtime: one debit, history settlement, matching API and wallet states',
     async () => {
-      const api = require('../API/controllers/_createOrder');
-      const before = await fundsOne();
-      const order = {
-        uid: 'one',
-        category: 'airtime',
-        product_name: 'Airtime',
-        service_id: 'mtn',
-        request_id: 'atomic-event',
-        baseAmount: 100,
-        meta_data: { internal: 'private' },
-      };
-      await run("ALTER TABLE webhook_outbox ADD CONSTRAINT qa_stop CHECK(status<>'queued') NOT VALID");
-      await assert.rejects(api.createOrder(order));
-      assert.equal(await fundsOne(), before);
+      const saved = env.FULFILL_UPSTREAM;
+      env.FULFILL_UPSTREAM = 'true';
+      answer = 'timeout';
+      const start = await fundsOne();
+      const client = express()
+        .use(express.json())
+        .post(
+          '/',
+          (req, res, next) => {
+            req.api = { uid: 'one' };
+            next();
+          },
+          require('../API/controllers/airtime').create,
+        );
+      const go = () =>
+        request(client)
+          .post('/')
+          .send({ request_id: 'air-api-r14', amount: 100, phone: '08030000000', service_id: 'mtn' });
+      const reply = await go().expect(202);
+      assert.equal(reply.body.code, 'pending');
+      await go().expect(409);
+      answer = 'success';
+      await run("update cafe_ops.air_watch set due=now() where request='air-api-r14'");
+      const lookup = express().get(
+        '/',
+        (req, res, next) => {
+          req.api = { uid: 'one' };
+          next();
+        },
+        require('../API/controllers/orders').requery,
+      );
+      const v = await lookupClient();
+      async function lookupClient() {
+        return request(lookup).get('/?request_id=air-api-r14').expect(200);
+      }
+      assert.equal(v.body.status_changed, true);
+      assert.equal(v.body.requery_result, 'history_requested');
+      assert.equal((await lookupClient()).body.requery_result, 'already_final');
       assert.equal(
-        (await run("SELECT 1 FROM api_transactions WHERE request_id='atomic-event'")).rowCount,
-        0,
+        (await run("select status from api_transactions where request_id='air-api-r14'")).rows[0].status,
+        'completed-api',
       );
-      await run('ALTER TABLE webhook_outbox DROP CONSTRAINT qa_stop');
-      await api.createOrder(order);
-      const events = await run(
-        "SELECT payload FROM webhook_outbox WHERE payload->'data'->>'request_id'='atomic-event'",
+      assert.equal(
+        (await run("select status from transactions where request_id='air-api-r14'")).rows[0].status,
+        'completed-api',
       );
-      assert.equal(events.rowCount, 1);
-      assert.ok(!JSON.stringify(events.rows).includes('private'));
-      assert.equal(await fundsOne(), before - 100);
+      assert.equal(await fundsOne(), Number((start - 97.8).toFixed(2)));
+      env.FULFILL_UPSTREAM = saved;
+      await agent.get(base + 'alerts').expect(200);
+      await agent.get(base + 'readiness').expect(200);
     },
   );
   await t.test(
@@ -1197,11 +1450,8 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       await post(agent, 'reconcile', { ...payload, ...changed, stage: 'escalated' }).expect(200);
       assert.equal(await fundsOne(), before);
       assert.equal(
-        (
-          await run("SELECT 1 FROM cafe_ops.audit WHERE action='order.reconciled' AND subject=$1", [
-            tx.id,
-          ])
-        ).rowCount,
+        (await run("SELECT 1 FROM cafe_ops.audit WHERE action='order.reconciled' AND subject=$1", [tx.id]))
+          .rowCount,
         2,
       );
     },
@@ -1214,7 +1464,8 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       );
       const axios = require('axios');
       let body;
-      env.EMAIL_MODE='live';env.EMAIL_FROM='sender@example.test';
+      env.EMAIL_MODE = 'live';
+      env.EMAIL_FROM = 'sender@example.test';
       env.RESEND_API_KEY = secret();
       t.mock.method(axios, 'post', async (url, payload) => {
         assert.equal(url, 'https://api.resend.com/emails');
@@ -1223,9 +1474,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       });
       qa.use('/receipts', require('../routes/transactions'));
       const id = (
-        await run(
-          "SELECT id FROM transactions WHERE type='epin' AND status='success' AND uid='one' LIMIT 1",
-        )
+        await run("SELECT id FROM transactions WHERE type='epin' AND status='success' AND uid='one' LIMIT 1")
       ).rows[0].id;
       const submit = (fields) =>
         request(qa)
@@ -1237,10 +1486,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       await submit({}).expect(200);
       assert.ok(Buffer.from(body.attachments[0].content, 'base64').toString('ascii', 0, 4) === '%PDF');
       delete env.RESEND_API_KEY;
-      await assert.rejects(
-        require('../email/email').sendEmail({ to: 'qa@example.test' }),
-        /not configured/,
-      );
+      await assert.rejects(require('../email/email').sendEmail({ to: 'qa@example.test' }), /not configured/);
     },
   );
   await t.test(
@@ -1301,21 +1547,17 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
         (await run(`SELECT request_id FROM transactions WHERE request_id='qa-relay'`)).rowCount,
         1,
       );
-      const rehearsal = require('node:child_process').spawnSync(
-        process.execPath,
-        ['test/production.cjs'],
-        {
-          cwd: process.env.CAFE_BUILD_DIR || process.cwd(),
-          timeout: 15000,
-          encoding: 'utf8',
-          env: {
-            PATH: process.env.PATH,
-            USER: process.env.USER,
-            CAFE_TEST_SOCKET: socket,
-            CAFE_QA_DB: name,
-          },
+      const rehearsal = require('node:child_process').spawnSync(process.execPath, ['test/production.cjs'], {
+        cwd: process.env.CAFE_BUILD_DIR || process.cwd(),
+        timeout: 15000,
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH,
+          USER: process.env.USER,
+          CAFE_TEST_SOCKET: socket,
+          CAFE_QA_DB: name,
         },
-      );
+      });
       assert.equal(rehearsal.status, 0, rehearsal.stderr.slice(-450));
       assert.match(rehearsal.stdout, /Production rehearsal passed/);
       await visitor.get('/healthz').expect(200);
@@ -1363,6 +1605,12 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       await customer.get('/dashboard').expect(200);
       await customer.get('/api/dashboard').expect(200);
       await customer.get('/api/withdrawal/config').expect(200);
+      await customer
+        .get('/data')
+        .expect(200)
+        .expect(/Project Data/);
+      for (const path of ['/data3', '/data4'])
+        await customer.get(path).expect(302).expect('Location', '/data');
       await customer.get('/api/notifications').expect(200);
       assert.equal((await customer.get('/api/fund/fee-meta').expect(200)).body.paga_pct, 1.1);
       await customer.get('/api/admin/ops/me').expect(401);
@@ -1383,9 +1631,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
         .set('Authorization', 'Bearer ' + key)
         .expect(200);
       await visitor.post('/devapi/v1/airtime').set('x-api-key', key).send({}).expect(403);
-      assert.ok(
-        (await customer.get('/api/dev/usage').expect(200)).body.rows.some((x) => x.status === 403),
-      );
+      assert.ok((await customer.get('/api/dev/usage').expect(200)).body.rows.some((x) => x.status === 403));
       await customer.delete('/api/dev/api-keys/' + list[0].id).expect(200);
       await visitor.get('/devapi/v1/whoami').set('x-api-key', key).expect(401);
       await customer.get('/api/dashboard').expect(200);
@@ -1424,8 +1670,109 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       await customer.get('/dashboard').expect(302);
     },
   );
+  await t.test(
+    'conversion claim: one send across concurrent requests, timeout and ambiguous evidence held, matched credit atomic',
+    async () => {
+      const provider = require('../API/utils/provider_amaksub'),
+        original = provider.a2cTransfer,
+        key = env.TWOFAST_API_KEY;
+      const { convert, recent } = require('../lib/conversion');
+      env.TWOFAST_API_KEY = secret();
+      await run(`CREATE TABLE a2c_sessions(id int primary key, uid text, phone_number text, network_id int,network_name text,otp_verified boolean,client_id text,step int,expires_at timestamptz,updated_at timestamptz);
+    CREATE TABLE a2c_transactions(id serial,request_id text unique,uid text,phone_number text,network_id int,network_name text,amount numeric,charge_percent numeric,flat_fee numeric,total_charge numeric,payout_amount numeric,balance_before numeric,balance_after numeric,status text,provider text,provider_response jsonb,message text,completed_at timestamptz,created_at timestamptz default now());
+    insert into users(uid,balance) values('conv',0);
+    insert into a2c_sessions select n,'conv','0800000000'||n,1,'mtn',true,'approved',2,now()+interval '10 minutes',now() from generate_series(1,7) n`);
+      let sends = 0,
+        mode = 'ok';
+      provider.a2cTransfer = async ({ reference, amount }) => {
+        sends++;
+        if (mode === 'timeout') throw Error('timeout');
+        return {
+          [Symbol.for('ia.httpStatus')]: mode === '202' ? 202 : 200,
+          reference: mode === 'wrong' ? 'wrong' : reference,
+          amount,
+          status: mode === 'text' ? undefined : 'success',
+          message: mode === 'text' ? 'not successful' : 'confirmed',
+        };
+      };
+      async function pay(id, channel = 'web') {
+        const rate = await require('../lib/rates').conversion(pool, channel);
+        const amount = 1000,
+          flatFee = amount < rate.threshold ? rate.flat : 0,
+          totalCharge = (amount * rate.charge) / 100 + flatFee;
+        const session = (await run('select * from a2c_sessions where id=$1', [id])).rows[0];
+        return convert(pool, {
+          uid: 'conv',
+          session,
+          amount,
+          pin: '1234',
+          charges: { chargePercent: rate.charge, flatFee, totalCharge, payout: amount - totalCharge },
+          channel,
+          request: 'testconv' + id,
+        });
+      }
+      try {
+        const race = await Promise.all([pay(1), pay(1)]);
+        assert.deepEqual(race.map((r) => r.code).sort(), [200, 409]);
+        assert.equal(sends, 1);
+        const api = await pay(2, 'api');
+        assert.equal(api.code, 200);
+        const expected = race.find((r) => r.code === 200).data.payout + api.data.payout;
+        for (const [i, m] of ['timeout', 'wrong', 'text', '202'].entries()) {
+          mode = m;
+          assert.equal((await pay(i + 3)).code, 202);
+          assert.equal((await pay(i + 3)).code, 409);
+        }
+        mode = 'ok';
+        await run(`alter table a2c_transactions add constraint no_credit check(request_id<>'testconv7')`);
+        assert.equal((await pay(7)).code, 202);
+        assert.equal(sends, 7);
+        assert.equal(
+          Number((await run("select balance from users where uid='conv'")).rows[0].balance),
+          expected,
+        );
+        assert.equal((await recent(pool, 'conv', 10)).filter((x) => x.status === 'pending').length, 5);
+        assert.equal((await run("select * from transactions where uid='conv'")).rowCount, 2);
+      } finally {
+        provider.a2cTransfer = original;
+        if (key === undefined) delete env.TWOFAST_API_KEY;
+        else env.TWOFAST_API_KEY = key;
+      }
+    },
+  );
 });
 
+test('all ten switches on does not bypass the production hold, missing receipts or a bad origin', () => {
+  const switches = require('../lib/serviceGate').services.map((service) => ({ service, enabled: true }));
+  assert.equal(switches.length, 10);
+  const env = {
+    NODE_ENV: 'production',
+    TWOFAST_API_KEY: 'fixture',
+    CLUBKONNECT_USER_ID: 'set',
+    CLUBKONNECT_API_KEY: 'set',
+    PUBLIC_ORIGIN: 'http://not-https.test',
+  };
+  const report = () => require('../lib/serviceHealth').evaluate(env, switches, 0);
+  assert.ok(report().every((r) => r.action.includes('CHECKOUT_ENABLED')));
+  env.CHECKOUT_ENABLED = 'true';
+  const routes = report();
+  assert.ok(switches.every((x) => routes.some((r) => r.service === x.service)));
+  assert.equal(routes.find((r) => r.route === 'Airtime · 2FAST').setting, 'Prerequisites present');
+  assert.match(routes.find((r) => r.route === 'Developer airtime').action, /FULFILL/);
+  assert.match(routes.find((r) => r.route === 'ClubKonnect').action, /origin/);
+  assert.match(routes.find((r) => r.route === 'Managed data').action, /eligible/);
+  assert.equal(require('../lib/paymentState').label('unknown'), 'Requires review');
+  assert.equal(require('../lib/paymentState').state('reversed-api'), 'reversed');
+});
+test('conversion OTP: dynamic identifier must accompany authorized skip or verification', () => {
+  const { authorization } = require('../lib/conversion');
+  const ok = { status: 'success', identifier: 'fixture', [Symbol.for('ia.httpStatus')]: 200 };
+  assert.equal(authorization({ ...ok, skip_otp: 'false' }).skip, false);
+  assert.equal(authorization({ ...ok, skip_otp: true }).id, 'fixture');
+  assert.equal(authorization({ ...ok, status: 'failed' }, true), null);
+  assert.equal(authorization({ ...ok, identifier: null }, true), null);
+  assert.equal(authorization({ ...ok, [Symbol.for('ia.httpStatus')]: 202 }), null);
+});
 test('status ambiguity stays pending', () => {
   const classify = require('../lib/dataOutcome');
   for (const body of [

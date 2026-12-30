@@ -542,7 +542,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('pinErr').textContent = '';
 
     try {
-      const r = await fetch('/api/transfer/send', {
+      const r = await Atlas.checkout('/api/transfer/send', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -556,8 +556,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const data = await r.json();
 
-      if(r.status===202||r.status>=500||/pending|processing/i.test(data.status)){Atlas.payment();return}
-      if (!r.ok || data.success!==true || !data.data) {
+      if(r.status===202||r.status>=500||IAState.open(data.status||data.data?.status)&&r.ok){Atlas.payment(r,data);return}
+      if (!r.ok || data.success!==true || data.data?.status!=='success') {
         // Wrong PIN — clear & refocus
         clearPIN('pinRow');
         document.querySelectorAll('#pinRow .pin-d')[0]?.focus();
@@ -937,7 +937,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('extPinErr').textContent = '';
 
     try {
-      const r = await fetch('/api/transfer/send-external', {
+      const r = await Atlas.checkout('/api/transfer/send-external', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -951,8 +951,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const data = await r.json();
 
-      if(r.status===202||r.status>=500||/pending|processing/i.test(data.status)){Atlas.payment();return}
-      if (!r.ok || data.success!==true || !data.data) {
+      if(r.status===202||r.status>=500||IAState.open(data.status||data.data?.status)&&r.ok){Atlas.payment(r,data);return}
+      if (!r.ok || data.success!==true || data.data?.status!=='success') {
         clearPIN('extPinRow');
         document.querySelectorAll('#extPinRow .pin-d')[0]?.focus();
         eBtn3Send.disabled = true;

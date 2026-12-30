@@ -68,7 +68,7 @@ const { chromium } = require('playwright'),
       wait = (x) => page.locator(x).first().waitFor(),
       dialog = 'dialog.a-dialog[open]',
       pay = dialog + ' .a-actions button:last-child';
-    for (const type of ['data2', 'data3', 'data4', 'datack'])
+    for (const type of ['data2', 'data', 'datack'])
       for (mode of ['pending', 'failure', 'success']) {
         await go(type);
         if (type === 'data2') {
@@ -76,7 +76,7 @@ const { chromium } = require('playwright'),
           await click('#typeChips .chip');
         }
         await click(
-          type === 'data3' ? '.plan-buy-btn' : type === 'data4' ? '[data-act=buy]' : '[data-action=buy]',
+          type === 'data' ? '.plan-buy-btn' : '[data-action=buy]',
         );
         await page.fill(type === 'datack' ? '#buyPhoneCK' : '#buyPhone', '08000000000');
         await click('#proceedPinBtn');
@@ -85,7 +85,7 @@ const { chromium } = require('playwright'),
         await page.fill(type === 'datack' ? '#pinInput' : '#buyPin', '1234');
         posts = [];
         await click('#confirmBuyBtn');
-        const custom = type === 'data3' && mode === 'success';
+        const custom = type === 'data' && mode === 'success';
         await wait(custom ? '#successModal' : dialog);
         assert.equal(posts.length, 1);
         assert.equal(posts[0].price, 350);

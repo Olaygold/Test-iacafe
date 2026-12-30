@@ -190,12 +190,21 @@
           `<div class="stat ${!i ? 'lead' : n && i >= 6 ? 'warn' : ''}"><small>${t}</small><b>${n}</b></div>`,
       )
       .join('')}</div><div class="pair">${box(
-      'Published by network',
+      'Managed plans by network',
       Object.entries(info.networks)
         .map(([id, n]) => {
           const a = info.groups.filter((g) => g.network == id),
             count = (k) => a.reduce((s, g) => s + g[k], 0);
-          return `<article>${n} · ${count('live')} / ${count('total')}<progress value="${count('live')}" max="${count('total') || 1}"></progress></article>`;
+          const why=[];
+          if(!info.service)why.push('Data is paused in Operations → Availability');
+          if(!info.checkout)why.push('Checkout is held on the server');
+          if(!count('total'))why.push('No imported plans. Check provider credentials and sync');
+          else if(!count('live')){
+            if(!info.health.some(p=>a.some(g=>g.provider===p.id)&&p.authenticated&&p.settings.enabled))why.push('Enable and sync a connected provider');
+            for(const [key,label] of Object.entries({blocked:'blocked',stale:'stale',missing:'missing',unavailable:'unavailable',unverified:'need cost checks',unpriced:'need both prices',pending:'need approval',loss:'below cost'}))if(count(key))why.push(count(key)+' '+label);
+            if(count('active')<count('total'))why.push((count('total')-count('active'))+' inactive');
+          }
+          return `<article>${n} · ${count('live')} / ${count('total')}<progress value="${count('live')}" max="${count('total') || 1}"></progress><small>${esc(why.join(' · '))}</small></article>`;
         })
         .join(''),
     )}${box('Provider health', providersView(false))}${box('Recent alerts', activity(info.alerts))}${box('Latest activity', activity(info.recent))}</div>`;

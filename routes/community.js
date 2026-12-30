@@ -69,7 +69,7 @@ module.exports = (pool) => {
   r.post(
     '/join',
     limit({ windowMs: 600000, max: 12 }),
-    route((req) => gifts.join(pool, String(req.body.code).toUpperCase(), req.body.phone)),
+    route((req,uid) => gifts.join(pool, String(req.body.code).toUpperCase(), req.body.phone,uid)),
   );
   r.get(
     '/result/:id',

@@ -338,7 +338,7 @@ async function test() {
     await api('test-api-1002').expect(202);
     assert.equal(hits, 3);
     assert.equal(lookups, 3);
-    const ref = last.reference;
+    let ref = last.reference;
     await orders.review(pool, ref);
     assert.equal(await balance(), 9303);
     const sign = (delta = 0, phone = '2348030000000') => {
@@ -371,6 +371,48 @@ async function test() {
     await sign().expect(200);
     assert.equal(await balance(), 9589);
     assert.equal(hits, 3);
+    const webAmount = (await plan(fastId)).web / 100;
+    await call
+      .post('/web/purchase')
+      .send({
+        requestId: 'web-pending',
+        phone: '08030000000',
+        network: 1,
+        pin: '1234',
+        data_plan: fastId,
+        quoted_price: webAmount,
+      })
+      .expect(202);
+    ref = last.reference;
+    await run("alter table transactions add constraint no_returns check(type!='wallet_refund') not valid");
+    await sign().expect(503);
+    assert.equal(await balance(), 9589 - webAmount);
+    assert.equal(
+      (await first('select state from cafe_ops.dp_checks where reference=$1', [ref])).state,
+      'pending',
+    );
+    await run('alter table transactions drop constraint no_returns');
+    await Promise.all([sign().expect(200), sign().expect(200)]);
+    assert.equal(await balance(), 9589);
+    assert.equal(
+      (
+        await first(
+          "select count(*)::int n from transactions where type='wallet_refund' and amount=$1 and balance_after-balance_before=$1",
+          [webAmount],
+        )
+      ).n,
+      1,
+    );
+    assert.equal(
+      (
+        await first(
+          "select count(*)::int n from transactions where type='data' and status='REFUNDED' and amount_charged=$1",
+          [webAmount],
+        )
+      ).n,
+      1,
+    );
+    console.log('PASS web refund: forced ledger failure rolls back, duplicate signed callbacks credit once');
     mode = 'ok';
     await assert.rejects(run('update cafe_ops.dp_orders set amount=1'));
     console.log(
@@ -397,7 +439,7 @@ async function test() {
     assert.equal((await plan(10)).cost, null);
     assert.equal((await plan(10)).web, 10400);
     await buy('blocked').expect(400);
-    assert.equal(hits, 3);
+    assert.equal(hits, 4);
     assert.equal((await first("select amount from cafe_ops.dp_orders where request='same'")).amount, 12500);
     console.log('PASS loss block, required reason, changed and missing review, historical price');
     await run("update cafe_ops.dp_providers set success=now()-interval '10 days' where id='2fast'");

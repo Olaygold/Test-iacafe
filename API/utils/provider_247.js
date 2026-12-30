@@ -242,7 +242,7 @@ exports.airtime = async ({ network, phone, amount, plan_type, 'request-id': requ
     network,
     phone,
     amount       : String(amount),
-    plan_type    : plan_type || 'VTU',
+    type         : plan_type || 'VTU',
     'request-id' : requestId,
     bypass       : Boolean(bypass),
   });

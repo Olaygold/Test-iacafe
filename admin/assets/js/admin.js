@@ -8,13 +8,19 @@
     return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
   };
   const setActive = (path = location.pathname) => {
+    const area = path.replace(/\.html$/, '');
+    const key = window.activeOpsTab || location.hash.slice(1).split('?')[0] || 'overview';
     for (const a of qsa('#workNav nav a')) {
-      if (a.pathname === path.replace(/\.html$/, '')) {
+      const selected = a.pathname === area && (!a.hash || a.hash === '#' + key);
+      if (selected) {
         a.setAttribute('aria-current', 'page');
-        a.scrollIntoView({ block: 'nearest' });
+        if ($('workTitle')) $('workTitle').textContent = a.textContent;
+        const n = $('workNav');
+        if (n && a.offsetTop > n.clientHeight - 60) n.scrollTop = a.offsetTop - 140;
       } else a.removeAttribute('aria-current');
     }
   };
+  window.addEventListener('ia:section', () => setActive());
   async function loadMenu() {
     let mount = $('adminMenu');
     if (!mount) {
@@ -25,7 +31,28 @@
     try {
       const r = await fetch('/admin/assets/partials/menu.html');
       if (!r.ok) throw Error();
-      mount.innerHTML = await r.text();
+      const fragment = document.createElement('template');
+      fragment.innerHTML = await r.text();
+      if (document.documentElement.classList.contains('admin-operations')) {
+        const access =
+          window.opsAccess ||
+          (await new Promise((resolve) =>
+            window.addEventListener('ia:access', (e) => resolve(e.detail), { once: true }),
+          ));
+        if (!access.owner) {
+          for (const a of qsa('nav a', fragment.content))
+            if (
+              !['/admin/logout', ...access.tabs.map((tab) => '/admin/operations#' + tab)].includes(
+                a.getAttribute('href'),
+              )
+            )
+              a.remove();
+          for (const group of qsa('section', fragment.content)) if (!group.querySelector('a')) group.remove();
+        }
+      }
+      mount.replaceChildren(fragment.content);
+      Atlas.themeButton($('workTheme'));
+
       const nav = $('workNav'),
         opener = $('workOpen'),
         close = $('workClose'),
@@ -46,6 +73,9 @@
           if (mq.matches && nav.contains(document.activeElement)) opener.focus();
         }
       }
+      nav.addEventListener('click', (e) => {
+        if (mq.matches && e.target.closest('a')) toggle(false);
+      });
       opener.onclick = () => toggle(true);
       close.onclick = $('workShade').onclick = () => {
         toggle(false);
@@ -70,7 +100,9 @@
       search.oninput = () => {
         for (const s of qsa('section', nav)) {
           for (const a of qsa('a', s))
-            a.hidden = !a.textContent.toLowerCase().includes(search.value.trim().toLowerCase());
+            a.hidden = !(a.textContent + ' ' + s.querySelector('h2').textContent)
+              .toLowerCase()
+              .includes(search.value.trim().toLowerCase());
           s.hidden = !s.querySelector('a:not([hidden])');
         }
       };

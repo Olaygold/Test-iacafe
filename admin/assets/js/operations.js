@@ -52,7 +52,8 @@ function table(rows, edit, label = 'Edit') {
       const v = row[k];
       let value = v ?? '—';
       if (v != null) {
-        if (k === 'created_at') value = new Date(v).toLocaleString('en-GB', { timeZone: 'Africa/Lagos' });
+        if (['created_at', 'oldest', 'latest', 'last_check', 'checked', 'ends'].includes(k))
+          value = new Date(v).toLocaleString('en-GB', { timeZone: 'Africa/Lagos' });
         else if (
           [
             'amount',
@@ -78,6 +79,12 @@ function table(rows, edit, label = 'Edit') {
       const cell = tr.insertCell();
       cell.dataset.label = k.replaceAll('_', ' ');
       cell.textContent = value;
+      if (['outcome', 'status', 'setting'].includes(k) && typeof value === 'string') {
+        const pill = text('span', value, 'ia-state');
+        pill.dataset.kind =
+          k === 'setting' ? (value === 'Blocked' ? 'failed' : 'pending') : IAState.tone(value);
+        cell.replaceChildren(pill);
+      }
     }
     if (edit) tr.insertCell().append(button(label, () => edit(row)));
   }
@@ -168,7 +175,9 @@ function editor(row = {}) {
 let current,
   seq = 0;
 const panels = {
+  health: 'Checkout health',
   review: 'Needs review',
+  giveaways: 'Giveaways',
   switches: 'Availability',
   finance: 'Financial report',
   api: 'API orders',
@@ -212,6 +221,45 @@ async function inspect(row, customer = false) {
 }
 let isOwner = false;
 async function reviewForm(content, task, id) {
+  const watch = await api('delivery?id=' + encodeURIComponent(id));
+  if (content.dataset.task !== task) return;
+  if (watch.reference) {
+    content.append(
+      text('h3', 'Provider confirmation'),
+      table([
+        {
+          reference: watch.reference,
+          state: watch.state,
+          checks: watch.checks,
+          checked: watch.checked || 'Not checked',
+          note: watch.note || '—',
+        },
+      ]),
+    );
+  }
+  if (watch.canCheck) {
+    const msg = text('p', 'This checks history only. It does not send another order.');
+    const b = button(
+      'Check provider status',
+      async () => {
+        b.disabled = true;
+        msg.textContent = 'Checking…';
+        try {
+          const result = await api('delivery', { id });
+          if (content.dataset.task === task) {
+            await inspect({ id });
+            await openTab(current);
+          }
+        } catch (e) {
+          msg.textContent = e.message;
+          b.disabled = false;
+        }
+      },
+      'primary',
+    );
+    content.append(b, msg);
+  }
+  if (watch.timeline.length) content.append(text('h3', 'Activity'), table(watch.timeline));
   const row = await api('reconcile?id=' + encodeURIComponent(id));
   if (content.dataset.task !== task || !row.modes.length) return;
   const form = text('form', ''),
@@ -335,16 +383,67 @@ async function openTab(key) {
   actions.replaceChildren();
   $('title').textContent = names[key] || panels[key];
   $('notice').textContent = 'Loading…';
-  for (const b of $('tabs').children) b.setAttribute('aria-pressed', String(b.dataset.tab === key));
+  window.activeOpsTab = key;
+  window.dispatchEvent(new Event('ia:section'));
   try {
-    if (key === 'switches') {
-      const rows = await api(key);
+    if (key === 'health') {
+      const h = await api('health');
+      if (n !== seq) return;
+      actions.append(
+        button('Refresh', () => openTab('health')),
+        button('Availability', () => (location.hash = 'switches'), 'primary'),
+      );
+      const blocked = h.routes.filter((r) => r.setting === 'Blocked');
+      view.append(
+        Atlas.note(
+          blocked.length
+            ? `${blocked.length} routes have a configuration hold. Check these before accepting payments.`
+            : 'No configuration holds found in the listed routes. This is not a live supplier test.',
+          blocked.length ? 'warning' : 'info',
+        ),
+      );
+      for (const [title, info, rows] of [
+        ['Checkout prerequisites', 'Checks settings, not credentials or provider balances.', h.routes],
+        [
+          'Checkout signals · 24 hours',
+          'HTTP signals do not prove a debit. Check order and wallet history. Early developer holds may precede authentication.',
+          h.declines,
+        ],
+        ['Outstanding airtime', 'These are history checks. Do not place another order.', h.checks],
+        [
+          'Open conversions · oldest 100',
+          'Provider reference only. Check delivery before any wallet adjustment. Do not repeat the transfer.',
+          h.conversions,
+        ],
+        [
+          'Ledger outcomes · 24 hours',
+          'Includes debits and credits. Check individual orders in Transactions.',
+          h.history,
+        ],
+      ]) {
+        const block = text('section', '', 'ia-block');
+        block.append(text('h2', title), text('p', info), table(rows));
+        view.append(block);
+      }
+    } else if (key === 'giveaways') {
+      const records = await api(key);
+      if (n !== seq) return;
+      view.append(
+        text('p', 'Latest 100 giveaways. Checking means delivery is unconfirmed. Do not resend a prize.'),
+        table(records),
+      );
+      actions.append(button('Refresh', () => openTab(key)));
+    } else if (key === 'switches') {
+      const [rows, readiness] = await Promise.all([api(key), api('readiness')]);
       if (n !== seq) return;
       view.append(
         text(
           'p',
           'Pause new orders without blocking callbacks, history or refunds. Enabled does not guarantee a connected provider.',
         ),
+        text('h2', 'Server controls'),
+        table(readiness),
+        text('h2', 'Service switches'),
         table(rows, toggleService, 'Change'),
       );
     } else if (key === 'finance') {
@@ -393,6 +492,28 @@ async function openTab(key) {
       await period(7);
     } else if (key === 'overview') {
       const [summary, activity] = await Promise.all([api('overview'), api('activity')]);
+      if (n !== seq) return;
+      if (isOwner) {
+        actions.append(button('Checkout health', () => (location.hash = 'health'), 'primary'));
+        try {
+          const alerts = await api('alerts');
+          if (n !== seq) return;
+          if (alerts.length) {
+            const box = text('section', '', 'plot');
+            box.append(text('h2', 'Needs attention'));
+            for (const a of alerts) {
+              const link = button(a.title + ' · ' + a.count, () => {
+                if (a.action === 'plans') location.assign('/admin/plan-centre');
+                else location.hash = a.action;
+              });
+              box.append(link);
+            }
+            view.append(box);
+          }
+        } catch {
+          if (n === seq) view.append(text('p', 'Alert checks unavailable. Review worker and database logs.'));
+        }
+      }
       if (n !== seq) return;
       overview(view, summary, activity);
       actions.append(button('Refresh', () => openTab('overview')));
@@ -458,7 +579,13 @@ async function openTab(key) {
         f.append(select);
       }
       if (key === 'orders') {
-        for (const k of ['status', 'service', 'network', 'from', 'to'])
+        const state = text('select', '');
+        state.name = 'status';
+        state.setAttribute('aria-label', 'Status');
+        state.add(new Option('All statuses', ''));
+        for (const key of Object.keys(IAState.groups)) state.add(new Option(IAState.label(key), key));
+        f.append(state);
+        for (const k of ['service', 'network', 'from', 'to'])
           input(f, k, k, ['from', 'to'].includes(k) ? 'date' : 'text');
       }
       if (location.hash.slice(1).split('?')[0] === key)
@@ -653,30 +780,8 @@ api('me')
     const tabs = Object.keys(names).filter((k) => me.owner || me.permissions.includes(k));
     if (me.owner) tabs.push(...Object.keys(panels));
     else if (me.permissions.includes('orders')) tabs.push('review');
-    for (const k of tabs) {
-      const tab = button(names[k] || panels[k], () => {
-        if (location.hash === '#' + k) openTab(k);
-        else location.hash = k;
-      });
-      tab.dataset.tab = k;
-      tab.insertAdjacentHTML('afterbegin', glyphs[k] || '');
-      $('tabs').append(tab);
-    }
-    if (me.owner)
-      for (const [url, label] of Object.entries({
-        dashboard: 'All tools',
-        hub: 'Features & communications', 'plan-centre': 'DATA PLAN MANAGEMENT', emails: 'Email centre',
-        vouchers: 'PIN deliveries',
-        'smm-pricing': 'Social pricing',
-        user: 'Manage users',
-        transactions: 'Review payments',
-        'api-keys': 'API keys',
-        maintenance: 'Maintenance',
-      })) {
-        const a = text('a', label + ' ↗');
-        a.href = '/admin/' + url;
-        $('links').append(a);
-      }
+    window.opsAccess = { owner: me.owner, tabs };
+    window.dispatchEvent(new CustomEvent('ia:access', { detail: window.opsAccess }));
     const show = () => {
       const hash = location.hash.slice(1).split('?')[0];
       openTab(tabs.includes(hash) ? hash : tabs[0]);
@@ -685,6 +790,8 @@ api('me')
     show();
   })
   .catch((err) => {
+    window.opsAccess = { owner: false, tabs: [] };
+    window.dispatchEvent(new CustomEvent('ia:access', { detail: window.opsAccess }));
     $('title').textContent = 'Console unavailable';
     $('notice').textContent = err.message;
   });

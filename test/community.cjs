@@ -12,10 +12,12 @@ const db = 'community_' + crypto.randomBytes(8).toString('hex'),
 const admin = new Pool(config),
   pool = new Pool({ ...config, database: db });
 Object.assign(process.env, {
-  RESEND_API_KEY: '', EMAIL_MODE:'off',
+  RESEND_API_KEY: '',
+  EMAIL_MODE: 'off',
   AIRTIME_DEFAULT_PROVIDER: 'vtu2',
   A247_API_KEY: 'fixture',
-  GIVEAWAYS_ENABLED: 'true', PLAN_TEST_LEGACY_FIXTURE:'true',
+  GIVEAWAYS_ENABLED: 'true',
+  PLAN_TEST_LEGACY_FIXTURE: 'true',
   QR_PICTURES_ENABLED: 'true',
 });
 require.cache[require.resolve('../db')] = { exports: { pool } };
@@ -47,6 +49,8 @@ async function run() {
         .join(''),
   );
   for (let i = 0; i < 2; i++) await sql(read('010_community'));
+  await sql('create table notifications(uid text,title text,body text,data jsonb)');
+  for (let i = 0; i < 2; i++) await sql(read('015_giveaway_notices'));
   await pool.query("insert into users(uid,balance,pin) values('host',5000,$1),('friend',2000,$1)", [
     await require('bcrypt').hash('1234', 4),
   ]);
@@ -162,10 +166,37 @@ async function run() {
   assert.equal((await request(app).get('/api/pricing/budget-data/plans?network_id=1')).body.items.length, 1);
   console.log('PASS price and plan APIs');
   const prize = await g.create(pool, 'host', { ...body, slots: 1, nonce: g.id(), mode: 'draw' });
-  for (const phone of ['08010000001', '08010000002', '08010000003']) await g.join(pool, prize.code, phone);
+  await assert.rejects(g.join(pool, prize.code, '08010000001', 'host'));
+  await pool.query("insert into users(uid,balance) values ('f2',0),('f3',0)");
+  for (const [i, uid] of ['friend', 'f2', 'f3'].entries())
+    await request(app)
+      .post('/api/community/join')
+      .set('uid', uid)
+      .send({ code: prize.code, phone: '0801000000' + (i + 1) })
+      .expect(200);
+  await assert.rejects(g.join(pool, prize.code, '08010000004', 'friend'));
+
   await sql("update cafe_ops.gifts set ends=now()-interval '1 second'");
   await g.close(pool);
   assert.equal((await one("select count(*)::int n from cafe_ops.entries where state='missed'")).n, 2);
+  const notices = async (state) =>
+    Number(
+      (
+        await pool.query(
+          "select count(*) n from notifications where data->>'giveaway'=$1 and data->>'state'=$2",
+          [prize.code, state],
+        )
+      ).rows[0].n,
+    );
+  assert.equal(await notices('entered'), 3);
+  assert.equal(await notices('queued'), 1);
+  assert.equal(await notices('missed'), 2);
+  assert.equal(
+    (await pool.query("select 1 from notifications where uid='host' and data->>'giveaway'=$1", [prize.code]))
+      .rowCount,
+    1,
+  );
+  console.log('PASS entrant, winner, non-winner and host notices; account duplicate and host held');
   const air = require('../routes/airtime');
   let sent;
   air.sendGift = async (...args) => {
@@ -199,7 +230,28 @@ async function run() {
   assert.equal(order.data_plan, 'A');
   assert.equal(order.network, 1);
   assert.equal(order.phone, '08012345678');
+  assert.equal(await notices('delivered'), 1);
   console.log('PASS random selection, service pause, mocked airtime and data adapter arguments');
+  const extra = await g.create(pool, 'host', { ...body, nonce: g.id(), slots: 1 });
+  const held = await g.join(pool, extra.code, '08012345671', 'friend');
+  await g.dispatch(pool, async () => 'PROCESSING');
+  await pool.query('update cafe_ops.entries set air_due=case when id=$1 then now() else null end', [
+    held.receipt,
+  ]);
+  let checks = 0;
+  const confirm = async (r, history) => {
+    assert.equal(history, true);
+    assert.equal(r.reference, 'G' + held.receipt);
+    checks++;
+    return 'success';
+  };
+  await Promise.all([g.checkAir(pool, confirm), g.checkAir(pool, confirm)]);
+  assert.equal(checks, 1);
+  assert.equal(
+    (await pool.query('select state from cafe_ops.entries where id=$1', [held.receipt])).rows[0].state,
+    'delivered',
+  );
+  console.log('PASS giveaway history claim under concurrency, one verification without redispatch');
   if (process.env.BROWSER_QA) await require('./community-browser.cjs')(app, pool);
 }
 run()

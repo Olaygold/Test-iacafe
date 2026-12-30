@@ -564,7 +564,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setLoading(btnTransfer, true, 'Converting...');
 
     try {
-      const resp = await fetch('/api/a2c/transfer', {
+      const resp = await Atlas.checkout('/api/a2c/transfer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -576,7 +576,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const data = await resp.json();
 
-      if(resp.status===202||resp.status>=500||/pending|processing/i.test(data.status))return Atlas.payment();
+      if(resp.status===202||resp.status>=500||/pending|processing/i.test(data.status)){resetAll();await loadRecent();return Atlas.result('Check conversion history',data.msg||'Transfer not confirmed. Do not send again.','warning');}
+      if(resp.ok&&data.success===true&&data.data?.status!=='success'){resetAll();return Atlas.payment();}
       if (!resp.ok || data.success!==true) {
         showToast('error', 'Failed', data.msg || 'Transfer failed');
         return;
@@ -585,6 +586,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Success!
       showToast('success', 'Success!', data.msg || `₦${charges.payout} credited to your wallet!`);
 
+      resetAll();
       // Clear PIN
       if (pinInput) pinInput.value = '';
       if (amountInput) amountInput.value = '';
@@ -664,7 +666,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div class="tx-item">
             <div class="tx-icon ${net}"><i class="bi bi-arrow-left-right"></i></div>
             <div class="tx-details">
-              <div class="tx-title">${tx.phone_number || '--'}</div>
+              <div class="tx-title">${String(tx.phone_number||tx.request_id||'--').replace(/[^0-9a-zA-Z_.:-]/g,'')}</div>
               <div class="tx-meta">
                 <span>${NETWORK_NAMES[tx.network_name] || tx.network_name || '--'}</span>
                 <span>•</span>
@@ -672,10 +674,10 @@ document.addEventListener('DOMContentLoaded', async () => {
               </div>
             </div>
             <div class="tx-right">
-              <div class="tx-amount">+${money(tx.payout_amount)}</div>
+              <div class="tx-amount">${statusClass==='success'?'+':''}${money(tx.payout_amount)}</div>
               <div class="tx-charged">From ₦${Number(tx.amount || 0).toLocaleString()}</div>
               <div class="tx-status ${statusClass}">
-                <i class="bi bi-${statusIcon}"></i> ${tx.status || 'pending'}
+                <i class="bi bi-${statusIcon}"></i> ${IAState.label(tx.status)}
               </div>
             </div>
           </div>`;

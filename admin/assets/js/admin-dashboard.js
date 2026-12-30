@@ -253,7 +253,7 @@
       showAlerts(data);
 
       // ── Health status ──────────────────────────────────────────────────────
-      if (health) health.textContent = 'OK ✓';
+      if (health) health.textContent = 'Report loaded';
 
       // ── Toast ──────────────────────────────────────────────────────────────
       if (showToast && typeof window.toast === 'function') {
@@ -319,35 +319,11 @@
     };
   }
 
-  // ─── Theme toggle ──────────────────────────────────────────────────────────
-  function bindTheme() {
-    const btn = $('themeBtn2');
-    if (!btn) return;
-
-    btn.onclick = () => {
-      const html  = document.documentElement;
-      const theme = html.getAttribute('data-theme');
-      const next  = theme === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      btn.textContent = next === 'dark' ? '🌙' : '☀️';
-      try { localStorage.setItem('admin-theme', next); } catch {}
-    };
-
-    // Restore saved theme
-    try {
-      const saved = localStorage.getItem('admin-theme');
-      if (saved) {
-        document.documentElement.setAttribute('data-theme', saved);
-        btn.textContent = saved === 'dark' ? '🌙' : '☀️';
-      }
-    } catch {}
-  }
-
   // ─── Init ──────────────────────────────────────────────────────────────────
   document.addEventListener('DOMContentLoaded', () => {
     bindSearch();
     bindRefresh();
-    bindTheme();
+    Atlas.themeButton($('themeBtn2'));
     loadAnalysis();
   });
 

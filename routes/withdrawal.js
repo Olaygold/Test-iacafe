@@ -460,11 +460,12 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
     await client.query('BEGIN');
     const state=await withdrawals.apply(client,requestId,outcome.outcome==='pending'?'processing':outcome.outcome,providerRef);
     await client.query('COMMIT');
-    if(state==='processing')return res.status(202).json({success:true,processing:true,msg:'Awaiting bank confirmation. Do not resubmit.',requestId,fee,totalDeduction:total});
+    if(state==='processing')return res.status(202).json({success:false,status:'processing',processing:true,msg:'Awaiting bank confirmation. Do not resubmit.',requestId,fee,totalDeduction:total});
     if(state==='success'){
       try{await sendEmail({category:'withdrawal',to:req.session.user.email,subject:'Withdrawal completed',html:`<p>Your withdrawal of ${toNaira(amt)} is complete. Fee: ${toNaira(fee)}.</p><p>Reference: ${requestId}</p>`});}catch{console.warn('Withdrawal receipt unavailable');}
-      return res.json({success:true,msg:'Transfer completed',requestId,fee,totalDeduction:total});
+      return res.json({success:true,status:'success',msg:'Transfer completed',requestId,fee,totalDeduction:total});
     }
+    if(state!=='refunded')throw Error('Review status');
     // Email: failed + refunded
     try {
       await sendEmail({
@@ -485,11 +486,11 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
       });
     } catch (_) {}
 
-    return res.status(400).json({ success: false, msg: providerMsg });
+    return res.status(400).json({ success: false, status:'refunded',requestId,msg: providerMsg });
   } catch (err) {
     console.error('Withdrawal needs review',err.code||err.name);
     try { await client.query('ROLLBACK'); } catch {}
-    if(reserved)return res.status(202).json({success:true,processing:true,msg:'Check transaction history. Do not resubmit.',requestId});
+    if(reserved)return res.status(202).json({success:false,status:'processing',processing:true,msg:'Check transaction history. Do not resubmit.',requestId});
     return res.status(500).json({ success: false, msg: "Check transaction history before trying again." });
   } finally {
     if (locked) {

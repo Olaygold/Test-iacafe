@@ -97,8 +97,8 @@ document.addEventListener('DOMContentLoaded', () => {
       recentDataBox.innerHTML = items.slice(0,5).map(tx=>{
         const when = tx.created_at ? new Date(tx.created_at).toLocaleString() : '';
         const amt = money(tx.amount);
-        const s = String(tx.status || '').toUpperCase();
-        const cls = s==='SUCCESS' ? 'text-success' : (s==='PROCESSING'||s==='PENDING') ? 'text-warning' : 'text-danger';
+        const s=IAState.label(tx.status),tone=IAState.tone(tx.status);
+        const cls=tone==='success'?'text-success':tone==='pending'?'text-warning':tone==='failed'?'text-danger':'text-info';
         const prod = tx.product || 'Data';
         const phone = tx.phone || tx.customer_id || '';
         return `<div class="d-flex justify-content-between border-bottom border-light border-opacity-10 py-1">
@@ -255,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
     processingModal.dataset.busy='true';
     openModal(processingModal);
     try{
-      const res = await fetch('/api/jossyfey/purchase', {
+      const res = await Atlas.checkout('/api/jossyfey/purchase', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
         credentials:'include',

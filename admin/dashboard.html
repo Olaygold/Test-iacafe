@@ -7,7 +7,7 @@
   <title>IA-Café • Admin Dashboard</title>
 
   <link rel="stylesheet" href="/style.css">
-<script src="/js/atlas.js"></script>
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
 <body>
   <!-- Menu injection point -->
@@ -17,8 +17,8 @@
     <!-- ── Topbar ─────────────────────────────────────────────────────────── -->
     <div class="topbar">
       <div class="top-left">
-        <div class="title">Dashboard</div>
-        <span class="live"><span class="dot"></span>Live</span>
+        <div class="title">Provider balances</div>
+        
       </div>
       <div class="top-actions">
         <input id="quickText" class="input" placeholder="Search uid / request_id / email"/>
@@ -213,24 +213,6 @@
       </div>
     </div>
 
-    <!-- ── Quick Actions ──────────────────────────────────────────────────── -->
-    <div class="card" data-ui="sdffc4db2">
-      <div class="hd"><div>Quick Actions</div></div>
-      <div class="bd" data-ui="sbc49c037">
-        <a class="btn primary" href="/admin/analysis">📊 Provider Balances</a>
-        <a class="btn" href="/admin/operations#review">⏳ Pending Transactions</a>
-        <a class="btn" href="/admin/operations">💲 Price Rules</a>
-        <a class="btn" href="/admin/data-plans">📋 Data Plans</a>
-        <a class="btn" href="/admin/api-keys">🔑 API Keys</a>
-        <a class="btn primary" href="/admin/operations">Team &amp; rates →</a>
-      </div>
-    </div>
-
-    <!-- ── Footer ──────────────────────────────────────────────────────────── -->
-    <div class="footer">
-      <div><span class="dot"></span><span id="health">Checking…</span></div>
-      <div>© IA-Café Admin</div>
-    </div>
   </main>
 
   <!-- Scripts -->

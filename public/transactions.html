@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <link rel="stylesheet" href="/style.css">
-<script src="/js/atlas.js"></script>
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
 <body><ia-navigation data-page="transactions"></ia-navigation><script src="/js/navigation.js"></script>
 
@@ -137,18 +137,7 @@
           </div>
           <div>
             <label for="f_status" class="form-label">Status</label>
-            <select id="f_status" class="form-select">
-              <option value="">All Status</option>
-              <option value="success">Success</option>
-              <option value="completed">Completed</option>
-              <option value="completed-api">Completed (API)</option>
-              <option value="processing">Processing</option>
-              <option value="processing-api">Processing (API)</option>
-              <option value="pending">Pending</option>
-              <option value="failed">Failed</option>
-              <option value="refunded">Refunded</option>
-              <option value="refunded-api">Refunded (API)</option>
-            </select>
+            <select id="f_status" class="form-select"><option value="">All statuses</option><option value="successful">Successful</option><option value="processing">Processing</option><option value="pending">Pending</option><option value="review">Requires review</option><option value="failed">Failed</option><option value="reversed">Reversed</option><option value="refunded">Refunded</option></select>
           </div>
           <div>
             <label for="f_provider" class="form-label">Provider</label>

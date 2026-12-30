@@ -23,10 +23,11 @@ async function main() {
     });
     if (missing.length) {
       const needed = [
-        ['010_community', 'gifts|entries|qr_images'],
+        ['016_conversion_claims','conversion_claims'],
+        ['015_giveaway_notices','entries[.](?:participant_uid|air_due|air_checks)'],['010_community', 'gifts|entries|qr_images'],
         ['011_mail', 'mail_'],
         ['012_plan_centre', 'dp_'],
-        ['013_hub', 'hub_'],
+        ['013_hub', 'hub_'],['014_delivery_watch','air_watch'],
       ]
         .filter(([, prefix]) => missing.some((m) => new RegExp('cafe_ops[.](?:' + prefix + ')').test(m)))
         .map(([name]) => name + '.sql');

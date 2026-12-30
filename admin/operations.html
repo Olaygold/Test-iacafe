@@ -1,90 +1,26 @@
 <!doctype html>
-<html class="atlas admin-operations studio-kit" lang="en">
+<html class="atlas workspace staff admin-operations studio-kit" lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Operations · IA CAFÉ</title>
     <link rel="icon" href="/icons/icon-192x192.png" />
 
+    <script defer src="/admin/assets/js/admin.js"></script>
     <script src="/admin/assets/js/operations.js" defer></script>
     <link rel="stylesheet" href="/style.css" />
-  <script src="/js/atlas.js"></script>
+  <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
   <body class="studio console">
-    <aside class="rail">
-      <a class="cafe-logo" href="/admin/operations"
-        ><img width="39" height="39" alt="" src="/images/cafe.svg" />IA Café</a
-      ><small>Administration</small>
-      <nav id="tabs" aria-label="Workspace"></nav>
-      <a class="admin-exit" href="/admin/logout"
-        ><svg
-          aria-hidden="true"
-          class="lucide lucide-log-out"
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.85"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="m16 17 5-5-5-5" />
-          <path d="M21 12H9" />
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg
-        >Sign out</a
-      >
-    </aside>
-    <main class="desk">
-      <header class="op-head">
-        <div>
-          <svg
-            aria-hidden="true"
-            class="lucide lucide-panels-top-left"
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.85"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d="M3 9h18" />
-            <path d="M9 21V9" />
-          </svg>
-          Operations
-        </div>
-        <span id="account"></span
-        ><a href="/admin/logout" aria-label="Sign out"
-          ><svg
-            aria-hidden="true"
-            class="lucide lucide-log-out"
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.85"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="m16 17 5-5-5-5" />
-            <path d="M21 12H9" />
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg
-        ></a>
-      </header>
+    <div id="adminMenu"></div>
+    <main class="main desk"><span id="account" hidden></span>
       <div class="bar op-title">
         <h1 id="title">Opening console…</h1>
         <div id="actions"></div>
       </div>
       <p id="notice" role="status"></p>
       <section id="view"></section>
-      <nav id="links" aria-label="More tools"></nav>
+
     </main>
     <dialog id="inspect" aria-labelledby="detailHeading">
       <div class="bar">

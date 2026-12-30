@@ -71,15 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return ['bi-receipt', 'ti-default'];
   }
 
-  function getTxStatusCls(status) {
-    const s = (status || '').toLowerCase();
-    if (/^(success|successful|completed|delivered)(-api)?$/.test(s))
-      return ['tp-success', 'bi-check-circle-fill'];
-    if (s.includes('pending') || s.includes('process')) return ['tp-pending', 'bi-clock-fill'];
-    if (s.includes('refund')) return ['tp-refunded', 'bi-arrow-counterclockwise'];
-    return ['tp-failed', 'bi-x-circle-fill'];
-  }
-
+  function getTxStatusCls(status){const tone=IAState.tone(status);return ['tp-'+(tone==='reversed'?'refunded':tone),tone==='success'?'bi-check-circle-fill':tone==='pending'?'bi-clock-fill':tone==='failed'?'bi-x-circle-fill':'bi-arrow-counterclockwise']}
   function isCredit(type) {
     const t = (type || '').toLowerCase();
     return (
@@ -178,10 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sign = stCls==='tp-success'?(credit ? '+' : '−'):'';
         const amtCls = credit ? 'credit' : 'debit';
         const time = relTime(tx.created_at);
-        const status = String(tx.status || 'unknown')
-          .toLowerCase()
-          .replace(/-api$/, '')
-          .replaceAll('_', ' ');
+        const status=IAState.label(tx.status);
         const detail =
           tx.product && String(tx.product).toLowerCase() !== label.toLowerCase()
             ? tx.product

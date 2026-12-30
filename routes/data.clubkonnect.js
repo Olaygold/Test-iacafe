@@ -11,7 +11,6 @@ const qs = require('querystring');
 // ENV
 const CK_USER_ID = process.env.CLUBKONNECT_USER_ID;
 const CK_API_KEY = process.env.CLUBKONNECT_API_KEY;
-const CK_CALLBACK_BASE = process.env.CLUBKONNECT_CALLBACK_BASE || 'https://iacafe.com.ng'; // e.g., https://iacafe.com.ng
 const CK_BASE = 'https://www.nellobytesystems.com';
 
 const ck = require('../lib/ck');
@@ -88,22 +87,9 @@ router.post(
       const reason = req.body?.reason;
       if (typeof reason !== 'string' || reason.trim().length < 6 || reason.length > 300)
         return res.status(400).json({ success: false, msg: 'Reason required' });
-      const {
-        network_code,
-        plan_code,
-        name,
-        provider_price,
-        sell_price,
-        validity,
-        category,
-        active,
-      } = req.body || {};
-      if (
-        !['01', '02', '03', '04'].includes(network_code) ||
-        !plan_code ||
-        !name ||
-        !provider_price
-      ) {
+      const { network_code, plan_code, name, provider_price, sell_price, validity, category, active } =
+        req.body || {};
+      if (!['01', '02', '03', '04'].includes(network_code) || !plan_code || !name || !provider_price) {
         return res.status(400).json({ success: false, msg: 'Missing required fields' });
       }
       const pp = Number(provider_price);
@@ -200,8 +186,11 @@ router.post('/buy', auth, limiter, async (req, res) => {
     }
     const plan = planRes.rows[0];
 
+    const origin = ck.callbackOrigin();
+    if (!origin) return require('../lib/unavailable')(req, res);
     // PIN + balance check + reserve funds
     const client = await pool.connect();
+    let committed = false;
     try {
       await client.query('BEGIN');
 
@@ -249,17 +238,15 @@ router.post('/buy', auth, limiter, async (req, res) => {
         (await client.query('SELECT 1 FROM transactions WHERE request_id=$1', [requestId])).rowCount
       ) {
         await client.query('ROLLBACK');
-        return res
-          .status(409)
-          .json({ success: false, msg: 'Check order history and refresh the plan.' });
+        return res.status(409).json({ success: false, msg: 'Check order history and refresh the plan.' });
       }
       // Deduct and insert PENDING transaction
       await client.query('UPDATE users SET balance=$1 WHERE uid=$2', [balanceAfter, uid]);
       await client.query(
         `INSERT INTO transactions
-         (request_id, uid, type, status, amount, fee, balance_before, balance_after,
+         (request_id, uid, type, status, amount, amount_charged, provider, fee, balance_before, balance_after,
           product, phone, transaction_ref, message, created_at)
-         VALUES ($1,$2,'data','pending',$3,0,$4,$5,$6,$7,$8,$9,NOW())`,
+         VALUES ($1,$2,'data','pending',$3,$3,'ClubKonnect',0,$4,$5,$6,$7,$8,$9,NOW())`,
         [
           requestId,
           uid,
@@ -275,8 +262,10 @@ router.post('/buy', auth, limiter, async (req, res) => {
 
       await client.query('COMMIT');
 
+      committed = true;
+      client.release();
       // Build provider URL (GET)
-      const callbackUrl = `${CK_CALLBACK_BASE}/api/data/ck/callback`; // They will append query params
+      const callbackUrl = `${origin}/api/data/ck/callback`; // They will append query params
       const url = buildCKUrl('/APIDatabundleV1.asp', {
         UserID: CK_USER_ID,
         APIKey: CK_API_KEY,
@@ -292,12 +281,8 @@ router.post('/buy', auth, limiter, async (req, res) => {
         if (response.ok) {
           const data = await response.json();
           const order = String(data.orderid || '');
-          if (
-            /^\d+$/.test(order) &&
-            !data.error &&
-            (!data.requestid || String(data.requestid) === requestId)
-          )
-            await client.query(
+          if (/^\d+$/.test(order) && !data.error && (!data.requestid || String(data.requestid) === requestId))
+            await pool.query(
               "UPDATE transactions SET transaction_ref=$1 WHERE request_id=$2 AND status='pending' AND transaction_ref=request_id",
               [order, requestId],
             );
@@ -305,19 +290,34 @@ router.post('/buy', auth, limiter, async (req, res) => {
       } catch {
         console.warn('CK verification pending');
       }
-      return res
-        .status(202)
-        .json({
-          success: true,
-          status: 'pending',
-          request_id: requestId,
-          msg: 'Funds reserved; delivery is not yet confirmed. Check history before retrying.',
-        });
+      // Do not assume the initial reply delivered the product. Read supplier history once.
+      try {
+        const checked = await ck.verify(pool, { ref: requestId, uid });
+        if (checked?.status_mapped === 'success')
+          return res.json({ success: true, status: 'SUCCESS', request_id: requestId, msg: 'Data delivered' });
+        if (checked?.status_mapped === 'refunded')
+          return res
+            .status(400)
+            .json({
+              success: false,
+              status: 'REFUNDED',
+              request_id: requestId,
+              msg: 'Verified return credited.',
+            });
+      } catch {
+        console.warn('CK history unconfirmed');
+      }
+      return res.status(202).json({
+        success: false,
+        status: 'pending',
+        request_id: requestId,
+        msg: 'Funds reserved; delivery is not yet confirmed. Check history before retrying.',
+      });
     } catch (e) {
-      await client.query('ROLLBACK');
+      if (!committed) await client.query('ROLLBACK');
       throw e;
     } finally {
-      client.release();
+      if (!committed) client.release();
     }
   } catch {
     return res.status(503).json({ success: false, msg: 'Check history before retrying.' });
@@ -348,9 +348,7 @@ router.get('/requery', auth, limiter, async (req, res) => {
       request_id: result.tx.request_id,
     });
   } catch {
-    return res
-      .status(503)
-      .json({ success: false, msg: 'Status unavailable. Check history later.' });
+    return res.status(503).json({ success: false, msg: 'Status unavailable. Check history later.' });
   }
 });
 module.exports = router;

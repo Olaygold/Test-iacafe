@@ -299,7 +299,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   // LOAD PLANS
   // ========================================
 
+  let latestCatalogue=0,paused=false;
   async function loadPlans(networkId) {
+    const token=++latestCatalogue;plans=[];paused=false;
     selectedPlan = null;
     setSkeleton(6);
 
@@ -316,13 +318,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         throw new Error(data.msg || 'Failed to load plans');
       }
 
-      plans = data.data || [];
+      if(token!==latestCatalogue)return;
+      paused=data.available===false;
+      plans = paused?[]:(data.data || []);
       plansStatus.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>${plans.length} available</span>`;
+      if(paused)plansStatus.textContent='Paused';
       plansStatus.classList.remove('loading');
 
       filterAndRenderPlans();
 
     } catch (error) {
+      if(token!==latestCatalogue)return;
       console.error('Load plans error:', error);
       plansGrid.innerHTML = `
         <div class="plans-empty">
@@ -375,8 +381,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       plansGrid.innerHTML = `
         <div class="plans-empty">
           <i class="bi bi-inbox"></i>
-          <h5>No Plans Found</h5>
-          <p>Try adjusting your filters or search query</p>
+          <h5>${paused?'Data purchases paused':plans.length?'No matching plans':'No plans available for this network'}</h5>
+          <p>${paused?'Check your previous orders in History.':plans.length?'Clear your filters or try another search.':'Choose another network or check again later.'}</p>
         </div>
       `;
       return;
@@ -579,7 +585,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     openModal(processingModal);
 
     try {
-      const response = await fetch('/api/247/purchase', {
+      const response = await Atlas.checkout('/api/247/purchase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -720,21 +726,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return 'mtn';
   }
 
-  function normalizeStatus(status) {
-    const s = (status || '').toLowerCase();
-    if (/^(success|successful|completed)(-api)?$/.test(s)) return 'success';
-    if (s.includes('pending') || s.includes('processing')) return 'processing';
-    if (s.includes('refund')) return 'refunded';
-    return 'failed';
-  }
-
-  function getStatusClass(status) {
-    if (status === 'success') return 'success';
-    if (status === 'processing' || status === 'pending') return 'pending';
-    if (status === 'refunded') return 'refunded';
-    return 'failed';
-  }
-
+  const normalizeStatus=IAState.label,getStatusClass=IAState.tone;
   // ========================================
   // GREETING
   // ========================================

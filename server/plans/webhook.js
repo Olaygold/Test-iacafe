@@ -26,7 +26,16 @@ module.exports = (pool) => async (req, res) => {
     } catch {
       return res.sendStatus(400);
     }
-    if(d?.service==='airtime'){await require('../hub/automation').airEvent(pool,d);return res.sendStatus(200)}
+    if (d?.service === 'airtime' && /^G[a-f0-9]{32}$/.test(d['request-id'])) {
+      await require('../../lib/gifts').airEvent(pool, d);
+      return res.sendStatus(200);
+    }
+    if (d?.service === 'airtime' && /^A[a-f0-9]{32}$/.test(d['request-id']))
+      return res.sendStatus((await require('../../lib/airDelivery').event(pool, d)) ? 200 : 202);
+    if (d?.service === 'airtime') {
+      await require('../hub/automation').airEvent(pool, d);
+      return res.sendStatus(200);
+    }
     if (d?.service !== 'data' || !/^D[0-9a-f]{32}$/.test(d['request-id'])) return res.sendStatus(204);
     const r = await one(
       pool,

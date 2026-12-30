@@ -687,14 +687,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     try {
-      const res  = await fetch('/spin/buy', {
+      const res  = await Atlas.checkout('/spin/buy', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({quantity,pin:document.getElementById('purchasePin').value,unitPrice:rate,requestId:(requestId ||= crypto.randomUUID())})
       });
       const data = await res.json();
 
-      if (data.success) {
+      if(res.status===202||res.status>=500){document.getElementById('purchasePin').value='';Atlas.payment(res,data);return;}
+      if (res.ok&&data.success===true) {
         requestId=null;document.getElementById('purchasePin').value='';
         const newChances = data.chances;
 

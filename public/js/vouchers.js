@@ -237,7 +237,7 @@
         let response,
           d = {};
         try {
-          response = await fetch(exam ? '/exampins/purchase' : '/api/epins/purchase', data);
+          response = await Atlas.checkout(exam ? '/exampins/purchase' : '/api/epins/purchase', data);
           d = (await response.json()) || {};
         } catch {}
         api.el.close();

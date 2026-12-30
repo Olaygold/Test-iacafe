@@ -78,7 +78,7 @@ const adminRoutes = {
   analysis:        require('./server/analysis'),
   users:           require('./server/user'),
   email:           require('./server/email.admin'),
-  dataPlans:       require('./server/data-plans.admin'),
+
   priceRules:      require('./server/price-rules.admin'),
   apiKeys:         require('./server/api-keys.admin'),
   webhooks:        require('./server/webhooks.admin'),
@@ -228,7 +228,7 @@ app.use((req, res, next) => {
    SECTION 7: WEBHOOKS (MUST be BEFORE JSON parsers)
    ═══════════════════════════════════════════════════════════════════ */
 
-app.get('/readyz', async (_,res)=>{try{const ready=await pool.query(`SELECT 1 FROM cafe_ops.rates WHERE key='spin.web.chance' AND (SELECT count(*) FROM cafe_ops.switches)>=10 AND to_regclass('cafe_ops.hub_commands') IS NOT NULL AND to_regclass('cafe_ops.dp_plans') IS NOT NULL AND to_regclass('cafe_ops.mail_control') IS NOT NULL AND to_regclass('cafe_ops.reconciliation') IS NOT NULL AND to_regclass('cafe_ops.voucher_receipts') IS NOT NULL AND to_regclass('cafe_ops.social_orders') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='webhook_outbox' AND column_name='delivery_lease') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='auth_revision') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='transactions' AND column_name='last_ck_check_at')`);if(!ready.rowCount)throw Error();res.json({ready:true});}catch{res.status(503).json({ready:false});}});
+app.get('/readyz', async (_,res)=>{try{const ready=await pool.query(`SELECT 1 FROM cafe_ops.rates WHERE key='spin.web.chance' AND (SELECT count(*) FROM cafe_ops.switches)>=10 AND to_regclass('cafe_ops.air_watch') IS NOT NULL AND to_regclass('cafe_ops.conversion_claims') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='public.transactions'::regclass AND tgname='cafe_delivery_status' AND tgenabled IN ('O','A')) AND to_regclass('cafe_ops.hub_commands') IS NOT NULL AND to_regclass('cafe_ops.dp_plans') IS NOT NULL AND to_regclass('cafe_ops.mail_control') IS NOT NULL AND to_regclass('cafe_ops.reconciliation') IS NOT NULL AND to_regclass('cafe_ops.voucher_receipts') IS NOT NULL AND to_regclass('cafe_ops.social_orders') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='webhook_outbox' AND column_name='delivery_lease') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='auth_revision') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='transactions' AND column_name='last_ck_check_at')`);if(!ready.rowCount)throw Error();res.json({ready:true});}catch{res.status(503).json({ready:false});}});
 app.get('/healthz', (_, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).send('OK');
@@ -526,7 +526,7 @@ routes.tickets.initCleanup();
 // Apply admin rate limiter to all /api/admin routes
 
 
-app.use('/api/admin/data-plans',       adminRoutes.dataPlans);
+app.use('/api/admin/data-plans',requireAdmin,(_,res)=>res.status(410).json({message:'Use Data Plan Management.'}));
 app.use('/api/admin/price-rules',      adminRoutes.priceRules);
 app.use('/api/admin/api-keys',         adminRoutes.apiKeys);
 app.use('/api/admin/webhooks',         adminRoutes.webhooks);
@@ -624,12 +624,17 @@ app.get('/dashboard', requireAuth, async (req, res) => {
   }
 });
 
+// One customer catalogue. Old 247 collection bookmarks resolve to the managed page.
+app.get(['/data','/data3','/data4'],requireAuth,(req,res)=>{
+ if(req.path!=='/data')return res.redirect('/data');
+ return sendPageWithLoader(res,path.join(publicDir,'data.html'));
+});
 // ── Protected pages list ──────────────────────────────
 [
-  'data', 'betting', 'spin', 'fund', 'airtime', 'transactions',
+  'betting', 'spin', 'fund', 'airtime', 'transactions',
   'electricity', 'tv', 'epins', 'profile', 'support', 'data2',
   'withdraw', 'task', 'airtime-cash', 'airtime-to-cash', 'social-boost',
-  'data3', 'data4', 'datack','more', 'exam', 'transfer', 'refer',
+  'datack','more', 'exam', 'transfer', 'refer',
 ].forEach(page => {
   app.get(`/${page}`, requireAuth, (req, res) => {
     sendPageWithLoader(res, path.join(publicDir, `${page}.html`));
@@ -680,6 +685,8 @@ app.get('/admin', (req, res) => {
   sendAdminPage(res, path.join(adminDir, 'login.html'));
 });
 
+app.get(['/admin/transactions','/admin/transactions/pending','/admin/jossyfey-refund'],requireAdmin,(req,res)=>res.redirect('/admin/operations#'+(req.path.endsWith('transactions')?'orders':'review')+(req.query.request_id?'?q='+encodeURIComponent(String(req.query.request_id).slice(0,80)):'')));
+app.get('/admin/data-plans',requireAdmin,(_,res)=>res.redirect('/admin/plan-centre'));
 // ── Existing admin pages ──────────────────────────────
 [
   'vouchers', 'dashboard', 'analysis', 'user', 'transactions', 'airtime-cash',
@@ -1205,6 +1212,9 @@ app.get('/keep-alive', async (req, res) => {
    ═══════════════════════════════════════════════════════════════════ */
 
 if(require.main===module&&process.env.HUB_WORKER_ENABLED==='true'&&process.env.NODE_ENV!=='test')require('./server/hub').start(pool);
+if(require.main===module&&process.env.AIRTIME_REQUERY_ENABLED==='true'&&process.env.NODE_ENV!=='test'){
+ let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await require('./lib/airDelivery').tick(pool)}catch{console.error('Airtime monitor unavailable')}finally{busy=false}},30000);
+}
 // Email processing never starts wallet jobs. Run this on exactly one instance.
 if(require.main===module && process.env.MAIL_WORKER_ENABLED==='true' && process.env.NODE_ENV!=='test')require('./email/worker').start(pool);
 if(require.main===module && require('./lib/jobs')){

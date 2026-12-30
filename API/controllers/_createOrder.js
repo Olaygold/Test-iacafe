@@ -812,4 +812,4 @@ async function partialRefund(
   }
 }
 
-module.exports = { createOrder, updateStatus, refund, partialRefund };
+module.exports = { fireWebhook, createOrder, updateStatus, refund, partialRefund };

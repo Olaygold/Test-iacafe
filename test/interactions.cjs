@@ -317,8 +317,8 @@ const evidence = {};
       await expectRequest(() => click('[data-filter=airtime]'), 'type=airtime');
       assert.equal(await el('#f_type').inputValue(), 'airtime');
     });
-    await check('/data', 'All four catalogue links open the intended route', async () => {
-      for (const dest of ['data2', 'data3', 'data4', 'datack']) {
+    await check('/data', 'Project Data links to both retained collections', async () => {
+      for (const dest of ['data2', 'datack']) {
         await click(`main a[href="/${dest}"]`);
         await p.waitForURL('**/' + dest);
         await p.goto('https://local.test/data');
@@ -461,10 +461,8 @@ const evidence = {};
       '/admin/operations?limited=1',
       'Restricted staff: only granted tab in menu, no owner destinations',
       async () => {
-        await el('#tabs button').waitFor({ state: 'attached' });
-        await click('body>.ia-bar .ia-open');
-        assert.equal(await p.locator('.ia-sheet a:not([href="/admin/logout"])').count(), 0);
-        assert.equal(await p.locator('#tabs button').count(), 1);
+        await click('#workOpen');
+        assert.deepEqual(await p.locator('#workNav nav a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),['/admin/operations#customers','/admin/logout']);
         await esc();
       },
     );

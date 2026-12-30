@@ -89,8 +89,7 @@ async function call2Fast(method, path, body, timeoutMs = DEFAULT_TIMEOUT_MS) {
     });
   }
 
-  clearTimeout(timer);
-  const text = await res.text().catch(() => '');
+  const text = await res.text().catch(() => '').finally(()=>clearTimeout(timer));
   let json;
   try { json = text ? JSON.parse(text) : null; } catch { json = { raw: text }; }
 

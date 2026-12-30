@@ -89,6 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (json.code === 'success' && json.data) {
         const cfg = json.data;
 
+        if(cfg.available===false){if(heroBadgeText)heroBadgeText.textContent='Airtime purchases are unavailable. You can still check History.';if(buyBtn)buyBtn.disabled=true;return;}
         quotedRate=cfg.discount_percent;
         DISCOUNT = cfg.discount_percent / 100;         // e.g. 2.5 -> 0.025
         DISCOUNT_LABEL = cfg.discount_label || `${cfg.discount_percent}%`;
@@ -165,9 +166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function generateRequestId(uid) {
-    const ts = Date.now();
-    const rand = Math.floor(Math.random() * 1000000);
-    return `req_${uid}_${ts}_${rand}`;
+    return 'req_'+crypto.randomUUID();
   }
 
   function normalizePhone(raw) {
@@ -200,14 +199,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
-  function getStatusClass(status) {
-    const s = (status || '').toLowerCase();
-    if (/^(success|successful|completed)(-api)?$/.test(s)) return 'success';
-    if (s.includes('pending') || s.includes('processing')) return 'pending';
-    if (s.includes('refund')) return 'refunded';
-    return 'failed';
-  }
-
+  const getStatusClass=IAState.tone;
   function getNetworkIconClass(network) {
     const n = (network || '').toLowerCase();
     if (n.includes('mtn')) return 'mtn';
@@ -486,6 +478,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const discount = Math.round(amount * quotedRate)/100;
       const total = amount - discount;
 
+      if(!Number.isSafeInteger(amount))return showToast('error','Amount','Use a whole naira amount.');
       purchaseData = { network: selectedNetwork, phone, amount, discount, total };
 
       // Populate confirm modal
@@ -551,7 +544,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const uid = (document.getElementById('userUIDDrawer')?.textContent || 'anon').slice(0, 12);
         const request_id = purchaseData.reference ||= generateRequestId(uid);
 
-        const response = await fetch('/api/v2/airtime', {
+        const response = await Atlas.checkout('/api/v2/airtime', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -567,7 +560,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         closeModal(processingModal);
 
-        if(response.status===202||response.status>=500||data.code==='pending'||data.code==='duplicate_request_id'){showToast('info','Checking payment','Check Transactions before trying again.');resetForm();return;}
+        if(data.code==='refunded'){Atlas.payment(response,data);resetForm();await loadRecentTransactions();return;}
+        if(data.code==='provider_unavailable'||data.error?.code==='service_unavailable'){showToast('error','Unavailable',data.message);return;}
+        if(response.status===202||response.status>=500||data.code==='pending'||data.code==='duplicate_request_id'){Atlas.payment(response,{...data,request_id});resetForm();await loadRecentTransactions();return;}
         if(response.ok && data.code==='success'){
           const successMessage = document.getElementById('successMessage');
           const successNetwork = document.getElementById('successNetwork');
@@ -698,7 +693,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               <div class="tx-charged">Paid: ${money(tx.amount_charged)}</div>
               <div class="tx-status ${statusClass}">
                 <i class="bi bi-${statusIcon}"></i>
-                ${tx.status || 'Unknown'}
+                ${IAState.label(tx.status)}
               </div>
             </div>
           </div>

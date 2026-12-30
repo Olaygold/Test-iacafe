@@ -1,5 +1,51 @@
 /* Shared DOM components. No HTML from request data. */
 (() => {
+  const media = matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'system';
+  try {
+    const saved = localStorage.getItem('ia-appearance');
+    if (['dark', 'light'].includes(saved)) mode = saved;
+  } catch {}
+  function applyTheme() {
+    const resolved = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.appearance = mode;
+    for (const b of document.querySelectorAll('[data-ia-theme]')) {
+      b.textContent = mode === 'system' ? 'Auto' : mode === 'light' ? 'Light' : 'Dark';
+      b.title = 'Appearance: ' + mode + '. Change theme';
+      b.setAttribute('aria-label', b.title);
+    }
+  }
+  function themeButton(b) {
+    if (!b || b.hasAttribute('data-ia-theme')) return;
+    b.dataset.iaTheme = '';
+    b.onclick = () => {
+      mode = mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system';
+      try {
+        localStorage.setItem('ia-appearance', mode);
+      } catch {}
+      applyTheme();
+    };
+    applyTheme();
+  }
+  applyTheme();
+  media.addEventListener?.('change', applyTheme);
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'ia-appearance') {
+      mode = ['light', 'dark'].includes(e.newValue) ? e.newValue : 'system';
+      applyTheme();
+    }
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    if (document.documentElement.classList.contains('workspace')) return;
+    const box = document.querySelector('#baydrawer') || document.querySelector('.frontbar>div');
+    if (box) {
+      const b = make('button', 'ia-theme');
+      b.type = 'button';
+      box.append(b);
+      themeButton(b);
+    }
+  });
   const make = (tag, cls = '', text) => {
     const el = document.createElement(tag);
     el.className = cls;
@@ -197,30 +243,99 @@
       );
     }
   }
+  // Commit once per page; never retry a financial request from the browser.
+  let submitting = false;
+  async function checkout(path, opts) {
+    if (submitting)
+      return new Response(
+        JSON.stringify({ status: 'pending', success: false, msg: 'A payment is already being checked.' }),
+        { status: 202, headers: { 'Content-Type': 'application/json' } },
+      );
+    submitting = true;
+    const root = document.documentElement;
+    root.dataset.checkout = 'busy';
+    const banner = make('div', 'ia-progress', 'Confirming payment…');
+    banner.setAttribute('role', 'status');
+    document.body.append(banner);
+    const ctrl = new AbortController(),
+      timer = setTimeout(() => ctrl.abort(), 85000);
+    try {
+      const r = await fetch(path, {
+        ...opts,
+        method: 'POST',
+        credentials: 'same-origin',
+        redirect: 'error',
+        signal: ctrl.signal,
+      });
+      const body = await r.text();
+      const parsed = JSON.parse(body);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw Error('Missing result');
+      return new Response(body, { status: r.status, headers: { 'Content-Type': 'application/json' } });
+    } catch {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          status: 'pending',
+          code: 'pending',
+          message: 'Confirmation unavailable. Check history before retrying.',
+          msg: 'Confirmation unavailable. Check history before retrying.',
+        }),
+        { status: 202, headers: { 'Content-Type': 'application/json' } },
+      );
+    } finally {
+      clearTimeout(timer);
+      submitting = false;
+      delete root.dataset.checkout;
+      banner.remove();
+    }
+  }
   function payment(response, data) {
-    const state = String(data?.status || '').toLowerCase();
+    const raw = data?.status || data?.trx?.status || data?.data?.status || data?.code;
+    const state = IAState.tone(raw);
+    const id =
+      data?.request_id ||
+      data?.data?.request_id ||
+      data?.trx?.request_id ||
+      data?.reference ||
+      data?.requestId;
+    const pointer = typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id) ? ' Reference: ' + id : '';
+    if (response?.status === 503 && data?.error?.code === 'service_unavailable') {
+      result('Service paused', 'No charge was made.', 'warning');
+      return 'unavailable';
+    }
+    if ([400, 422, 200].includes(response?.status) && state === 'refunded') {
+      result('Wallet credited', 'Delivery was not completed. Your payment was returned.', 'warning');
+      return 'refunded';
+    }
     if (
       !response ||
       response.status === 202 ||
       response.status >= 500 ||
-      ['processing', 'pending', 'duplicate'].includes(state)
+      data?.code === 'duplicate_request_id' ||
+      (response.status === 409 && id) ||
+      (response.ok && state === 'pending') ||
+      ['processing', 'pending', 'duplicate'].includes(String(raw).toLowerCase())
     ) {
       result(
         'Check your payment',
-        'Delivery has not been confirmed. Check history before trying again.',
+        'Delivery has not been confirmed. Do not pay again. Check transaction history.' + pointer,
         'warning',
       );
       return 'pending';
     }
     if (response.ok && data.success === true && state === 'success') {
-      result('Purchase confirmed', 'Your data purchase was successful.', 'success');
+      result('Purchase confirmed', 'Delivery confirmed.' + pointer, 'success');
       return 'success';
     }
     if (response.ok && state !== 'failed' && data.success !== false) {
       result('Check your payment', 'No final status yet. Check History before paying again.', 'warning');
       return 'pending';
     }
-    result('Purchase not completed', data?.msg || 'Check the details and your payment history.', 'error');
+    result(
+      'Purchase not completed',
+      data?.msg || data?.message || 'Check the details and your payment history.',
+      'error',
+    );
     return 'failed';
   }
   function prompt(label, value = '') {
@@ -246,6 +361,8 @@
   }
   window.Atlas = {
     prompt,
+    checkout,
+    themeButton,
     review,
     payment,
     make,
@@ -398,12 +515,12 @@
 })();
 
 // Shared destinations for surfaces outside the signed-in customer shell.
-// Staff actions proxy only the tabs that operations.js granted this session.
+// Staff tools use the shared workNav shell instead.
 document.addEventListener('DOMContentLoaded', () => {
-  if (document.querySelector('ia-navigation')) return;
+  if (document.querySelector('ia-navigation') || document.documentElement.classList.contains('workspace'))
+    return;
+  if(document.body.classList.contains('hubShell'))return;
   const root = document.documentElement.classList;
-  const owner = root.contains('workspace'),
-    ops = root.contains('admin-operations');
   const docs = root.contains('ui-docs') || document.body.classList.contains('guide');
   const { make, link } = Atlas;
   const dock = make('nav', 'ia-dock');
@@ -424,13 +541,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ['Support', '/support', 'headset'],
       ]
     : publicLinks;
-  const ownerLinks = [
-    ['Overview', '/admin/dashboard', 'grid'],
-    ['Activity', '/admin/transactions', 'receipt'],
-    ['Users', '/admin/user', 'people'],
-    ['PINs', '/admin/vouchers', 'ticket'],
-    ['Tools', '/admin/operations', 'sliders'],
-  ];
   function button(text, fn) {
     const b = make('button', '', text);
     b.type = 'button';
@@ -451,17 +561,17 @@ document.addEventListener('DOMContentLoaded', () => {
   opener.setAttribute('aria-expanded', 'false');
   opener.setAttribute('aria-haspopup', 'dialog');
   const bar = make('div', 'ia-bar');
-  bar.append(
-    opener,
-    link('IA Café', ops || owner ? '/admin/operations' : '/', 'ia-wordmark'),
-    make('small', '', ops || owner ? 'Operations' : docs ? 'Developer guide' : ''),
-  );
+  bar.append(opener, link('IA Café', '/', 'ia-wordmark'), make('small', '', docs ? 'Developer guide' : ''));
   const front = document.querySelector('.frontbar > div');
   if (front) {
     front.querySelector('details')?.remove();
     front.prepend(opener);
   } else {
     if (document.body.matches('.guide,.access')) document.querySelector('body > header')?.remove();
+    const appearance = make('button', 'ia-theme');
+    appearance.type = 'button';
+    bar.append(appearance);
+    Atlas.themeButton(appearance);
     document.body.prepend(bar);
   }
   function openMenu() {
@@ -473,22 +583,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const head = make('div', 'ia-bar');
     head.append(make('strong', '', 'IA Café'), close);
     const list = make('nav', 'ia-index');
-    if (ops) {
-      document.querySelectorAll('#tabs button').forEach((t) => {
-        const a = button(t.textContent.trim(), () => {
-          d.close();
-          t.click();
-        });
-        if (t.getAttribute('aria-pressed') === 'true') a.setAttribute('aria-current', 'page');
-        list.append(a);
-      });
-      document.querySelectorAll('#links a').forEach((a) => list.append(link(a.textContent, a.href, '')));
-      list.append(link('Sign out', '/admin/logout', ''));
-    } else if (owner) {
-      for (const a of document.querySelectorAll('#workNav nav a'))
-        list.append(link(a.textContent.trim(), a.href, ''));
-      list.append(link('Sign out', '/admin/logout', ''));
-    } else {
+    {
       if (docs)
         for (const [label, dest] of [
           ['Developer guide', '/developer'],
@@ -509,7 +604,10 @@ document.addEventListener('DOMContentLoaded', () => {
       for (const [label, dest] of [
         ['Home', '/'],
         ['All services', '/#services'],
-        ['Pricing', '/pricing'],['Join giveaway','/giveaways'],['Host giveaway','/giveaways?tab=host'],['QR generator','/qr'],
+        ['Pricing', '/pricing'],
+        ['Join giveaway', '/giveaways'],
+        ['Host giveaway', '/giveaways?tab=host'],
+        ['QR generator', '/qr'],
         ['About us', '/about'],
         ['Developer API', '/developer'],
         ['Common questions', '/#faq'],
@@ -525,6 +623,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (a.pathname === location.pathname && !a.hash) a.setAttribute('aria-current', 'page');
       a.addEventListener('click', () => d.close());
     }
+    if(front){const theme=make('button','ia-theme');theme.type='button';Atlas.themeButton(theme);list.prepend(theme);}
     list.prepend(head);
     d.append(list);
     document.body.append(d);
@@ -540,30 +639,7 @@ document.addEventListener('DOMContentLoaded', () => {
     d.showModal();
     close.focus();
   }
-  function fill() {
-    if (!ops) {
-      dock.replaceChildren(...(owner ? ownerLinks : audience).map(shortcut));
-      return;
-    }
-    const tabs = [...document.querySelectorAll('#tabs button')];
-    const buttons = tabs.slice(0, 4).map((t, i) => {
-      const b = shortcut([
-        t.textContent.trim(),
-        () => t.click(),
-        ['grid', 'people', 'receipt', 'sliders'][i],
-      ]);
-      if (t.getAttribute('aria-pressed') === 'true') b.setAttribute('aria-current', 'page');
-      return b;
-    });
-    dock.replaceChildren(...buttons, shortcut(['Menu', openMenu, 'list']));
-  }
-  if (ops)
-    new MutationObserver(fill).observe(document.getElementById('tabs'), {
-      childList: true,
-      subtree: true,
-      attributeFilter: ['aria-pressed'],
-    });
-  fill();
+  dock.replaceChildren(...audience.map(shortcut));
   document.body.append(dock);
   document.body.classList.add('has-ia-dock');
 });

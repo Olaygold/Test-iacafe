@@ -1,30 +1,5 @@
 // admin/assets/js/admin-common.js
 (function () {
-  const root = document.documentElement;
-
-  function setTheme(t) {
-    root.setAttribute('data-theme', t);
-    localStorage.setItem('theme', t);
-    const label = t === 'dark' ? 'Dark' : 'Light';
-    const b1 = document.getElementById('themeBtn');
-    const b2 = document.getElementById('themeBtn2');
-    if (b1) b1.textContent = label;
-    if (b2) b2.textContent = label;
-  }
-
-  function initTheme() {
-    const saved = localStorage.getItem('theme') || 'light';
-    setTheme(saved);
-  }
-
-  function bindThemeButtons() {
-    const toggle = () => setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    const b1 = document.getElementById('themeBtn');
-    const b2 = document.getElementById('themeBtn2');
-    if (b1) b1.addEventListener('click', toggle);
-    if (b2) b2.addEventListener('click', toggle);
-  }
-
   function bindMobileMenu() {
     const mobile = document.getElementById('mobileMenu');
     const openBtn = document.getElementById('openMenu');
@@ -73,9 +48,9 @@
 
   // Boot
   document.addEventListener('DOMContentLoaded', async () => {
-    initTheme();
+
     await injectNav();
-    bindThemeButtons();
+    for(const id of ['themeBtn','themeBtn2'])Atlas.themeButton(document.getElementById(id));
     bindMobileMenu();
     highlightActive();
   });

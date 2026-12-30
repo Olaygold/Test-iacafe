@@ -310,7 +310,15 @@
       history.replaceState(null, '', '?code=' + code + (receipt ? '#' + receipt : ''));
     });
   };
+  let timer;
   const result = (state) => {
+    clearTimeout(timer);
+    if(['entered','queued','checking'].includes(state)){
+      const current=receipt;
+      const poll=async()=>{if(!current||current!==receipt)return;try{if(!document.hidden){const d=await api('result/'+encodeURIComponent(current));if(receipt===current&&d.code===$('code').value.toUpperCase())return result(d.state)}}catch{}if(current===receipt)timer=setTimeout(poll,60000)};
+      timer=setTimeout(poll,30000);
+    }
+
     show('result', true);
     show('claim', false);
     $('outcome').textContent = {

@@ -110,8 +110,8 @@ document.addEventListener('DOMContentLoaded', () => {
       recentDataBox.innerHTML = items.slice(0,5).map(tx=>{
         const when = tx.created_at ? new Date(tx.created_at).toLocaleString() : '';
         const amt = money(tx.amount);
-        const s = String(tx.status || '').toUpperCase();
-        const cls = s==='SUCCESS' ? 'text-success' : (s==='PROCESSING'||s==='PENDING') ? 'text-warning' : 'text-danger';
+        const s=IAState.label(tx.status),tone=IAState.tone(tx.status);
+        const cls=tone==='success'?'text-success':tone==='pending'?'text-warning':tone==='failed'?'text-danger':'text-info';
         const phone = tx.phone || tx.customer_id || '';
         const prod = tx.product || 'Data';
         return `<div class="d-flex justify-content-between border-bottom border-light border-opacity-10 py-1">
@@ -232,7 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
     processingModal.dataset.busy='true';
     openModal(processingModal);
       try{
-        const r = await fetch('/api/data/ck/buy', {
+        const r = await Atlas.checkout('/api/data/ck/buy', {
           method: 'POST',
           headers: { 'Content-Type':'application/json' },
           credentials: 'include',
@@ -246,8 +246,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const d = await r.json();
         closeModal(processingModal);
 
-        Atlas.payment(r,d);
-        if (r.ok && d.success){
+        const result=Atlas.payment(r,d);
+        if (['success','pending','refunded'].includes(result)){
           if (window.App?.loadHeader) await window.App.loadHeader();
           await loadDashboard();
           await loadRecentData();

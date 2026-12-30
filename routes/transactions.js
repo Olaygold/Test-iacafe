@@ -179,8 +179,8 @@ router.get(['/', '/list'], auth, async (req, res) => {
     }
     if (status) {
       p++;
-      where.push(`status = $${p}`);
-      params.push(status);
+      const states=require('../lib/paymentState');where.push(`${states.sql()} = $${p}`);
+      params.push(states.filter(status));
     }
     if (provider) {
       p++;
@@ -229,7 +229,7 @@ router.get(['/', '/list'], auth, async (req, res) => {
 
     res.json({
       success: true,
-      data: listRes.rows,
+      data: listRes.rows.map(({extra,...tx})=>({...tx,outcome:require('../lib/paymentState').state(tx.status)})),
       page: pageNum,
       limit: pageSize,
       total: countRes.rows[0].count,
@@ -265,6 +265,7 @@ router.get('/:id', auth, async (req, res) => {
        LIMIT 1`,
       [id, uid],
     );
+    if(rows[0]){rows[0].outcome=require('../lib/paymentState').state(rows[0].status);delete rows[0].extra;}
     if (!rows[0]) return res.status(404).json({ success: false, message: 'Not found' });
 
     const userRes = await pool.query('SELECT uid, full_name, email FROM users WHERE uid=$1 LIMIT 1', [
