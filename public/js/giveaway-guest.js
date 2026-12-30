@@ -69,6 +69,15 @@
         );
         return;
       }
+      if (gift.device && !gift.automatic)
+        $('entryHelp').textContent =
+          'No account or payment needed. One request per browser using a cookie. The host approves requests.';
+      if (gift.automatic) {
+        $('entryTitle').textContent = 'Claim a prize';
+        $('submitRequest').textContent = 'Claim my prize';
+        $('entryHelp').textContent =
+          'Automatic delivery. Choose carefully: an eligible claim goes straight to the provider. No account or payment required. One claim per browser using a cookie.';
+      }
       $('headline').textContent = gift.title.replace(/(\S{13})/gu, '$1\u200b');
       $('subtitle').textContent =
         gift.status +
@@ -82,6 +91,10 @@
       if (gift.request) {
         const r = gift.request;
         const messages = {
+          'Under review':
+            'The provider has not confirmed delivery. Do not claim again.',
+          'Returned to host':
+            'This prize could not be delivered. Contact the host.',
           Requested: 'Request sent. The host has not approved it yet.',
           Processing:
             'The provider is processing your prize. Do not request it again.',
@@ -156,7 +169,9 @@
     try {
       if (
         !(await Atlas.confirm(
-          `Send a request for ${prize.title} to ${phone}? Check your number and network. You pay nothing.`,
+          gift.automatic
+            ? `Send ${prize.title} to ${phone} now? Check your network. This cannot be undone.`
+            : `Send a request for ${prize.title} to ${phone}? Check your number and network. You pay nothing.`,
           'Confirm your number',
         ))
       )
@@ -173,7 +188,9 @@
     } finally {
       busy = false;
       $('submitRequest').disabled = false;
-      $('submitRequest').textContent = 'Request my prize';
+      $('submitRequest').textContent = gift.automatic
+        ? 'Claim my prize'
+        : 'Request my prize';
       $('again').disabled = false;
     }
   };

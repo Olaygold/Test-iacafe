@@ -110,6 +110,36 @@
       },
     });
   }
+  let policy;
+  const manualText = $('payInfo').textContent;
+  function mode() {
+    const automatic = $('delivery').value === 'auto';
+    $('device').disabled = automatic || !!policy?.forceDevice;
+    if ($('device').disabled) $('device').value = '1';
+    $('payMode').textContent = automatic ? 'Prepaid' : 'Pay per approval';
+    $('payInfo').textContent = automatic
+      ? 'The full amount leaves your wallet at publication. Eligible claims go directly to the provider. Unused funds return on stop, cancellation or expiry. Pending deliveries remain held.'
+      : manualText;
+    $('publish').textContent = automatic
+      ? 'Review & reserve'
+      : 'Publish giveaway';
+    $('policyInfo').textContent = policy?.allowAuto
+      ? 'Automatic limit: ' +
+        cost(policy.max) +
+        ' per giveaway. First eligible claim gets the slot.'
+      : 'Automatic delivery is off. Contact the site admin to enable it.';
+  }
+  $('delivery').onchange = mode;
+  api('options')
+    .then((p) => {
+      policy = p;
+      $('delivery').options[1].disabled = !p.allowAuto;
+      mode();
+    })
+    .catch(() => {
+      $('policyInfo').textContent =
+        'Settings unavailable. Refresh before publishing.';
+    });
   $('publish').onclick = () => {
     const name = $('nameGift'),
       title = name.value.trim(),
@@ -133,7 +163,27 @@
       price,
     }));
     const guests = $('audience').value === 'everyone';
-    const key = JSON.stringify([title, hours, groups, guests]);
+    const automatic = $('delivery').value === 'auto',
+      device = $('device').value === '1',
+      authorisedKobo = draft.reduce((n, x) => n + x.sum, 0);
+    if (!policy) {
+      $('publishNote').textContent =
+        'Refresh to load settings before publishing.';
+      return;
+    }
+    if (automatic && (!policy.allowAuto || authorisedKobo > policy.max)) {
+      $('publishNote').textContent =
+        'Above the automatic limit. Reduce the prizes or select manual.';
+      return;
+    }
+    const key = JSON.stringify([
+      title,
+      hours,
+      groups,
+      guests,
+      automatic,
+      device,
+    ]);
     if (key !== signature) {
       signature = key;
       nonce = [...crypto.getRandomValues(new Uint8Array(16))]
@@ -142,21 +192,35 @@
     }
     pinBox(
       'Publish giveaway',
-      'No debit now. You approve and pay for each prize separately.',
+      automatic
+        ? 'Reserve the full amount now and authorise automatic delivery, without further PINs.' +
+            (guests
+              ? ' Guests can claim without SMS verification. Browser limits do not guarantee unique people.'
+              : '')
+        : 'No debit now. You approve and pay for each prize separately.',
       summary([
         ['Title', title],
         ['Duration', hours + ' hours'],
         ['Entry', guests ? 'Anyone with link' : 'Members only'],
         ['Prize slots', $('slots').textContent],
-        ['Estimated cost', $('total').textContent, true],
+        ['Device limit', device ? 'On' : 'Off'],
+        [
+          automatic ? 'Debit now' : 'Estimated cost',
+          $('total').textContent,
+          true,
+        ],
       ]),
-      'Publish now',
+      automatic ? 'Reserve & publish' : 'Publish now',
       async (pin) => {
         const result = await api('publish', {
           title,
           hours,
           groups,
           guests,
+          automatic,
+          device,
+          authorisedKobo,
+          reserveConfirmed: automatic,
           nonce,
           pin,
         });
@@ -270,7 +334,7 @@
             'New requests and approvals will pause. The expiry time does not change.',
           resume: 'Requests and approvals will reopen until expiry.',
           cancel:
-            'Permanently cancel this giveaway. Unsent requests will close. No funds were reserved.',
+            'Permanently cancel this giveaway. Any unused reserve will be returned.',
           stop: 'Close all unanswered requests. Purchases already submitted will continue. You cannot reopen this giveaway.',
           decline:
             'Decline this request and release its slot. This person cannot enter again.',
@@ -299,11 +363,30 @@
         const sent = g.requests.filter((r) => r.status === 'Delivered').length;
         top.append(
           summary([
+            ['Delivery', g.automatic ? 'Automatic' : 'Manual'],
+            ['One per browser', g.device ? 'On' : 'Off'],
             ['Requests', g.requests.length],
             ['Delivered', sent],
             ['Estimated cost of all prizes', cost(g.total)],
           ]),
         );
+        if (g.reserve)
+          top.append(
+            small('Reserve reference'),
+            (() => {
+              const i = make('input');
+              i.readOnly = true;
+              i.value = g.reserve.reserve_ref;
+              i.onclick = () => i.select();
+              return i;
+            })(),
+            summary([
+              ['Reserved at publication', cost(g.reserve.total)],
+              ['Unused', cost(g.reserve.available)],
+              ['Sent or pending', cost(g.reserve.allocated)],
+              ['Returned', cost(g.reserve.returned)],
+            ]),
+          );
         if (ongoing) {
           const field = make('input');
           field.readOnly = true;
@@ -322,11 +405,13 @@
                 ? 'Anyone with the link can join without signing in.'
                 : 'Only signed-in members can request prizes.',
             ),
-            btn(
-              g.guests ? 'Require sign-in' : 'Allow guests',
-              () => change(g.guests ? 'membersOnly' : 'allowGuests'),
-              'line',
-            ),
+            g.automatic && !g.guestAutoConsent
+              ? small('Guest access was not funded.')
+              : btn(
+                  g.guests ? 'Require sign-in' : 'Allow guests',
+                  () => change(g.guests ? 'membersOnly' : 'allowGuests'),
+                  'line',
+                ),
           );
           const c = actions(
             btn(
@@ -345,7 +430,17 @@
           note(
             'Choose a prize for your registered number ' +
               g.phone +
-              '. Make sure the network matches. The host must approve and pay. You will not be charged. Keep this link to check your request later.',
+              '. Check your network. ' +
+              (g.automatic
+                ? 'Automatic delivery: your selection goes directly to the provider.'
+                : 'The host must approve and pay.') +
+              ' You will not be charged. Keep this link for status.',
+          ),
+        );
+      if (g.device && !g.owner)
+        top.append(
+          small(
+            'One entry per browser for this giveaway. A cookie is used to enforce the limit.',
           ),
         );
       if (!open)
@@ -364,10 +459,12 @@
         );
         if (!g.owner && open && !g.requests.length && p.left > 0)
           item.append(
-            btn('Request prize', async () => {
+            btn(g.automatic ? 'Claim prize' : 'Request prize', async () => {
               if (
                 !(await confirm(
-                  `Request ${p.title} for ${g.phone}? One request per account and phone. This does not guarantee a prize.`,
+                  g.automatic
+                    ? `Send ${p.title} to ${g.phone} now? This cannot be undone.`
+                    : `Request ${p.title} for ${g.phone}? One request per account and phone. This does not guarantee a prize.`,
                   'Send request',
                 ))
               )
@@ -375,7 +472,12 @@
               try {
                 await api('join/' + code, { index });
                 await show(code);
-                toast('Request sent to host', 'success');
+                toast(
+                  g.automatic
+                    ? 'Claim recorded. Check delivery status.'
+                    : 'Request sent to host',
+                  'success',
+                );
               } catch (e) {
                 explain(e.message);
               }
@@ -412,7 +514,7 @@
         }
         if (r.status === 'Processing')
           item.append(small('Waiting for confirmation. Do not send again.'));
-        if (g.owner && open && r.status === 'Requested')
+        if (g.owner && !g.automatic && open && r.status === 'Requested')
           item.append(
             actions(
               btn('Approve & send', () =>

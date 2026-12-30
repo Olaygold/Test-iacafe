@@ -637,16 +637,14 @@ app.get('/reset/:token',(_, res) => sendPageWithLoader(res, path.join(publicDir,
    SECTION 16: PROTECTED USER PAGES
    ═══════════════════════════════════════════════════════════════════ */
 
-
-
+// Giveaway page and signed-in host history
 require('./routes/giveaways')(app, {
   pool,
   requireAuth,
   publicDir,
-  sendPageWithLoader
+  sendPageWithLoader,
+  requireAdmin, sendAdminPage, adminDir,
 });
-
-
 
 app.get('/dashboard', requireAuth, async (req, res) => {
   try {

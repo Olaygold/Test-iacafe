@@ -141,6 +141,9 @@ const phoneOf = (u) =>
     .replace(/^\+?234/, '0');
 const mask = (phone) => '•••• ' + phone.slice(-4);
 function entryStatus(e, g) {
+  if (e.state === 'delivered') return 'Delivered';
+  if (e.state === 'failed') return 'Returned to host';
+  if (e.stage === 'review') return 'Under review';
   return e.state === 'checking'
     ? ['success', 'completed'].includes(e.ledger)
       ? 'Delivered'
@@ -155,10 +158,32 @@ function entryStatus(e, g) {
 }
 module.exports = function (
   app,
-  { pool, requireAuth, publicDir, sendPageWithLoader },
+  {
+    pool,
+    requireAuth,
+    publicDir,
+    sendPageWithLoader,
+    requireAdmin,
+    sendAdminPage,
+    adminDir,
+  },
 ) {
   const air = require('./airtime'),
     data = require('./data.247api');
+  const funds = require('./giveaway-funds')({
+    app,
+    pool,
+    air,
+    nets,
+    one,
+    must,
+    transaction,
+    readGift,
+    prices,
+    requireAdmin,
+    sendAdminPage,
+    adminDir,
+  });
   const limit = rateLimit({
     windowMs: 60000,
     max: 30,
@@ -174,6 +199,7 @@ module.exports = function (
   // Only the public invitation and guest requests work without an account.
   // Host actions and wallet requests still use requireAuth below.
   app.get('/giveaways', (req, res) => {
+    funds.device(req, res);
     const page = req.session?.user?.uid
       ? 'giveaways.html'
       : 'giveaway-guest.html';
@@ -223,7 +249,7 @@ module.exports = function (
           'Use a valid Nigerian mobile number.',
           400,
         );
-        await transaction(pool, async (c) => {
+        const job = await transaction(pool, async (c) => {
           const g = await readGift(c, code, true);
           must(
             current(g) && g.item.guests === true && state(g) === 'Open',
@@ -261,7 +287,9 @@ module.exports = function (
             `INSERT INTO cafe_ops.entries(id,code,phone,state,participant_uid,evidence) VALUES($1,$2,$3,'entered',NULL,$4)`,
             [receipt, code, phone, String(index)],
           );
+          return funds.claim(c, req, g, receipt, phone, index);
         });
+        funds.start(job);
         return res.json({ success: true });
       }
       const g = await readGift(pool, code);
@@ -270,6 +298,7 @@ module.exports = function (
         'This invitation is unavailable. Check the link with the host.',
         404,
       );
+      funds.device(req, res);
       const allowed = g.item.guests === true;
       if (!receipt && allowed && state(g) === 'Open' && req.method === 'GET') {
         // Store a private receipt only in the server session, not the shared URL.
@@ -284,9 +313,9 @@ module.exports = function (
       const mine = receipt
         ? await one(
             pool,
-            `SELECT e.phone,e.evidence,e.state,
-        CASE WHEN e.state='checking' THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$3 AND t.request_id=e.id ORDER BY t.id DESC LIMIT 1) END AS ledger
-        FROM cafe_ops.entries e WHERE e.code=$1 AND e.id=$2 AND e.participant_uid IS NULL`,
+            `SELECT e.phone,e.evidence,e.state,j.stage,
+        CASE WHEN e.state='checking' AND (j.stage IS NULL OR j.stage='manual') THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$3 AND t.request_id=coalesce(j.request_id,e.id) ORDER BY t.id DESC LIMIT 1) END AS ledger
+        FROM cafe_ops.entries e LEFT JOIN cafe_ops.gift_claims_v4 j ON j.entry_id=e.id WHERE e.code=$1 AND e.id=$2 AND e.participant_uid IS NULL`,
             [code, receipt, g.uid],
           )
         : null;
@@ -315,6 +344,8 @@ module.exports = function (
         success: true,
         data: {
           title: g.item.title,
+          automatic: funds.auto(g),
+          device: g.item.device || (await funds.policy(pool)).require_browser,
           status: state(g),
           ends: g.ends,
           groups,
@@ -323,15 +354,13 @@ module.exports = function (
       });
     } catch (e) {
       if (!e.safe) console.error('[Guest giveaway]', e.code || 'unavailable');
-      return res
-        .status(e.safe || (e.code === '23505' ? 409 : 500))
-        .json({
-          message: e.safe
-            ? e.message
-            : e.code === '23505'
-              ? 'A request already exists. Refresh to check.'
-              : 'Cannot confirm the request. Please refresh the invitation.',
-        });
+      return res.status(e.safe || (e.code === '23505' ? 409 : 500)).json({
+        message: e.safe
+          ? e.message
+          : e.code === '23505'
+            ? 'A request already exists. Refresh to check.'
+            : 'Cannot confirm the request. Please refresh the invitation.',
+      });
     }
   };
   app.get(guestPath, limit, guestHandler);
@@ -417,38 +446,60 @@ module.exports = function (
           /^[a-f0-9-]{32,40}$/.test(b.nonce),
         'Enter a title and choose a duration.',
       );
-      await verify(await account(pool, uid), b.pin);
-      const { groups, slots, total } = await prices(pool, b.groups);
-      const nonce = 'host2:' + b.nonce;
-      const item = {
-        version: live,
-        title,
-        groups,
-        total,
-        paused: false,
-        guests: b.guests === true,
-      };
-      const created = await one(
-        pool,
-        `INSERT INTO cafe_ops.gifts(code,uid,nonce,mode,item,slots,unit,ends) VALUES($1,$2,$3,'draw',$4::jsonb,$5,$6,now()+$7::int*interval '1 hour') ON CONFLICT(uid,nonce) DO NOTHING RETURNING code`,
-        [
-          random(),
-          uid,
-          nonce,
-          JSON.stringify(item),
-          slots,
-          groups[0].price,
-          b.hours,
-        ],
-      );
-      return (
-        created ||
-        (await one(
-          pool,
-          'SELECT code FROM cafe_ops.gifts WHERE uid=$1 AND nonce=$2',
-          [uid, nonce],
-        ))
-      );
+      const checked = await account(pool, uid);
+      await verify(checked, b.pin);
+      return transaction(pool, async (c) => {
+        const locked = await one(
+          c,
+          'SELECT pin,is_locked FROM public.users WHERE uid=$1 FOR UPDATE',
+          [uid],
+        );
+        must(
+          locked && !locked.is_locked && checked.pin === locked.pin,
+          'Account changed. Try again.',
+        );
+        const { groups, slots, total } = await prices(c, b.groups);
+        const nonce = 'host2:' + b.nonce;
+        const item = {
+          version: live,
+          title,
+          groups,
+          total,
+          paused: false,
+          guests: b.guests === true,
+          delivery: b.automatic === true ? 'automatic' : 'manual',
+          device: b.device === true || b.automatic === true,
+          guestAutoConsent: b.guests === true && b.automatic === true,
+        };
+        if (item.delivery === 'automatic')
+          must(
+            b.authorisedKobo === total && b.reserveConfirmed === true,
+            'Review and confirm the exact amount.',
+          );
+        const created = await one(
+          c,
+          `INSERT INTO cafe_ops.gifts(code,uid,nonce,mode,item,slots,unit,ends) VALUES($1,$2,$3,'draw',$4::jsonb,$5,$6,now()+$7::int*interval '1 hour') ON CONFLICT(uid,nonce) DO NOTHING RETURNING code`,
+          [
+            random(),
+            uid,
+            nonce,
+            JSON.stringify(item),
+            slots,
+            groups[0].price,
+            b.hours,
+          ],
+        );
+        if (created && item.delivery === 'automatic')
+          await funds.fund(c, { code: created.code, uid, item });
+        return (
+          created ||
+          (await one(
+            c,
+            'SELECT code FROM cafe_ops.gifts WHERE uid=$1 AND nonce=$2',
+            [uid, nonce],
+          ))
+        );
+      });
     },
     true,
   );
@@ -458,9 +509,9 @@ module.exports = function (
     const owner = g.uid === uid;
     const u = await account(pool, uid);
     const { rows } = await pool.query(
-      `SELECT e.id,e.phone,e.participant_uid,e.evidence,e.state,e.updated_at,
-    CASE WHEN e.state='checking' THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$2 AND t.request_id=e.id ORDER BY t.id DESC LIMIT 1) END AS ledger
-    FROM cafe_ops.entries e WHERE e.code=$1 ORDER BY e.updated_at DESC`,
+      `SELECT e.id,e.phone,e.participant_uid,e.evidence,e.state,e.updated_at,j.stage,j.request_id,
+    CASE WHEN e.state='checking' AND (j.stage IS NULL OR j.stage='manual') THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$2 AND t.request_id=coalesce(j.request_id,e.id) ORDER BY t.id DESC LIMIT 1) END AS ledger
+    FROM cafe_ops.entries e LEFT JOIN cafe_ops.gift_claims_v4 j ON j.entry_id=e.id WHERE e.code=$1 ORDER BY e.updated_at DESC`,
       [code, g.uid],
     );
     const groups = g.item.groups.map((p, i) => ({
@@ -479,7 +530,7 @@ module.exports = function (
             e.id === req.session?.giftReceipts?.[code]),
       )
       .map((e) => {
-        const sent = e.state === 'checking';
+        const sent = ['checking', 'delivered', 'failed'].includes(e.state);
         const status = entryStatus(e, g);
         return {
           guest: owner && e.participant_uid == null,
@@ -488,12 +539,17 @@ module.exports = function (
           index: Number(e.evidence),
           status,
           at: e.updated_at,
-          ref: owner && sent ? e.id : undefined,
+          ref: owner && sent ? e.request_id || e.id : undefined,
         };
       });
     return {
       code,
       owner,
+      automatic: funds.auto(g),
+      device: g.item.device || (await funds.policy(pool)).require_browser,
+      guestAutoConsent: g.item.guestAutoConsent,
+      reserve:
+        owner && funds.auto(g) ? await funds.reserve(pool, code) : undefined,
       guests: g.item.guests === true,
       title: g.item.title,
       status: state(g),
@@ -502,7 +558,9 @@ module.exports = function (
       requests,
       phone: mask(phoneOf(u)),
       total: g.item.total,
-      canCancel: !rows.some((e) => e.state === 'checking'),
+      canCancel: !rows.some((e) =>
+        ['checking', 'delivered', 'failed'].includes(e.state),
+      ),
     };
   });
   route('post', '/join/:code', async ({ uid, b, code, req }) => {
@@ -511,7 +569,7 @@ module.exports = function (
       /^0[789][01]\d{8}$/.test(phone),
       'Check your registered phone number.',
     );
-    return transaction(pool, async (c) => {
+    const job = await transaction(pool, async (c) => {
       const g = await readGift(c, code, true);
       must(
         current(g) && state(g) === 'Open' && g.uid !== uid,
@@ -540,12 +598,15 @@ module.exports = function (
           .length < g.item.groups[i].qty,
         'All slots for that prize are taken.',
       );
+      const entryId = 'gv' + random();
       await c.query(
         `INSERT INTO cafe_ops.entries(id,code,phone,state,participant_uid,evidence) VALUES($1,$2,$3,'entered',$4,$5)`,
-        ['gv' + random(), code, phone, uid, String(i)],
+        [entryId, code, phone, uid, String(i)],
       );
-      return { requested: true };
+      return funds.claim(c, req, g, entryId, phone, i);
     });
+    funds.start(job);
+    return { requested: true };
   });
   route('post', '/manage/:code', async ({ uid, b, code }) => {
     await account(pool, uid);
@@ -554,6 +615,7 @@ module.exports = function (
       must(current(g) && g.uid === uid, 'Not your giveaway.', 403);
       must(!g.closed && !g.expired, 'This giveaway has ended.');
       if (b.action === 'decline') {
+        must(!funds.auto(g));
         must(
           (
             await c.query(
@@ -565,6 +627,12 @@ module.exports = function (
         return { declined: true };
       }
       if (b.action === 'allowGuests' || b.action === 'membersOnly') {
+        must(
+          !funds.auto(g) ||
+            b.action !== 'allowGuests' ||
+            g.item.guestAutoConsent,
+          'Guest automatic delivery was not authorised at funding.',
+        );
         g.item.guests = b.action === 'allowGuests';
       } else if (b.action === 'pause' || b.action === 'resume') {
         g.item.paused = b.action === 'pause';
@@ -574,11 +642,12 @@ module.exports = function (
           must(
             !(await one(
               c,
-              `SELECT 1 FROM cafe_ops.entries WHERE code=$1 AND state='checking' LIMIT 1`,
+              `SELECT 1 FROM cafe_ops.entries WHERE code=$1 AND state IN ('checking','delivered','failed') LIMIT 1`,
               [code],
             )),
             'A prize has already been submitted. Use Stop instead.',
           );
+        await funds.close(c, g);
         g.closed = true;
         g.item.endReason = b.action === 'cancel' ? 'Cancelled' : 'Closed';
       }
@@ -596,7 +665,7 @@ module.exports = function (
     async ({ req, res, next, uid, b, code }) => {
       const g = await readGift(pool, code);
       must(
-        current(g) && g.uid === uid && state(g) === 'Open',
+        current(g) && !funds.auto(g) && g.uid === uid && state(g) === 'Open',
         'Refresh your giveaway first.',
       );
       const e = await one(
@@ -617,6 +686,12 @@ module.exports = function (
         /^0[789][01]\d{8}$/.test(e.phone) && /^gv[0-9a-f]{32}$/.test(e.id),
         'Check recipient details before sending.',
       );
+      const mapped = await one(
+        pool,
+        'SELECT request_id FROM cafe_ops.gift_claims_v4 WHERE entry_id=$1',
+        [e.id],
+      );
+      const requestRef = mapped?.request_id || funds.reference(uid);
       const isData = p.kind === 'data',
         router = isData ? data : air;
       must(router.giftGuardV2, 'Purchase integration missing.');
@@ -656,18 +731,23 @@ module.exports = function (
           `UPDATE cafe_ops.entries SET state='checking',updated_at=now() WHERE code=$1 AND id=$2 AND phone=$3 AND evidence=$4 AND state='entered'`,
           [code, e.id, e.phone, e.evidence],
         );
+        if (change.rowCount === 1 && !mapped)
+          await c.query(
+            `INSERT INTO cafe_ops.gift_claims_v4(entry_id,code,request_id,kobo,provider,stage) VALUES($1,$2,$3,$4,$5,'manual')`,
+            [e.id, code, requestRef, p.price, p.provider || 'airtime'],
+          );
         return change.rowCount === 1;
       };
       req.body = isData
         ? {
-            requestId: e.id,
+            requestId: requestRef,
             data_plan: p.plan,
             phone: e.phone,
             pin: b.pin,
             network: nets[p.network],
           }
         : {
-            request_id: e.id,
+            request_id: requestRef,
             service_id: p.network,
             phone: e.phone,
             amount: p.amount,

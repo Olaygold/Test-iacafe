@@ -18,7 +18,7 @@
         ></a>
         <div>
           <h1>Giveaways</h1>
-          <p>Share airtime and data. Manage requests and approve each prize.</p>
+          <p>Share airtime and data. Choose manual approval or automatic delivery.</p>
         </div>
       </div>
       <div class="a-tabs" id="hub">
@@ -66,8 +66,30 @@
             </select></label
           >
           <small class="a-muted"
-            >Guest numbers are not verified by SMS. Only approve requests you
-            recognise.</small
+            >Guest numbers are not SMS verified. Use members-only entry for
+            higher value prizes.</small
+          >
+          <label class="a-field"
+            >Delivery<select id="delivery">
+              <option value="manual">Manual · approve each request</option>
+              <option value="auto" disabled>
+                Automatic · reserve the full cost
+              </option>
+            </select></label
+          >
+          <small class="a-muted" id="policyInfo" role="status"
+            >Checking delivery settings…</small
+          >
+          <label class="a-field"
+            >One entry per device<select id="device">
+              <option value="1">On · one per browser</option>
+              <option value="0">Off · keep phone and account checks</option>
+            </select></label
+          >
+          <small class="a-muted"
+            >Uses a browser cookie per giveaway. A different browser or cleared
+            cookies can bypass this limit. Automatic delivery always requires
+            it.</small
           >
           <h2>Choose a prize</h2>
           <div id="modes" class="a-tabs">
@@ -142,7 +164,7 @@
         <aside class="a-card a-stack invoice">
           <div class="a-row">
             <h2>Your prizes</h2>
-            <span class="a-pill">Pay per approval</span>
+            <span class="a-pill" id="payMode">Pay per approval</span>
           </div>
           <div id="entries" class="a-stack"></div>
           <div class="a-row">
@@ -153,7 +175,7 @@
             ><strong id="total" aria-live="polite">₦0.00</strong>
           </div>
           <small class="a-muted" id="added" role="status"></small>
-          <p class="a-muted">
+          <p class="a-muted" id="payInfo">
             Publishing is free. No money is reserved. Participants request a
             prize and you approve each purchase from your wallet with your PIN.
             Requests alone do not guarantee delivery.

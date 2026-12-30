@@ -868,5 +868,17 @@ router.post('/webhook', express.json(), async (req, res) => {
 //   attempted_at TIMESTAMPTZ DEFAULT NOW()
 // );
 
+// Prepaid giveaway adapter: provider only. Never debit again or fall back on ambiguity.
+router.fundedProvider = amount => {
+  const name = selectProvider(amount);
+  const key = name === PROVIDERS.AMAKSUB ? 'AMAKSUB_CONTRACT_ID' : name === PROVIDERS.VTU1 ? 'VTU_TOKEN' : 'A247_API_KEY';
+  if (!String(process.env[key] || '').trim()) throw Object.assign(Error('Airtime provider is not configured.'), { safe: 503 });
+  return name;
+};
+router.sendFunded = async (provider, ref, phone, network, amount) => {
+  const call = provider === PROVIDERS.AMAKSUB ? callAmaksubApi : provider === PROVIDERS.VTU1 ? callVtu1Api : callVtu2Api;
+  const outcome = await call(ref, phone, network, amount);
+  return outcome.raw;
+};
 router.giftGuardV2 = true;
 module.exports = router;
