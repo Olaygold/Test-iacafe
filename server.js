@@ -637,6 +637,17 @@ app.get('/reset/:token',(_, res) => sendPageWithLoader(res, path.join(publicDir,
    SECTION 16: PROTECTED USER PAGES
    ═══════════════════════════════════════════════════════════════════ */
 
+
+
+require('./routes/giveaways')(app, {
+  pool,
+  requireAuth,
+  publicDir,
+  sendPageWithLoader
+});
+
+
+
 app.get('/dashboard', requireAuth, async (req, res) => {
   try {
     const data = await getDashboardData(req.session.user.uid);
