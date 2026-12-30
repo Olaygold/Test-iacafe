@@ -1,6 +1,10 @@
+
 {
   "name": "ia-cafe",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -34,11 +38,10 @@
     "resend": "^3.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-     "qs": "^6.14.0",
+    "qs": "^6.14.0",
     "multer": "^1.4.5-lts.1",
     "web-push": "^3.6.7",
     "ipaddr.js": "^2.1.0",
-
     "@whiskeysockets/baileys": "^6.7.9",
     "pino": "^8.17.0",
     "pino-pretty": "^10.3.1",
