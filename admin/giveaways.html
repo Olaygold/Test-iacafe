@@ -44,8 +44,7 @@
           >
           <small
             >Guest phones are not SMS verified. Disabling automatic delivery
-            blocks new automatic claims and publishing, not existing purchases
-            or returns.</small
+            blocks new automatic claims and publishing and pauses queued airtime sends. In-flight payments, checks and returns continue.</small
           >
           <label class="a-field"
             >Maximum reserve per new automatic giveaway (₦)<input
@@ -64,14 +63,13 @@
       </section>
       <section class="a-card a-stack">
         <div class="a-row">
-          <h2>Provider review</h2>
+          <h2>Delivery tracking</h2>
           <button id="reload" class="a-btn line">Refresh</button>
         </div>
+        <p id="airConfig"></p>
         <p>
           Only unresolved automatic purchases appear here. Never resend. Verify
-          the exact request ID with the provider before resolving. After ten
-          minutes you can record a confirmed delivery or a confirmed
-          non-delivery. Waiting ten minutes alone is not proof of failure.
+          the exact request ID with the provider before resolving. Active airtime jobs run automatically and cannot be manually released. Only resolve an exception after verifying the exact order. Waiting ten minutes alone is not proof of failure.
         </p>
         <div class="a-stack" id="jobs"></div>
       </section>

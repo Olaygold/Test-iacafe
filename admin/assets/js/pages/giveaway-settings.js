@@ -54,13 +54,17 @@
     $('jobs').replaceChildren();
     try {
       const s = await request();
+      $('airConfig').textContent =
+        'Configured airtime routes (₦100): ' +
+        (s.airtimeRoutes?.join(' → ') || 'None — verify server settings') +
+        '. Configuration is not a live provider check.';
       $('forceDevice').value = String(+s.forceDevice);
       $('allowAuto').value = String(+s.allowAuto);
       $('cap').value = s.max / 100;
       $('result').textContent = msg;
       $('save').disabled = false;
       if (!s.list.length)
-        $('jobs').textContent = 'No automatic purchases awaiting review.';
+        $('jobs').textContent = 'No unresolved automatic purchases.';
       for (const j of s.list) {
         const ref = make('input');
         ref.value = j.request_id;
@@ -73,6 +77,9 @@
             ['Provider', j.provider],
             ['Amount', money(j.kobo / 100)],
             ['State', j.stage],
+            ['Route', j.channel],
+            ['Attempts', j.attempts],
+            ['Last result', j.reason],
             ['Submitted', new Date(j.created_at).toLocaleString('en-NG')],
           ]),
         );

@@ -81,7 +81,11 @@ module.exports = function ({
       'SELECT allow_auto,require_browser,max_kobo FROM cafe_ops.gift_policy_v4 WHERE singleton' +
         (lock ? ' FOR SHARE' : ''),
     );
-    must(p, 'Giveaway policy is unavailable. Contact support.', 503);
+    if (!p)
+      throw Object.assign(
+        Error('Giveaway settings are not visible to the server.'),
+        { safe: 503, code: 'POLICY_NOT_VISIBLE' },
+      );
     return p;
   };
   const reserve = (db, code) =>
@@ -117,8 +121,15 @@ module.exports = function ({
     );
     return ref;
   }
+  const airtimeQueue = require('./giveaway-air')({
+    pool,
+    transaction,
+    one,
+    must,
+    move,
+  });
   function providerFor(p) {
-    if (p.kind === 'airtime') return air.fundedProvider(p.amount);
+    if (p.kind === 'airtime') return airtimeQueue.provider(p.amount);
     must(
       getProvider(p.provider) && isProviderConfigured(p.provider),
       'This data provider is unavailable.',
@@ -191,6 +202,7 @@ module.exports = function ({
         auto(g) ? 'sending' : 'manual',
       ],
     );
+    if (auto(g) && p.kind === 'airtime') await airtimeQueue.enqueue(c, id, p);
     return auto(g) ? { id, ref, provider, p, phone } : null;
   }
   // Transaction already committed. Never repeat an uncertain provider call.
@@ -201,15 +213,13 @@ module.exports = function ({
       ok = false;
     try {
       const result = await Promise.race([
-        p.kind === 'airtime'
-          ? air.sendFunded(provider, ref, phone, p.network, p.amount)
-          : getProvider(provider).buyData({
-              network: mapNetwork(provider, nets[p.network]),
-              phone,
-              data_plan: p.providerCode,
-              request_id: ref,
-              bypass: false,
-            }),
+        getProvider(provider).buyData({
+          network: mapNetwork(provider, nets[p.network]),
+          phone,
+          data_plan: p.providerCode,
+          request_id: ref,
+          bypass: false,
+        }),
         new Promise((_, reject) => {
           timer = setTimeout(() => reject(Error('timeout')), 30000);
         }),
@@ -232,6 +242,7 @@ module.exports = function ({
     });
   }
   function start(job) {
+    if (job?.p?.kind === 'airtime') return void airtimeQueue.run(job.id);
     if (job)
       dispatch(job).catch(() =>
         console.error('[Giveaway] Unconfirmed dispatch; review required.'),
@@ -290,11 +301,81 @@ module.exports = function ({
     res.set('Cache-Control', 'no-store');
     try {
       res.json({ success: true, data: cfg(await policy(pool)) });
-    } catch {
+    } catch (error) {
+      const code = String(error.code || 'UNKNOWN');
+      const hint =
+        {
+          '42P01': 'table missing or wrong project',
+          '3F000': 'schema missing',
+          42501: 'database permission denied',
+          42703: 'column mismatch',
+          POLICY_NOT_VISIBLE: 'settings row absent or hidden by RLS',
+          '28P01': 'database connection refused',
+          53300: 'connection limit',
+          ETIMEDOUT: 'database timeout',
+          ECONNREFUSED: 'database not reachable',
+        }[code] || 'check database connection and deployment';
+      const trace = crypto.randomBytes(5).toString('hex');
+      console.error(
+        '[Giveaway options]',
+        trace,
+        /^[A-Z0-9_]{3,30}$/.test(code) ? code : 'UNKNOWN',
+        hint,
+      );
       res
         .status(503)
-        .json({ message: 'Install giveaway reserve settings first.' });
+        .json({
+          message: `Giveaway settings unavailable. Support reference: ${trace}`,
+        });
     }
+  });
+  // Same server pool as the failing route. No writes and no customer data.
+  app.get('/api/admin/giveaway-readiness', requireAdmin, async (_req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const tests = {
+      airtimeQueue:
+        'SELECT entry_id,state,attempts,checks,channel,reason,due FROM cafe_ops.gift_air_queue_v5 LIMIT 0',
+      policy:
+        'SELECT singleton,allow_auto,require_browser,max_kobo FROM cafe_ops.gift_policy_v4 WHERE singleton',
+      reserves:
+        'SELECT code,host_uid,reserve_ref,total,available,allocated,returned,closed_at,close_ref FROM cafe_ops.gift_reserves_v4 LIMIT 0',
+      claims:
+        'SELECT entry_id,code,browser_tag,request_id,kobo,provider,stage,return_ref,created_at,resolved_at,resolved_by,evidence FROM cafe_ops.gift_claims_v4 LIMIT 0',
+      gifts:
+        'SELECT code,uid,nonce,mode,item,slots,unit,ends,closed,created_at FROM cafe_ops.gifts LIMIT 0',
+      entries:
+        'SELECT id,code,phone,state,participant_uid,evidence,updated_at FROM cafe_ops.entries LIMIT 0',
+    };
+    const report = {
+      version: '05',
+      airtimeRoutes: airtimeQueue.channels(),
+      tables: {},
+    };
+    for (const [key, sql] of Object.entries(tests)) {
+      try {
+        const r = await pool.query(sql);
+        report.tables[key] =
+          key === 'policy' && !r.rows.length
+            ? 'ROW_MISSING_OR_FILTERED'
+            : 'READ_OK';
+      } catch (err) {
+        report.tables[key] = /^[A-Z0-9_]{3,30}$/.test(err.code || '')
+          ? err.code
+          : 'CONNECTION_OR_QUERY_ERROR';
+        if (!['42P01', '42501', '42703', '3F000'].includes(err.code)) break;
+      }
+    }
+    try {
+      const checks =
+        await pool.query(`SELECT c.relname AS name,pg_catalog.row_security_active(c.oid) AS rls_filters_server,
+        has_table_privilege(c.oid,'SELECT') AS can_read,has_table_privilege(c.oid,'INSERT') AS can_insert,has_table_privilege(c.oid,'UPDATE') AS can_update
+        FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname='cafe_ops' AND c.relname IN ('gift_policy_v4','gift_claims_v4','gift_reserves_v4','gift_air_queue_v5','gifts','entries') ORDER BY c.relname`);
+      report.permissions = checks.rows;
+    } catch {
+      report.permissions = 'NOT_AVAILABLE';
+    }
+    res.json(report);
   });
   const admin = '/api/admin/giveaway-settings';
   app.get('/admin/giveaways', requireAdmin, (_, res) =>
@@ -303,9 +384,16 @@ module.exports = function ({
   app.get(admin, requireAdmin, async (_, res) => {
     try {
       const list = await pool.query(
-        `SELECT request_id,provider,kobo,stage,created_at,created_at<now()-interval '10 minutes' AS ready FROM cafe_ops.gift_claims_v4 WHERE stage IN ('sending','review') ORDER BY created_at LIMIT 100`,
+        `SELECT j.request_id,j.provider,j.kobo,coalesce(q.state,j.stage) AS stage,j.created_at,q.reason,q.attempts,q.channel,
+        ((q.state IS NULL OR q.state='held') AND coalesce(q.changed,j.created_at)<now()-interval '10 minutes') AS ready
+        FROM cafe_ops.gift_claims_v4 j LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id
+        WHERE j.stage IN ('sending','review') ORDER BY j.created_at LIMIT 100`,
       );
-      res.json({ ...cfg(await policy(pool)), list: list.rows });
+      res.json({
+        ...cfg(await policy(pool)),
+        list: list.rows,
+        airtimeRoutes: airtimeQueue.channels(),
+      });
     } catch {
       res
         .status(503)
@@ -348,10 +436,14 @@ module.exports = function ({
         await transaction(pool, async (c) => {
           const j = await one(
             c,
-            `SELECT * FROM cafe_ops.gift_claims_v4 WHERE request_id=$1 AND stage IN ('sending','review') AND created_at<now()-interval '10 minutes' FOR UPDATE`,
+            `SELECT j.* FROM cafe_ops.gift_claims_v4 j WHERE j.request_id=$1 AND j.stage IN ('sending','review') AND j.created_at<now()-interval '10 minutes' AND NOT EXISTS (SELECT 1 FROM cafe_ops.gift_air_queue_v5 q WHERE q.entry_id=j.entry_id AND (q.state<>'held' OR q.changed>=now()-interval '10 minutes')) FOR UPDATE OF j`,
             [b.ref],
           );
           must(j, 'Already resolved or too recent.');
+          await c.query(
+            `UPDATE cafe_ops.gift_air_queue_v5 SET state=$2,changed=now(),reason='provider_verified' WHERE entry_id=$1 AND state='held'`,
+            [j.entry_id, b.action],
+          );
           let back = null;
           if (b.action === 'returned') {
             const reserve = await one(
@@ -374,13 +466,9 @@ module.exports = function ({
       }
       res.json({ success: true });
     } catch (e) {
-      res
-        .status(e.safe || 500)
-        .json({
-          message: e.safe
-            ? e.message
-            : 'Operation not confirmed. Refresh first.',
-        });
+      res.status(e.safe || 500).json({
+        message: e.safe ? e.message : 'Operation not confirmed. Refresh first.',
+      });
     }
   });
   return {

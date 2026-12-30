@@ -143,6 +143,17 @@ const mask = (phone) => '•••• ' + phone.slice(-4);
 function entryStatus(e, g) {
   if (e.state === 'delivered') return 'Delivered';
   if (e.state === 'failed') return 'Returned to host';
+  if (e.air_state)
+    return (
+      {
+        queued: 'Slot locked',
+        retry: 'Retry scheduled',
+        sending: 'Sending airtime',
+        pending: 'Checking delivery',
+        checking: 'Checking delivery',
+        held: 'Awaiting confirmation',
+      }[e.air_state] || 'Processing'
+    );
   if (e.stage === 'review') return 'Under review';
   return e.state === 'checking'
     ? ['success', 'completed'].includes(e.ledger)
@@ -313,9 +324,9 @@ module.exports = function (
       const mine = receipt
         ? await one(
             pool,
-            `SELECT e.phone,e.evidence,e.state,j.stage,
+            `SELECT e.phone,e.evidence,e.state,j.stage,q.state AS air_state,
         CASE WHEN e.state='checking' AND (j.stage IS NULL OR j.stage='manual') THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$3 AND t.request_id=coalesce(j.request_id,e.id) ORDER BY t.id DESC LIMIT 1) END AS ledger
-        FROM cafe_ops.entries e LEFT JOIN cafe_ops.gift_claims_v4 j ON j.entry_id=e.id WHERE e.code=$1 AND e.id=$2 AND e.participant_uid IS NULL`,
+        FROM cafe_ops.entries e LEFT JOIN cafe_ops.gift_claims_v4 j ON j.entry_id=e.id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=e.id WHERE e.code=$1 AND e.id=$2 AND e.participant_uid IS NULL`,
             [code, receipt, g.uid],
           )
         : null;
@@ -396,15 +407,22 @@ module.exports = function (
           if (result !== undefined) res.json({ success: true, data: result });
         } catch (e) {
           if (res.headersSent) return next(e);
+          const trace = crypto.randomBytes(5).toString('hex');
           if (!e.safe)
-            console.error('[Giveaway]', e.code || 'operation failed');
+            console.error(
+              '[Giveaway]',
+              trace,
+              method,
+              url,
+              /^[A-Z0-9_]{3,30}$/.test(e.code || '') ? e.code : 'UNKNOWN',
+            );
           res.status(e.safe || (e.code === '23505' ? 409 : 500)).json({
             success: false,
             message: e.safe
               ? e.message
               : e.code === '23505'
                 ? 'This entry already exists.'
-                : 'Could not complete this request. Refresh and check the status.',
+                : `Request not confirmed. Check My giveaways and wallet history before retrying. Reference: ${trace}`,
           });
         }
       },
@@ -509,9 +527,9 @@ module.exports = function (
     const owner = g.uid === uid;
     const u = await account(pool, uid);
     const { rows } = await pool.query(
-      `SELECT e.id,e.phone,e.participant_uid,e.evidence,e.state,e.updated_at,j.stage,j.request_id,
+      `SELECT e.id,e.phone,e.participant_uid,e.evidence,e.state,e.updated_at,j.stage,j.request_id,q.state AS air_state,
     CASE WHEN e.state='checking' AND (j.stage IS NULL OR j.stage='manual') THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$2 AND t.request_id=coalesce(j.request_id,e.id) ORDER BY t.id DESC LIMIT 1) END AS ledger
-    FROM cafe_ops.entries e LEFT JOIN cafe_ops.gift_claims_v4 j ON j.entry_id=e.id WHERE e.code=$1 ORDER BY e.updated_at DESC`,
+    FROM cafe_ops.entries e LEFT JOIN cafe_ops.gift_claims_v4 j ON j.entry_id=e.id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=e.id WHERE e.code=$1 ORDER BY e.updated_at DESC`,
       [code, g.uid],
     );
     const groups = g.item.groups.map((p, i) => ({

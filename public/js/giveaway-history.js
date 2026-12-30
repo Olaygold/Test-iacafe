@@ -66,7 +66,15 @@
       );
       throw Error('Please sign in.');
     }
-    const j = await r.json().catch(() => ({}));
+    const j = await r.json().catch(() => null);
+    if (!j)
+      throw Error(
+        `HTTP ${r.status}: expected a JSON response. Check the website deployment.`,
+      );
+    if (path === 'options' && r.status === 404)
+      throw Error(
+        'Settings endpoint not found (404). Check the server deployment.',
+      );
     if (body && path.startsWith('send/') && r.status >= 500)
       throw Error(
         'Delivery is unconfirmed. Close this window and refresh before taking any other action.',
@@ -118,7 +126,7 @@
     if ($('device').disabled) $('device').value = '1';
     $('payMode').textContent = automatic ? 'Prepaid' : 'Pay per approval';
     $('payInfo').textContent = automatic
-      ? 'The full amount leaves your wallet at publication. Eligible claims go directly to the provider. Unused funds return on stop, cancellation or expiry. Pending deliveries remain held.'
+      ? 'The full amount leaves your wallet at publication. First valid submission locks the slot. Airtime retries only after a clear non-delivery. Unused funds return on stop, cancellation or expiry. Pending deliveries remain held.'
       : manualText;
     $('publish').textContent = automatic
       ? 'Review & reserve'
@@ -130,16 +138,36 @@
       : 'Automatic delivery is off. Contact the site admin to enable it.';
   }
   $('delivery').onchange = mode;
-  api('options')
-    .then((p) => {
+  const retryOptions = btn('Retry settings', loadOptions, 'line');
+  $('policyInfo').after(retryOptions);
+  async function loadOptions() {
+    retryOptions.hidden = true;
+    $('publish').disabled = true;
+    $('policyInfo').textContent = 'Checking settings…';
+    try {
+      const p = await api('options');
+      if (
+        !p ||
+        typeof p.allowAuto !== 'boolean' ||
+        typeof p.forceDevice !== 'boolean' ||
+        !Number.isSafeInteger(p.max)
+      )
+        throw Error('Unexpected settings format. Verify the server version.');
       policy = p;
       $('delivery').options[1].disabled = !p.allowAuto;
       mode();
-    })
-    .catch(() => {
+      $('publish').disabled = false;
+      $('publishNote').textContent = '';
+    } catch (e) {
+      policy = null;
       $('policyInfo').textContent =
-        'Settings unavailable. Refresh before publishing.';
-    });
+        e.message || 'Settings could not be loaded.';
+      $('publishNote').textContent =
+        'Publishing is disabled until settings load. Retry settings above.';
+      retryOptions.hidden = false;
+    }
+  }
+  loadOptions();
   $('publish').onclick = () => {
     const name = $('nameGift'),
       title = name.value.trim(),
@@ -300,7 +328,10 @@
     } catch {}
     show(v);
   };
-  async function show(code) {
+  let refreshTimer;
+  async function show(code, poll = 0) {
+    clearTimeout(refreshTimer);
+    const scroll = window.scrollY;
     if (!/^[0-9a-f]{32}$/.test(code)) {
       pane('join');
       return explain('Enter the full invitation code or link.');
@@ -512,6 +543,22 @@
           ref.value = r.ref;
           item.append(group('a-field', small('Transaction reference'), ref));
         }
+        if (
+          [
+            'Slot locked',
+            'Sending airtime',
+            'Retry scheduled',
+            'Checking delivery',
+            'Awaiting confirmation',
+          ].includes(r.status)
+        )
+          item.append(
+            small(
+              r.status === 'Retry scheduled'
+                ? 'Slot held. Retrying automatically. Do not submit again.'
+                : 'This slot is held for the original recipient. Do not submit again.',
+            ),
+          );
         if (r.status === 'Processing')
           item.append(small('Waiting for confirmation. Do not send again.'));
         if (g.owner && !g.automatic && open && r.status === 'Requested')
@@ -545,7 +592,30 @@
           );
         entries.append(item);
       }
-      window.scrollTo(0, 0);
+      if (
+        !g.owner &&
+        g.automatic &&
+        poll < 25 &&
+        g.requests.some((r) =>
+          [
+            'Slot locked',
+            'Retry scheduled',
+            'Sending airtime',
+            'Checking delivery',
+            'Processing',
+          ].includes(r.status),
+        )
+      ) {
+        const token = serial;
+        refreshTimer = setTimeout(
+          () => {
+            if (token === serial && !document.querySelector('dialog[open]'))
+              show(code, poll + 1);
+          },
+          poll < 5 ? 4000 : 12000,
+        );
+      }
+      window.scrollTo(0, poll ? scroll : 0);
     } catch (e) {
       if (stamp === serial)
         box.replaceChildren(

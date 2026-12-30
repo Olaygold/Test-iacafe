@@ -51,7 +51,10 @@
     info.textContent = text;
     $('status').replaceChildren(el, info);
   }
+  let timer,
+    polls = 0;
   async function refresh() {
+    clearTimeout(timer);
     $('again').disabled = true;
     $('entry').hidden = true;
     error('');
@@ -76,7 +79,7 @@
         $('entryTitle').textContent = 'Claim a prize';
         $('submitRequest').textContent = 'Claim my prize';
         $('entryHelp').textContent =
-          'Automatic delivery. Choose carefully: an eligible claim goes straight to the provider. No account or payment required. One claim per browser using a cookie.';
+          'First come, first served. Choose carefully: an eligible claim goes straight to the provider. No account or payment required. One claim per browser using a cookie.';
       }
       $('headline').textContent = gift.title.replace(/(\S{13})/gu, '$1\u200b');
       $('subtitle').textContent =
@@ -90,7 +93,26 @@
         ' WAT';
       if (gift.request) {
         const r = gift.request;
+        if (
+          [
+            'Slot locked',
+            'Retry scheduled',
+            'Sending airtime',
+            'Checking delivery',
+            'Processing',
+          ].includes(r.status) &&
+          ++polls <= 25
+        )
+          timer = setTimeout(refresh, polls < 6 ? 4000 : 12000);
         const messages = {
+          'Slot locked': 'Your slot is locked. Preparing your airtime.',
+          'Sending airtime': 'Your slot is locked. Sending airtime now.',
+          'Retry scheduled':
+            'Your slot is locked. We will retry automatically. Do not submit again.',
+          'Checking delivery':
+            'Your prize is reserved. Checking provider confirmation.',
+          'Awaiting confirmation':
+            'Your slot is locked. Delivery has not been confirmed. Do not send another request.',
           'Under review':
             'The provider has not confirmed delivery. Do not claim again.',
           'Returned to host':
@@ -178,6 +200,7 @@
         return;
       $('submitRequest').textContent = 'Sending request…';
       await api({ phone, index, consent: true });
+      polls = 0;
       $('entry').reset();
       await refresh();
       $('detail').scrollIntoView({ block: 'center' });
