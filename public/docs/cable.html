@@ -1,3 +1,34 @@
-<!doctype html><html class="atlas public-docs-cable studio-kit" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cable API unavailable · IA CAFÉ</title>  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head><body class="studio guide"><header><div class="wrap bar"><a class="mark" href="/">IA CAFÉ</a><a href="/dashboard">Dashboard</a></div></header><main class="wrap" data-ui="s36c26fcb"><h1>Cable API unavailable</h1><section class="ia-closed"><strong>Not accepting orders</strong><h2>Remove this option from checkout</h2><p>Purchase and verification are unavailable. Do not queue retries. For an earlier payment, look up the original request ID before contacting support.</p><nav aria-label="Next steps"><a class="a-btn " href="/docs/orders">Order lookup</a><a class="a-btn line" href="/support">Get help</a></nav></section></main></body></html>
+<!doctype html>
+<html class="atlas public-docs-cable studio-kit" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cable TV API · IA CAFÉ</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/payment-state.js"></script>
+    <script src="/js/atlas.js"></script>
+  </head>
+  <body class="studio guide">
+    <header>
+      <div class="wrap bar"><a class="mark" href="/">IA CAFÉ</a><a href="/dashboard">Dashboard</a></div>
+    </header>
+    <main class="wrap" data-ui="s36c26fcb">
+      <h1>Cable TV API</h1>
+      <p>Use your API key with read and cable permissions. Base: /devapi/v1</p>
+      <h2>1. Find packages</h2>
+      <code>GET /variations?product=cable&amp;service_id=dstv</code>
+      <p>Services: dstv, gotv, startimes, showmax.</p>
+      <h2>2. Verify the subscriber</h2>
+      <code>POST /verify-customer</code>
+      <p>Send service_id and customer_id as JSON. Confirm the customer name first.</p>
+      <h2>3. Subscribe</h2>
+      <code>POST /cable</code>
+      <p>
+        Send a unique request_id, service_id, customer_id, variation_id, subscription_type (change or renew)
+        and the quoted amount in naira. Use the verified renewal_amount for renewals. The server checks
+        prices. HTTP 202 means unconfirmed. Do not retry after a timeout or a pending result.
+      </p>
+      <a href="/docs/orders">Check your order</a>
+    </main>
+  </body>
+</html>

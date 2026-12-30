@@ -18,23 +18,29 @@ module.exports = (pool) => {
   const auth = (uid) => check(uid, 'Sign in first.', 401);
   r.get(
     '/options',
-    route(async (req, uid) => ({
-      signedIn: !!uid,
-      items:
-        uid && !req.query.session
-          ? (await gifts.catalog(pool)).map(({ key, label, rate, price, kind }) => ({
-              key,
-              label,
-              rate,
-              price,
-              kind,
-            }))
-          : [],
-    })),
+    route(async (req, uid) => {
+      const { hosting, slots, budget } = await require('../server/owner').profile(pool);
+      return {
+        hosting,
+        slots,
+        budget,
+        signedIn: !!uid,
+        items:
+          hosting && uid && !req.query.session
+            ? (await gifts.catalog(pool)).map(({ key, label, rate, price, kind }) => ({
+                key,
+                label,
+                rate,
+                price,
+                kind,
+              }))
+            : [],
+      };
+    }),
   );
   r.post(
     '/host',
-    route((req, uid) => {
+    route(async (req, uid) => {
       auth(uid);
       return gifts.create(pool, uid, req.body);
     }),
@@ -69,7 +75,7 @@ module.exports = (pool) => {
   r.post(
     '/join',
     limit({ windowMs: 600000, max: 12 }),
-    route((req,uid) => gifts.join(pool, String(req.body.code).toUpperCase(), req.body.phone,uid)),
+    route((req, uid) => gifts.join(pool, String(req.body.code).toUpperCase(), req.body.phone, uid)),
   );
   r.get(
     '/result/:id',

@@ -18,7 +18,13 @@ const cash = (s) => {
   return Math.round(Number(s) * 100);
 };
 const network = (s) => {
-  const n = Object.keys(networks).find((k) => networks[k].toLowerCase() === clean(s).toLowerCase());
+  const label = clean(s)
+    .toLowerCase()
+    .replace(/[-_ ]?(nigeria|ng)$/, '');
+  if (/^9mobile(?:\s*\(etisalat\))?$/.test(label)) return 3;
+  const n =
+    Object.keys(networks).find((k) => networks[k].toLowerCase() === label) ||
+    (label === 'etisalat' || label === 't2' || label === '9mobile (etisalat)' ? '3' : null);
   if (!n) throw Error('unknown_network');
   return Number(n);
 };
@@ -27,21 +33,42 @@ const fields = (raw, keys) =>
 function parse247(raw) {
   const id = clean(raw.plan_id, 40);
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(+id)) throw Error('invalid_plan_id');
-  const day = clean(raw.day);
+  const day = clean(raw.day ?? raw.validity);
+  const number = Number(raw.network_id);
+  const named =
+    raw.network != null && String(raw.network).trim()
+      ? /^\d+$/.test(String(raw.network))
+        ? Number(raw.network)
+        : network(raw.network)
+      : null;
+  const mapped = named ?? number;
+  if (!networks[mapped] || (raw.network_id != null && number !== mapped)) throw Error('invalid_network');
   return {
     code: id,
-    network: network(raw.network),
-    volume: clean(raw.datasize),
+    network: mapped,
+    volume: clean(raw.datasize ?? raw.volume),
     category: clean(raw.type),
     validity: /^\d+$/.test(day) ? day + ' days' : day,
     quote: cash(raw.price),
     telecom: null,
     available: raw.status == null || String(raw.status).toLowerCase() === 'active',
-    metadata: fields(raw, ['plan_id', 'day', 'type', 'network', 'datasize', 'price', 'status']),
+    metadata: fields({ ...raw, day, network: networks[mapped], datasize: raw.datasize ?? raw.volume }, [
+      'plan_id',
+      'day',
+      'type',
+      'network',
+      'datasize',
+      'price',
+      'status',
+    ]),
   };
 }
 function parseFast(raw, n) {
-  for (const k of ['sim', 'wallet', 'device']) clean(raw[k]);
+  if (
+    raw.network != null &&
+    (String(raw.network).match(/^\d+$/) ? Number(raw.network) !== fastIds[n] : network(raw.network) !== n)
+  )
+    throw Error('network_mismatch');
   return {
     code: clean(raw.plan_id, 100),
     network: n,
@@ -49,8 +76,8 @@ function parseFast(raw, n) {
     category: clean(raw.type),
     validity: clean(raw.validity),
     quote: cash(raw.our_price),
-    telecom: cash(raw.telecom_price),
-    available: clean(raw.status).toLowerCase() === 'active',
+    telecom: raw.telecom_price == null ? null : cash(raw.telecom_price),
+    available: raw.status != null && clean(raw.status).toLowerCase() === 'active',
     metadata: fields(raw, [
       'plan_id',
       'volume',
@@ -129,12 +156,25 @@ register('247api', {
     if (!paths.includes(settings.path) || !['Bearer', 'Token'].includes(settings.auth))
       throw failure('choose_documented_route');
     const d = await call(settings.path);
-    if (!Array.isArray(d)) throw failure('unrecognised_247_envelope', 200);
-    return validate(d, parse247);
+    const list = Array.isArray(d) ? d : d?.data;
+    if (
+      !Array.isArray(list) ||
+      d?.success === false ||
+      d?.error ||
+      /^(failed|error|false)$/i.test(String(d?.status))
+    )
+      throw failure('unrecognised_247_envelope', 200);
+    if (
+      [d?.count, d?.total, d?.meta?.total].some((n) => n != null && Number(n) !== list.length) ||
+      d.next ||
+      d.next_page_url
+    )
+      throw failure('incomplete_network', 200);
+    return validate(list, parse247);
   },
-  sale: ({ phone, code, reference, bypass }) => ({
+  sale: ({ phone, code, reference, bypass, network, legacyPayload }) => ({
     phone,
-    plan: Number(code),
+    ...(legacyPayload ? { network, data_plan: code } : { plan: Number(code) }),
     bypass: Boolean(bypass),
     'request-id': reference,
   }),
@@ -146,15 +186,24 @@ register('2fast', {
   origin: 'https://2fast.com.ng',
   env: 'TWOFAST_API_KEY',
   key: () => require('../../lib/twofast').key(),
-  async read(call) {
+  async read(call, settings) {
     let out = [];
-    for (const n of [1, 4, 2, 3]) {
-      const d = await call('/api/data-plans', { network: fastIds[n] });
+    for (const n of process.env.TWOFAST_9MOBILE === 'true' || settings.includeFourth
+      ? [1, 4, 2, 3]
+      : [1, 4, 2]) {
+      const d = await call('/api/data-plans', { network: fastIds[n], limit: 1000 });
       if (
-        d?.status !== 'success' ||
-        !Array.isArray(d.data) ||
-        d.count !== d.data.length ||
-        network(d.network) !== n
+        (d?.status != null && String(d.status).toLowerCase() !== 'success') ||
+        d?.success === false ||
+        !Array.isArray(d?.data) ||
+        d.error ||
+        !d.data.length ||
+        d.data.length >= 1000 ||
+        d.next ||
+        d.next_page_url ||
+        [d.count, d.total, d.meta?.total].some((k) => k != null && Number(k) !== d.data.length) ||
+        (d.network != null &&
+          (/^\d+$/.test(String(d.network)) ? Number(d.network) !== fastIds[n] : network(d.network) !== n))
       )
         throw failure('incomplete_network', 200);
       out.push(...validate(d.data, (r) => parseFast(r, n)));
@@ -169,7 +218,12 @@ register('2fast', {
   }),
   history: (call, ref) => call('/api/transaction-history', { reference: ref }),
 });
+function resolveSettings(id, s = {}) {
+  // Restore the original documented configuration only for unconfigured rows.
+  return id === '247api' && !s.path ? { ...s, auth: 'Token', path: paths[0] } : s;
+}
 function client(id, settings = {}, io = transport) {
+  if (!settings.reference) settings = resolveSettings(id, settings);
   const a = providers.get(id),
     key = a?.key()?.trim();
   if (!key) throw failure('key_missing');
@@ -244,4 +298,4 @@ function client(id, settings = {}, io = transport) {
     },
   };
 }
-module.exports = { networks, providers, register, client, paths, cash, transport, failure };
+module.exports = { resolveSettings, networks, providers, register, client, paths, cash, transport, failure };

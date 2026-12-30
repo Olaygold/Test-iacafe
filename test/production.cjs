@@ -56,6 +56,7 @@ net.Socket.prototype.connect = function (...args) {
       ['/readyz', 200],
       ['/login', 200],
       ['/api/admin/ops/me', 401],
+      ['/api/tv/purchase',503,'POST'],['/devapi/v1/cable',503,'POST'],['/devapi/v1/tv',503,'POST'],
       ['/api/epins/purchase', 503, 'POST'],
       ['/api/withdrawal/request', 503, 'POST'],
       ['/api/tickets/purchase', 503, 'POST'],

@@ -68,7 +68,7 @@ const { chromium } = require('playwright'),
       wait = (x) => page.locator(x).first().waitFor(),
       dialog = 'dialog.a-dialog[open]',
       pay = dialog + ' .a-actions button:last-child';
-    for (const type of ['data2', 'data', 'datack'])
+    for (const type of ['data'])
       for (mode of ['pending', 'failure', 'success']) {
         await go(type);
         if (type === 'data2') {

@@ -3,6 +3,7 @@
 
 // All supported providers/services
 const PROVIDERS = {
+  cable:{services:['dstv','gotv','startimes','showmax'],description:'Cable TV'},
   airtime: {
     services: ['mtn', 'airtel', 'glo', '9mobile'],
     description: 'Mobile airtime top-up'
@@ -254,6 +255,7 @@ exports.variations = async (req, res) => {
     const productValue = product || category || type;
     const serviceValue = service_id || serviceId || service || network || network_id || provider;
 
+    if(['tv','cable'].includes(String(productValue).toLowerCase()))return require('./cable').variations(res,serviceValue);
     // Validate product
     if (!productValue) {
       return res.status(400).json({

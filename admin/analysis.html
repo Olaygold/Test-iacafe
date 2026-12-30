@@ -15,7 +15,7 @@
   <!-- Top navigation (same as Admin Users), with Analytics active -->
   <main class="main">
     <section class="kpis">
-      <div class="kpi"><div class="label">Jossey Balance</div><div class="value">NGN <span id="josseyBalance">—</span></div></div>
+      <div class="kpi"><div class="label">Confirmed NGN funds</div><div class="value">NGN <span id="totalProviderFunds">—</span></div></div>
       <div class="kpi"><div class="label">Users Wallet Total</div><div class="value">NGN <span id="totalUserBalance">—</span></div></div>
       <div class="kpi"><div class="label">Today Deposits</div><div class="value"><span id="todayCount">—</span> txns</div></div>
     </section>
@@ -65,7 +65,7 @@
         const j = await r.json();
         if (!j.success) return;
 
-        document.getElementById('josseyBalance').textContent = fmt(j.josseyBalance);
+        document.getElementById('totalProviderFunds').textContent = fmt(j.totalProviderFunds);
         document.getElementById('totalUserBalance').textContent = fmt(j.totalUserBalance);
         document.getElementById('todayCount').textContent = j.todayDeposits?.count || 0;
 

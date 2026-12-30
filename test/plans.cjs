@@ -8,6 +8,7 @@ assert(process.env.NODE_ENV === 'test' && process.env.CAFE_TEST_SOCKET?.startsWi
 Object.assign(process.env, {
   ADMIN_EMAIL: 'owner@example.test',
   PLAN_TEST_LEGACY_FIXTURE: 'false',
+  TWOFAST_9MOBILE: 'true',
   JOBS_ENABLED: 'false',
   FULFILL_UPSTREAM: 'true',
   TWOFAST_API_KEY: 'mock-twofast-only',
@@ -103,7 +104,32 @@ const io = async ({ url, body, authorization, method }) => {
     };
   return { http: 404 };
 };
+let tvMode = 'success',
+  tvHits = 0;
 stub('node-fetch', async (url, opt) => {
+  if (url.startsWith('https://vtu.ng/wp-json/api/v2/')) {
+    assert.equal(opt.headers.Authorization, 'Bearer fixture-tv');
+    const b = opt.body && JSON.parse(opt.body);
+    let data;
+    if (url.includes('/variations/tv')) data = [{ name: 'Basic', variation_id: 'basic', amount: '1000' }];
+    else if (url.endsWith('/verify-customer'))
+      data = {
+        customer_name: 'Tola',
+        customer_id: b.customer_id,
+        renewal_amount: '900',
+        variation_id: 'basic',
+      };
+    else {
+      assert(url.endsWith('/tv'));
+      tvHits++;
+      if (tvMode === 'timeout') throw Error('timeout');
+      data = {
+        request_id: tvMode === 'wrong' ? 'other' : b.request_id,
+        status: tvMode === 'wrong' ? 'completed-api' : tvMode,
+      };
+    }
+    return { status: 200, json: async () => ({ data }) };
+  }
   const r = await io({
     url,
     method: opt.method,
@@ -156,10 +182,59 @@ async function test() {
     );
     assert.equal(calculate(10500, 100, { bps: -500, add: 245, round: 500 }).amount, 10500);
     assert.equal(calculate(10500, 100, { fixed: 4000, profit: 200 }).amount, 10800);
+    const { client: connect } = require('../server/plans/adapters');
+    const oldRef = 'ref123';
+    await connect('247api', { auth: 'Bearer', reference: oldRef }, async (r) => {
+      assert.equal(r.authorization, 'Bearer mock-a247-only');
+      assert.equal(r.body.data_plan, '23');
+      assert.equal(r.body.network, 1);
+      assert(!r.body.plan);
+      return { http: 200, data: { status: 'pending' } };
+    }).purchase({ reference: oldRef, legacyPayload: true, network: 1, code: '23' });
+    const wrapped = await connect('247api', {}, async (r) => {
+      assert.equal(r.url, 'https://247api.com.ng/api/data_plans');
+      assert.equal(r.authorization, 'Token mock-a247-only');
+      return { http: 200, data: { data: [{ ...a247, network: undefined, network_id: 1 }] } };
+    }).catalogue();
+    assert.equal(wrapped[0].network, 1);
+    delete process.env.TWOFAST_9MOBILE;
+    const asked = [];
+    const sparse = await connect('2fast', {}, async (r) => {
+      asked.push(r.body.network);
+      assert.equal(r.body.limit, 1000);
+      return {
+        http: 200,
+        data: {
+          data: [
+            { plan_id: '1', type: 'SME', volume: '1GB', validity: '1 day', our_price: 250, status: 'Active' },
+          ],
+        },
+      };
+    }).catalogue();
+    assert.deepEqual(asked, [1, 2, 3]);
+    assert.deepEqual(
+      sparse.map((r) => r.network),
+      [1, 4, 2],
+    );
+    assert.equal(sparse[0].telecom, null);
+    process.env.TWOFAST_9MOBILE = 'true';
+    console.log('PASS wrapped 247API + three network 2FAST minimal catalogue');
+    await run(
+      `insert into api247_data_plans values (12,1,1234,'Other data','VTU 4',100,95,'MTN','SME','1 day',true)`,
+    );
+    assert.equal(await orders.lookup(pool, 12), null);
+    const firstImport = await refresh('247api');
+    assert.equal(firstImport.ok, true);
+    assert.equal(firstImport.new, 2);
+    assert.equal(
+      (await first(`select settings from cafe_ops.dp_providers where id='247api'`)).settings.path,
+      '/api/data_plans',
+    );
+    console.log('PASS first sync with original 247 Token route and no prior settings');
     await act(settings);
     assert.equal((await refresh('247api', true)).fetched, 2);
-    assert.equal(await plan(10), undefined);
-    assert.equal((await refresh()).new, 2);
+    assert.equal((await plan(10)).active, false);
+    assert.equal((await refresh()).unchanged, 2);
     assert.equal((await plan(10)).active, false);
     assert.equal((await refresh()).unchanged, 2);
     assert.equal((await refresh('2fast')).new, 4);
@@ -261,11 +336,17 @@ async function test() {
     const dev = require('../API/controllers/budget_data');
     app.get('/api/plans', dev.plans);
     app.post('/api', dev.create);
+    app.use('/api/tv', require('../routes/tv'));
+    app.post('/cable', (req, res) => {
+      req.api = req.user;
+      return require('../API/controllers/cable').create(req, res);
+    });
     const call = request(app);
     await call.get('/api/admin/plan-centre/overview').set('staff', 'yes').expect(403);
     await call.post('/api/admin/plan-centre/commit').send({}).expect(403);
     for (const route of [
       'overview',
+      'saved',
       'plans?q=SME',
       'log?kind=snapshots',
       'log?kind=history',
@@ -299,7 +380,7 @@ async function test() {
       (await call.get('/web/plans?network_id=1')).body.data.some((p) => p.data_plan === 10),
       false,
     );
-    await configure({ action: 'enable' });
+    await configure({ action: 'publish' });
     await configure({ action: 'custom', name: 'Custom plan' });
     const custom = (await first('select id from cafe_ops.dp_catalogue where custom')).id;
     assert.equal((await plan(custom)).active, false);
@@ -413,6 +494,65 @@ async function test() {
       1,
     );
     console.log('PASS web refund: forced ledger failure rolls back, duplicate signed callbacks credit once');
+    await run(
+      'create table cafe_ops.audit(id bigserial,action text,subject text,current_value jsonb,actor text,reason text,previous jsonb);create table notifications(uid text,title text,body text,data jsonb)',
+    );
+    for (const migration of ['010_community', '015_giveaway_notices'])
+      await run(fs.readFileSync(`migrations/${migration}.sql`, 'utf8'));
+    process.env.GIVEAWAYS_ENABLED = 'true';
+    require('../server/operations').mount(app, pool);
+    const gifts = require('../lib/gifts'),
+      item = (await gifts.catalog(pool)).find((p) => p.key === 'plan-' + fastId);
+    assert(item);
+    const gift = await gifts.create(pool, 'one', {
+      key: item.key,
+      label: item.label,
+      unit: item.price,
+      slots: 1,
+      mode: 'instant',
+      ends: new Date(Date.now() + 600000),
+      pin: '1234',
+      nonce: gifts.id(),
+    });
+    const prize = await gifts.join(pool, gift.code, '08030000000');
+    assert.equal(await balance(), 9589 - webAmount);
+    await gifts.dispatch(pool);
+    ref = last.reference;
+    assert.equal(
+      (
+        await first(`select reference from cafe_ops.dp_orders where channel='gift' and request=$1`, [
+          prize.receipt,
+        ])
+      ).reference,
+      ref,
+    );
+    await run(`update cafe_ops.entries set updated_at=now()-interval '12 minutes' where id=$1`, [
+      prize.receipt,
+    ]);
+    const decide = () =>
+      call
+        .post('/api/admin/ops/prizes')
+        .set('X-IA-Console', '1')
+        .send({
+          decision: 'refund',
+          code: gift.code,
+          id: prize.receipt,
+          reference: ref,
+          confirm: true,
+          evidence: 'QA-data-case',
+          reason: 'Provider confirmed failed delivery',
+        });
+    await decide().expect(200);
+    await decide().expect(409);
+    await sign().expect(200);
+    assert.equal(await balance(), 9589);
+    assert.equal(
+      (await first('select state from cafe_ops.dp_checks where reference=$1', [ref])).state,
+      'refunded',
+    );
+    console.log(
+      'PASS managed Budget Data giveaway debit, pending dispatch, owner refund, duplicate and late signed replay',
+    );
     mode = 'ok';
     await assert.rejects(run('update cafe_ops.dp_orders set amount=1'));
     console.log(
@@ -439,7 +579,7 @@ async function test() {
     assert.equal((await plan(10)).cost, null);
     assert.equal((await plan(10)).web, 10400);
     await buy('blocked').expect(400);
-    assert.equal(hits, 4);
+    assert.equal(hits, 5);
     assert.equal((await first("select amount from cafe_ops.dp_orders where request='same'")).amount, 12500);
     console.log('PASS loss block, required reason, changed and missing review, historical price');
     await run("update cafe_ops.dp_providers set success=now()-interval '10 days' where id='2fast'");
@@ -494,6 +634,92 @@ async function test() {
     assert.equal((await plan(fastId)).active, false);
     console.log('PASS redirect refusal, route allowlist, due-only jobs, key rotation hold');
     console.log('PASS stale hold, absent credential, independent recovery');
+    await run(
+      `alter table transactions add column customer_name text, add column subscription_type text,add column package_name text,add column variation_id text;update users set balance=10000;`,
+    );
+    process.env.VTU_TOKEN = 'fixture-tv';
+    const id = () => require('crypto').randomUUID(),
+      bill = {
+        customer_name: 'Tola',
+        customer_id: '0000000001',
+        service_id: 'dstv',
+        variation_id: 'basic',
+        subscription_type: 'change',
+        amount: 1000,
+        pin: '1234',
+        request_id: id(),
+      },
+      tv = (b = {}) => call.post('/api/tv/purchase').send({ ...bill, ...b }),
+      bal = async () => Number((await first(`select balance from users where uid='one'`)).balance);
+    await call.get('/api/tv/variations?service_id=dstv').expect(200);
+    await call.post('/api/tv/verify').send(bill).expect(200);
+    await tv({ pin: '9999' }).expect(403);
+    await tv({ amount: 1 }).expect(409);
+    await tv({ subscription_type: 'renew', amount: 1 }).expect(409);
+    assert.equal(tvHits, 0);
+    assert.equal(await bal(), 10000);
+    assert.deepEqual((await Promise.all([tv(), tv()])).map((x) => x.status).sort(), [200, 409]);
+    assert.equal(tvHits, 1);
+    assert.equal(await bal(), 9006);
+    tvMode = 'failed';
+    const renew = { request_id: id(), subscription_type: 'renew', customer_id: '0000000002', amount: 900 };
+    await tv(renew).expect(422);
+    await tv(renew).expect(409);
+    assert.equal(await bal(), 9006);
+    tvMode = 'timeout';
+    await tv({ request_id: id(), customer_id: '0000000003' }).expect(202);
+    await tv({ request_id: id(), customer_id: '0000000003' }).expect(409);
+    assert.equal(tvHits, 3);
+    tvMode = 'wrong';
+    await tv({ request_id: id(), customer_id: '0000000004' }).expect(202);
+    assert.equal(await bal(), 7018);
+    const devTV = (b) => call.post('/cable').send({ ...bill, ...b });
+    tvMode = 'completed-api';
+    await devTV({ amount: 9 }).expect(409);
+    await devTV({ request_id: 'c1' }).expect(200);
+    await devTV({ request_id: 'c1' }).expect(409);
+    assert.equal(await bal(), 6026);
+    tvMode = 'failed';
+    await devTV({ request_id: 'c2' }).expect(422);
+    assert.equal(await bal(), 6026);
+    assert.equal(tvHits, 6);
+    if (process.env.BROWSER_QA) {
+      tvMode = 'completed-api';
+      const srv = app.listen(0, '127.0.0.1');
+      const browser2 = await require('playwright').chromium.launch({
+        executablePath: process.env.CHROME_PATH,
+        args: ['--no-sandbox', '--disable-gpu'],
+      });
+      try {
+        const p = await browser2.newPage({ viewport: { width: 360, height: 820 } });
+        p.setDefaultTimeout(5000);
+        p.on('pageerror', (e) => console.error(e.message));
+        await p.route('**/*', (r) =>
+          r.request().url().startsWith('http://127.0.0.1:') ? r.continue() : r.abort(),
+        );
+        await p.goto('http://127.0.0.1:' + srv.address().port + '/tv.html');
+        await p.fill('#tvId', '0000000010');
+        await p.click('#tvVerify');
+        await p.waitForSelector('#tvPay');
+        await p.selectOption('#tvType', 'renew');
+        assert.match(await p.innerText('#tvPay'), /894.60/);
+        assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+        if (process.env.PLAN_SHOTS) await p.screenshot({ path: process.env.PLAN_SHOTS + '/tv.jpg' });
+        await p.fill('#tvPin', '1234');
+        await p.click('#tvPay');
+        await p.waitForFunction(() =>
+          document.querySelector('#tvStatus').textContent.includes('Subscription confirmed'),
+        );
+        assert.equal(await bal(), 5131.4);
+        console.log('PASS mobile TV browser to database renewal and receipt');
+      } finally {
+        await browser2.close();
+        srv.close();
+      }
+    }
+    console.log(
+      'PASS Cable TV lookup, verification, tamper, PIN, duplicate race, renewal refund, timeout, mismatch, API debit and refund',
+    );
   } finally {
     await pool.end();
     await root.query('drop database ' + database);
@@ -526,7 +752,7 @@ async function browser(app) {
     await p.goto('http://127.0.0.1:' + srv.address().port + '/admin/plan-centre');
     for (const width of [390, 1280]) {
       await p.setViewportSize({ width, height: 870 });
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 12; i++) {
         await p.locator('#planTabs button').nth(i).click();
         await p.waitForSelector(`#planPage[data-ready="${i}"]`);
         assert.equal(
@@ -558,8 +784,14 @@ async function browser(app) {
         }
       }
     }
+    await p.locator('#planTabs button').first().click();
+    await p.waitForSelector('#planPage[data-ready="0"]');
+    await p.click('#fetchHub [data-op=fetch][data-v="247api"]');
+    await p.waitForFunction(() => document.querySelector('#planMessage').textContent.includes('fetched'));
     assert.deepEqual(errors, []);
-    console.log('PASS 22 owner console states, edit/preview/cancel, calculator, confirmed snapshot');
+    console.log(
+      'PASS Fetch plans + 24 owner console states, edit/preview/cancel, calculator, confirmed snapshot',
+    );
   } finally {
     await chrome.close();
     srv.close();

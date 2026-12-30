@@ -9,14 +9,15 @@
       'Overview',
       '247API Plans',
       '2FAST Plans',
-      'Unified Plan Catalogue',
-      'Categories & Networks',
+      'All plans',
+      'Networks',
       'Pricing Rules',
-      'Price Monitoring',
-      'Provider Synchronization',
-      'Plan Snapshots',
+      'Monitoring',
+      'Sync history',
+      'Backups',
       'Change History',
-      'Provider Settings',
+      'Settings',
+      'Original plans',
     ];
   let tab = 0,
     num = 1,
@@ -164,6 +165,17 @@
       busy = false;
     }
   }
+  function hub() {
+    return `<div class="line"><div><small>BUDGET DATA</small><h2>Fetch provider plans</h2></div>${btn('Original plans · ' + (info.legacy || []).reduce((a, r) => a + r.total, 0), 'tab', 11)}</div><div class="pair">${info.health
+      .map((p) => {
+        const g = info.groups.filter((r) => r.provider === p.id),
+          sum = (k) => g.reduce((a, r) => a + r[k], 0);
+        return `<article><div class="line"><h3>${esc(p.label)}</h3>${badge(!p.key ? 'Key missing' : p.error ? 'Check connection' : p.authenticated ? 'Connected' : 'Not synced', p.authenticated && !p.error)}</div><p><b>${sum('total')} imported · ${sum('live')} sellable</b><br>${p.key ? 'Last import: ' + at(p.success) : 'Set ' + esc(p.env) + ' on the server.'}</p>${p.error ? `<small>${esc(p.error)} ${p.http || ''}</small>` : ''}${tools(btn('Fetch plans', 'fetch', p.id, 'go') + btn('View plans', 'open', p.id) + btn('Settings', 'settings', p.id))}</article>`;
+      })
+      .join(
+        '',
+      )}</div><small>Fetching updates the catalogue, not customer prices. Review costs and prices, allow sales in Settings, then publish selected plans.</small>`;
+  }
   function summary() {
     const sum = (k) => info.groups.reduce((n, g) => n + g[k], 0),
       metrics = {
@@ -195,14 +207,29 @@
         .map(([id, n]) => {
           const a = info.groups.filter((g) => g.network == id),
             count = (k) => a.reduce((s, g) => s + g[k], 0);
-          const why=[];
-          if(!info.service)why.push('Data is paused in Operations → Availability');
-          if(!info.checkout)why.push('Checkout is held on the server');
-          if(!count('total'))why.push('No imported plans. Check provider credentials and sync');
-          else if(!count('live')){
-            if(!info.health.some(p=>a.some(g=>g.provider===p.id)&&p.authenticated&&p.settings.enabled))why.push('Enable and sync a connected provider');
-            for(const [key,label] of Object.entries({blocked:'blocked',stale:'stale',missing:'missing',unavailable:'unavailable',unverified:'need cost checks',unpriced:'need both prices',pending:'need approval',loss:'below cost'}))if(count(key))why.push(count(key)+' '+label);
-            if(count('active')<count('total'))why.push((count('total')-count('active'))+' inactive');
+          const why = [];
+          if (!info.service) why.push('Data is paused in Operations → Availability');
+          if (!info.checkout) why.push('Checkout is held on the server');
+          if (!count('total')) why.push('No imported plans. Check provider credentials and sync');
+          else if (!count('live')) {
+            if (
+              !info.health.some(
+                (p) => a.some((g) => g.provider === p.id) && p.authenticated && p.settings.enabled,
+              )
+            )
+              why.push('Enable and sync a connected provider');
+            for (const [key, label] of Object.entries({
+              blocked: 'blocked',
+              stale: 'stale',
+              missing: 'missing',
+              unavailable: 'unavailable',
+              unverified: 'need cost checks',
+              unpriced: 'need both prices',
+              pending: 'need approval',
+              loss: 'below cost',
+            }))
+              if (count(key)) why.push(count(key) + ' ' + label);
+            if (count('active') < count('total')) why.push(count('total') - count('active') + ' inactive');
           }
           return `<article>${n} · ${count('live')} / ${count('total')}<progress value="${count('live')}" max="${count('total') || 1}"></progress><small>${esc(why.join(' · '))}</small></article>`;
         })
@@ -235,7 +262,7 @@
   function plans(d) {
     list = d.items;
     return (
-      box(tabs[tab], filters()) +
+      box(tabs[tab], '<details><summary>Search &amp; filter plans</summary>' + filters() + '</details>') +
       box(
         `${d.total} matching plans`,
         tools(
@@ -244,7 +271,7 @@
             '<b id="picked">' +
             chosen.size +
             ' selected</b>' +
-            ['approve', 'enable', 'disable', 'rule', 'reprice']
+            ['publish', 'approve', 'enable', 'disable', 'rule', 'reprice']
               .map((a) => btn(a === 'rule' ? 'Group rule' : a[0].toUpperCase() + a.slice(1), 'bulk', a))
               .join(''),
         ) +
@@ -374,6 +401,7 @@
     const data = await api('overview');
     if (own !== ticket) return;
     info = data;
+    $('fetchHub').innerHTML = tab <= 3 ? hub() : '';
     let html = '';
     if (!tab) html = summary();
     else if (tab <= 3) {
@@ -386,7 +414,21 @@
       if (own !== ticket) return;
       html = plans(result);
     } else if (tab === 4) html = groups();
-    else if (tab === 10)
+    else if (tab === 11) {
+      const d = await api('saved?page=' + num);
+      if (own !== ticket) return;
+      html = box(
+        'Original Budget Data plans',
+        `<p>Read-only records from before the upgrade. A matching code does not confirm price or availability.</p>` +
+          (d.items
+            .map(
+              (r) =>
+                `<article class="entry"><div>#${r.id} · ${esc(r.name)}<small>${esc(r.network_name)} · ${esc(r.provider)} / ${esc(r.code)}</small></div><div>Web ${money(r.user_price == null ? null : r.user_price * 100)}</div><div>API ${money(r.api_user_price == null ? null : r.api_user_price * 100)}</div>${badge(r.matched ? 'Code matched' : 'Not matched', r.matched)}${btn('Open provider', 'open', r.provider === 'VTU 2' ? '247api' : '2fast')}</article>`,
+            )
+            .join('') || empty) +
+          pager(d.more),
+      );
+    } else if (tab === 10)
       html = box(
         'Provider settings',
         '<p>Keys stay in server environment variables. Save routing changes disabled, then test and synchronize before enabling.</p>' +
@@ -457,6 +499,39 @@
     if (!el || busy) return;
     const { op, v } = el.dataset;
     guard(async () => {
+      if (op === 'fetch') {
+        const label = name(v);
+        el.disabled = true;
+        el.textContent = 'Fetching…';
+        msg.textContent = 'Contacting ' + label + '…';
+        try {
+          const r = await api('sync', { provider: v, reason: 'Owner requested Budget Data import' });
+          const tips = {
+            key_missing: 'Set the provider key on Render and redeploy.',
+            authentication_rejected: 'Check the key and authorization in Settings.',
+            invalid_records: 'The response contained invalid plan fields or prices.',
+            review_fourth_network:
+              'Existing 9mobile plans found. Confirm provider support before enabling TWOFAST_9MOBILE.',
+            incomplete_network: 'A network was incomplete. Check provider coverage and counts.',
+            unrecognised_247_envelope: 'The provider did not return a plan list. Check the route.',
+            database_permission: 'Check database permissions.',
+            catalogue_id_conflict: 'Review duplicate plan IDs.',
+          };
+          msg.textContent = r.ok
+            ? `${label}: ${r.fetched} fetched · ${r.new} new · ${r.updated} changed · ${r.unchanged} unchanged · ${r.missing} missing. ` +
+              Object.entries(r.networks || {})
+                .map(([n, c]) => n + ' ' + c)
+                .join(' · ')
+            : `${label}: ${r.error} ${r.http ? '(HTTP ' + r.http + ')' : ''}. ${tips[r.error] || 'Review provider sync history.'} Previous catalogue retained.`;
+          chosen.clear();
+          await load();
+          msg.scrollIntoView({ block: 'nearest' });
+        } finally {
+          el.disabled = false;
+          el.textContent = 'Fetch plans';
+        }
+        return;
+      }
       if (op === 'tab') return open(+v);
       if (op === 'open') return open(v === '247api' ? 1 : 2);
       if (op === 'clear') return open(tab);
@@ -556,6 +631,9 @@
         };
       if (action === 'rule') return rule(initial);
       let html = `<p>${name(r.provider)} · ${initial.ids.length} selected</p>`;
+      if (action === 'publish')
+        html +=
+          '<p>This approves and enables the selected plans for web and API. Check each price before confirming. Only verified, non-loss plans can be published here.</p>';
       if (action === 'proof')
         return form(
           'Check 2FAST wallet history',

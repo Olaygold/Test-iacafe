@@ -137,6 +137,7 @@ exports.mount = (app, pool, _requireAdmin, sendPage) => {
       return res.sendStatus(403);
     next();
   });
+  require('./owner').mount({router,pool,handle,allow,check,reason,writeLog});
   require('./delivery.admin')({router,pool,allow,handle,check,writeLog});
   require('./reports')({ router, pool, allow, handle, check, reason, writeLog });
   router.get('/me', (req, res) => res.json(req.actor));

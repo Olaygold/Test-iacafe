@@ -7,7 +7,7 @@ const enabled = () => !(process.env.NODE_ENV === 'test' && process.env.PLAN_TEST
 // No production fallback to unmanaged VTU 2/3 when settings, migrations or credentials are missing.
 function relation() {
   return enabled()
-    ? `(select id,network as network_id,code as data_plan,name,web/100.0 user_price,api/100.0 api_user_price,(array['MTN','Glo','9mobile','Airtel'])[network] network_name,category data_type,validity,alias as provider,sellable as active,priority,provider as managed,verified,settings from cafe_ops.dp_plans union all select l.id,l.network_id,l.data_plan::text,l.name,l.user_price,l.api_user_price,l.network_name,l.data_type,l.validity,l.provider,l.active,0,null,null,null from public.api247_data_plans l where l.provider='VTU 4' and not exists(select 1 from cafe_ops.dp_catalogue d where d.id=l.id))`
+    ? `(select id,network as network_id,code as data_plan,name,web/100.0 user_price,api/100.0 api_user_price,(array['MTN','Glo','9mobile','Airtel'])[network] network_name,category data_type,validity,alias as provider,sellable as active,priority,provider as managed,verified,settings from cafe_ops.dp_plans where provider in ('247api','2fast'))`
     : 'api247_data_plans';
 }
 const extra = () => (enabled() ? ',managed,verified,settings,priority' : '');
@@ -18,10 +18,6 @@ async function lookup(c, id, lock = false) {
   if (lock) await revision(c, 'for share');
   const r = await one(c, `select * from ${relation()} x where id=$1 and active`, [id]);
   if (!r || !valid(r)) return null;
-  if (!r.managed && lock)
-    return one(c, `select * from api247_data_plans where id=$1 and active and provider='VTU 4' for share`, [
-      id,
-    ]);
   return r;
 }
 const ref = () => 'D' + randomUUID().replaceAll('-', '');
@@ -68,6 +64,7 @@ async function reserve(
     phone,
     bypass,
     reference,
+    legacyPayload: p.provider === '247api' && process.env.A247_DATA_PAYLOAD === 'legacy',
     auth: p.settings.auth,
   };
   await c.query(

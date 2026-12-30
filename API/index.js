@@ -17,7 +17,7 @@ const orders      = require('./controllers/orders');
 const airtime     = require('./controllers/airtime');
 const dataCtrl    = { create: require('../lib/unavailable') };
 const electricity = require('./controllers/electricity');
-const cable       = { create: require('../lib/unavailable') };
+const cable = require('./controllers/cable');
 const betting     = { create: require('../lib/unavailable') };
 const epins       = require('./controllers/epins');
 const budgetData  = require('./controllers/budget_data');
@@ -139,7 +139,7 @@ router.use((req, res) => {
       '/verify-customer', '/verify',
 
       // VTU
-      '/airtime', '/electricity',
+      '/airtime', '/electricity', '/cable', '/tv',
       '/epins',
 
       // Orders

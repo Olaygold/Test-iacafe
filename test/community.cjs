@@ -48,6 +48,9 @@ async function run() {
         .map((t) => 'INSERT INTO cafe_ops.rates(key,value,unit) VALUES' + t)
         .join(''),
   );
+  await sql(
+    `create table cafe_ops.audit(id bigserial,action text,subject text,current_value jsonb,actor text,reason text,previous jsonb)`,
+  );
   for (let i = 0; i < 2; i++) await sql(read('010_community'));
   await sql('create table notifications(uid text,title text,body text,data jsonb)');
   for (let i = 0; i < 2; i++) await sql(read('015_giveaway_notices'));
@@ -252,6 +255,58 @@ async function run() {
     'delivered',
   );
   console.log('PASS giveaway history claim under concurrency, one verification without redispatch');
+  await sql(read('012_plan_centre'));
+  const owner = express();
+  owner.use(express.json(), (req, res, next) => {
+    req.session = { admin: { role: 'admin', email: 'fixture@example.test', loginTime: Date.now() } };
+    next();
+  });
+  process.env.ADMIN_EMAIL = 'fixture@example.test';
+  require('../server/operations').mount(owner, pool);
+  const gift = await g.create(pool, 'host', { ...body, nonce: g.id(), slots: 1 });
+  const entry = await g.join(pool, gift.code, '08012345678');
+  await g.dispatch(pool, async () => 'PROCESSING');
+  const url = '/api/admin/ops/prizes',
+    api = () =>
+      request(owner)
+        .post(url)
+        .set('X-IA-Console', '1')
+        .send({
+          id: entry.receipt,
+          reference: 'G' + entry.receipt,
+          code: gift.code,
+          decision: 'refund',
+          reason: 'Confirmed failed prize',
+          evidence: 'QA-prize-123',
+          confirm: true,
+        });
+  await api().expect(409);
+  await pool.query(`update cafe_ops.entries set updated_at=now()-interval '12 minutes' where id=$1`, [
+    entry.receipt,
+  ]);
+  const [detail] = (
+    await request(owner)
+      .get(url + '?code=' + gift.code)
+      .expect(200)
+  ).body;
+  assert.equal(detail.eligible, true);
+  const funds = await wallet();
+  assert.deepEqual((await Promise.all([api(), api()])).map((r) => r.status).sort(), [200, 409]);
+  assert.equal(await wallet(), funds + 98);
+  const cfg = (await request(owner).get('/api/admin/ops/business').expect(200)).body;
+  const save = (hosting) =>
+    request(owner)
+      .post('/api/admin/ops/business')
+      .set('X-IA-Console', '1')
+      .send({ ...cfg, hosting, reason: 'QA hosting controls' });
+  Object.assign(cfg, (await save(false).expect(200)).body);
+  await request(app)
+    .post('/api/community/host')
+    .set('uid', 'host')
+    .send({ ...body, nonce: g.id() })
+    .expect(409);
+  await save(true).expect(200);
+  console.log('PASS owner hosting pause and timed prize decision race: one host return');
   if (process.env.BROWSER_QA) await require('./community-browser.cjs')(app, pool);
 }
 run()

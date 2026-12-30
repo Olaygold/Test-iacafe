@@ -1,7 +1,7 @@
 'use strict';
 const { atomic } = require('../lib/settle');
 const kinds = [
-  'airtime',
+  'tv','airtime',
   'data',
   'epin',
   'electricity',

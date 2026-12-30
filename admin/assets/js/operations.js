@@ -175,6 +175,7 @@ function editor(row = {}) {
 let current,
   seq = 0;
 const panels = {
+  business: 'Owner settings',
   health: 'Checkout health',
   review: 'Needs review',
   giveaways: 'Giveaways',
@@ -214,7 +215,21 @@ async function inspect(row, customer = false) {
       content.append(
         text('p', 'Confirm the provider outcome independently before resolving a pending transaction.'),
       );
-    if (isOwner && !customer) await reviewForm(content, task, details.id);
+    if (isOwner && !customer) {
+      if (/^(processing|pending|processing-api)$/i.test(details.status)) {
+        const { order } = await api('decision?id=' + details.id);
+        if (content.dataset.task !== task) return;
+        if (order) decision(content, order, false);
+        else
+          content.append(
+            text(
+              'p',
+              'No manual settlement here. Only matched, debited airtime, Budget Data or TV orders at least 10 minutes old qualify. Use the service-specific review for other orders.',
+            ),
+          );
+      }
+      await reviewForm(content, task, details.id);
+    }
   } catch (e) {
     if (content.dataset.task === task) content.append(text('p', e.message));
   }
@@ -386,7 +401,10 @@ async function openTab(key) {
   window.activeOpsTab = key;
   window.dispatchEvent(new Event('ia:section'));
   try {
-    if (key === 'health') {
+    if (key === 'business') {
+      const b = await api('business');
+      if (n === seq) business(view, b);
+    } else if (key === 'health') {
       const h = await api('health');
       if (n !== seq) return;
       actions.append(
@@ -430,7 +448,7 @@ async function openTab(key) {
       if (n !== seq) return;
       view.append(
         text('p', 'Latest 100 giveaways. Checking means delivery is unconfirmed. Do not resend a prize.'),
-        table(records),
+        table(records, prizes, 'Review prizes'),
       );
       actions.append(button('Refresh', () => openTab(key)));
     } else if (key === 'switches') {
@@ -515,6 +533,7 @@ async function openTab(key) {
         }
       }
       if (n !== seq) return;
+      if (isOwner) actions.append(button('Owner settings', () => (location.hash = 'business'), 'primary'));
       overview(view, summary, activity);
       actions.append(button('Refresh', () => openTab('overview')));
     } else if (key === 'team' || key === 'rates') {
@@ -795,3 +814,213 @@ api('me')
     $('title').textContent = 'Console unavailable';
     $('notice').textContent = err.message;
   });
+function business(view, b) {
+  const box = text('section', '', 'owner-tools'),
+    links = text('div', '', 'owner-links');
+  box.append(
+    text('h2', 'Owner controls'),
+    text('p', 'Manage operations here. Provider keys and production checkout holds stay on the server.'),
+    links,
+  );
+  for (const [name, href] of [
+    ['Pending payments', '#review'],
+    ['Service switches', '#switches'],
+    ['Prices & fees', '#rates'],
+    ['Budget Data', '/admin/plan-centre'],
+    ['Giveaway prizes', '#giveaways'],
+    ['Customer accounts', '/admin/user'],
+    ['Staff permissions', '#team'],
+    ['Maintenance', '/admin/maintenance'],
+    ['Audit history', '#audit'],
+  ]) {
+    const a = text('a', name + ' →');
+    a.href = href;
+    links.append(a);
+  }
+  const form = text('form', '', 'owner-form');
+  box.append(form);
+  view.append(box);
+  form.append(
+    text('h2', 'Public information'),
+    text(
+      'p',
+      'Support messages go to the email below. The terms note supplements the existing terms; it does not replace customer consent.',
+    ),
+  );
+  for (const [k, label, limit] of [
+    ['brand', 'Business name', 48],
+    ['address', 'Support email', 180],
+    ['whatsapp', 'WhatsApp · international digits', 15],
+    ['telegram', 'Telegram · no @', 32],
+    ['hours', 'Support hours', 100],
+    ['notice', 'Customer announcement', 220],
+    ['terms', 'Additional terms notice', 1600],
+  ]) {
+    let i;
+    if (limit > 150 && k !== 'address') {
+      const l = text('label', label);
+      i = text('textarea', '');
+      i.name = k;
+      i.rows = 3;
+      i.value = b[k];
+      l.append(i);
+      form.append(l);
+    } else i = input(form, label, k, k === 'address' ? 'email' : 'text', b[k]);
+    i.required = !['notice', 'terms', 'hours'].includes(k);
+    i.maxLength = limit;
+  }
+  form.append(
+    text('h2', 'New giveaways'),
+    text('p', 'Existing funded prizes continue. These limits cannot override a server hold.'),
+  );
+  const hosting = input(form, 'Allow new giveaways', 'hosting', 'checkbox', b.hosting);
+  for (const [k, label, max] of [
+    ['slots', 'Maximum winners', 100],
+    ['budget', 'Maximum total (₦)', 1000000],
+  ]) {
+    const i = input(form, label, k, 'number', b[k]);
+    i.required = true;
+    i.min = 1;
+    i.max = max;
+  }
+  const why = input(form, 'Reason for change', 'reason', 'text');
+  why.required = true;
+  why.minLength = 6;
+  const btn = text('button', 'Publish settings', 'primary'),
+    note = text('p', '');
+  note.setAttribute('role', 'status');
+  form.append(btn, note);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    btn.disabled = true;
+    try {
+      b = await api('business', {
+        ...data,
+        hosting: hosting.checked,
+        budget: +data.budget,
+        slots: +data.slots,
+        revision: b.revision,
+      });
+      why.value = '';
+      note.textContent = 'Published. Changes recorded in the audit log.';
+    } catch (e) {
+      note.textContent = e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+function decision(content, o, gift) {
+  const form = text('form', '', 'owner-form'),
+    note = text('p', '');
+  form.append(
+    text('h3', gift ? 'Resolve prize' : 'Resolve pending debit'),
+    text('p', `${money(o.amount)} · ${o.reference}`),
+    text(
+      'p',
+      gift
+        ? 'A confirmed failure releases the reserved slot to the host when the giveaway closes. No new prize will be sent.'
+        : 'Approval confirms delivery without another charge. Refund returns the original wallet debit. Neither action contacts the provider.',
+    ),
+  );
+  const label = text('label', 'Confirmed outcome'),
+    choice = text('select', '');
+  choice.required = true;
+  choice.name = 'decision';
+  choice.append(
+    new Option('Choose outcome', ''),
+    new Option('Approve · delivered', 'approve'),
+    new Option(gift ? 'Failed · return to host' : 'Refund · confirmed failure', 'refund'),
+  );
+  label.append(choice);
+  form.append(label);
+  for (const [k, t] of [
+    ['reference', 'Retype the provider reference'],
+    ['evidence', 'Unique provider receipt or case ID'],
+    ['reason', 'Reason · no private details'],
+  ]) {
+    const i = input(form, t, k, 'text');
+    i.required = true;
+    i.minLength = 6;
+    i.maxLength = 100;
+  }
+  const confirm = input(form, 'I checked the provider statement and original debit.', 'confirm', 'checkbox');
+  confirm.required = true;
+  const review = text('button', 'Review decision', 'primary');
+  form.append(review, note);
+  content.append(form);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const data = { ...o, ...Object.fromEntries(new FormData(form)), confirm: confirm.checked };
+    if (data.reference !== o.reference) {
+      note.textContent = 'Reference does not match.';
+      return;
+    }
+    const snapshot = Array.from(form.elements);
+    snapshot.forEach((i) => (i.disabled = true));
+    const final = text('div', '', 'owner-final');
+    const save = button(
+        data.decision === 'approve' ? 'Confirm delivery' : 'Confirm return',
+        async () => {
+          save.disabled = cancel.disabled = true;
+          try {
+            const x = await api(gift ? 'prizes' : 'decision', data);
+            content.replaceChildren(
+              text('h3', 'Decision recorded'),
+              text('p', `${o.reference} · ${x.status} · ${money(o.amount)}`),
+              button('Close and refresh', () => {
+                $('inspect').close();
+                openTab(current);
+              }),
+            );
+          } catch (err) {
+            note.textContent = err.message + ' Reopen the record and check its status.';
+          }
+        },
+        'primary',
+      ),
+      cancel = button('Go back', () => {
+        snapshot.forEach((i) => (i.disabled = false));
+        final.remove();
+      });
+    final.append(
+      text(
+        'strong',
+        `${data.decision === 'approve' ? 'Delivered' : 'Failed'} · ${money(o.amount)} · ${data.evidence}`,
+      ),
+      save,
+      cancel,
+    );
+    form.append(final);
+    save.focus();
+  };
+}
+async function prizes(row) {
+  const d = $('inspect'),
+    body = $('details'),
+    task = crypto.randomUUID();
+  body.dataset.task = task;
+  body.textContent = 'Loading…';
+  $('detailHeading').textContent = 'Giveaway ' + row.code;
+  d.showModal();
+  try {
+    const rows = await api('prizes?code=' + encodeURIComponent(row.code));
+    if (body.dataset.task !== task) return;
+    body.replaceChildren(
+      text('p', 'Latest 100 entries, unresolved first. Confirm only after checking provider records.'),
+      table(
+        rows,
+        (r) => {
+          if (r.eligible) {
+            body.replaceChildren();
+            decision(body, { ...r, code: row.code }, true);
+          } else body.prepend(text('p', 'Only unconfirmed prizes older than ten minutes can be resolved.'));
+        },
+        'Review',
+      ),
+    );
+  } catch (e) {
+    if (body.dataset.task === task) body.textContent = e.message;
+  }
+}

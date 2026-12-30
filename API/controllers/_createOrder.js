@@ -426,10 +426,11 @@ async function createOrder({
 /* ------------------------------------------------------------------ */
 /* updateStatus                                                       */
 /* ------------------------------------------------------------------ */
-async function updateStatus(uid, request_id, status, fields = {}, onSettle) {
+async function updateStatus(uid, request_id, status, fields = {}, onSettle, beforeSettle) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    if(beforeSettle)await beforeSettle(client);
 
     const { rows } = await client.query(
       `UPDATE api_transactions
@@ -540,10 +541,11 @@ async function updateStatus(uid, request_id, status, fields = {}, onSettle) {
 /* ------------------------------------------------------------------ */
 /* refund                                                             */
 /* ------------------------------------------------------------------ */
-async function refund(uid, request_id, reason = 'refund', extraMeta = {}, onSettle) {
+async function refund(uid, request_id, reason = 'refund', extraMeta = {}, onSettle, beforeSettle) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    if(beforeSettle)await beforeSettle(client);
 
     const tRes = await client.query(
       `SELECT id, status, amount_charged, category, service_id, product_name,

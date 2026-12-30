@@ -254,7 +254,17 @@ async function operate(c, b, commit) {
     check(plans.length === 1, 'Select exactly one plan.');
   for (const r of plans) {
     const v = {};
-    if (b.action === 'cost') {
+    if (b.action === 'publish') {
+      check(
+        p.settings.enabled && verified(p) && !r.stale && !r.blocked && r.available && !r.missing,
+        'Enable the synced provider and check network availability first.',
+      );
+      check(
+        r.cost && r.verified_at && r.web && r.api && r.worst >= 0,
+        'Confirm the cost and both selling prices. Bulk publish does not allow losses.',
+      );
+      Object.assign(v, { approved: true, active: true });
+    } else if (b.action === 'cost') {
       check(verified(p) && !r.stale && r.available && !r.missing, 'Refresh the provider first.');
       check(['quote', 'telecom', 'actual'].includes(b.basis));
       const amount = price(b.amount);

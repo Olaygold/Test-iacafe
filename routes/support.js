@@ -2,9 +2,15 @@ const router = require('express').Router(),
   { sendEmail } = require('../email/email'),
   { config, valid } = require('../email/config'),
   templates = require('../email/templates');
-router.get('/address', (req, res) =>
-  res.set('Cache-Control', 'no-store').json({ address: config().support }),
-);
+const profile = () => require('../server/owner').profile(require('../db').pool);
+router.get('/address', async (_, res) => {
+  try {
+    const { brand, address, notice, hours, whatsapp, telegram, terms } = await profile();
+    res.set('Cache-Control', 'no-store').json({ brand, address, notice, hours, whatsapp, telegram, terms });
+  } catch {
+    res.status(503).json({ message: 'Support details unavailable' });
+  }
+});
 router.post(
   '/contact',
   require('express-rate-limit')({
@@ -28,7 +34,7 @@ router.post(
     try {
       await sendEmail({
         category: 'support',
-        to: config().support,
+        to: (await profile()).address,
         replyTo: email,
         subject: '[Support] ' + subject,
         html: templates.contact({ name, email, uid, subject, message }),

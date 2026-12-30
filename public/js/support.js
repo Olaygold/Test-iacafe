@@ -20,10 +20,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // CONSTANTS
   // ========================================
 
-  const WHATSAPP_INTL = '2348156108288';
-  const TELEGRAM_HANDLE = 'iacafevtu1';
+  let WHATSAPP_INTL = '2348156108288';
+  let TELEGRAM_HANDLE = 'iacafevtu1';
   let EMAIL_ADDR = 'iaworld.ng@gmail.com';
-  fetch('/api/support/address',{cache:'no-store'}).then(r=>r.json()).then(({address})=>{
+  fetch('/api/support/address',{cache:'no-store'}).then(r=>r.json()).then(({address,whatsapp,telegram,hours})=>{
+    if(whatsapp){WHATSAPP_INTL=whatsapp;document.getElementById('publicWA').textContent='+'+whatsapp}
+    if(telegram){TELEGRAM_HANDLE=telegram;document.getElementById('publicTG').textContent='@'+telegram}
+    if(hours)document.querySelector('.section-subtitle').textContent=hours;
     if(typeof address!=='string'||!/^[-_.+a-z0-9]+@[-.a-z0-9]+$/i.test(address))return;
     EMAIL_ADDR=address;document.getElementById('publicSupportAddress').textContent=address;
     document.getElementById('btnEmail').href='mailto:'+address+'?subject=IA%20Caf%C3%A9%20Support%20Request';

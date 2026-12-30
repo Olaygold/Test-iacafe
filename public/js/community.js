@@ -232,8 +232,11 @@
     }
     if (t === 'mine') return mine();
     items = d.items;
+    if(d.hosting===false){$('availability').textContent='New giveaways are paused. You can still check existing prizes.';return;}
+    $('slots').max=d.slots||100;$('slots').value=Math.min(+$('slots').value,+$('slots').max);
+    $('setup').dataset.budget=d.budget||1000000;
     $('availability').textContent = items.length
-      ? 'Select an available product and set the number of winners.'
+      ? `Up to ${$('slots').max} winners and ${money(+$('setup').dataset.budget*100)} per giveaway.`
       : 'No prizes available right now. Check back later.';
     if (!items.length) return;
     show('setup', true);
@@ -264,6 +267,7 @@
     run(async () => {
       const order = quote(),
         btn = e.target.querySelector('button');
+      if(order.unit*order.slots>Number($('setup').dataset.budget)*100)throw Error('Reduce the number of winners or prize amount.');
       btn.disabled = true;
       try {
         if (

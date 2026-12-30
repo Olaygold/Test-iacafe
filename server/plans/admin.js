@@ -29,14 +29,10 @@ const wrap = (f) => async (req, res) => {
     res.json({ success: true, ...(await f(req, req.session.admin.email)) });
   } catch (e) {
     if (!e.publicStatus) console.warn('Plan centre', e.code || e.name);
-    res
-      .status(e.publicStatus || 503)
-      .json({
-        success: false,
-        msg: e.publicStatus
-          ? e.message
-          : 'Catalogue unavailable. Check migration 012 and service permissions.',
-      });
+    res.status(e.publicStatus || 503).json({
+      success: false,
+      msg: e.publicStatus ? e.message : 'Catalogue unavailable. Check migration 012 and service permissions.',
+    });
   }
 };
 const page = (q) => int(Number(q.page || 1), 1, 100000);
@@ -48,13 +44,24 @@ router.get(
     const health = (await rows(pool, 'select * from cafe_ops.dp_providers order by id')).map((p) => {
       const { verified: secret, lease, ...safe } = p,
         a = providers.get(p.id);
-      return { ...safe, label: a?.label, env: a?.env, key: !!a?.key()?.trim(), authenticated: verified(p) };
+      return {
+        ...safe,
+        settings: require('./adapters').resolveSettings(p.id, p.settings),
+        label: a?.label,
+        env: a?.env,
+        key: !!a?.key()?.trim(),
+        authenticated: verified(p),
+      };
     });
     const groups = await rows(
       pool,
       `select provider,network,category,count(*)::int total,count(*) filter(where active)::int active,count(*) filter(where sellable)::int live,count(*) filter(where not approved)::int pending,count(*) filter(where not available)::int unavailable,count(*) filter(where cost is null)::int unverified,count(*) filter(where increased)::int increased,count(*) filter(where stale)::int stale,count(*) filter(where profit='loss')::int loss,count(*) filter(where profit='low')::int low,count(*) filter(where profit='zero')::int zero,count(*) filter(where blocked)::int blocked,count(*) filter(where web is null or api is null or web<=0 or api<=0)::int unpriced,count(*) filter(where missing)::int missing,count(*) filter(where not approved and created>=now()-interval '7 days')::int fresh from cafe_ops.dp_plans group by 1,2,3 order by 1,2,3`,
     );
     for (const g of groups) if (!health.find((p) => p.id === g.provider)?.authenticated) g.live = 0;
+    const legacy = await rows(
+      pool,
+      `select provider,count(*)::int total,count(*) filter(where active)::int active from public.api247_data_plans where provider in ('VTU 2','VTU 3') group by 1`,
+    );
     const gates = await rows(pool, 'select * from cafe_ops.dp_gates where blocked');
     const recent = await rows(
       pool,
@@ -66,6 +73,7 @@ router.get(
     );
     return {
       health,
+      legacy,
       groups,
       gates,
       recent,
@@ -77,6 +85,18 @@ router.get(
       checkout: process.env.CHECKOUT_ENABLED === 'true',
       api: process.env.FULFILL_UPSTREAM === 'true',
     };
+  }),
+);
+router.get(
+  '/saved',
+  wrap(async (req) => {
+    const offset = (page(req.query) - 1) * 30;
+    const items = await rows(
+      pool,
+      `select l.id,l.provider,l.name,l.network_name,l.validity,l.data_plan::text code,l.user_price,l.api_user_price,l.active,exists(select 1 from cafe_ops.dp_sources s join cafe_ops.dp_providers p on s.provider=p.id where p.alias=l.provider and s.network=l.network_id and s.code=l.data_plan::text and not s.missing) matched from public.api247_data_plans l where l.provider in ('VTU 2','VTU 3') order by l.id limit 31 offset $1`,
+      [offset],
+    );
+    return { items: items.slice(0, 30), more: items.length > 30 };
   }),
 );
 router.get(

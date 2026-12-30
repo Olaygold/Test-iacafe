@@ -590,7 +590,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ['Quick start', '/docs/getting-started'],
           ['Wallet', '/docs/wallet'],
           ['Airtime', '/docs/airtime'],
-          ['Budget data', '/docs/budget-data'],
+          ['Budget Data', '/docs/budget-data'],['Cable TV','/docs/cable'],
           ['Electricity', '/docs/electricity'],
           ['Recharge PINs', '/docs/epins'],
           ['Social', '/docs/smm'],
@@ -642,4 +642,16 @@ document.addEventListener('DOMContentLoaded', () => {
   dock.replaceChildren(...audience.map(shortcut));
   document.body.append(dock);
   document.body.classList.add('has-ia-dock');
+});
+
+;document.addEventListener('DOMContentLoaded',()=>{
+ if(!document.querySelector('ia-navigation')&&!['/','/terms','/landing','/about','/dashboard','/terms.html'].includes(location.pathname))return;
+ fetch('/api/support/address',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(x=>{
+ if(!x?.brand)return;
+ document.title=document.title.replace(/IA Caf[eé]/i,()=>x.brand);
+ document.querySelectorAll('ia-navigation a,.cafe-logo').forEach(a=>{for(const t of a.childNodes)if(t.nodeType===3&&/^IA CAFÉ$/i.test(t.textContent.trim()))t.textContent=x.brand});
+ const main=document.querySelector('main');if(!main)return;
+ const notice=/^\/terms/.test(location.pathname)?x.terms:x.notice;if(!notice)return;
+ const bar=document.createElement('aside');bar.className='owner-notice';const strong=document.createElement('strong');strong.textContent=x.brand;bar.append(strong,document.createTextNode(notice));main.prepend(bar)
+ }).catch(()=>{});
 });

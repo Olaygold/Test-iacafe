@@ -169,6 +169,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
     await request(held).post('/devapi/v1/airtime').expect(503);
     await run("update cafe_ops.switches set enabled=true where service='airtime'");
     await request(held).get('/devapi/v1/airtime').expect(204);
+    for(const name of ['business','decision','prizes']){await staff.get(base+name).expect(403);await post(staff,name,{}).expect(403)}
     await staff.get(base + 'health').expect(403);
     await post(staff, 'delivery', { id: 1 }).expect(403);
     await post(staff, 'reconcile', {}).expect(403);
@@ -825,6 +826,8 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
     },
   );
   await t.test('admin service controls, reports and review access', async () => {
+    const firstTV={service:'tv',enabled:true,revision:0,reason:'QA owner enables new service'};
+    await post(agent,'switches',firstTV).expect(200);await post(agent,'switches',firstTV).expect(409);await post(agent,'switches',{...firstTV,enabled:false,revision:1}).expect(200);
     const pause = { service: 'spin', revision: 1, enabled: false, reason: 'QA checkout pause' };
     await post(agent, 'switches', pause).expect(200);
     await post(agent, 'switches', pause).expect(409);
@@ -1586,6 +1589,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
         .expect(302)
         .expect('Location', '/admin/operations');
       await owner.get('/admin/operations').expect(200);
+      for(const legacy of ['josseyfey-refund','price-rules','smm-pannel','system-health','terms','virtual-accounts','webhooks','transactions','transactions/pending','data-plans','pricing','ck-plans','provider-sync','247api-plans','campaign','josseyfey-data'])await owner.get('/admin/'+legacy).expect(302).expect('Location',/^\/admin\//);
       await owner.get('/api/admin/ops/rates').expect(200);
       const menu = fs.readFileSync('admin/assets/partials/menu.html', 'utf8');
       for (const href of new Set([...menu.matchAll(/href="(\/admin\/[^"#]+)/g)].map((m) => m[1])))
@@ -1605,16 +1609,25 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       await customer.get('/dashboard').expect(200);
       await customer.get('/api/dashboard').expect(200);
       await customer.get('/api/withdrawal/config').expect(200);
+      if(process.env.EXTRA_READS)await require('./read-routes.cjs')({customer,visitor,owner,run});
+      await owner.get('/api/admin/ops/business').expect(200);
+      await customer.get('/api/support/address').expect(200);
+      for(const path of ['getting-started','wallet','airtime','data','budget-data','electricity','cable','betting','epins','smm','verify','a2c','orders','webhooks'])await customer.get('/docs/'+path).expect(200);
+      for(const path of ['/airtime','/tv','/data','/giveaways','/epins','/exam','/transactions','/fund','/spin','/profile','/support','/withdraw','/transfer','/electricity','/more','/airtime-to-cash','/airtime-cash','/refer','/tickets','/social-boost','/qr','/access','/bulk','/inbox','/schedules','/community'])await customer.get(path).expect(200).expect('Content-Type',/html/);
+      for(const path of ['overview','switches','activity','orders','review','customers','audit','team','api','usage','readiness','health'])await owner.get(base+path).expect(200);
+
       await customer
         .get('/data')
         .expect(200)
-        .expect(/Project Data/);
-      for (const path of ['/data3', '/data4'])
+        .expect(/Budget Data/);
+      for (const path of ['/data2','/datack','/josseyfey-data','/data3','/data4'])
         await customer.get(path).expect(302).expect('Location', '/data');
       await customer.get('/api/notifications').expect(200);
       assert.equal((await customer.get('/api/fund/fee-meta').expect(200)).body.paga_pct, 1.1);
       await customer.get('/api/admin/ops/me').expect(401);
-      await customer.get('/api/rbs/plans?network_id=1').expect(200);
+      await customer.get('/api/rbs/plans?network_id=1').expect(410);
+      await customer.get('/api/jossyfey/plans').expect(410);await customer.get('/api/data/ck/plans').expect(410);
+      await customer.get('/tv').expect(200).expect(/tvVerify/);await customer.get('/dashboard').expect(/href="\/tv"/);
       const created = (
         await customer
           .post('/api/dev/api-keys')
@@ -1679,7 +1692,7 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       const { convert, recent } = require('../lib/conversion');
       env.TWOFAST_API_KEY = secret();
       await run(`CREATE TABLE a2c_sessions(id int primary key, uid text, phone_number text, network_id int,network_name text,otp_verified boolean,client_id text,step int,expires_at timestamptz,updated_at timestamptz);
-    CREATE TABLE a2c_transactions(id serial,request_id text unique,uid text,phone_number text,network_id int,network_name text,amount numeric,charge_percent numeric,flat_fee numeric,total_charge numeric,payout_amount numeric,balance_before numeric,balance_after numeric,status text,provider text,provider_response jsonb,message text,completed_at timestamptz,created_at timestamptz default now());
+    CREATE TABLE IF NOT EXISTS a2c_transactions(id serial,request_id text unique,uid text,phone_number text,network_id int,network_name text,amount numeric,charge_percent numeric,flat_fee numeric,total_charge numeric,payout_amount numeric,balance_before numeric,balance_after numeric,status text,provider text,provider_response jsonb,message text,completed_at timestamptz,created_at timestamptz default now());
     insert into users(uid,balance) values('conv',0);
     insert into a2c_sessions select n,'conv','0800000000'||n,1,'mtn',true,'approved',2,now()+interval '10 minutes',now() from generate_series(1,7) n`);
       let sends = 0,
@@ -1740,11 +1753,14 @@ test('isolated PostgreSQL and HTTP integration', { skip: !process.env.CAFE_TEST_
       }
     },
   );
+ await t.test('Owner: versioned business profile, controls and pending decisions',async()=>{
+ await require('./owner.cjs')({run,pool,agent,post,base,app});
+ });
 });
 
-test('all ten switches on does not bypass the production hold, missing receipts or a bad origin', () => {
+test('all service switches on does not bypass the production hold, missing receipts or a bad origin', () => {
   const switches = require('../lib/serviceGate').services.map((service) => ({ service, enabled: true }));
-  assert.equal(switches.length, 10);
+  assert.equal(switches.length, 11);
   const env = {
     NODE_ENV: 'production',
     TWOFAST_API_KEY: 'fixture',
@@ -1759,8 +1775,8 @@ test('all ten switches on does not bypass the production hold, missing receipts 
   assert.ok(switches.every((x) => routes.some((r) => r.service === x.service)));
   assert.equal(routes.find((r) => r.route === 'Airtime · 2FAST').setting, 'Prerequisites present');
   assert.match(routes.find((r) => r.route === 'Developer airtime').action, /FULFILL/);
-  assert.match(routes.find((r) => r.route === 'ClubKonnect').action, /origin/);
-  assert.match(routes.find((r) => r.route === 'Managed data').action, /eligible/);
+  assert.match(routes.find((r) => r.route === 'Cable TV').action, /VTU_TOKEN/);
+  assert.match(routes.find((r) => r.route === 'Budget Data').action, /eligible/);
   assert.equal(require('../lib/paymentState').label('unknown'), 'Requires review');
   assert.equal(require('../lib/paymentState').state('reversed-api'), 'reversed');
 });

@@ -82,7 +82,7 @@ const { chromium } = require('playwright'),
         await p.click('.baymenu');
         await p.waitForSelector('#baydrawer [data-ia-theme]');
         await p.keyboard.press('Escape');
-        assert.equal(await p.locator('.ia-collections [aria-current]').innerText(), 'Project Data');
+        assert.equal(await p.locator('main h1').innerText(),'Budget Data');assert.equal(await p.locator('.ia-collections').count(),0);
       }
       console.log('PASS persisted theme and 360px width', page);
     }

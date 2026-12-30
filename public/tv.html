@@ -1,3 +1,84 @@
-<!doctype html><html class="atlas public-tv bs ui-kit bay" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TV subscriptions · IA Café</title>  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head><body><ia-navigation data-page="tv"></ia-navigation><script src="/js/navigation.js"></script><main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>TV subscriptions</h1><p>Service availability</p></div></div><section class="ia-closed"><strong>Not accepting orders</strong><h2>Already made a payment?</h2><p>We’re not accepting new orders. If you made a TV subscription, open your history and check its status. If it’s pending, don’t pay again. Share the reference with support, never your wallet PIN.</p><nav aria-label="Next steps"><a class="a-btn " href="/transactions">View history</a><a class="a-btn line" href="/more">Other services</a><a class="a-btn line" href="/support">Get help</a></nav></section></main></body></html>
+<!doctype html>
+<html class="atlas public-tv bs ui-kit bay" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cable TV · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/payment-state.js"></script>
+    <script src="/js/atlas.js"></script>
+  </head>
+  <body>
+    <ia-navigation data-page="tv"></ia-navigation>
+    <script src="/js/navigation.js"></script>
+    <main class="baymain">
+      <div class="bayheading">
+        <a href="/dashboard" aria-label="Back to dashboard"
+          ><svg
+            aria-hidden="true"
+            class="lucide lucide-arrow-left"
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m12 19-7-7 7-7" />
+            <path d="M19 12H5" /></svg
+        ></a>
+        <div>
+          <h1>Cable TV</h1>
+          <p>Renew your subscription or change your package.</p>
+        </div>
+      </div>
+      <form id="tvForm" class="baypanel">
+        <fieldset id="tvAccount">
+          <legend>1 · Verify account</legend>
+          <label
+            >TV provider<select id="tvService">
+              <option value="dstv">DStv</option>
+              <option value="gotv">GOtv</option>
+              <option value="startimes">StarTimes</option>
+              <option value="showmax">Showmax</option>
+            </select></label
+          ><label
+            >Smartcard, IUC or phone number<input
+              inputmode="numeric"
+              pattern="[0-9]{6,16}"
+              maxlength="16"
+              id="tvId"
+              required /></label
+          ><button type="button" class="a-btn" id="tvVerify">Verify account</button>
+        </fieldset>
+        <fieldset hidden disabled id="tvDetails">
+          <legend>2 · Subscription</legend>
+          <strong id="tvName"></strong
+          ><label
+            >Subscription<select id="tvType">
+              <option value="change">Change package</option>
+              <option value="renew">Renew current package</option>
+            </select></label
+          ><label>Package<select id="tvPlan" required></select></label>
+          <p id="tvTotal"></p>
+          <label
+            >Transaction PIN<input
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              autocomplete="off"
+              id="tvPin"
+              required /></label
+          ><button class="a-btn" id="tvPay">Pay</button>
+        </fieldset>
+        <p role="status" id="tvStatus"></p>
+        <a href="/transactions">View transaction history →</a>
+      </form>
+    </main>
+    <script src="/js/cable-tv.js"></script>
+  </body>
+</html>

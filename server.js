@@ -60,7 +60,7 @@ const routes = {
   smm:            require('./routes/smm_pannel'),
   clubkonnect:    require('./routes/data.clubkonnect'),
   exampins:       require('./routes/exampins'),
-  data2:          require('./routes/data2'),
+
   airtimeCash:    require('./routes/airtime-cash'),
   airtimeWebhook: require('./routes/webhooks.airtime'),
   api247:         require('./routes/data.247api'),
@@ -68,7 +68,7 @@ const routes = {
   announcements:  require('./routes/announcements'),
   tickets:        require('./routes/tickets'),
   pricing:        require('./routes/pricing'),
-  rbs:            require('./routes/data.rbsapi'),
+
   a2c:            require('./routes/airtime-to-cash'),
   transfer:       require('./routes/transfer'),
   aspfiyWebhook:  require('./routes/aspfiy-webhook'),
@@ -88,7 +88,7 @@ const adminRoutes = {
   sessions:        require('./server/sessions.admin'),
   system:          require('./server/system.admin'),
   transactions:    require('./server/transactions.admin'),
-  josseyfeyData:   require('./server/josseyfey-data.admin'),
+
   josseyfeyRefund: require('./server/jossyfey-refund.admin'),
   smm:             require('./server/smm.admin'),
   ck:              require('./server/ck.admin'),
@@ -473,10 +473,10 @@ app.use(['/api','/admin','/spin','/login','/register','/forgot','/reset','/examp
   next();
 });
 const pinLimiter=rateLimit({windowMs:900000,max:8,skipSuccessfulRequests:true,keyGenerator:req=>String(req.session?.user?.uid||req.ip),message:{success:false,msg:'Too many attempts. Wait 15 minutes.'}});
-app.use(['/api/hub/bulk/:batch/confirm','/api/hub/schedules','/api/hub/auth/disconnect','/api/hub/auth/start','/api/community/host','/api/tickets/purchase','/api/transactions/:id/email','/api/electricity/purchase','/exampins/purchase','/api/epins','/api/profile/password','/api/transfer/send','/api/transfer/send-external','/api/data/ck/buy','/spin/buy','/api/smm/order','/api/profile/pin','/api/set-pin','/api/v2/airtime','/api/247/purchase','/api/rbs/purchase','/api/jossyfey/purchase'],(req,res,next)=>req.method==='POST'&&req.session?.user?pinLimiter(req,res,next):next());
+app.use(['/api/hub/bulk/:batch/confirm','/api/hub/schedules','/api/hub/auth/disconnect','/api/hub/auth/start','/api/community/host','/api/tickets/purchase','/api/transactions/:id/email','/api/electricity/purchase','/exampins/purchase','/api/epins','/api/profile/password','/api/transfer/send','/api/transfer/send-external','/api/tv/purchase','/spin/buy','/api/smm/order','/api/profile/pin','/api/set-pin','/api/v2/airtime','/api/247/purchase'],(req,res,next)=>req.method==='POST'&&req.session?.user?pinLimiter(req,res,next):next());
 app.use('/api/admin',adminApiLimiter);
 require('./lib/serviceGate')(app,pool);
-app.post('/api/data/ck/plans/upsert',requireAdmin);
+app.use(['/api/jossyfey','/api/rbs','/api/admin/josseyfey-data','/api/admin/ck/plans','/api/admin/ck/plan'],(_,res)=>res.status(410).json({success:false,msg:'Only Budget Data is available.'}));
 app.use('/api/airtime-cash/admin',requireAdmin);
 require('./server/operations').mount(app,pool,requireAdmin,sendAdminPage);
 require('./server/vouchers').mount(app,pool,requireAdmin,routes);
@@ -486,7 +486,8 @@ app.use('/api/transactions',  routes.transactions);
 app.use('/api/referral/admin',requireAdmin);
 app.use('/api/referral',      routes.referral);        // ← NEW v5.0
 const unavailable = require('./lib/unavailable');
-app.use(['/api/tv','/api/requery','/api/data/plans','/api/data/purchase'],unavailable);
+app.use('/api/tv',require('./routes/tv'));
+app.use(['/api/requery','/api/data/plans','/api/data/purchase'],unavailable);
 app.post('/betting*',unavailable);
 app.use('/spin',              routes.spin);
 app.use('/api/electricity',   routes.electricity);
@@ -495,10 +496,10 @@ app.use('/api/hub', require('./server/hub').router(pool));
 app.use('/api/admin/hub',require('./server/hub/admin')(pool));
 app.use('/api/profile',       routes.profile);
 app.use('/api/dev',           routes.dev);
-app.use('/api/jossyfey',      routes.data2);
+
 app.use('/api/withdrawal',    routes.withdrawal);
 app.use('/api/smm',           routes.smm);
-app.use('/api/data/ck',       routes.clubkonnect);
+app.use('/api/data/ck',(req,res,next)=>/^\/(callback|requery)\/?$/i.test(req.path)?next():res.sendStatus(410),routes.clubkonnect);
 app.use('/api/airtime-cash',  routes.airtimeCash);
 
 app.use('/api/247',           routes.api247);
@@ -507,7 +508,7 @@ app.use('/api/announcements', routes.announcements);
 app.use('/api/tickets',       routes.tickets.router);
 app.use('/api/community', require('./routes/community')(pool));
 app.use('/api/pricing',       routes.pricing);
-app.use('/api/rbs', routes.rbs, routes.api247);
+
 app.use('/exampins',          routes.exampins);
 app.use('/api/support',       supportRoutes);
 app.use('/api/maintenance',   maintenanceRoutes);
@@ -538,7 +539,7 @@ app.use('/api/admin/system',           adminRoutes.system);
 app.use('/api/admin/analysis',         adminRoutes.analysis);
 app.use('/api/admin/users',            adminRoutes.users);
 app.use('/api/admin/transactions',     adminRoutes.transactions);
-app.use('/api/admin/josseyfey-data',   adminRoutes.josseyfeyData);
+
 app.use('/api/admin/jossyfey',         adminRoutes.josseyfeyRefund);
 app.use('/api/admin/plan-centre',require('./server/plans/admin'));
 app.use('/api/admin/email',            adminRoutes.email);
@@ -593,7 +594,7 @@ app.get('/register', (req, res) => {
 });
 
 app.get('/receipt', requireAuth, (_,res)=>res.redirect('/transactions'));
-app.get('/josseyfey-data', requireAuth, (_,res)=>res.redirect('/data2'));
+
 app.get('/privacy',(_,res)=>res.redirect('/terms#privacy'));
 app.get('/refunds',(_,res)=>res.redirect('/terms#refunds'));
 app.get('/services',(_,res)=>res.redirect('/#services'));
@@ -625,16 +626,16 @@ app.get('/dashboard', requireAuth, async (req, res) => {
 });
 
 // One customer catalogue. Old 247 collection bookmarks resolve to the managed page.
-app.get(['/data','/data3','/data4'],requireAuth,(req,res)=>{
+app.get(['/data','/data2','/data3','/data4','/datack','/josseyfey-data','/budget-data'],requireAuth,(req,res)=>{
  if(req.path!=='/data')return res.redirect('/data');
  return sendPageWithLoader(res,path.join(publicDir,'data.html'));
 });
 // ── Protected pages list ──────────────────────────────
 [
   'betting', 'spin', 'fund', 'airtime', 'transactions',
-  'electricity', 'tv', 'epins', 'profile', 'support', 'data2',
+  'electricity', 'tv', 'epins', 'profile', 'support',
   'withdraw', 'task', 'airtime-cash', 'airtime-to-cash', 'social-boost',
-  'datack','more', 'exam', 'transfer', 'refer',
+  'more', 'exam', 'transfer', 'refer',
 ].forEach(page => {
   app.get(`/${page}`, requireAuth, (req, res) => {
     sendPageWithLoader(res, path.join(publicDir, `${page}.html`));
@@ -686,14 +687,17 @@ app.get('/admin', (req, res) => {
 });
 
 app.get(['/admin/transactions','/admin/transactions/pending','/admin/jossyfey-refund'],requireAdmin,(req,res)=>res.redirect('/admin/operations#'+(req.path.endsWith('transactions')?'orders':'review')+(req.query.request_id?'?q='+encodeURIComponent(String(req.query.request_id).slice(0,80)):'')));
-app.get('/admin/data-plans',requireAdmin,(_,res)=>res.redirect('/admin/plan-centre'));
+app.get(['/admin/data-plans','/admin/ck-plans','/admin/josseyfey-data'],requireAdmin,(_,res)=>res.redirect('/admin/plan-centre'));
+// Compatibility links from the original admin navigation. Keep payment and account writes in their dedicated tools.
+const ownerLinks={ 'josseyfey-refund':'operations#review','price-rules':'operations#rates','smm-pannel':'smm-pricing','system-health':'operations#health','terms':'operations#business','virtual-accounts':'user','webhooks':'operations#deliveries'};
+for(const [slug,target] of Object.entries(ownerLinks))app.get('/admin/'+slug,requireAdmin,(_,res)=>res.redirect('/admin/'+target));
 // ── Existing admin pages ──────────────────────────────
 [
   'vouchers', 'dashboard', 'analysis', 'user', 'transactions', 'airtime-cash',
   'notifications', 'manual-funding', 'spin-chance',
   'data-plans', 'api-keys',
-  'referrals', 'sessions', 'josseyfey-data',
-  'jossyfey-refund','hub', 'plan-centre', 'emails', 'smm-pricing', 'ck-plans', 'ck-transactions',
+  'referrals', 'sessions',
+  'jossyfey-refund','hub', 'plan-centre', 'emails', 'smm-pricing', 'ck-transactions',
   'maintenance',
 ].forEach(page => {
   app.get(`/admin/${page}`, requireAdmin, (req, res) => {

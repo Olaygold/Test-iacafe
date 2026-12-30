@@ -296,7 +296,7 @@ const evidence = {};
       await click('[for=targetSegment]');
       await wait('#segmentValue');
     });
-    for (const name of ['tv', 'betting', 'docs/data', 'docs/betting', 'docs/cable'])
+    for (const name of ['betting', 'docs/data', 'docs/betting'])
       await check('/' + name, 'Retired state, no checkout, recovery destination', async () => {
         const target =
           name === 'docs/data'
@@ -317,13 +317,7 @@ const evidence = {};
       await expectRequest(() => click('[data-filter=airtime]'), 'type=airtime');
       assert.equal(await el('#f_type').inputValue(), 'airtime');
     });
-    await check('/data', 'Project Data links to both retained collections', async () => {
-      for (const dest of ['data2', 'datack']) {
-        await click(`main a[href="/${dest}"]`);
-        await p.waitForURL('**/' + dest);
-        await p.goto('https://local.test/data');
-      }
-    });
+    await check('/data','Budget Data only',async()=>{assert.equal(await el('main h1').innerText(),'Budget Data');assert.equal(await p.locator('.ia-collections').count(),0)});
     await check('/more', 'Five dock shortcuts navigate to their matching screens', async () => {
       for (const dest of ['dashboard', 'transactions', 'support', 'profile', 'more']) {
         await click(`.dock a[href="/${dest}"]`);
@@ -391,7 +385,6 @@ const evidence = {};
       'spin-chance',
       'smm-pricing',
       'airtime-cash',
-      'ck-plans',
     ])
       await check('/admin/' + name, 'Search sent as a read-only request', async () => {
         const field = name === 'transactions/pending' ? '#searchInput' : '#q';

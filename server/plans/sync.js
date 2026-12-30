@@ -24,6 +24,13 @@ async function apply(c, actor, why, p, list, stats) {
     groups.set(k, [...(groups.get(k) || []), l]);
   }
   const received = new Set(list.map(key));
+  if (
+    p.id === '2fast' &&
+    process.env.TWOFAST_9MOBILE !== 'true' &&
+    !list.some((x) => x.network === 3) &&
+    existing.some((x) => x.network === 3 && !x.missing)
+  )
+    throw require('./adapters').failure('review_fourth_network');
   const changed =
     list.some((n) => {
       const old = before.get(key(n));
@@ -208,9 +215,22 @@ async function sync(pool, { id, actor, why, test = false, scheduled = false }, i
     if (scheduled && (!p.due || !p.settings.minutes)) return;
     await c.query('update cafe_ops.dp_providers set attempt=now() where id=$1', [id]);
     started = true;
-    api = client(id, p.settings, io);
+    const resolved = require('./adapters').resolveSettings(id, p.settings);
+    const includeFourth =
+      id === '2fast' &&
+      !!(await one(
+        c,
+        `select 1 from cafe_ops.dp_sources where provider='2fast' and network=3 and not missing limit 1`,
+      ));
+    api = client(id, includeFourth ? { ...resolved, includeFourth } : resolved, io);
     const list = await api.catalogue();
     stats.fetched = list.length;
+    stats.networks = Object.fromEntries(
+      Object.entries(networks).map(([n, label]) => [
+        label,
+        list.filter((x) => x.network === Number(n)).length,
+      ]),
+    );
     stats.requests = api.count;
     await c.query('begin');
     inTx = true;
@@ -218,6 +238,12 @@ async function sync(pool, { id, actor, why, test = false, scheduled = false }, i
     const current = await one(c, 'select * from cafe_ops.dp_providers where id=$1 for update', [id]);
     check(lease === current.lease && same(p.settings, current.settings), 'Settings changed during sync', 409);
     if (!test) {
+      if (!same(resolved, p.settings)) {
+        check(!p.verified && !p.settings.enabled, 'Review provider settings first.', 409);
+        await c.query('update cafe_ops.dp_providers set settings=$2 where id=$1', [id, resolved]);
+        p.settings = resolved;
+        await event(c, 'settings', actor, 'First import: original 247API route and Token authentication', id);
+      }
       const rotation = p.verified && p.verified !== fingerprint(id, p.settings);
       if (rotation) {
         stats.snapshot = (await backup(c, actor, 'Before credential rotation · ' + id)).seq;
@@ -249,7 +275,17 @@ async function sync(pool, { id, actor, why, test = false, scheduled = false }, i
       inTx = false;
     }
     if (!started) throw e;
-    const error = e.issue || (e.publicStatus ? 'settings_changed' : 'import_rolled_back');
+    const error =
+      e.issue ||
+      (e.publicStatus
+        ? 'settings_changed'
+        : {
+            42501: 'database_permission',
+            23505: 'catalogue_id_conflict',
+            '42P01': 'missing_table',
+            42703: 'missing_column',
+            57014: 'database_timeout',
+          }[e.code] || 'import_rolled_back');
     const failed = {
       test,
       ok: false,

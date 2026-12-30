@@ -12,7 +12,12 @@ module.exports = ({ router, pool, allow, handle, check, reason, writeLog }) => {
   get(
     'switches',
     'owner',
-    async () => (await pool.query('SELECT * FROM cafe_ops.switches ORDER BY service')).rows,
+    async () =>
+      (
+        await pool.query(
+          `select service,enabled,revision from cafe_ops.switches union all select 'tv',false,0 where not exists(select 1 from cafe_ops.switches where service='tv') order by service`,
+        )
+      ).rows,
   );
   router.post(
     '/switches',
@@ -22,10 +27,15 @@ module.exports = ({ router, pool, allow, handle, check, reason, writeLog }) => {
         why = reason(req.body);
       check(typeof service === 'string' && typeof enabled === 'boolean' && Number.isInteger(revision));
       await atomic(pool, async (c) => {
-        const changed = await c.query(
-          'UPDATE cafe_ops.switches SET enabled=$2,revision=revision+1 WHERE service=$1 AND revision=$3 AND enabled<>$2 RETURNING revision',
-          [service, enabled, revision],
-        );
+        const changed =
+          service === 'tv' && revision === 0 && enabled
+            ? await c.query(
+                `insert into cafe_ops.switches(service,enabled) values('tv',true) on conflict do nothing returning revision`,
+              )
+            : await c.query(
+                'UPDATE cafe_ops.switches SET enabled=$2,revision=revision+1 WHERE service=$1 AND revision=$3 AND enabled<>$2 RETURNING revision',
+                [service, enabled, revision],
+              );
         check(changed.rowCount === 1, 409, 'Service changed. Refresh first.');
         await writeLog(
           c,

@@ -1,4 +1,3 @@
-
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
@@ -8,15 +7,9 @@ const { pool } = require('../db');
 const EXO_API_URL = process.env.EXO_API_URL || 'https://exosupplier.com/api/v2';
 const EXO_API_KEY = process.env.EXO_API_KEY;
 
-const CK_USER_ID = process.env.CLUBKONNECT_USER_ID;
-const CK_API_KEY = process.env.CLUBKONNECT_API_KEY;
-const CK_BASE    = 'https://www.nellobytesystems.com';
-
-const A247_BASE    = process.env.A247_BASE    || 'https://247api.com.ng/';
-const A247_API_KEY = process.env.A247_API_KEY || '';
-
-const AMAKSUB_CONTRACT_ID = process.env.AMAKSUB_CONTRACT_ID || ''; // VTU 3
-const EXAMPIN_TOKEN       = process.env.EXAMPIN_TOKEN       || ''; // Exampin
+const A247_BASE = 'https://247api.com.ng';
+const A247_API_KEY = process.env.A247_API_KEY || process.env.API_247_API_KEY || '';
+const EXAMPIN_TOKEN = process.env.EXAMPIN_TOKEN || ''; // Exampin
 
 // ─── Low balance alert threshold (NGN) ───────────────────────────────────────
 const LOW_BALANCE_THRESHOLD = Number(process.env.LOW_BALANCE_THRESHOLD) || 5000;
@@ -31,27 +24,29 @@ function safeFloat(val) {
 async function fetchBalance(name, role, fetchFn) {
   try {
     const { balance, currency, extra } = await fetchFn();
+    if (balance == null || String(balance).trim() === '' || !Number.isFinite(Number(balance)))
+      throw Error('Unconfirmed wallet');
     return {
       name,
       role,
-      balance:  safeFloat(balance),
+      balance: safeFloat(balance),
       currency: currency || 'NGN',
-      status:   'ok',
-      low:      safeFloat(balance) < LOW_BALANCE_THRESHOLD,
-      extra:    extra || null,
-      error:    null
+      status: 'ok',
+      low: safeFloat(balance) < LOW_BALANCE_THRESHOLD,
+      extra: extra || null,
+      error: null,
     };
   } catch (err) {
-    console.warn(`[Analytics] ${name} balance error:`, err?.response?.data || err.message);
+    console.warn(`[Analytics] ${name} balance error:`, err.code || 'unavailable');
     return {
       name,
       role,
-      balance:  0,
+      balance: null,
       currency: 'NGN',
-      status:   'error',
-      low:      true,
-      extra:    null,
-      error:    err?.response?.data?.message || err.message || 'Unknown error'
+      status: 'error',
+      low: true,
+      extra: null,
+      error: 'Balance unavailable',
     };
   }
 }
@@ -67,55 +62,20 @@ router.get('/', async (req, res) => {
     }
 
     // ── Fetch ALL provider balances in parallel ───────────────────────────────
-    const [
-      josseyResult,
-      exoResult,
-      ckResult,
-      a247Result,
-      amaksubResult,
-      exampinResult
-    ] = await Promise.all([
-
-      // ── Jossey VTU ───────────────────────────────────────────────────────────
-      fetchBalance('Jossey VTU', 'vtu', async () => {
-        if (!process.env.DATAVTU_KEY) throw new Error('Missing DATAVTU_KEY');
-        const r = await axios.get('https://jossyfeydataservices.com.ng/api/balance', {
-          headers: { Authorization: `Token ${process.env.DATAVTU_KEY}` },
-          timeout: 10000
-        });
-        return { balance: r.data?.data?.funds, currency: 'NGN' };
-      }),
-
+    const [exoResult, a247Result, amaksubResult, exampinResult] = await Promise.all([
       // ── EXO Supplier ─────────────────────────────────────────────────────────
       fetchBalance('EXO Supplier', 'vtu', async () => {
         if (!EXO_API_KEY) throw new Error('Missing EXO_API_KEY');
         const payload = new URLSearchParams({ key: EXO_API_KEY, action: 'balance' });
         const r = await axios.post(EXO_API_URL, payload.toString(), {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          timeout: 10000
+          maxRedirects: 0,
+          timeout: 10000,
         });
         return {
-          balance:  r.data?.balance,
-          currency: r.data?.currency || 'NGN'
+          balance: r.data?.balance,
+          currency: r.data?.currency || 'NGN',
         };
-      }),
-
-      // ── ClubKonnect ──────────────────────────────────────────────────────────
-      fetchBalance('ClubKonnect', 'vtu', async () => {
-        if (!CK_USER_ID || !CK_API_KEY) throw new Error('Missing ClubKonnect credentials');
-        const r = await axios.get(`${CK_BASE}/APIWalletBalanceV1.asp`, {
-          params:  { UserID: CK_USER_ID, APIKey: CK_API_KEY },
-          timeout: 10000
-        });
-        let balance = 0;
-        if (typeof r.data === 'string') {
-          const n = parseFloat(r.data);
-          if (isNaN(n)) throw new Error(`ClubKonnect response: ${r.data}`);
-          balance = n;
-        } else {
-          balance = r.data?.balance ?? 0;
-        }
-        return { balance, currency: 'NGN' };
       }),
 
       // ── 247API ───────────────────────────────────────────────────────────────
@@ -124,42 +84,34 @@ router.get('/', async (req, res) => {
         const r = await axios.get(`${A247_BASE}/api/user`, {
           headers: {
             Authorization: `Token ${A247_API_KEY}`,
-            Accept:        'application/json'
+            Accept: 'application/json',
           },
-          timeout: 10000
+          maxRedirects: 0,
+          timeout: 10000,
         });
-        const data   = r.data || {};
-        const wallet = data.wallet ?? data.user?.wallet ?? 0;
+        const data = r.data || {};
+        const wallet = data.wallet ?? data.user?.wallet;
         return {
-          balance:  wallet,
+          balance: wallet,
           currency: 'NGN',
-          extra:    { user: data.user || null }
+          extra: { user: data.user?.name ? { name: data.user.name } : null },
         };
       }),
 
       // ── Amaksub — VTU 3 ──────────────────────────────────────────────────────
-      fetchBalance(require('../lib/twofast').key()?'2FAST':'Amaksub', 'VTU 3', async () => {
-        const fast=require('../lib/twofast');
-        if(fast.key()){const {data}=await axios.get(fast.base+'/get-wallet-balance',{headers:{Authorization:'Bearer '+fast.key()},maxRedirects:0,timeout:10000});if(data.status!=='success'||!Number.isFinite(Number(data.balance)))throw Error('Balance unavailable');return {balance:data.balance,currency:'NGN'}}
-        if (!AMAKSUB_CONTRACT_ID) throw new Error('Missing AMAKSUB_CONTRACT_ID');
-        const r = await axios.post(
-          'https://api.amaksub.com/Info',
-          {},
-          {
-            headers: {
-              'x-contract-id': AMAKSUB_CONTRACT_ID,
-              'Content-Type':  'application/json'
-            },
-            timeout: 10000
-          }
-        );
-        if (r.data?.status === 'error') {
-          throw new Error(r.data?.message || 'Amaksub error');
+      fetchBalance('2FAST', 'VTU 3', async () => {
+        const fast = require('../lib/twofast');
+        if (fast.key()) {
+          const { data } = await axios.get(fast.base + '/get-wallet-balance', {
+            headers: { Authorization: 'Bearer ' + fast.key() },
+            maxRedirects: 0,
+            timeout: 10000,
+          });
+          if (data.status !== 'success' || !Number.isFinite(Number(data.balance)))
+            throw Error('Balance unavailable');
+          return { balance: data.balance, currency: 'NGN' };
         }
-        return {
-          balance:  r.data?.balance,
-          currency: r.data?.currency || 'NGN'
-        };
+        throw Error('Missing TWOFAST_API_KEY');
       }),
 
       // ── Exampin (NaijaResultPins) ─────────────────────────────────────────────
@@ -167,45 +119,40 @@ router.get('/', async (req, res) => {
         if (!EXAMPIN_TOKEN) throw new Error('Missing EXAMPIN_TOKEN');
         const r = await axios.get('https://www.naijaresultpins.com/api/v1/account', {
           headers: {
-            Authorization:  `Bearer ${EXAMPIN_TOKEN}`,
-            'Content-Type': 'application/json'
+            Authorization: `Bearer ${EXAMPIN_TOKEN}`,
+            'Content-Type': 'application/json',
           },
-          timeout: 10000
+          maxRedirects: 0,
+          timeout: 10000,
         });
         const data = Array.isArray(r.data) ? r.data[0] : r.data;
         if (!data) throw new Error('Empty response from Exampin');
         return {
-          balance:  data.wallet_balance,
+          balance: data.wallet_balance,
           currency: 'NGN',
           extra: {
             firstname: data.firstname || null,
-            lastname:  data.lastname  || null
-          }
+            lastname: data.lastname || null,
+          },
         };
-      })
-
+      }),
     ]);
 
     // ── Build providers summary ───────────────────────────────────────────────
-    const providers = [
-      josseyResult,
-      exoResult,
-      ckResult,
-      a247Result,
-      amaksubResult,
-      exampinResult
-    ];
+    const providers = [exoResult, a247Result, amaksubResult, exampinResult];
 
-    const totalProviderFunds = providers.reduce((sum, p) => sum + p.balance, 0);
+    const totalProviderFunds = providers
+      .filter((p) => p.status === 'ok' && p.currency === 'NGN')
+      .reduce((sum, p) => sum + p.balance, 0);
 
     const lowBalanceAlerts = providers
-      .filter(p => p.low || p.status === 'error')
-      .map(p => ({
+      .filter((p) => p.low || p.status === 'error')
+      .map((p) => ({
         provider: p.name,
-        role:     p.role,
-        balance:  p.balance,
-        status:   p.status,
-        error:    p.error || null
+        role: p.role,
+        balance: p.balance,
+        status: p.status,
+        error: p.error || null,
       }));
 
     // ── DB queries — all from "transactions" table — all in parallel ──────────
@@ -222,13 +169,10 @@ router.get('/', async (req, res) => {
       activeUsersRes,
       categoryStatusRes,
       revenueRes,
-      totalTxnTodayRes
+      totalTxnTodayRes,
     ] = await Promise.all([
-
       // Total user wallet balance
-      pool.query(
-        'SELECT COALESCE(SUM(balance::numeric), 0) AS total FROM users'
-      ),
+      pool.query('SELECT COALESCE(SUM(balance::numeric), 0) AS total FROM users'),
 
       // Today deposits
       pool.query(
@@ -238,14 +182,14 @@ router.get('/', async (req, res) => {
          FROM transactions
          WHERE type = $1
            AND created_at >= $2`,
-        ['deposit', today]
+        ['deposit', today],
       ),
 
       // Transaction status breakdown (all time)
       pool.query(
         `SELECT status, COUNT(*) AS count
          FROM transactions
-         GROUP BY status`
+         GROUP BY status`,
       ),
 
       // Top 5 users by balance
@@ -253,27 +197,25 @@ router.get('/', async (req, res) => {
         `SELECT full_name, balance::numeric AS balance
          FROM users
          ORDER BY balance DESC
-         LIMIT 5`
+         LIMIT 5`,
       ),
 
       // Total registered users
-      pool.query(
-        'SELECT COUNT(*) AS count FROM users'
-      ),
+      pool.query('SELECT COUNT(*) AS count FROM users'),
 
       // New users today
       pool.query(
         `SELECT COUNT(*) AS count
          FROM users
          WHERE created_at >= $1`,
-        [today]
+        [today],
       ),
 
       // Active users — transacted in last 7 days
       pool.query(
         `SELECT COUNT(DISTINCT uid) AS count
          FROM transactions
-         WHERE created_at >= NOW() - INTERVAL '7 days'`
+         WHERE created_at >= NOW() - INTERVAL '7 days'`,
       ),
 
       // Orders by product (service_id) + status — today
@@ -287,7 +229,7 @@ router.get('/', async (req, res) => {
          WHERE type != 'deposit'
            AND created_at >= $1
          GROUP BY category, status`,
-        [today]
+        [today],
       ),
 
       // Revenue today — completed transactions only
@@ -297,7 +239,7 @@ router.get('/', async (req, res) => {
          WHERE status IN ('completed-api', 'success', 'delivered', 'completed')
            AND type != 'deposit'
            AND created_at >= $1`,
-        [today]
+        [today],
       ),
 
       // Total transactions today (excluding deposits)
@@ -306,9 +248,8 @@ router.get('/', async (req, res) => {
          FROM transactions
          WHERE type != 'deposit'
            AND created_at >= $1`,
-        [today]
-      )
-
+        [today],
+      ),
     ]);
 
     // ── Process DB results ────────────────────────────────────────────────────
@@ -316,7 +257,7 @@ router.get('/', async (req, res) => {
 
     const todayDeposits = {
       count: parseInt(depositsRes.rows[0]?.count, 10) || 0,
-      total: safeFloat(depositsRes.rows[0]?.total)
+      total: safeFloat(depositsRes.rows[0]?.total),
     };
 
     // Transaction status map
@@ -325,15 +266,15 @@ router.get('/', async (req, res) => {
       return acc;
     }, {});
 
-    const topUsers = topUsersRes.rows.map(u => ({
+    const topUsers = topUsersRes.rows.map((u) => ({
       full_name: u.full_name,
-      balance:   safeFloat(u.balance)
+      balance: safeFloat(u.balance),
     }));
 
     const userStats = {
-      total:              parseInt(totalUsersRes.rows[0]?.count,  10) || 0,
-      new_today:          parseInt(newUsersRes.rows[0]?.count,    10) || 0,
-      active_last_7_days: parseInt(activeUsersRes.rows[0]?.count, 10) || 0
+      total: parseInt(totalUsersRes.rows[0]?.count, 10) || 0,
+      new_today: parseInt(newUsersRes.rows[0]?.count, 10) || 0,
+      active_last_7_days: parseInt(activeUsersRes.rows[0]?.count, 10) || 0,
     };
 
     // Order breakdown by category (service_id or product)
@@ -341,9 +282,7 @@ router.get('/', async (req, res) => {
     for (const row of categoryStatusRes.rows) {
       const cat = row.category || 'unknown';
       // Simplify category name for display
-      const displayCat = cat
-        .replace(/-/g, ' ')
-        .replace(/\b\w/g, c => c.toUpperCase());
+      const displayCat = cat.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
       if (!orderBreakdown[displayCat]) {
         orderBreakdown[displayCat] = {};
@@ -351,7 +290,7 @@ router.get('/', async (req, res) => {
       orderBreakdown[displayCat][row.status] = parseInt(row.count, 10);
     }
 
-    const todayRevenue     = safeFloat(revenueRes.rows[0]?.total);
+    const todayRevenue = safeFloat(revenueRes.rows[0]?.total);
     const totalOrdersToday = parseInt(totalTxnTodayRes.rows[0]?.count, 10) || 0;
 
     // ── Cache 60 seconds ──────────────────────────────────────────────────────
@@ -367,21 +306,19 @@ router.get('/', async (req, res) => {
       lowBalanceAlerts,
       alerts: {
         lowBalanceCount: lowBalanceAlerts.length,
-        threshold:       LOW_BALANCE_THRESHOLD,
-        hasIssues:       lowBalanceAlerts.length > 0
+        threshold: LOW_BALANCE_THRESHOLD,
+        hasIssues: lowBalanceAlerts.length > 0,
       },
 
       // ── Legacy fields — keeps old dashboard working ───────────────────────────
-      josseyBalance:  josseyResult.balance,
-      exoBalance:     exoResult.balance,
-      exoCurrency:    exoResult.currency || 'NGN',
-      ckBalance:      ckResult.balance,
+      exoBalance: exoResult.balance,
+      exoCurrency: exoResult.currency || 'NGN',
       a247: {
         wallet: a247Result.balance,
-        user:   a247Result.extra?.user || null
+        user: a247Result.extra?.user || null,
       },
-      amaksubBalance: amaksubResult.balance,  // VTU 3
-      exampinBalance: exampinResult.balance,  // Exampin
+      amaksubBalance: amaksubResult.balance, // VTU 3
+      exampinBalance: exampinResult.balance, // Exampin
 
       // ── User stats ────────────────────────────────────────────────────────────
       totalUserBalance,
@@ -397,9 +334,8 @@ router.get('/', async (req, res) => {
       // ── Order stats (from transactions table) ──────────────────────────────────
       totalOrdersToday,
       todayRevenue,
-      orderBreakdown
+      orderBreakdown,
     });
-
   } catch (err) {
     console.error('[Admin Analytics] Unhandled error:', err);
     return res.status(500).json({ success: false, msg: 'Server error' });

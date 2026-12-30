@@ -7,7 +7,7 @@
 
   async function checkForUpdates() {
     try {
-      const res = await fetch('/api/build-hash', { cache: 'no-store' });
+      const res = await fetch('/api/build-info', { cache: 'no-store' });
       const data = await res.json();
 
       const storedHash = localStorage.getItem(STORAGE_KEY);

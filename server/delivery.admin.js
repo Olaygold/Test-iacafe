@@ -39,7 +39,7 @@ module.exports = ({ router, pool, allow, handle, check, writeLog }) => {
       const t = await info(req.query.id);
       const timeline = (
         await pool.query(
-          `select created_at,actor,action,reason,previous->>'status' as before,current_value->>'status' as after from cafe_ops.audit where subject=$1 and action in ('order.status','order.enquiry','order.reconciled') order by id desc limit 25`,
+          `select created_at,actor,action,reason,previous->>'status' as before,current_value->>'status' as after from cafe_ops.audit where subject=$1 and action in ('order.status','order.enquiry','order.reconciled','order.decided') order by id desc limit 25`,
           [t.id],
         )
       ).rows;
@@ -135,7 +135,7 @@ module.exports = ({ router, pool, allow, handle, check, writeLog }) => {
         )
       ).rows;
       const live = rows.filter(require('./plans/store').verified).reduce((sum, r) => sum + r.n, 0);
-      const paused = await pool.query('select service from cafe_ops.switches where not enabled');
+      const paused = await pool.query('select service from cafe_ops.switches where not enabled union all select \'tv\' where not exists(select 1 from cafe_ops.switches where service=\'tv\')');
       res.json([
         { control: 'Server checkout', state: flag('CHECKOUT_ENABLED') },
         { control: 'Developer fulfillment', state: flag('FULFILL_UPSTREAM') },
@@ -144,7 +144,8 @@ module.exports = ({ router, pool, allow, handle, check, writeLog }) => {
           state: air.ready(p) ? 'Key set · not a balance check' : 'Key missing',
         },
         { control: 'Airtime monitor', state: flag('AIRTIME_REQUERY_ENABLED') },
-        { control: 'Managed data plans', state: live + ' eligible before service holds' },
+        { control:'Cable TV',state:process.env.VTU_TOKEN?.trim()?'Token set · verify a subscriber before enabling tv':'VTU_TOKEN missing' },
+        { control: 'Budget Data plans', state: live + ' eligible before service holds' },
         { control: 'Scheduled jobs', state: flag('JOBS_ENABLED') },
         {
           control: 'Paused services',

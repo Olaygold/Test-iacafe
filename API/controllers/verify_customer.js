@@ -160,6 +160,7 @@ exports.verify = async (req, res) => {
     const sid = normalizeServiceId(serviceValue);
     const serviceType = getServiceType(sid);
     const isElectricity = serviceType === 'electricity';
+    if(serviceType==='cable')return require('./cable').verify(res,sid,custId);
     if (!isElectricity) return require('../../lib/unavailable')(req,res);
     if (isElectricity && !varId) {
       return res.status(400).json({

@@ -1,6 +1,6 @@
-# IA Café · Atlas 15 RC2 — staging only
+# IA Café · Atlas 17 — staging only
 
-[Current verification and remaining gates](docs/Verification-15.md). Review 014–016 and the existing database first. Older reports and generated JSON are historical, not sign-off for this release.
+[Current staging and validation guide](START-HERE.md). All earlier verification reports are historical.
 
 [Start here: database checks, Render settings and go-live gates](START-HERE.md). This is source code, not a deployed service.
 

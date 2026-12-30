@@ -20,7 +20,7 @@
   }
 
   function setMoney(id, value) {
-    setEl(id, fmtMoney(value));
+    setEl(id,value==null?'Unavailable':fmtMoney(value));
   }
 
   function setDot(id, status) {
@@ -170,11 +170,9 @@
 
     // Map provider name to dot element id
     const dotMap = {
-      'Jossey VTU':   'josseyDot',
       'EXO Supplier': 'exoDot',
-      'ClubKonnect':  'ckDot',
       '247API':       'a247Dot',
-      'Amaksub':      'amaksubDot',
+      '2FAST':      'amaksubDot',
       'Exampin':      'exampinDot'
     };
 
@@ -214,9 +212,7 @@
       }
 
       // ── Provider balances ──────────────────────────────────────────────────
-      setMoney('josseyBalance',      data.josseyBalance);
       setMoney('exoBalance',         data.exoBalance);
-      setMoney('ckBalance',          data.ckBalance);
       setMoney('a247Wallet',         data.a247?.wallet);
       setMoney('amaksubBalance',     data.amaksubBalance);
       setMoney('exampinBalance',     data.exampinBalance);

@@ -1,4 +1,4 @@
-const VERSION = 'iacafe-offline-15';
+const VERSION = 'iacafe-offline-17';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     caches
