@@ -42,7 +42,7 @@ const PROVIDERS = {
     name:         'VTU 3',
     internalName: 'amaksub',
     displayName:  'VTU 3',
-    envKey:       'TWOFAST_API_KEY',
+    envKey:       'AMAKSUB_CONTRACT_ID',
     envKeyAlt:    null,
 
     // YOUR network_id → amaksub's network_id
@@ -119,7 +119,6 @@ function listProviders() {
 function isProviderConfigured(providerName) {
   const p = getProvider(providerName);
   if (!p) return false;
-  if(p.name==='VTU 3')return Boolean(require('../../lib/twofast').key());
   return !!(process.env[p.envKey] || (p.envKeyAlt && process.env[p.envKeyAlt]));
 }
 

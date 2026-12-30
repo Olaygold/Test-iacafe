@@ -128,17 +128,32 @@ router.get('/:uid', requireAdmin, async (req, res) => {
 // PATCH /api/admin/users/:uid — update allowed fields
 router.patch('/:uid', requireAdmin, async (req, res) => {
   const uid = req.params.uid;
-  const {reason,full_name,phone,is_verified,is_locked,phone_locked}=req.body;
-  if(typeof reason!=='string'||reason.trim().length<6||reason.length>300||typeof full_name!=='string'||!full_name.trim()||full_name.length>100||typeof phone!=='string'||!/^0[789][01]\d{8}$/.test(phone)||![is_locked,is_verified,phone_locked].every(v=>typeof v==='boolean'))return res.status(400).json({success:false,msg:'Check customer fields and enter a reason.'});
-  try{
-    const user=await require('../lib/settle').atomic(pool,async c=>{
-      const previous=(await c.query('SELECT full_name,phone,is_locked,is_verified,phone_locked FROM users WHERE uid=$1 FOR UPDATE',[uid])).rows[0];if(!previous)return null;
-      const updated=(await c.query('UPDATE users SET full_name=$2,phone=$3,auth_revision=auth_revision+CASE WHEN is_locked IS DISTINCT FROM $4 OR phone IS DISTINCT FROM $3 THEN 1 ELSE 0 END,is_locked=$4,is_verified=$5,phone_locked=$6 WHERE uid=$1 RETURNING uid,full_name,email,phone,balance,is_admin,is_verified,is_locked,phone_locked,api_discount_percent,created_at',[uid,full_name.trim(),phone,is_locked,is_verified,phone_locked])).rows[0];
-      const flags=({is_locked,is_verified,phone_locked})=>({is_locked,is_verified,phone_locked});
-      await require('./operations').writeLog(c,req.session.admin.email,'customer.updated',uid,reason,flags(previous),{...flags(updated),phone_changed:phone!==previous.phone,name_changed:updated.full_name!==previous.full_name});
-      return updated;
-    });if(!user)return res.status(404).json({success:false,msg:'Customer not found'});
-    res.json({success:true,user});
+  const allowed = ['full_name', 'phone', 'is_admin', 'is_verified', 'is_locked', 'phone_locked', 'api_discount_percent'];
+  const set = [];
+  const params = [];
+  try {
+    for (const k of allowed) {
+      if (req.body[k] !== undefined) {
+        if (k === 'api_discount_percent') {
+          const val = Number(req.body[k]);
+          if (Number.isNaN(val) || val < 0 || val > 100) {
+            return res.status(400).json({ success: false, msg: 'api_discount_percent must be between 0 and 100' });
+          }
+          params.push(val);
+        } else if (typeof req.body[k] === 'boolean') {
+          params.push(req.body[k]);
+        } else {
+          params.push(req.body[k]);
+        }
+        set.push(`${k} = $${params.length}`);
+      }
+    }
+    if (set.length === 0) return res.status(400).json({ success: false, msg: 'No valid fields' });
+
+    params.push(uid);
+    const sql = `UPDATE public.users SET ${set.join(', ')} WHERE uid=$${params.length} RETURNING uid, full_name, email, phone, balance, is_admin, is_verified, is_locked, phone_locked, api_discount_percent, created_at`;
+    const out = await pool.query(sql, params);
+    res.json({ success: true, user: out.rows[0] });
   } catch (e) {
     console.error('Update user error:', e);
     res.status(500).json({ success: false, msg: 'Failed to update user' });
@@ -150,9 +165,6 @@ router.post('/:uid/adjust-balance', requireAdmin, async (req, res) => {
   const uid = req.params.uid;
   const { direction, amount, reason } = req.body || {};
   const amt = Number(amount);
-  const key=req.body?.idempotency_key;
-  if(typeof reason!=='string'||reason.trim().length<6||reason.length>300||typeof key!=='string'||!/^[a-f0-9-]{36}$/.test(key)||!/^\d{1,10}(\.\d{1,2})?$/.test(String(amount)))return res.status(400).json({success:false,msg:'Provide a reason (6–300 characters), amount and reference.'});
-  const request_id='ADJ-'+key;
   if (!['credit','debit'].includes(direction)) return res.status(400).json({ success: false, msg: 'direction must be credit or debit' });
   if (!Number.isFinite(amt) || amt <= 0) return res.status(400).json({ success: false, msg: 'amount must be a positive number' });
 
@@ -160,8 +172,6 @@ router.post('/:uid/adjust-balance', requireAdmin, async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[request_id]);
-    if((await client.query('SELECT 1 FROM transactions WHERE request_id=$1',[request_id])).rowCount){await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Already processed. Refresh the ledger.'});}
     const balRes = await client.query('SELECT balance FROM public.users WHERE uid=$1 FOR UPDATE', [uid]);
     if (balRes.rows.length === 0) {
       await client.query('ROLLBACK');
@@ -170,11 +180,10 @@ router.post('/:uid/adjust-balance', requireAdmin, async (req, res) => {
     const before = parseFloat(balRes.rows[0].balance);
     const delta = direction === 'credit' ? amt : -amt;
 
-    if(!Number.isFinite(before)||before+delta<0){await client.query('ROLLBACK');return res.status(422).json({success:false,msg:'Insufficient balance'});}
     const updRes = await client.query('UPDATE public.users SET balance = balance + $1 WHERE uid=$2 RETURNING balance', [delta, uid]);
     const after = parseFloat(updRes.rows[0].balance);
 
-    await require('./operations').writeLog(client,req.session.admin.email,'wallet.'+direction,uid,reason,{balance:before},{balance:after,request_id});
+    const request_id = `ADM-ADJ-${Date.now()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
     const reference = `ADMIN-${direction.toUpperCase()}`;
 
     await client.query(
@@ -212,12 +221,12 @@ router.post('/:uid/adjust-balance', requireAdmin, async (req, res) => {
 // POST /api/admin/users/:uid/reset-password — create reset token
 router.post('/:uid/reset-password', requireAdmin, async (req, res) => {
   const uid = req.params.uid;
+  const token = crypto.randomBytes(20).toString('hex');
+  const expiry = Date.now() + 15 * 60 * 1000; // 15 minutes
   try {
-    const result=await pool.query('SELECT email FROM users WHERE uid=$1',[uid]);
-    if(!result.rowCount)return res.sendStatus(404);
-    await require('./operations').writeLog(pool,req.session.admin.email,'password.reset_requested',uid,'Admin requested an email reset',null,null);
-    await require('../lib/reset').send(pool,uid,result.rows[0].email);
-    res.json({success:true});
+    const r = await pool.query('UPDATE public.users SET reset_token=$1, reset_expiry=$2 WHERE uid=$3 RETURNING email', [token, expiry, uid]);
+    if (r.rows.length === 0) return res.status(404).json({ success: false, msg: 'User not found' });
+    res.json({ success: true, token, expiresAt: expiry, email: r.rows[0].email });
   } catch (e) {
     console.error('Reset token error:', e);
     res.status(500).json({ success: false, msg: 'Failed to create reset token' });

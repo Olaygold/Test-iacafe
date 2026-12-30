@@ -1,4 +1,4 @@
-// features.js — simple client-side filter + hooks into Common helpers
+// Feature search and categories — retain the complete copy from the original file.
 (() => {
   const $  = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -40,7 +40,7 @@
       const a = e.target.closest('a[data-soon="true"]');
       if (!a) return;
       e.preventDefault();
-      if (window.Common?.toast) Common.toast('Coming soon ✨');
+      if (window.CafeUI) CafeUI.notify('This service is not available yet.');
       else {
         const t = $('#toast');
         if (t) { t.textContent = 'Coming soon ✨'; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'), 2000); }

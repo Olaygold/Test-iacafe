@@ -34,7 +34,7 @@ exports.get = async (req, res) => {
     // Debug log
     if (process.env.DEBUG_API === 'true') {
       console.log('[Wallet] get - Method:', req.method);
-
+      console.log('[Wallet] get - Input:', input);
     }
 
     // Get user ID from authenticated request
@@ -47,7 +47,7 @@ exports.get = async (req, res) => {
           code: 'unauthorized',
           message: 'No user in request'
         },
-        hint: 'Provide a valid API key via the Authorization header'
+        hint: 'Provide a valid API key via header or query parameter'
       });
     }
 

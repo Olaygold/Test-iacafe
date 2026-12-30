@@ -1,22 +1,19 @@
 // routes/data.clubkonnect.js
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const fetch = require('node-fetch'); // npm i node-fetch@2
-const { pool } = require('../db');
-const rateLimit = require('express-rate-limit');
-const bcrypt = require('bcrypt');
-const crypto = require('crypto');
-const qs = require('querystring');
+const fetch = require("node-fetch"); // npm i node-fetch@2
+const { pool } = require("../db");
+const rateLimit = require("express-rate-limit");
+const bcrypt = require("bcrypt");
+const crypto = require("crypto");
+const qs = require("querystring");
 
 // ENV
 const CK_USER_ID = process.env.CLUBKONNECT_USER_ID;
 const CK_API_KEY = process.env.CLUBKONNECT_API_KEY;
-const CK_BASE = 'https://www.nellobytesystems.com';
+const CK_CALLBACK_BASE = process.env.CLUBKONNECT_CALLBACK_BASE || "https://your-domain.com"; // e.g., https://iacafe.com.ng
+const CK_BASE = "https://www.nellobytesystems.com";
 
-const ck = require('../lib/ck');
-router.use(['/plans', '/buy'], (req, res, next) =>
-  ck.ready() ? next() : require('../lib/unavailable')(req, res),
-);
 // Limits
 const limiter = rateLimit({
   windowMs: 60 * 1000,
@@ -27,12 +24,12 @@ const limiter = rateLimit({
 
 // Auth
 function auth(req, res, next) {
-  if (!req.session?.user) return res.status(401).json({ success: false, msg: 'Unauthorized' });
+  if (!req.session?.user) return res.status(401).json({ success: false, msg: "Unauthorized" });
   next();
 }
 
 // Helpers
-const isNgMobile = (s) => typeof s === 'string' && /^0\d{10}$/.test(s.trim());
+const isNgMobile = (s) => typeof s === "string" && /^0\d{10}$/.test(s.trim());
 const now = () => new Date().toISOString();
 const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -55,55 +52,49 @@ CREATE INDEX IF NOT EXISTS idx_ck_plans_net ON clubkonnect_data_plans (network_c
 */
 
 // 1) Get plans by network (01-04)
-router.get('/plans', auth, async (req, res) => {
+router.get("/plans", auth, async (req, res) => {
   try {
-    const network = String(req.query.network || '').trim();
-    if (!['01', '02', '03', '04'].includes(network)) {
-      return res.status(400).json({ success: false, msg: 'Invalid network code. Use 01,02,03,04' });
+    const network = String(req.query.network || "").trim();
+    if (!["01", "02", "03", "04"].includes(network)) {
+      return res.status(400).json({ success: false, msg: "Invalid network code. Use 01,02,03,04" });
     }
     const { rows } = await pool.query(
       `SELECT id, network_code, plan_code, name, validity, category,
               provider_price, COALESCE(sell_price, provider_price) AS price, active
        FROM clubkonnect_data_plans
-       WHERE network_code=$1 AND active=TRUE AND COALESCE(sell_price,provider_price)>0
+       WHERE network_code=$1 AND active=TRUE
        ORDER BY provider_price ASC, name ASC`,
-      [network],
+      [network]
     );
     res.json({ success: true, plans: rows });
   } catch (e) {
-    console.error('CK plans:', e.message);
-    res.status(500).json({ success: false, msg: 'Server error' });
+    console.error("CK plans:", e.message);
+    res.status(500).json({ success: false, msg: "Server error" });
   }
 });
 
 // 2) Admin: upsert a plan (for your own price/maintenance)
 // POST body: { network_code, plan_code, name, provider_price, sell_price, validity?, category?, active? }
-router.post(
-  '/plans/upsert',
-  (req, res, next) => (req.session?.admin?.role === 'admin' ? next() : res.sendStatus(403)),
-  limiter,
-  async (req, res) => {
-    try {
-      const reason = req.body?.reason;
-      if (typeof reason !== 'string' || reason.trim().length < 6 || reason.length > 300)
-        return res.status(400).json({ success: false, msg: 'Reason required' });
-      const { network_code, plan_code, name, provider_price, sell_price, validity, category, active } =
-        req.body || {};
-      if (!['01', '02', '03', '04'].includes(network_code) || !plan_code || !name || !provider_price) {
-        return res.status(400).json({ success: false, msg: 'Missing required fields' });
-      }
-      const pp = Number(provider_price);
-      const sp = sell_price == null ? null : Number(sell_price);
-      if (!Number.isFinite(pp) || pp <= 0) {
-        return res.status(400).json({ success: false, msg: 'Invalid provider_price' });
-      }
-      if (sp != null && (!Number.isFinite(sp) || sp <= 0)) {
-        return res.status(400).json({ success: false, msg: 'Invalid sell_price' });
-      }
+router.post("/plans/upsert", auth, limiter, async (req, res) => {
+  try {
+    // Optional: restrict to admin by checking req.session.admin
+    const {
+      network_code, plan_code, name, provider_price, sell_price, validity, category, active
+    } = req.body || {};
+    if (!["01","02","03","04"].includes(network_code) || !plan_code || !name || !provider_price) {
+      return res.status(400).json({ success: false, msg: "Missing required fields" });
+    }
+    const pp = Number(provider_price);
+    const sp = sell_price == null ? null : Number(sell_price);
+    if (!Number.isFinite(pp) || pp <= 0) {
+      return res.status(400).json({ success: false, msg: "Invalid provider_price" });
+    }
+    if (sp != null && (!Number.isFinite(sp) || sp <= 0)) {
+      return res.status(400).json({ success: false, msg: "Invalid sell_price" });
+    }
 
-      const id = await require('../lib/settle').atomic(pool, async (c) => {
-        const { rows } = await c.query(
-          `INSERT INTO clubkonnect_data_plans
+    const { rows } = await pool.query(
+      `INSERT INTO clubkonnect_data_plans
          (network_code, plan_code, name, validity, category, provider_price, sell_price, active, last_refreshed)
        VALUES ($1,$2,$3,$4,$5,$6,$7,COALESCE($8,TRUE), NOW())
        ON CONFLICT (network_code, plan_code)
@@ -116,37 +107,25 @@ router.post(
          active=COALESCE($8, clubkonnect_data_plans.active),
          last_refreshed=NOW()
        RETURNING id`,
-          [network_code, plan_code, name, validity || null, category || null, pp, sp, active],
-        );
-        await require('../server/operations').writeLog(
-          c,
-          req.session.admin.email,
-          'ck.plan.upsert',
-          String(rows[0].id),
-          reason,
-          null,
-          { pp, sp, active },
-        );
-        return rows[0].id;
-      });
-      res.json({ success: true, id });
-    } catch (e) {
-      console.error('CK upsert plan:', e.message);
-      res.status(500).json({ success: false, msg: 'Server error' });
-    }
-  },
-);
+      [network_code, plan_code, name, validity || null, category || null, pp, sp, active]
+    );
+    res.json({ success: true, id: rows[0].id });
+  } catch (e) {
+    console.error("CK upsert plan:", e.message);
+    res.status(500).json({ success: false, msg: "Server error" });
+  }
+});
 
 // 3) Fee meta to show on UI (from env bump + flat)
-router.get('/fee-meta', auth, async (req, res) => {
+router.get("/fee-meta", auth, async (req, res) => {
   try {
     // Expose only display help (you can adjust)
     res.json({
-      status: ck.ready(),
+      status: true,
       info: {
-        provider: 'ClubKonnect',
+        provider: "ClubKonnect",
         base_url: CK_BASE,
-      },
+      }
     });
   } catch (e) {
     res.json({ status: false });
@@ -160,93 +139,64 @@ function buildCKUrl(path, params) {
 }
 
 // 4) Purchase data (debit first, pending, call provider, finalize via callback/requery)
-router.post('/buy', auth, limiter, async (req, res) => {
+router.post("/buy", auth, limiter, async (req, res) => {
   const uid = req.session.user.uid;
   try {
     const { mobile_network, data_plan, mobile_number, pin } = req.body || {};
-    if (!['01', '02', '03', '04'].includes(String(mobile_network))) {
-      return res.status(400).json({ success: false, msg: 'Invalid network code' });
+    if (!["01","02","03","04"].includes(String(mobile_network))) {
+      return res.status(400).json({ success: false, msg: "Invalid network code" });
     }
-    if (!data_plan) return res.status(400).json({ success: false, msg: 'Select a data plan' });
+    if (!data_plan) return res.status(400).json({ success: false, msg: "Select a data plan" });
     if (!isNgMobile(mobile_number)) {
-      return res.status(400).json({ success: false, msg: 'Enter valid 11-digit Nigerian number' });
+      return res.status(400).json({ success: false, msg: "Enter valid 11-digit Nigerian number" });
     }
-    if (typeof pin !== 'string' || !/^\d{4}$/.test(pin))
-      return res.status(400).json({ success: false, msg: 'PIN required' });
+    if (!pin) return res.status(400).json({ success: false, msg: "PIN required" });
 
     // Get plan
     const planRes = await pool.query(
       `SELECT name, provider_price, COALESCE(sell_price, provider_price) AS price
        FROM clubkonnect_data_plans
        WHERE network_code=$1 AND plan_code=$2 AND active=TRUE`,
-      [mobile_network, data_plan],
+      [mobile_network, data_plan]
     );
     if (!planRes.rows.length) {
-      return res.status(400).json({ success: false, msg: 'Plan not found or inactive' });
+      return res.status(400).json({ success: false, msg: "Plan not found or inactive" });
     }
     const plan = planRes.rows[0];
 
-    const origin = ck.callbackOrigin();
-    if (!origin) return require('../lib/unavailable')(req, res);
     // PIN + balance check + reserve funds
     const client = await pool.connect();
-    let committed = false;
     try {
-      await client.query('BEGIN');
+      await client.query("BEGIN");
 
-      const usr = await client.query(
-        'SELECT balance, pin FROM users WHERE uid=$1 AND is_locked IS NOT TRUE FOR UPDATE',
-        [uid],
-      );
+      const usr = await client.query("SELECT balance, pin FROM users WHERE uid=$1 FOR UPDATE", [uid]);
       if (!usr.rows.length) {
-        await client.query('ROLLBACK');
-        return res.status(404).json({ success: false, msg: 'User not found' });
+        await client.query("ROLLBACK");
+        return res.status(404).json({ success: false, msg: "User not found" });
       }
-      const okPin = await bcrypt.compare(pin, usr.rows[0].pin || '');
+      const okPin = await bcrypt.compare(pin, usr.rows[0].pin || "");
       if (!okPin) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ success: false, msg: 'Invalid PIN' });
+        await client.query("ROLLBACK");
+        return res.status(400).json({ success: false, msg: "Invalid PIN" });
       }
 
       const charge = Number(plan.price);
       const balanceBefore = Number(usr.rows[0].balance || 0);
       if (balanceBefore < charge) {
-        await client.query('ROLLBACK');
-        return res.status(402).json({ success: false, msg: 'Insufficient balance' });
+        await client.query("ROLLBACK");
+        return res.status(402).json({ success: false, msg: "Insufficient balance" });
       }
       const balanceAfter = +(balanceBefore - charge).toFixed(2);
 
-      const { request_id, quoted_price } = req.body;
-      const requestId =
-        'CK_' +
-        crypto
-          .createHash('sha256')
-          .update(uid + ':' + request_id)
-          .digest('hex')
-          .slice(0, 28);
-      if (
-        typeof request_id !== 'string' ||
-        !/^[-0-9a-f]{36}$/i.test(request_id) ||
-        !(charge > 0) ||
-        charge !== quoted_price ||
-        !(
-          await client.query(
-            'SELECT 1 FROM clubkonnect_data_plans WHERE network_code=$1 AND plan_code=$2 AND active AND COALESCE(sell_price,provider_price)=$3 FOR SHARE',
-            [mobile_network, data_plan, charge],
-          )
-        ).rowCount ||
-        (await client.query('SELECT 1 FROM transactions WHERE request_id=$1', [requestId])).rowCount
-      ) {
-        await client.query('ROLLBACK');
-        return res.status(409).json({ success: false, msg: 'Check order history and refresh the plan.' });
-      }
+      const requestId = `CK_${uid}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+
       // Deduct and insert PENDING transaction
-      await client.query('UPDATE users SET balance=$1 WHERE uid=$2', [balanceAfter, uid]);
+      await client.query("UPDATE users SET balance=$1 WHERE uid=$2", [balanceAfter, uid]);
       await client.query(
         `INSERT INTO transactions
-         (request_id, uid, type, status, amount, amount_charged, provider, fee, balance_before, balance_after,
+         (request_id, uid, type, status, amount, fee, balance_before, balance_after,
           product, phone, transaction_ref, message, created_at)
-         VALUES ($1,$2,'data','pending',$3,$3,'ClubKonnect',0,$4,$5,$6,$7,$8,$9,NOW())`,
+         VALUES ($1,$2,'data','pending',$3,0,$4,$5,$6,$7,$8,$9,NOW())`,
         [
           requestId,
           uid,
@@ -256,99 +206,228 @@ router.post('/buy', auth, limiter, async (req, res) => {
           `${mobile_network} - ${plan.name}`,
           mobile_number,
           requestId, // provisional, will update to orderid if returned
-          'Order placed',
-        ],
+          "Order placed"
+        ]
       );
 
-      await client.query('COMMIT');
+      await client.query("COMMIT");
 
-      committed = true;
-      client.release();
       // Build provider URL (GET)
-      const callbackUrl = `${origin}/api/data/ck/callback`; // They will append query params
-      const url = buildCKUrl('/APIDatabundleV1.asp', {
+      const callbackUrl = `${CK_CALLBACK_BASE}/api/data/ck/callback`; // They will append query params
+      const url = buildCKUrl("/APIDatabundleV1.asp", {
         UserID: CK_USER_ID,
         APIKey: CK_API_KEY,
         MobileNetwork: mobile_network,
         DataPlan: data_plan,
         MobileNumber: mobile_number,
         RequestID: requestId,
-        CallBackURL: callbackUrl,
+        CallBackURL: callbackUrl
       });
 
+      let ok = false;
+      let providerOrderId = null;
+      let providerMsg = "ORDER_FAILED";
+
       try {
-        const response = await fetch(url, { timeout: 20000, redirect: 'error' });
-        if (response.ok) {
-          const data = await response.json();
-          const order = String(data.orderid || '');
-          if (/^\d+$/.test(order) && !data.error && (!data.requestid || String(data.requestid) === requestId))
-            await pool.query(
-              "UPDATE transactions SET transaction_ref=$1 WHERE request_id=$2 AND status='pending' AND transaction_ref=request_id",
-              [order, requestId],
-            );
+        const resp = await fetch(url, { method: "GET", timeout: 20000 });
+        const data = await resp.json().catch(() => ({}));
+
+        // Expected: {"orderid":"789","statuscode":"100","status":"ORDER_RECEIVED"}
+        if (data?.statuscode === "100" || data?.status === "ORDER_RECEIVED") {
+          ok = true;
+          providerOrderId = data?.orderid || null;
+          providerMsg = data?.status || "ORDER_RECEIVED";
+        } else {
+          providerMsg = data?.status || data?.message || "ORDER_FAILED";
         }
-      } catch {
-        console.warn('CK verification pending');
+      } catch (e) {
+        providerMsg = e?.message || "Network error";
       }
-      // Do not assume the initial reply delivered the product. Read supplier history once.
-      try {
-        const checked = await ck.verify(pool, { ref: requestId, uid });
-        if (checked?.status_mapped === 'success')
-          return res.json({ success: true, status: 'SUCCESS', request_id: requestId, msg: 'Data delivered' });
-        if (checked?.status_mapped === 'refunded')
-          return res
-            .status(400)
-            .json({
-              success: false,
-              status: 'REFUNDED',
-              request_id: requestId,
-              msg: 'Verified return credited.',
-            });
-      } catch {
-        console.warn('CK history unconfirmed');
+
+      // Update transaction row
+      if (ok) {
+        await pool.query(
+          `UPDATE transactions
+           SET message=$1,
+               transaction_ref=COALESCE($2, transaction_ref)
+           WHERE request_id=$3`,
+          [providerMsg, providerOrderId, requestId]
+        );
+        return res.json({
+          success: true,
+          msg: "Order received. Completing shortly.",
+          request_id: requestId,
+          order_id: providerOrderId,
+        });
+      } else {
+        // Provider rejected immediately => refund and mark failed
+        const client2 = await pool.connect();
+        try {
+          await client2.query("BEGIN");
+          await client2.query(`UPDATE users SET balance = balance + $1 WHERE uid=$2`, [plan.price, uid]);
+          await client2.query(
+            `UPDATE transactions
+             SET status='failed', message=$1
+             WHERE request_id=$2`,
+            [providerMsg, requestId]
+          );
+          await client2.query("COMMIT");
+        } catch (e) {
+          await client2.query("ROLLBACK");
+          console.error("CK buy refund error:", e.message);
+        } finally {
+          client2.release();
+        }
+
+        return res.status(400).json({ success: false, msg: providerMsg });
       }
-      return res.status(202).json({
-        success: false,
-        status: 'pending',
-        request_id: requestId,
-        msg: 'Funds reserved; delivery is not yet confirmed. Check history before retrying.',
-      });
     } catch (e) {
-      if (!committed) await client.query('ROLLBACK');
+      try { await client.query("ROLLBACK"); } catch {}
       throw e;
     } finally {
-      if (!committed) client.release();
+      client.release();
     }
-  } catch {
-    return res.status(503).json({ success: false, msg: 'Check history before retrying.' });
+  } catch (e) {
+    console.error("CK buy:", e.message);
+    res.status(500).json({ success: false, msg: "Server error" });
   }
 });
-router.all('/callback', limiter, async (req, res) => {
-  const hint = req.query.requestid || req.query.RequestID,
-    order = req.query.orderid || req.query.OrderID;
-  if (typeof hint !== 'string' && typeof order !== 'string') return res.sendStatus(400);
+
+// 5) Callback (GET or POST); provider appends query like:
+// ?orderdate=..&orderid=..&statuscode=200&orderstatus=ORDER_COMPLETED&orderremark=...&requestid=...
+router.all("/callback", async (req, res) => {
   try {
-    await ck.verify(pool, hint ? { ref: hint } : { order });
-    return res.sendStatus(200);
-  } catch {
-    return res.sendStatus(503);
+    const q = req.method === "GET" ? req.query : (req.body || {});
+    const orderId = q.orderid || q.OrderID || q.orderId || null;
+    const statusCode = String(q.statuscode || q.StatusCode || "").trim();
+    const orderStatus = (q.orderstatus || q.OrderStatus || q.status || "").toString();
+    const remark = (q.orderremark || q.OrderRemark || q.remark || "").toString();
+    const requestId = q.requestid || q.RequestID || null;
+
+    // Find by orderId (transaction_ref) or requestId
+    const match = await pool.query(
+      `SELECT id, uid, status, amount, fee, transaction_ref, request_id
+       FROM transactions
+       WHERE type='data' AND (transaction_ref=$1 OR request_id=$2)
+       ORDER BY created_at DESC LIMIT 1`,
+      [orderId, requestId]
+    );
+    if (!match.rows.length) {
+      // Ack anyway
+      return res.status(200).send("OK");
+    }
+    const tx = match.rows[0];
+
+    // Idempotent update
+    if ((tx.status || "").toLowerCase() === "success") {
+      return res.status(200).send("OK");
+    }
+
+    if (statusCode === "200" || orderStatus === "ORDER_COMPLETED") {
+      await pool.query(
+        `UPDATE transactions
+         SET status='success', message=$1
+         WHERE id=$2`,
+        [remark || "ORDER_COMPLETED", tx.id]
+      );
+    } else if (orderStatus === "ORDER_CANCELLED" || statusCode === "400") {
+      // Refund (amount only; fee was 0 for data)
+      await pool.query("BEGIN");
+      try {
+        await pool.query(`UPDATE users SET balance = balance + $1 WHERE uid=$2`, [tx.amount, tx.uid]);
+        await pool.query(
+          `UPDATE transactions SET status='failed', message=$1 WHERE id=$2`,
+          [remark || "ORDER_CANCELLED", tx.id]
+        );
+        await pool.query("COMMIT");
+      } catch (e) {
+        await pool.query("ROLLBACK");
+        throw e;
+      }
+    } else {
+      // keep pending with updated message
+      await pool.query(
+        `UPDATE transactions SET message=$1 WHERE id=$2`,
+        [remark || orderStatus || "PENDING", tx.id]
+      );
+    }
+
+    return res.status(200).send("OK");
+  } catch (e) {
+    console.error("CK callback:", e.message);
+    return res.status(200).send("OK");
   }
 });
-router.get('/requery', auth, limiter, async (req, res) => {
+
+// 6) Requery by orderid or request_id
+router.get("/requery", auth, async (req, res) => {
   try {
-    const result = await ck.verify(pool, {
-      ref: req.query.requestid,
-      order: req.query.orderid,
-      uid: req.session.user.uid,
+    const orderId = req.query.orderid || "";
+    const requestId = req.query.requestid || "";
+
+    if (!orderId && !requestId) {
+      return res.status(400).json({ success: false, msg: "orderid or requestid required" });
+    }
+
+    const url = buildCKUrl("/APIQueryV1.asp", {
+      UserID: CK_USER_ID,
+      APIKey: CK_API_KEY,
+      ...(orderId ? { OrderID: orderId } : {}),
+      ...(requestId ? { RequestID: requestId } : {}),
     });
-    if (!result) return res.sendStatus(404);
-    return res.json({
-      success: true,
-      status: result.status_mapped,
-      request_id: result.tx.request_id,
-    });
-  } catch {
-    return res.status(503).json({ success: false, msg: 'Status unavailable. Check history later.' });
+
+    const resp = await fetch(url, { method: "GET", timeout: 20000 });
+    const data = await resp.json().catch(() => ({}));
+    // Sample success: {"date":"22th-Jul-2023","orderid":"...","statuscode":"200","status":"ORDER_COMPLETED", ...}
+
+    // Update local transaction
+    if (data?.orderid || requestId) {
+      const tRes = await pool.query(
+        `SELECT id, uid, status, amount FROM transactions
+         WHERE type='data' AND (transaction_ref=$1 OR request_id=$2)
+         ORDER BY created_at DESC LIMIT 1`,
+        [data.orderid || null, requestId || null]
+      );
+      if (tRes.rows.length) {
+        const tx = tRes.rows[0];
+        const sc = String(data.statuscode || "").trim();
+        const st = (data.status || "").toString();
+
+        if (sc === "200" || st === "ORDER_COMPLETED") {
+          if ((tx.status || "").toLowerCase() !== "success") {
+            await pool.query(
+              `UPDATE transactions SET status='success', message=$1 WHERE id=$2`,
+              [data.remark || data.orderremark || "ORDER_COMPLETED", tx.id]
+            );
+          }
+        } else if (st === "ORDER_CANCELLED") {
+          // refund
+          await pool.query("BEGIN");
+          try {
+            await pool.query(`UPDATE users SET balance = balance + $1 WHERE uid=$2`, [tx.amount, tx.uid]);
+            await pool.query(
+              `UPDATE transactions SET status='failed', message=$1 WHERE id=$2`,
+              [data.remark || data.orderremark || "ORDER_CANCELLED", tx.id]
+            );
+            await pool.query("COMMIT");
+          } catch (e) {
+            await pool.query("ROLLBACK");
+            throw e;
+          }
+        } else {
+          await pool.query(
+            `UPDATE transactions SET message=$1 WHERE id=$2`,
+            [data.remark || data.orderremark || st || "PENDING", tx.id]
+          );
+        }
+      }
+    }
+
+    res.json({ success: true, provider: data });
+  } catch (e) {
+    console.error("CK requery:", e.message);
+    res.status(500).json({ success: false, msg: "Server error" });
   }
 });
+
 module.exports = router;

@@ -1,21 +1,208 @@
 <!doctype html>
-<html class="atlas workspace admin-sessions staff" lang="en" data-theme="light">
+<html data-ia="admin-sessions" data-space="panel" data-foundation="" lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Sessions</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-<script defer src="/admin/assets/js/admin.js"></script></head>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net"/>
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
 <body>
-  <div id="adminMenu"></div>
   <!-- Top navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+
+      <!-- Desktop group menus -->
+      <nav class="groupbar" aria-label="Primary">
+        <details class="dd">
+          <summary>Overview ▾</summary>
+          <div class="panel">
+            <a href="/admin/dashboard">Dashboard</a>
+            <a href="/admin/analysis">Analytics</a>
+          </div>
+        </details>
+
+        <details class="dd" open>
+          <summary>Users ▾</summary>
+          <div class="panel">
+            <a href="/admin/user">Users (All)</a>
+            <a href="/admin/users/verified">Verified Users</a>
+            <a href="/admin/users/locked">Locked Users</a>
+            <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+            <a href="/admin/virtual-accounts">Virtual Accounts</a>
+            <a href="/admin/terms">Terms Acceptance</a>
+            <a class="active" href="/admin/sessions">Sessions</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Transactions ▾</summary>
+          <div class="panel">
+            <a href="/admin/transactions">All Transactions</a>
+            <a href="/admin/transactions/pending">Pending</a>
+            <a href="/admin/transactions/success">Success</a>
+            <a href="/admin/transactions/failed">Failed</a>
+            <a href="/admin/api-transactions">API Transactions</a>
+            <a href="/admin/deposits">Deposits</a>
+            <a href="/admin/withdrawals">Withdrawals</a>
+            <a href="/admin/refunds">Refunds</a>
+            <a href="/admin/requery-queue">Requery Queue</a>
+            <a href="/admin/queue-monitor">Queue Monitor</a>
+            <a href="/admin/error-logs">Error Logs</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Catalog ▾</summary>
+          <div class="panel">
+            <a href="/admin/data-plans">Data Plans</a>
+            <a href="/admin/price-rules">Price Rules</a>
+            <a href="/admin/airtime">Airtime Rates</a>
+            <a href="/admin/electricity">Electricity Plans</a>
+            <a href="/admin/tv">TV Packages</a>
+            <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+            <a href="/admin/discounts">Discounts</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>API & Dev ▾</summary>
+          <div class="panel">
+            <a href="/admin/api-keys">API Keys</a>
+            <a href="/admin/webhooks">Webhooks</a>
+            <a href="/admin/ip-allowlist">IP Allowlist</a>
+            <a href="/admin/providers">Providers</a>
+            <a href="/admin/provider-failover">Provider Failover</a>
+            <a href="/admin/api-metrics">API Metrics</a>
+            <a href="/admin/dev-docs">Developer Docs</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Reports ▾</summary>
+          <div class="panel">
+            <a href="/admin/exports">Exports</a>
+            <a href="/admin/reports/daily">Daily Report</a>
+            <a href="/admin/reports/monthly">Monthly Report</a>
+            <a href="/admin/reports/by-product">By Product</a>
+            <a href="/admin/reports/by-provider">By Provider</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Settings ▾</summary>
+          <div class="panel">
+            <a href="/admin/admins">Admins</a>
+            <a href="/admin/audit-logs">Audit Logs</a>
+            <a href="/admin/system-health">System Health</a>
+            <a href="/admin/notifications">Notifications</a>
+            <a href="/admin/settings">Settings: General</a>
+            <a href="/admin/settings/branding">Branding</a>
+            <a href="/admin/settings/pricing">Pricing</a>
+            <a href="/admin/settings/security">Security</a>
+            <a href="/admin/support">Support Tickets</a>
+            <a href="/admin/logout">Log out</a>
+          </div>
+        </details>
+      </nav>
+
+      <!-- Actions -->
+      <div class="actions">
+        <span class="live"><span class="dot"></span>Live</span>
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile overlay menu -->
+  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+    <div class="m-head">
+      <div style="font-weight:900">Menu</div>
+      <button id="closeMenu" class="btn">Close</button>
+    </div>
+    <div class="sheet">
+      <div class="m-groups">
+        <details open><summary>Overview</summary>
+          <a href="/admin/dashboard">Dashboard</a>
+          <a href="/admin/analysis">Analytics</a>
+        </details>
+        <details open><summary>Users</summary>
+          <a href="/admin/user">Users (All)</a>
+          <a href="/admin/users/verified">Verified Users</a>
+          <a href="/admin/users/locked">Locked Users</a>
+          <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+          <a href="/admin/virtual-accounts">Virtual Accounts</a>
+          <a href="/admin/terms">Terms Acceptance</a>
+          <a class="active" href="/admin/sessions">Sessions</a>
+        </details>
+        <details><summary>Transactions</summary>
+          <a href="/admin/transactions">All Transactions</a>
+          <a href="/admin/transactions/pending">Pending</a>
+          <a href="/admin/transactions/success">Success</a>
+          <a href="/admin/transactions/failed">Failed</a>
+          <a href="/admin/api-transactions">API Transactions</a>
+          <a href="/admin/deposits">Deposits</a>
+          <a href="/admin/withdrawals">Withdrawals</a>
+          <a href="/admin/refunds">Refunds</a>
+          <a href="/admin/requery-queue">Requery Queue</a>
+          <a href="/admin/queue-monitor">Queue Monitor</a>
+          <a href="/admin/error-logs">Error Logs</a>
+        </details>
+        <details><summary>Catalog</summary>
+          <a href="/admin/data-plans">Data Plans</a>
+          <a href="/admin/price-rules">Price Rules</a>
+          <a href="/admin/airtime">Airtime Rates</a>
+          <a href="/admin/electricity">Electricity Plans</a>
+          <a href="/admin/tv">TV Packages</a>
+          <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+          <a href="/admin/discounts">Discounts</a>
+        </details>
+        <details><summary>API & Dev</summary>
+          <a href="/admin/api-keys">API Keys</a>
+          <a href="/admin/webhooks">Webhooks</a>
+          <a href="/admin/ip-allowlist">IP Allowlist</a>
+          <a href="/admin/providers">Providers</a>
+          <a href="/admin/provider-failover">Provider Failover</a>
+          <a href="/admin/api-metrics">API Metrics</a>
+          <a href="/admin/dev-docs">Developer Docs</a>
+        </details>
+        <details><summary>Reports</summary>
+          <a href="/admin/exports">Exports</a>
+          <a href="/admin/reports/daily">Daily Report</a>
+          <a href="/admin/reports/monthly">Monthly Report</a>
+          <a href="/admin/reports/by-product">By Product</a>
+          <a href="/admin/reports/by-provider">By Provider</a>
+        </details>
+        <details><summary>Settings</summary>
+          <a href="/admin/admins">Admins</a>
+          <a href="/admin/audit-logs">Audit Logs</a>
+          <a href="/admin/system-health">System Health</a>
+          <a href="/admin/notifications">Notifications</a>
+          <a href="/admin/settings">Settings: General</a>
+          <a href="/admin/settings/branding">Branding</a>
+          <a href="/admin/settings/pricing">Pricing</a>
+          <a href="/admin/settings/security">Security</a>
+          <a href="/admin/support">Support Tickets</a>
+          <a href="/admin/logout">Log out</a>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
   <main class="main">
     <div class="topbar">
       <div class="title">Sessions</div>
       <div class="filters">
-        <input id="q" class="input" placeholder="Search reference / UID / email"/>
+        <input id="q" class="input" placeholder="Search sid / uid / email"/>
       </div>
     </div>
 
@@ -29,11 +216,11 @@
           <thead>
             <tr>
               <th data-sort="expire" class="sortable">Expire</th>
-              <th>Reference</th>
+              <th>SID</th>
               <th>UID</th>
               <th>Email</th>
               <th>Full Name</th>
-              <th data-ui="s54c2afb7">Action</th>
+              <th style="text-align:right">Action</th>
             </tr>
           </thead>
           <tbody id="rows">
@@ -46,6 +233,23 @@
 
   <script>
     // Mobile menu
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('openMenu').onclick = () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); };
+    document.getElementById('closeMenu').onclick = () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); };
+    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
+
+    // Theme toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    let theme = localStorage.getItem('theme') || 'dark';
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    themeBtn.onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    };
 
     // Helpers
     const $ = id => document.getElementById(id);
@@ -93,12 +297,12 @@
         $('rows').innerHTML = S.rows.map(s => `
           <tr>
             <td>${s.expire ? new Date(s.expire).toLocaleString() : '—'}</td>
-            <td class="mono">${h(s.handle.slice(0,12))}</td>
+            <td class="mono">${h(s.sid)}</td>
             <td>${h(s.user?.uid || '—')}</td>
             <td>${h(s.user?.email || '—')}</td>
             <td>${h(s.user?.fullName || '—')}</td>
-            <td data-ui="s54c2afb7">
-              ${s.current?'Current session':`<button class="btn" data-del="${h(s.handle)}">Revoke</button>`}
+            <td style="text-align:right">
+              <button class="btn" data-del="${h(s.sid)}">Delete</button>
             </td>
           </tr>
         `).join('');
@@ -112,14 +316,14 @@
       if (!btn) return;
       const sid = btn.dataset.del;
       if (!sid) return;
-      const reason=await Atlas.prompt('Reason for revoking this session (6–300 characters)');if(!reason||reason.trim().length<6)return;
+      if (!await CafeUI.confirm('Delete session?')) return;
       btn.disabled = true;
       try {
-        await api('/api/admin/sessions-admin/' + encodeURIComponent(sid), {method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason})});
+        await api('/api/admin/sessions-admin/' + encodeURIComponent(sid), { method: 'DELETE' });
         await load();
       } catch (err) {
         console.error(err);
-        Atlas.toast('Failed to delete session');
+        CafeUI.alert('Failed to delete session');
       } finally {
         btn.disabled = false;
       }

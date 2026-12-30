@@ -316,12 +316,12 @@ router.post('/send-otp', botAuth, async (req, res) => {
 
     const { sendEmail } = require('../email/email');
     await sendEmail({
-      category:'bot-otp',to: rows[0].email,
+      to: rows[0].email,
       subject: 'IA-Café WhatsApp Bot — Verification Code',
       html: `
         <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:20px;">
           <h2 style="color:#0ea5a0;">WhatsApp Bot Verification</h2>
-          <p>Hello <strong>${require('../email/templates').escape(rows[0].full_name)}</strong>,</p>
+          <p>Hello <strong>${rows[0].full_name}</strong>,</p>
           <p>Your verification code is:</p>
           <div style="background:#f0f9ff;border:2px solid #0ea5a0;border-radius:8px;padding:20px;text-align:center;margin:20px 0;">
             <h1 style="color:#0ea5a0;font-size:40px;letter-spacing:10px;margin:0;">${otp}</h1>

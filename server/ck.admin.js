@@ -174,9 +174,106 @@ router.post("/plans/sync", adminAuth, async (_req, res) => {
 
 /* ================= CK TRANSACTIONS (request_id only) ================= */
 
-for(const action of ['inspect','requery'])router.post('/tx/'+action,adminAuth,async(req,res)=>{
- const ref=req.body?.request_id;if(!isCK(ref))return res.status(400).json({success:false,msg:'Enter a CK reference'});
- try{const result=await require('../lib/ck').verify(pool,{ref,inspect:action==='inspect',actor:req.session.admin.email});if(!result)return res.status(404).json({success:false,msg:'Transaction not found'});return res.json(result);}
- catch{return res.status(503).json({success:false,msg:'No matching provider confirmation available.'});}
+// POST /api/admin/ck/tx/inspect  { request_id }
+router.post("/tx/inspect", adminAuth, async (req, res) => {
+  try {
+    const { request_id } = req.body || {};
+    if (!request_id) return res.status(400).json({ success:false, msg:"request_id required" });
+    const tRes = await pool.query(
+      `SELECT id, uid, type, status, amount, fee, product, phone,
+              request_id, transaction_ref, message, created_at
+       FROM transactions
+       WHERE request_id=$1
+       ORDER BY created_at DESC LIMIT 1`,
+      [request_id]
+    );
+    if (!tRes.rows.length) return res.status(404).json({ success:false, msg:"Transaction not found" });
+    const tx = tRes.rows[0];
+    if (!isCK(request_id)) return res.status(400).json({ success:false, msg:"Not a CK transaction" });
+
+    const url = buildCKUrl("/APIQueryV1.asp", { UserID: CK_USER_ID, APIKey: CK_API_KEY, RequestID: request_id });
+    const provider = await (await fetch(url, { method:"GET", timeout:20000 })).json().catch(()=> ({}));
+    const mapped = mapProviderStatus(provider);
+
+    res.json({ success:true, tx, provider, status_mapped: mapped });
+  } catch (e) {
+    res.status(500).json({ success:false, msg:"Server error" });
+  }
 });
-module.exports=router;
+
+// POST /api/admin/ck/tx/requery  { request_id }
+router.post("/tx/requery", adminAuth, async (req, res) => {
+  try {
+    const { request_id } = req.body || {};
+    if (!request_id) return res.status(400).json({ success:false, msg:"request_id required" });
+
+    const tRes = await pool.query(
+      `SELECT id, uid, status, amount, fee, transaction_ref
+       FROM transactions
+       WHERE request_id=$1
+       ORDER BY created_at DESC LIMIT 1`,
+      [request_id]
+    );
+    if (!tRes.rows.length) return res.status(404).json({ success:false, msg:"Transaction not found" });
+    const tx = tRes.rows[0];
+    if (!isCK(request_id)) return res.status(400).json({ success:false, msg:"Not a CK transaction" });
+
+    const url = buildCKUrl("/APIQueryV1.asp", { UserID: CK_USER_ID, APIKey: CK_API_KEY, RequestID: request_id });
+    const provider = await (await fetch(url, { method:"GET", timeout:20000 })).json().catch(()=> ({}));
+    const mapped = mapProviderStatus(provider);
+    const orderid = provider?.orderid || tx.transaction_ref || null;
+    const message = provider?.remark || provider?.orderremark || provider?.status || provider?.orderstatus || mapped.toUpperCase();
+    const localStatus = (tx.status || "").toLowerCase();
+
+    if (mapped === "completed") {
+      await pool.query(
+        `UPDATE transactions
+         SET status='success', message=$1, transaction_ref=COALESCE($2, transaction_ref), last_ck_check_at=NOW()
+         WHERE id=$3`,
+        [message, orderid, tx.id]
+      );
+      return res.json({ success:true, provider, status_mapped: mapped, action: "marked_success" });
+    }
+
+    if (mapped === "pending") {
+      await pool.query(
+        `UPDATE transactions
+         SET message=$1, transaction_ref=COALESCE($2, transaction_ref), last_ck_check_at=NOW()
+         WHERE id=$3`,
+        [message, orderid, tx.id]
+      );
+      return res.json({ success:true, provider, status_mapped: mapped, action: "kept_pending" });
+    }
+
+    // cancelled or failed
+    if (localStatus === "pending") {
+      // refund amount only (no fee) for failed/cancelled (debited earlier)
+      await pool.query("BEGIN");
+      try {
+        await pool.query(`UPDATE users SET balance = balance + $1 WHERE uid=$2`, [tx.amount, tx.uid]);
+        await pool.query(
+          `UPDATE transactions
+           SET status='failed', message=$1, transaction_ref=COALESCE($2, transaction_ref), last_ck_check_at=NOW()
+           WHERE id=$3`,
+          [message, orderid, tx.id]
+        );
+        await pool.query("COMMIT");
+      } catch (e) {
+        await pool.query("ROLLBACK"); throw e;
+      }
+      return res.json({ success:true, provider, status_mapped: mapped, action: "failed_refunded" });
+    } else {
+      await pool.query(
+        `UPDATE transactions
+         SET message=$1, transaction_ref=COALESCE($2, transaction_ref), last_ck_check_at=NOW()
+         WHERE id=$3`,
+        [message, orderid, tx.id]
+      );
+      return res.json({ success:true, provider, status_mapped: mapped, action: "updated_message" });
+    }
+  } catch (e) {
+    res.status(500).json({ success:false, msg:"Server error" });
+  }
+});
+
+module.exports = router;

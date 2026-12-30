@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-
+  
   const money = (n) => '₦' + Number(n || 0).toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
@@ -49,56 +49,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let toastTimeout = null;
 
   function showToast(type, title, message, duration = 5000) {
-    const toast = $('#toastNotification');
-    const toastIcon = toast.querySelector('.toast-icon i');
-    const toastTitle = toast.querySelector('.toast-title');
-    const toastMessage = toast.querySelector('.toast-message');
-    const toastProgress = toast.querySelector('.toast-progress');
-
-    // Set content
-    toastTitle.textContent = title;
-    toastMessage.textContent = message;
-
-    // Reset classes
-    toast.classList.remove('success', 'error', 'info', 'warning', 'show');
-    toastIcon.className = 'bi';
-
-    // Set type
-    switch (type) {
-      case 'success':
-        toast.classList.add('success');
-        toastIcon.classList.add('bi-check-circle-fill');
-        break;
-      case 'error':
-        toast.classList.add('error');
-        toastIcon.classList.add('bi-x-circle-fill');
-        break;
-      case 'warning':
-        toast.classList.add('warning');
-        toastIcon.classList.add('bi-exclamation-triangle-fill');
-        break;
-      default:
-        toast.classList.add('info');
-        toastIcon.classList.add('bi-info-circle-fill');
-    }
-
-    // Reset progress animation
-    toastProgress.style.animation = 'none';
-    toastProgress.offsetHeight; // Trigger reflow
-    toastProgress.style.animation = '';
-
-    // Show toast
-    requestAnimationFrame(() => {
-      toast.classList.add('show');
-    });
-
-    // Clear existing timeout
-    if (toastTimeout) clearTimeout(toastTimeout);
-
-    // Auto hide
-    toastTimeout = setTimeout(() => {
-      hideToast();
-    }, duration);
+    CafeUI.notify(message ?? '', type, title);
   }
 
   window.hideToast = function() {
@@ -299,12 +250,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   // LOAD PLANS
   // ========================================
 
-  let latestCatalogue=0,paused=false;
   async function loadPlans(networkId) {
-    const token=++latestCatalogue;plans=[];paused=false;
     selectedPlan = null;
     setSkeleton(6);
-
+    
     plansStatus.innerHTML = '<i class="bi bi-hourglass-split"></i><span>Loading plans...</span>';
     plansStatus.classList.add('loading');
 
@@ -318,17 +267,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         throw new Error(data.msg || 'Failed to load plans');
       }
 
-      if(token!==latestCatalogue)return;
-      paused=data.available===false;
-      plans = paused?[]:(data.data || []);
-      plansStatus.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>${plans.length} available</span>`;
-      if(paused)plansStatus.textContent='Paused';
+      plans = data.data || [];
+      plansStatus.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>${plans.length} plan(s) available</span>`;
       plansStatus.classList.remove('loading');
-
+      
       filterAndRenderPlans();
 
     } catch (error) {
-      if(token!==latestCatalogue)return;
       console.error('Load plans error:', error);
       plansGrid.innerHTML = `
         <div class="plans-empty">
@@ -365,7 +310,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           plan.data_plan,
           String(plan.user_price)
         ].join(' ').toLowerCase();
-
+        
         if (!searchFields.includes(searchQuery)) return false;
       }
 
@@ -381,8 +326,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       plansGrid.innerHTML = `
         <div class="plans-empty">
           <i class="bi bi-inbox"></i>
-          <h5>${paused?'Data purchases paused':plans.length?'No matching plans':'No plans available for this network'}</h5>
-          <p>${paused?'Check your previous orders in History.':plans.length?'Clear your filters or try another search.':'Choose another network or check again later.'}</p>
+          <h5>No Plans Found</h5>
+          <p>Try adjusting your filters or search query</p>
         </div>
       `;
       return;
@@ -395,14 +340,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       card.className = 'plan-card';
       card.innerHTML = `
         <div class="plan-header">
-          <span class="plan-validity">${escapeHtml(plan.validity || currentNetworkName)}</span>
+          <span class="plan-network-badge ${currentNetworkClass}">${escapeHtml(currentNetworkName)}</span>
           ${plan.data_type ? `<span class="plan-type-badge">${escapeHtml(plan.data_type)}</span>` : ''}
         </div>
         <div class="plan-data">${escapeHtml(plan.name || 'Data Plan')}</div>
+        <div class="plan-validity">
+          <i class="bi bi-calendar3"></i>
+          ${escapeHtml(plan.validity || 'Check plan')}
+        </div>
         <div class="plan-footer">
           <div class="plan-price">${money(plan.user_price)}</div>
-          <button class="plan-buy-btn" data-action="buy" aria-label="Choose plan">
-            <i class="bi bi-chevron-right"></i>
+          <button class="plan-buy-btn" data-action="buy" aria-label="Buy this plan">
+            <i class="bi bi-cart-plus"></i>
           </button>
         </div>
       `;
@@ -459,7 +408,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <span class="modal-detail-value">${money(plan.user_price)}</span>
       </div>
     `;
-
+    
     // Store plan for selection
     $('#selectPlanBtn').onclick = () => {
       closeModal(planDetailsModal);
@@ -543,7 +492,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   function openPinModal() {
     pinInput.value = '';
     pinErr.classList.remove('show');
-    Atlas.review(pinModal,currentNetworkName,selectedPlan.name,normalizePhone(buyPhone.value),selectedPlan.price);
     openModal(pinModal);
     setTimeout(() => pinInput.focus(), 300);
   }
@@ -580,18 +528,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     pinErr.classList.remove('show');
     closeModal(pinModal);
-    if(processingModal.dataset.busy)return;
-    processingModal.dataset.busy='true';
     openModal(processingModal);
 
     try {
-      const response = await Atlas.checkout('/api/247/purchase', {
+      const response = await fetch('/api/247/purchase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
           network: currentNetworkId,
-          data_plan: selectedPlan.data_plan, quoted_price:selectedPlan.price,requestId:(selectedPlan.reference ||= crypto.randomUUID()),
+          data_plan: selectedPlan.data_plan,
           phone: normalizePhone(buyPhone.value),
           pin
         })
@@ -600,8 +546,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       const data = await response.json();
       closeModal(processingModal);
 
-      if(response.ok && response.status!==202 && data.success===true && data.status==='SUCCESS')openSuccessModal(data);
-      else Atlas.payment(response,data);
+      if (!response.ok || data.success === false) {
+        showToast('error', 'Purchase Failed', data.msg || 'Something went wrong. Please try again.');
+        return;
+      }
+
+      // Determine success or processing status
+      const status = String(data.status || '').toUpperCase();
+
+      if (status === 'SUCCESS') {
+        openSuccessModal(data);
+        showToast('success', 'Success!', 'Your data bundle has been delivered.');
+      } else {
+        showToast('info', 'Processing', 'Your order is being processed. Please wait...');
+      }
+
       // Refresh wallet and transactions
       if (typeof Common !== 'undefined' && Common.loadDashboardPieces) {
         Common.loadDashboardPieces();
@@ -611,9 +570,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (error) {
       console.error('Purchase error:', error);
       closeModal(processingModal);
-      Atlas.payment();
+      showToast('error', 'Error', 'Network error. Please check your connection and try again.');
     } finally {
-      delete processingModal.dataset.busy;
       pinInput.value = '';
     }
   }
@@ -658,7 +616,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setTxSkeleton(3);
 
     try {
-      const response = await fetch('/api/transactions?type=data&limit=5', {
+      const response = await fetch('/api/transactions?type=DATA&limit=5', {
         credentials: 'include'
       });
       const data = await response.json();
@@ -678,7 +636,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const network = getNetworkFromProduct(tx.product || tx.service_id || '');
         const status = normalizeStatus(tx.status);
         const statusClass = getStatusClass(status);
-        const statusIcon = statusClass === 'success' ? 'check' :
+        const statusIcon = statusClass === 'success' ? 'check' : 
                           statusClass === 'pending' ? 'clock' : 'x';
 
         return `
@@ -726,7 +684,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     return 'mtn';
   }
 
-  const normalizeStatus=IAState.label,getStatusClass=IAState.tone;
+  function normalizeStatus(status) {
+    const s = (status || '').toLowerCase();
+    if (s.includes('success') || s.includes('completed')) return 'success';
+    if (s.includes('pending') || s.includes('processing')) return 'processing';
+    if (s.includes('refund')) return 'refunded';
+    return 'failed';
+  }
+
+  function getStatusClass(status) {
+    if (status === 'success') return 'success';
+    if (status === 'processing' || status === 'pending') return 'pending';
+    if (status === 'refunded') return 'refunded';
+    return 'failed';
+  }
+
   // ========================================
   // GREETING
   // ========================================
@@ -737,7 +709,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (hour < 12) greeting = 'Good morning';
     else if (hour < 17) greeting = 'Good afternoon';
     else greeting = 'Good evening';
-
+    
     const greetingEl = $('#greetingText');
     if (greetingEl) greetingEl.textContent = greeting + '!';
   }

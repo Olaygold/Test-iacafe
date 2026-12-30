@@ -1,75 +1,271 @@
-<!doctype html>
-<html class="atlas public-docs-webhooks studio-kit" lang="en-NG">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Signed API webhooks · IA CAFÉ</title>
-    <meta
-      name="description"
-      content="Configure IA CAFÉ API order events, verify delivery signatures and handle retries."
-    />
-    <link rel="canonical" href="https://iacafe.com.ng/docs/webhooks" />
 
-
-    <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+<!DOCTYPE html>
+<html data-ia="public-docs-webhooks" data-space="docs" data-foundation="docs" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webhooks - IA-Café API Documentation</title>
+    
+    
+    
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
-  <body class="studio guide">
-    <header>
-      <nav class="wrap bar">
-        <a class="mark" href="/">IA CAFÉ</a><a href="/developer">Developer guide</a
-        ><a href="/profile">Manage webhooks</a>
-      </nav>
-    </header>
-    <main class="wrap">
-      <h1>API order webhooks</h1>
-      <p>
-        In Profile → Developer Tools, add a public HTTPS endpoint on port 443. Choose
-        <code>transaction.created</code>, <code>transaction.status_changed</code> or both. Leave the
-        secret blank to generate one, then copy it to your server’s secret store. Do not put it in
-        your browser or logs.
-      </p>
-      <h2>Verify every delivery</h2>
-      <p>
-        IA CAFÉ sends a JSON POST with <code>id</code>, <code>type</code>,
-        <code>created_at</code> and <code>data</code>. Read the unmodified body as a Buffer before
-        parsing JSON. The Unix timestamp is in seconds. This Node.js example allows five minutes of
-        clock difference.
-      </p>
-      <pre>
-const crypto = require('node:crypto');
-function verified(headers, raw, secret) {
-  const t = headers['x-vtu-timestamp'];
-  const sig = headers['x-vtu-signature'];
-  if (!secret || !Buffer.isBuffer(raw)) return false;
-  if (!/^[0-9]{10}$/.test(t) ||
-      Math.abs(Date.now()/1000 - Number(t)) &gt; 300 ||
-      !/^[0-9a-f]{64}$/.test(sig)) return false;
-  const expected = crypto.createHmac('sha256',secret)
-    .update(t + '.').update(raw).digest();
-  return crypto.timingSafeEqual(expected,
-    Buffer.from(sig,'hex'));
+<body data-page="webhooks">
+    <!-- Sidebar Container -->
+    <div id="sidebarContainer"></div>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/developer">Docs</a>
+            <span>/</span>
+            <span class="current">Webhooks</span>
+        </div>
+
+        <!-- Header -->
+        <header class="page-header">
+            <h1 class="page-title">📡 Webhooks</h1>
+            <p class="page-subtitle">
+                Receive real-time notifications when transactions complete, fail, or get refunded.
+                No need to poll our API - we'll push updates to you instantly.
+            </p>
+        </header>
+
+        <!-- What are Webhooks -->
+        <section class="section">
+            <h2 class="section-title">🔔 What are Webhooks?</h2>
+            <div class="section-content">
+                <p>
+                    Webhooks allow your application to receive <strong>real-time notifications</strong> when events occur. 
+                    Instead of constantly polling our API, we'll send HTTP POST requests to your URL.
+                </p>
+
+                <div class="cards-grid mt-2">
+                    <div class="info-card">
+                        <div class="info-card-icon">⚡</div>
+                        <h3 class="info-card-title">Real-time Updates</h3>
+                        <p class="info-card-text">Know instantly when a transaction completes</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card-icon">🎫</div>
+                        <h3 class="info-card-title">Automatic Token Delivery</h3>
+                        <p class="info-card-text">Get electricity tokens immediately when ready</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card-icon">🔒</div>
+                        <h3 class="info-card-title">Secure</h3>
+                        <p class="info-card-text">Signed payloads to verify authenticity</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Setup -->
+        <section class="section">
+            <h2 class="section-title">🔧 Setup Your Webhook</h2>
+            
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/webhook/endpoint</span>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL - Register Webhook</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/webhook/endpoint" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://yourapp.com/webhook/iacafe"
+  }'</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"success"</span>: <span class="boolean">true</span>,
+  <span class="key">"message"</span>: <span class="string">"Webhook endpoint added"</span>,
+  <span class="key">"secret"</span>: <span class="string">"whsec_a1b2c3d4e5f6g7h8i9j0..."</span>
 }</pre>
-      <h2>Handle retries safely</h2>
-      <p>
-        Reject invalid signatures. Ignore test deliveries with <code>data.sample</code> set. Match
-        the event type to your subscription. Store the payload ID under a unique constraint and
-        acknowledge with a 2xx response only after durable storage. A duplicate should receive 2xx
-        without repeating your business action.
-      </p>
-      <p>
-        The <code>X-VTU-Delivery</code> header identifies an attempt, not the event. A retry can
-        carry a different delivery header. Do not credit a wallet on an order-created event. For
-        missing, delayed or contradictory updates, <a href="/docs/orders">check the order</a> using
-        the original request ID.
-      </p>
-      <h2>Delivery log</h2>
-      <p>
-        Profile shows the last 30 queued deliveries and their attempt counts. A dead entry needs
-        review. Delivery requires a running worker; do not assume that an absent notification means
-        a failed payment.
-      </p>
-      <p><a href="/docs/wallet">Wallet API</a> · <a href="/support">Support</a></p>
+                </div>
+            </div>
+
+            <div class="alert alert-warning mt-2">
+                <div class="alert-icon">⚠️</div>
+                <div class="alert-content">
+                    <div class="alert-title">Save Your Secret!</div>
+                    <div class="alert-text">
+                        The <code class="inline-code">secret</code> is only shown once. 
+                        Save it securely - you'll need it to verify webhook signatures.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Webhook Events -->
+        <section class="section">
+            <h2 class="section-title">📋 Webhook Events</h2>
+            
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Description</th>
+                            <th>When Fired</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">transaction.created</code></td>
+                            <td>A new transaction was created</td>
+                            <td>Immediately when order is placed</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">transaction.status_changed</code></td>
+                            <td>Transaction status changed</td>
+                            <td>When completed, failed, or refunded</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Payload Example -->
+        <section class="section">
+            <h2 class="section-title">📦 Payload Example (Electricity)</h2>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Webhook Payload</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>{
+  <span class="key">"id"</span>: <span class="string">"evt_elec_success_001"</span>,
+  <span class="key">"type"</span>: <span class="string">"transaction.status_changed"</span>,
+  <span class="key">"created_at"</span>: <span class="string">"2024-05-20T10:05:00.000Z"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"order_id"</span>: <span class="number">12345</span>,
+    <span class="key">"request_id"</span>: <span class="string">"elec_ikeja_1704067200_abc123"</span>,
+    <span class="key">"status"</span>: <span class="string">"completed-api"</span>,
+    <span class="key">"category"</span>: <span class="string">"electricity"</span>,
+    <span class="key">"service_id"</span>: <span class="string">"ikeja-electric"</span>,
+    
+    <span class="comment">// ⚡ THE ELECTRICITY TOKEN!</span>
+    <span class="key">"token"</span>: <span class="string">"1234-5678-9012-3456-7890"</span>,
+    <span class="key">"units"</span>: <span class="string">"45.5 kWh"</span>,
+    <span class="key">"band"</span>: <span class="string">"Band A"</span>,
+    
+    <span class="key">"customer_name"</span>: <span class="string">"John Doe"</span>,
+    <span class="key">"customer_address"</span>: <span class="string">"123 Lagos Street"</span>,
+    <span class="key">"amount"</span>: <span class="number">5000</span>,
+    <span class="key">"amount_charged"</span>: <span class="number">4975</span>
+  }
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Signature Verification -->
+        <section class="section">
+            <h2 class="section-title">🔐 Signature Verification</h2>
+            
+            <div class="alert alert-danger">
+                <div class="alert-icon">🚨</div>
+                <div class="alert-content">
+                    <div class="alert-title">Security Warning</div>
+                    <div class="alert-text">
+                        Never process webhooks without verifying the signature. 
+                        Anyone could send fake webhooks to your endpoint!
+                    </div>
+                </div>
+            </div>
+
+            <p class="mt-2">The signature is computed as:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Signature Formula</span>
+                </div>
+                <div class="code-content">
+<pre>signature = HMAC-SHA256(webhook_secret, timestamp + "." + raw_body)</pre>
+                </div>
+            </div>
+
+            <h3 style="margin: 30px 0 15px;">Node.js Example</h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Node.js Verification</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre><span class="keyword">const</span> crypto = require(<span class="string">'crypto'</span>);
+
+<span class="keyword">const</span> WEBHOOK_SECRET = <span class="string">'whsec_your_secret_here'</span>;
+
+app.post(<span class="string">'/webhook/iacafe'</span>, (req, res) => {
+  <span class="keyword">const</span> signature = req.headers[<span class="string">'x-vtu-signature'</span>];
+  <span class="keyword">const</span> timestamp = req.headers[<span class="string">'x-vtu-timestamp'</span>];
+  <span class="keyword">const</span> payload = req.body.toString();
+
+  <span class="keyword">const</span> expectedSig = crypto
+    .createHmac(<span class="string">'sha256'</span>, WEBHOOK_SECRET)
+    .update(timestamp + <span class="string">'.'</span> + payload)
+    .digest(<span class="string">'hex'</span>);
+
+  <span class="keyword">if</span> (signature !== expectedSig) {
+    <span class="keyword">return</span> res.status(<span class="number">401</span>).send(<span class="string">'Invalid signature'</span>);
+  }
+
+  <span class="comment">// Process webhook...</span>
+  <span class="keyword">const</span> event = JSON.parse(payload);
+  console.log(<span class="string">'Received:'</span>, event.type);
+
+  res.status(<span class="number">200</span>).json({ received: <span class="boolean">true</span> });
+});</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Best Practices -->
+        <section class="section">
+            <h2 class="section-title">✅ Best Practices</h2>
+            
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-title"><span class="icon">🔒</span> Always Verify Signatures</div>
+                    <p class="text-muted">Never skip signature verification.</p>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">⚡</span> Respond Quickly</div>
+                    <p class="text-muted">Return 200 within 5 seconds. Process heavy tasks asynchronously.</p>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">🔄</span> Handle Duplicates</div>
+                    <p class="text-muted">Store processed webhook IDs to avoid processing twice.</p>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">🔐</span> Use HTTPS</div>
+                    <p class="text-muted">Your webhook endpoint must use SSL/TLS.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer Container -->
+        <div id="footerContainer"></div>
     </main>
-  </body>
+
+    <script src="/docs/js/docs-layout.js"></script>
+</body>
 </html>

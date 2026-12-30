@@ -52,6 +52,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ════════════════════════════════════════════════
 
   let CONFIG = {
+    charge_percent: 10,
+    flat_fee: 50,
+    flat_fee_threshold: 500,
     min_amount: 100,
     max_amount: 50000,
     networks: []
@@ -152,18 +155,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let toastTimer;
   function showToast(type, title, message) {
-    if (!toast) return;
-    clearTimeout(toastTimer);
-    const icons = { success: 'bi-check-circle-fill', error: 'bi-exclamation-circle-fill', warning: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' };
-    const ic = toast.querySelector('.toast-icon i');
-    const tt = toast.querySelector('.toast-title');
-    const tm = toast.querySelector('.toast-message');
-    toast.className = `toast-notification ${type}`;
-    if (ic) ic.className = `bi ${icons[type] || icons.info}`;
-    if (tt) tt.textContent = title;
-    if (tm) tm.textContent = message;
-    setTimeout(() => toast.classList.add('show'), 50);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 5000);
+    CafeUI.notify(message ?? '', type, title);
   }
   function hideToast() { toast?.classList.remove('show'); clearTimeout(toastTimer); }
   window.hideToast = hideToast;
@@ -203,12 +195,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       const resp = await fetch('/api/a2c/config');
       const json = await resp.json();
       if (json.success && json.data) {
-        CONFIG=json.data;
+        CONFIG = json.data;
       }
     } catch (e) {
+      console.warn('[A2C] Config load failed, using defaults');
     }
 
-    if(CONFIG.charge_percent==null){showToast('error','Rates unavailable','Please reload before converting.');[btnStart,btnTransfer,btnVerifyOtp].forEach(b=>{if(b)b.disabled=true});for(const id of ['badgeChargeText','badgeFeeText']){const node=document.getElementById(id);if(node)node.textContent='Unavailable'}return;}
+    // Apply to UI
     const badgeChargeText = document.getElementById('badgeChargeText');
     const badgeFeeText    = document.getElementById('badgeFeeText');
     if (badgeChargeText) badgeChargeText.textContent = `${CONFIG.charge_percent}% Charge`;
@@ -552,7 +545,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const charges = calcCharges(amt);
 
     // Confirm
-    const confirmed = await Atlas.confirm(
+    const confirmed = await CafeUI.confirm(
       `Convert ₦${amt.toLocaleString()} airtime?\n\n` +
       `Charge: ${charges.pct}% = ₦${charges.percentCharge}\n` +
       (charges.flatFee > 0 ? `Flat fee: ₦${charges.flatFee}\n` : '') +
@@ -564,21 +557,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     setLoading(btnTransfer, true, 'Converting...');
 
     try {
-      const resp = await Atlas.checkout('/api/a2c/transfer', {
+      const resp = await fetch('/api/a2c/transfer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
           session_id: sessionData.session_id,
-          pin: pin,
-          amount: amt,quoted_payout:charges.payout,
+          amount: amt,
+          pin: pin
         })
       });
       const data = await resp.json();
 
-      if(resp.status===202||resp.status>=500||/pending|processing/i.test(data.status)){resetAll();await loadRecent();return Atlas.result('Check conversion history',data.msg||'Transfer not confirmed. Do not send again.','warning');}
-      if(resp.ok&&data.success===true&&data.data?.status!=='success'){resetAll();return Atlas.payment();}
-      if (!resp.ok || data.success!==true) {
+      if (!data.success) {
         showToast('error', 'Failed', data.msg || 'Transfer failed');
         return;
       }
@@ -586,7 +577,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Success!
       showToast('success', 'Success!', data.msg || `₦${charges.payout} credited to your wallet!`);
 
-      resetAll();
       // Clear PIN
       if (pinInput) pinInput.value = '';
       if (amountInput) amountInput.value = '';
@@ -601,7 +591,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       await loadRecent();
 
     } catch (err) {
-      Atlas.payment();
+      console.error('[A2C] Transfer error:', err);
+      showToast('error', 'Error', 'Network error. Try again.');
     } finally {
       setLoading(btnTransfer, false);
     }
@@ -666,7 +657,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div class="tx-item">
             <div class="tx-icon ${net}"><i class="bi bi-arrow-left-right"></i></div>
             <div class="tx-details">
-              <div class="tx-title">${String(tx.phone_number||tx.request_id||'--').replace(/[^0-9a-zA-Z_.:-]/g,'')}</div>
+              <div class="tx-title">${tx.phone_number || '--'}</div>
               <div class="tx-meta">
                 <span>${NETWORK_NAMES[tx.network_name] || tx.network_name || '--'}</span>
                 <span>•</span>
@@ -674,10 +665,10 @@ document.addEventListener('DOMContentLoaded', async () => {
               </div>
             </div>
             <div class="tx-right">
-              <div class="tx-amount">${statusClass==='success'?'+':''}${money(tx.payout_amount)}</div>
+              <div class="tx-amount">+${money(tx.payout_amount)}</div>
               <div class="tx-charged">From ₦${Number(tx.amount || 0).toLocaleString()}</div>
               <div class="tx-status ${statusClass}">
-                <i class="bi bi-${statusIcon}"></i> ${IAState.label(tx.status)}
+                <i class="bi bi-${statusIcon}"></i> ${tx.status || 'pending'}
               </div>
             </div>
           </div>`;

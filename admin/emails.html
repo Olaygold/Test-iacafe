@@ -1,207 +1,701 @@
 <!doctype html>
-<html lang="en-NG" class="atlas workspace staff postroom" data-theme="light">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Email centre · IA Café</title>
-    <link rel="stylesheet" href="/style.css" />
-    <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-    <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/email-centre.js"></script>
-  </head>
-  <body>
-    <div id="adminMenu"></div>
-    <main class="main" id="mailDesk">
-      <header class="mrow">
-        <div>
-          <a href="/admin/operations">Operations</a> &nbsp; / &nbsp; Owner
-          <h1>Email centre</h1>
-        </div>
-        <div class="mrow">
-          <button id="refreshBtn"><i class="bi bi-arrow-clockwise"></i> Refresh</button
-          ><button class="solid" id="testMail" disabled>Send test</button>
-        </div>
-      </header>
-      <div id="mailNotice" role="status" hidden></div>
-      <section class="mhero">
-        <div class="mrow">
-          <div>
-            <small>RESEND &nbsp; / &nbsp; LAST 24 HOURS</small>
-            <h2 id="modeLabel">Checking configuration…</h2>
+<html data-ia="admin-emails" data-space="panel" data-foundation="" lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin Email Campaigns</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net"/>
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
+<body>
+  <!-- Top navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+
+      <!-- Desktop group menus -->
+      <nav class="groupbar" aria-label="Primary">
+        <details class="dd">
+          <summary>Overview ▾</summary>
+          <div class="panel">
+            <a href="/admin/dashboard">Dashboard</a>
+            <a href="/admin/analysis">Analytics</a>
           </div>
-          <button data-go="settings" class="mghost">Delivery settings →</button>
-        </div>
-        <div class="mstats">
-          <div>Attempts<strong id="total">—</strong></div>
-          <div>Delivered<strong id="delivered">—</strong></div>
-          <div>Awaiting delivery<strong id="pending">—</strong></div>
-          <button id="seeIssues">Needs review<strong id="issues">—</strong></button>
-        </div>
-      </section>
-      <nav class="mtabs" aria-label="Mail centre">
-        <button data-tab="activity" aria-pressed="true">Activity</button
-        ><button data-tab="reports">Issues</button><button data-tab="compose">Notices</button
-        ><button data-tab="settings">Settings</button>
+        </details>
+
+        <details class="dd">
+          <summary>Users ▾</summary>
+          <div class="panel">
+            <a href="/admin/user">Users (All)</a>
+            <a href="/admin/users/verified">Verified Users</a>
+            <a href="/admin/users/locked">Locked Users</a>
+            <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+            <a href="/admin/virtual-accounts">Virtual Accounts</a>
+            <a href="/admin/terms">Terms Acceptance</a>
+            <a href="/admin/sessions">Sessions</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Transactions ▾</summary>
+          <div class="panel">
+            <a href="/admin/transactions">All Transactions</a>
+            <a href="/admin/transactions/pending">Pending</a>
+            <a href="/admin/transactions/success">Success</a>
+            <a href="/admin/transactions/failed">Failed</a>
+            <a href="/admin/api-transactions">API Transactions</a>
+            <a href="/admin/deposits">Deposits</a>
+            <a href="/admin/withdrawals">Withdrawals</a>
+            <a href="/admin/refunds">Refunds</a>
+            <a href="/admin/requery-queue">Requery Queue</a>
+            <a href="/admin/queue-monitor">Queue Monitor</a>
+            <a href="/admin/error-logs">Error Logs</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Catalog ▾</summary>
+          <div class="panel">
+            <a href="/admin/data-plans">Data Plans</a>
+            <a href="/admin/price-rules">Price Rules</a>
+            <a href="/admin/airtime">Airtime Rates</a>
+            <a href="/admin/electricity">Electricity Plans</a>
+            <a href="/admin/tv">TV Packages</a>
+            <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+            <a href="/admin/discounts">Discounts</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>API & Dev ▾</summary>
+          <div class="panel">
+            <a href="/admin/api-keys">API Keys</a>
+            <a href="/admin/webhooks">Webhooks</a>
+            <a href="/admin/ip-allowlist">IP Allowlist</a>
+            <a href="/admin/providers">Providers</a>
+            <a href="/admin/provider-failover">Provider Failover</a>
+            <a href="/admin/api-metrics">API Metrics</a>
+            <a href="/admin/dev-docs">Developer Docs</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Reports ▾</summary>
+          <div class="panel">
+            <a href="/admin/exports">Exports</a>
+            <a href="/admin/reports/daily">Daily Report</a>
+            <a href="/admin/reports/monthly">Monthly Report</a>
+            <a href="/admin/reports/by-product">By Product</a>
+            <a href="/admin/reports/by-provider">By Provider</a>
+          </div>
+        </details>
+
+        <details class="dd" open>
+          <summary>Settings ▾</summary>
+          <div class="panel">
+            <a href="/admin/admins">Admins</a>
+            <a href="/admin/audit-logs">Audit Logs</a>
+            <a href="/admin/system-health">System Health</a>
+            <a class="active" href="/admin/notifications">Notifications</a>
+            <a href="/admin/settings">Settings: General</a>
+            <a href="/admin/settings/branding">Branding</a>
+            <a href="/admin/settings/pricing">Pricing</a>
+            <a href="/admin/settings/security">Security</a>
+            <a href="/admin/support">Support Tickets</a>
+            <a href="/admin/logout">Log out</a>
+          </div>
+        </details>
       </nav>
-      <section id="activity" class="mpanel">
-        <div class="mrow">
-          <h2>Delivery activity</h2>
-          <button id="exportMail"><i class="bi bi-download"></i> Download CSV</button>
-        </div>
-        <p>Accepted means Resend received the request. Delivered requires a delivery event.</p>
-        <form class="mfilters" id="mailFilters">
-          <label
-            >Search<input
-              type="search"
-              id="search"
-              placeholder="Masked address or ID"
-              maxlength="100" /></label
-          ><label
-            >Type<select id="category">
-              <option value="">All types</option>
-            </select></label
-          ><label
-            >Status<select id="state">
-              <option value="">All statuses</option>
-              <option value="issues">Needs review</option>
-            </select></label
-          ><label
-            >Period<select id="days">
-              <option value="1">24 hours</option>
-              <option value="7" selected>7 days</option>
-              <option value="30">30 days</option>
-              <option value="90">90 days</option>
-            </select></label
-          >
-        </form>
-        <div id="activityList" aria-live="polite">Loading activity…</div>
-        <div class="mrow mpage">
-          <button id="prev" disabled>← Previous</button><span id="pageNo"></span
-          ><button id="next" disabled>Next →</button>
-        </div>
-      </section>
-      <section id="reports" hidden class="mpanel">
-        <div class="mrow">
-          <h2>Delivery issues</h2>
-          <select id="reportDays" aria-label="Issue reporting period">
-            <option value="1">24 hours</option>
-            <option value="7" selected>7 days</option>
-            <option value="30">30 days</option>
-            <option value="90">90 days</option>
-          </select>
-        </div>
-        <p>
-          Grouped by outcome. Select an issue to review affected messages or download the filtered CSV. Do
-          not resend an uncertain delivery without checking Resend.
-        </p>
-        <div id="reportRows" aria-live="polite"></div>
-      </section>
-      <section id="settings" hidden>
-        <div class="mcolumns">
-          <section class="mpanel">
-            <h2>Connection</h2>
-            <p>Credentials stay on the server. Update them in your hosting environment.</p>
-            <dl id="setupInfo"></dl>
-            <p>
-              Use the owner test to check the sender. In test mode, only the owner can receive a test email.
-            </p>
-          </section>
-          <form id="controlForm" class="mpanel">
-            <h2>Delivery controls</h2>
-            <p>Changes apply to new messages. They do not recall emails already in flight.</p>
-            <label class="mtoggle"
-              ><input type="checkbox" id="transactional" /><span
-                >Transactional email<small
-                  >Resets, verification codes, tickets, receipts, withdrawals and support.</small
-                ></span
-              ></label
-            ><label class="mtoggle"
-              ><input type="checkbox" id="welcome" /><span
-                >Welcome email<small
-                  >Send a greeting after registration when transactional mail is on.</small
-                ></span
-              ></label
-            ><label class="mtoggle"
-              ><input type="checkbox" id="campaigns" /><span
-                >Service notices<small
-                  >Pause or resume the email queue. Overdue notices resume when enabled.</small
-                ></span
-              ></label
-            ><button id="saveSettings" disabled class="solid">Save settings</button>
-          </form>
-        </div>
-      </section>
-      <section id="compose" hidden>
-        <form id="emailForm" class="mpanel">
-          <div class="mrow">
-            <h2>New service notice</h2>
-            <span id="workerState"></span>
-          </div>
-          <p>Send an account or service update, not marketing. Each recipient gets a separate email.</p>
-          <div class="mcolumns">
-            <div>
-              <label
-                >Recipients<select id="recipientsType">
-                  <option value="custom">Selected customers</option>
-                  <option value="all">All active customers</option>
-                </select></label
-              >
-              <div id="customRecipientsSection">
-                <label
-                  >Find a customer<input
-                    id="userSearch"
-                    type="search"
-                    autocomplete="off"
-                    placeholder="Name, UID or email"
-                /></label>
-                <div id="userResults"></div>
-                <div id="selectedRecipients"></div>
-              </div>
-              <label id="confirmBlock" hidden
-                >Type SEND ALL to confirm<input id="confirmAll" autocomplete="off"
-              /></label>
+
+      <!-- Actions -->
+      <div class="actions">
+        <span class="live"><span class="dot"></span>Live</span>
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile overlay menu -->
+  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+    <div class="m-head">
+      <div style="font-weight:900">Menu</div>
+      <button id="closeMenu" class="btn">Close</button>
+    </div>
+    <div class="sheet">
+      <div class="m-groups">
+        <details open><summary>Overview</summary>
+          <a href="/admin/dashboard">Dashboard</a>
+          <a href="/admin/analysis">Analytics</a>
+        </details>
+        <details><summary>Users</summary>
+          <a href="/admin/user">Users (All)</a>
+          <a href="/admin/users/verified">Verified Users</a>
+          <a href="/admin/users/locked">Locked Users</a>
+          <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+          <a href="/admin/virtual-accounts">Virtual Accounts</a>
+          <a href="/admin/terms">Terms Acceptance</a>
+          <a href="/admin/sessions">Sessions</a>
+        </details>
+        <details><summary>Transactions</summary>
+          <a href="/admin/transactions">All Transactions</a>
+          <a href="/admin/transactions/pending">Pending</a>
+          <a href="/admin/transactions/success">Success</a>
+          <a href="/admin/transactions/failed">Failed</a>
+          <a href="/admin/api-transactions">API Transactions</a>
+          <a href="/admin/deposits">Deposits</a>
+          <a href="/admin/withdrawals">Withdrawals</a>
+          <a href="/admin/refunds">Refunds</a>
+          <a href="/admin/requery-queue">Requery Queue</a>
+          <a href="/admin/queue-monitor">Queue Monitor</a>
+          <a href="/admin/error-logs">Error Logs</a>
+        </details>
+        <details><summary>Catalog</summary>
+          <a href="/admin/data-plans">Data Plans</a>
+          <a href="/admin/price-rules">Price Rules</a>
+          <a href="/admin/airtime">Airtime Rates</a>
+          <a href="/admin/electricity">Electricity Plans</a>
+          <a href="/admin/tv">TV Packages</a>
+          <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+          <a href="/admin/discounts">Discounts</a>
+        </details>
+        <details><summary>API & Dev</summary>
+          <a href="/admin/api-keys">API Keys</a>
+          <a href="/admin/webhooks">Webhooks</a>
+          <a href="/admin/ip-allowlist">IP Allowlist</a>
+          <a href="/admin/providers">Providers</a>
+          <a href="/admin/provider-failover">Provider Failover</a>
+          <a href="/admin/api-metrics">API Metrics</a>
+          <a href="/admin/dev-docs">Developer Docs</a>
+        </details>
+        <details><summary>Reports</summary>
+          <a href="/admin/exports">Exports</a>
+          <a href="/admin/reports/daily">Daily Report</a>
+          <a href="/admin/reports/monthly">Monthly Report</a>
+          <a href="/admin/reports/by-product">By Product</a>
+          <a href="/admin/reports/by-provider">By Provider</a>
+        </details>
+        <details open><summary>Settings</summary>
+          <a href="/admin/admins">Admins</a>
+          <a href="/admin/audit-logs">Audit Logs</a>
+          <a href="/admin/system-health">System Health</a>
+          <a class="active" href="/admin/notifications">Notifications</a>
+          <a href="/admin/settings">Settings: General</a>
+          <a href="/admin/settings/branding">Branding</a>
+          <a href="/admin/settings/pricing">Pricing</a>
+          <a href="/admin/settings/security">Security</a>
+          <a href="/admin/support">Support Tickets</a>
+          <a href="/admin/logout">Log out</a>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main class="main">
+    <div class="topbar">
+      <div class="title">Email Campaigns</div>
+      <div class="filters">
+        <button id="refreshBtn" class="btn">Refresh</button>
+      </div>
+    </div>
+
+    <!-- Send Email Form -->
+    <div class="card">
+      <div class="hd">
+        <div>Compose New Email</div>
+      </div>
+      <div class="bd">
+        <form id="emailForm">
+          <div class="form-grid">
+            <div class="field">
+              <label>Subject</label>
+              <input type="text" id="subject" required placeholder="Enter email subject">
             </div>
-            <div>
-              <label
-                >Subject<input id="subject" required maxlength="160" placeholder="Service update" /></label
-              ><label
-                >Message<textarea
-                  rows="6"
-                  required
-                  id="body"
-                  maxlength="12000"
-                  placeholder="Write your update in plain text…"
-                ></textarea>
+            
+            <div class="field">
+              <label>Layout Style</label>
+              <select id="layout">
+                <option value="default">Default Template</option>
+                <option value="minimal">Minimal</option>
+                <option value="professional">Professional</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Email Body</label>
+            <textarea id="body" required placeholder="Enter the email content (HTML allowed)"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Brand Color</label>
+            <div class="color-picker">
+              <div class="color-option selected" style="background: #4CAF50;" data-color="#4CAF50"></div>
+              <div class="color-option" style="background: #2196F3;" data-color="#2196F3"></div>
+              <div class="color-option" style="background: #9C27B0;" data-color="#9C27B0"></div>
+              <div class="color-option" style="background: #FF5722;" data-color="#FF5722"></div>
+              <div class="color-option" style="background: #607D8B;" data-color="#607D8B"></div>
+              <div class="color-option" style="background: #009688;" data-color="#009688"></div>
+            </div>
+            <input type="hidden" id="color" value="#4CAF50">
+          </div>
+
+          <div class="recipients-section">
+            <div class="field">
+              <label>Recipients</label>
+              <select id="recipientsType">
+                <option value="all">All Users</option>
+                <option value="custom">Custom Selection</option>
+              </select>
+            </div>
+
+            <div id="customRecipientsSection" style="display: none;">
+              <div class="field">
+                <label>Search Users (by email, name, or UID)</label>
+                <input type="text" id="userSearch" placeholder="Start typing to search...">
+                <div class="recipient-chips" id="selectedRecipients">
+                  <!-- Selected recipients will appear here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>CC (optional)</label>
+            <input type="email" id="cc" placeholder="additional@example.com">
+          </div>
+
+          <div class="field">
+            <label>Attachments (optional)</label>
+            <input type="file" id="attachments" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png,.gif">
+            <div class="attachment-list" id="attachmentList">
+              <!-- Selected attachments will appear here -->
+            </div>
+          </div>
+
+          <div class="schedule-section">
+            <div class="field" style="margin-bottom: 0;">
+              <label>
+                <input type="checkbox" id="scheduleCheckbox"> Schedule for later
               </label>
             </div>
+            
+            <div id="scheduleOptions" style="display: none; margin-top: 16px;">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Schedule Date & Time</label>
+                  <input type="datetime-local" id="scheduleTime">
+                </div>
+                
+                <div class="field">
+                  <label>Recurring (optional)</label>
+                  <select id="recurring">
+                    <option value="">None</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="mcolumns">
-            <label
-              >Style<select id="layout">
-                <option value="default">IA Café letterhead</option>
-                <option value="minimal">Minimal</option>
-              </select></label
-            ><label>Header colour<input type="color" id="color" value="#076552" /></label>
+
+          <div style="text-align: right; margin-top: 24px;">
+            <button type="submit" class="btn primary">Send Email</button>
           </div>
-          <label
-            >Attachments · PDF, PNG or JPEG, up to 3 files of 2 MB each<input
-              type="file"
-              multiple
-              accept=".pdf,.jpg,.jpeg,.png"
-              id="attachments"
-          /></label>
-          <label class="mtoggle"
-            ><input type="checkbox" id="scheduleCheckbox" /><span>Schedule for later</span></label
-          ><label id="scheduleOptions" hidden
-            >Send time · local time, within 90 days<input type="datetime-local" id="scheduleTime" /></label
-          ><button class="solid" id="queueBtn" disabled>Review notice</button>
         </form>
-        <section class="mpanel">
-          <h2>Notice queue</h2>
-          <p>Only pending sends can be cancelled. Activity tracks the final delivery status.</p>
-          <div id="campaignsTable"></div>
-        </section>
-      </section>
-    </main>
-  </body>
+      </div>
+    </div>
+
+    <!-- Scheduled Campaigns -->
+    <div class="card" style="margin-top: 24px;">
+      <div class="hd">
+        <div>Scheduled Campaigns</div>
+      </div>
+      <div class="bd table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Scheduled At</th>
+              <th>Recipients</th>
+              <th>Recurring</th>
+              <th>Status</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="campaignsTable">
+            <tr>
+              <td colspan="6" class="muted">Loading scheduled campaigns...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Mobile menu
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('openMenu').onclick = () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); };
+    document.getElementById('closeMenu').onclick = () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); };
+    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
+
+    // Theme toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    let theme = localStorage.getItem('theme') || 'dark';
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    themeBtn.onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    };
+
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+    function formatDate(dateString) {
+      if (!dateString) return '—';
+      const d = new Date(dateString);
+      return isNaN(d.getTime()) ? 'Invalid date' : d.toLocaleString();
+    }
+
+    // State
+    const state = {
+      selectedColor: '#4CAF50',
+      selectedRecipients: [],
+      selectedFiles: []
+    };
+
+    // Color picker
+    document.querySelectorAll('.color-option').forEach(option => {
+      option.addEventListener('click', function() {
+        document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+        this.classList.add('selected');
+        state.selectedColor = this.getAttribute('data-color');
+        $('color').value = state.selectedColor;
+      });
+    });
+
+    // Toggle schedule options
+    $('scheduleCheckbox').addEventListener('change', function() {
+      $('scheduleOptions').style.display = this.checked ? 'block' : 'none';
+    });
+
+    // Toggle custom recipients section
+    $('recipientsType').addEventListener('change', function() {
+      $('customRecipientsSection').style.display = this.value === 'custom' ? 'block' : 'none';
+      if (this.value !== 'custom') {
+        state.selectedRecipients = [];
+        renderSelectedRecipients();
+      }
+    });
+
+    // User search for custom recipients
+    let searchTimeout;
+    $('userSearch').addEventListener('input', function() {
+      clearTimeout(searchTimeout);
+      if (this.value.length < 2) {
+        return;
+      }
+      
+      searchTimeout = setTimeout(async () => {
+        try {
+          const response = await fetch(`/api/admin/email/users?q=${encodeURIComponent(this.value)}`);
+          const data = await response.json();
+          
+          if (data.success && data.data.length) {
+            // Show dropdown with results (simplified for this implementation)
+            showUserSearchResults(data.data, this.value);
+          }
+        } catch (error) {
+          console.error('Search error:', error);
+        }
+      }, 300);
+    });
+
+    function showUserSearchResults(users, query) {
+      // Create a simple dropdown under the search input
+      const container = $('userSearch').parentElement;
+      let dropdown = container.querySelector('.search-dropdown');
+      
+      if (!dropdown) {
+        dropdown = document.createElement('div');
+        dropdown.className = 'search-dropdown';
+        dropdown.style.cssText = `
+          position: absolute; z-index: 1000; width: 100%;
+          background: var(--card); border: 1px solid var(--border);
+          border-radius: 8px; max-height: 200px; overflow-y: auto;
+          box-shadow: var(--shadow); margin-top: 4px;
+        `;
+        container.appendChild(dropdown);
+      }
+      
+      dropdown.innerHTML = users.map(user => `
+        <div class="search-result" 
+             data-email="${user.email}" 
+             data-name="${user.full_name}"
+             style="padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--border);">
+          <div style="font-weight: 700;">${user.full_name || user.email}</div>
+          <div class="muted" style="font-size: 12px;">${user.email} ${user.uid ? `(${user.uid})` : ''}</div>
+        </div>
+      `).join('');
+      
+      // Add event listeners to results
+      dropdown.querySelectorAll('.search-result').forEach(result => {
+        result.addEventListener('click', function() {
+          const email = this.getAttribute('data-email');
+          const name = this.getAttribute('data-name');
+          
+          // Add to selected recipients if not already there
+          if (!state.selectedRecipients.some(r => r.email === email)) {
+            state.selectedRecipients.push({ email, name });
+            renderSelectedRecipients();
+          }
+          
+          // Clear and hide dropdown
+          $('userSearch').value = '';
+          dropdown.innerHTML = '';
+        });
+      });
+      
+      // Hide dropdown when clicking outside
+      document.addEventListener('click', function hideDropdown(e) {
+        if (!container.contains(e.target)) {
+          dropdown.innerHTML = '';
+          document.removeEventListener('click', hideDropdown);
+        }
+      }, { once: true });
+    }
+
+    function renderSelectedRecipients() {
+      const container = $('selectedRecipients');
+      if (state.selectedRecipients.length === 0) {
+        container.innerHTML = '<div class="muted" style="padding: 8px 0;">No recipients selected</div>';
+        return;
+      }
+      
+      container.innerHTML = state.selectedRecipients.map((recipient, index) => `
+        <div class="chip">
+          ${recipient.name ? `${recipient.name} &lt;${recipient.email}&gt;` : recipient.email}
+          <span class="chip-remove" data-index="${index}">×</span>
+        </div>
+      `).join('');
+      
+      // Add remove event listeners
+      container.querySelectorAll('.chip-remove').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.getAttribute('data-index'));
+          state.selectedRecipients.splice(index, 1);
+          renderSelectedRecipients();
+        });
+      });
+    }
+
+    // Handle file attachments
+    $('attachments').addEventListener('change', function() {
+      state.selectedFiles = Array.from(this.files);
+      renderAttachments();
+    });
+
+    function renderAttachments() {
+      const container = $('attachmentList');
+      if (state.selectedFiles.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      
+      container.innerHTML = state.selectedFiles.map((file, index) => `
+        <div class="attachment-item">
+          ${file.name} (${(file.size / 1024).toFixed(1)} KB)
+          <span class="attachment-remove" data-index="${index}">×</span>
+        </div>
+      `).join('');
+      
+      // Add remove event listeners
+      container.querySelectorAll('.attachment-remove').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.getAttribute('data-index'));
+          state.selectedFiles.splice(index, 1);
+          
+          // Update file input
+          const dt = new DataTransfer();
+          state.selectedFiles.forEach(file => dt.items.add(file));
+          $('attachments').files = dt.files;
+          
+          renderAttachments();
+        });
+      });
+    }
+
+    // Load campaigns
+    async function loadCampaigns() {
+      try {
+        const response = await fetch('/api/admin/email/campaigns');
+        const campaigns = await response.json();
+        
+        const tbody = $('campaignsTable');
+        if (!campaigns.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="muted">No scheduled campaigns</td>
+            </tr>
+          `;
+          return;
+        }
+        
+        tbody.innerHTML = campaigns.map(campaign => `
+          <tr>
+            <td>${campaign.subject}</td>
+            <td>${formatDate(campaign.scheduled_at)}</td>
+            <td>${Array.isArray(campaign.recipients) ? campaign.recipients.length : 'Unknown'} recipients</td>
+            <td>${campaign.recurring_interval || '—'}</td>
+            <td><span class="badge warn">Scheduled</span></td>
+            <td style="text-align: right;">
+              <button class="btn danger" data-id="${campaign.id}" data-action="delete">Cancel</button>
+            </td>
+          </tr>
+        `).join('');
+        
+        // Add delete event listeners
+        tbody.querySelectorAll('[data-action="delete"]').forEach(btn => {
+          btn.addEventListener('click', async function() {
+            if (!await CafeUI.confirm('Are you sure you want to cancel this scheduled campaign?')) return;
+            
+            try {
+              const id = this.getAttribute('data-id');
+              const response = await fetch(`/api/admin/email/campaigns/${id}`, {
+                method: 'DELETE'
+              });
+              
+              if (response.ok) {
+                CafeUI.alert('Campaign cancelled successfully');
+                loadCampaigns();
+              } else {
+                CafeUI.alert('Failed to cancel campaign');
+              }
+            } catch (error) {
+              console.error('Delete error:', error);
+              CafeUI.alert('Error cancelling campaign');
+            }
+          });
+        });
+      } catch (error) {
+        console.error('Load campaigns error:', error);
+        $('campaignsTable').innerHTML = `
+          <tr>
+            <td colspan="6" class="muted">Error loading campaigns</td>
+          </tr>
+        `;
+      }
+    }
+
+    // Handle form submission
+    $('emailForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      // Collect form data
+      const formData = new FormData();
+      const subject = $('subject').value;
+      const body = $('body').value;
+      const color = $('color').value;
+      const layout = $('layout').value;
+      const recipientsType = $('recipientsType').value;
+      const cc = $('cc').value;
+      const schedule = $('scheduleCheckbox').checked ? $('scheduleTime').value : '';
+      const recurring = $('recurring').value;
+      
+      // Validate
+      if (!subject || !body) {
+        CafeUI.alert('Please fill in all required fields');
+        return;
+      }
+      
+      if (recipientsType === 'custom' && state.selectedRecipients.length === 0) {
+        CafeUI.alert('Please select at least one recipient');
+        return;
+      }
+      
+      if ($('scheduleCheckbox').checked && !$('scheduleTime').value) {
+        CafeUI.alert('Please select a schedule time');
+        return;
+      }
+      
+      // Set values
+      formData.append('subject', subject);
+      formData.append('body', body);
+      formData.append('color', color);
+      formData.append('layout', layout);
+      formData.append('recipientsType', recipientsType);
+      
+      if (recipientsType === 'custom') {
+        formData.append('emails', state.selectedRecipients.map(r => r.email).join(','));
+      }
+      
+      if (cc) {
+        formData.append('cc', cc);
+      }
+      
+      if (schedule) {
+        formData.append('schedule', schedule);
+      }
+      
+      if (recurring) {
+        formData.append('recurring', recurring);
+      }
+      
+      // Add attachments
+      state.selectedFiles.forEach(file => {
+        formData.append('attachments', file);
+      });
+      
+      try {
+        const response = await fetch('/api/admin/email/send', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+          CafeUI.alert(result.msg);
+          
+          // Reset form
+          $('emailForm').reset();
+          state.selectedRecipients = [];
+          state.selectedFiles = [];
+          renderSelectedRecipients();
+          renderAttachments();
+          $('scheduleOptions').style.display = 'none';
+          document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+          document.querySelector(`.color-option[data-color="#4CAF50"]`).classList.add('selected');
+          
+          // Refresh campaigns list
+          loadCampaigns();
+        } else {
+          CafeUI.alert(result.msg || 'Failed to send email');
+        }
+      } catch (error) {
+        console.error('Send email error:', error);
+        CafeUI.alert('Error sending email');
+      }
+    });
+
+    // Refresh button
+    $('refreshBtn').addEventListener('click', loadCampaigns);
+
+    // Initialize
+    renderSelectedRecipients();
+    loadCampaigns();
+  </script>
+</body>
 </html>

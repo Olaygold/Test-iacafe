@@ -15,12 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
   })();
 
   // Load header + drawer user info
-  async function loadHeader(useBoot=false) {
+  async function loadHeader() {
     try {
-      const d = (useBoot && window.__BOOT_DATA__) || await (await fetch('/api/dashboard')).json();
+      const r = await fetch('/api/dashboard');
+      const d = await r.json();
       if (!d.success) throw new Error(d.msg || 'Failed to load');
 
-      if(document.getElementById('userNameHeader'))document.getElementById('userNameHeader').textContent = d.user.full_name;
+      document.getElementById('userNameHeader').textContent = d.user.full_name;
       const nameDrawer = document.getElementById('userNameDrawer');
       if (nameDrawer) nameDrawer.textContent = d.user.full_name;
       const emailDrawer = document.getElementById('userEmailDrawer');
@@ -29,12 +30,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (uidDrawer) uidDrawer.textContent = d.user.uid;
 
       const bal = money(d.user.balance);
-      if(document.getElementById('walletHeader'))document.getElementById('walletHeader').textContent = bal;
+      document.getElementById('walletHeader').textContent = bal;
       const balDrawer = document.getElementById('walletBalanceDrawer');
       if (balDrawer) balDrawer.textContent = bal;
     } catch (e) {
-      if(document.getElementById('userNameHeader'))document.getElementById('userNameHeader').innerHTML = '<span class="text-danger">Error loading</span>';
-      if(document.getElementById('walletHeader'))document.getElementById('walletHeader').innerHTML = '<span class="text-danger">--</span>';
+      document.getElementById('userNameHeader').innerHTML = '<span class="text-danger">Error loading</span>';
+      document.getElementById('walletHeader').innerHTML = '<span class="text-danger">--</span>';
     }
   }
 
@@ -45,9 +46,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Load offcanvas component and then populate header-dependent fields
   (async function loadOffcanvas() {
     const mount = document.getElementById('offcanvas-container');
-    if (!mount) { loadHeader(true); return; }
+    if (!mount) { loadHeader(); return; }
     const src = mount.getAttribute('data-include');
-    if (!src) { loadHeader(true); return; }
+    if (!src) { loadHeader(); return; }
     try {
       const html = await (await fetch(src, { cache: 'no-cache' })).text();
       mount.innerHTML = html;
@@ -64,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
               copyBtn.className = 'bi bi-check text-success';
               setTimeout(() => (copyBtn.className = old), 1500);
             } catch {
-              Atlas.toast('Failed to copy UID');
+              CafeUI.alert('Failed to copy UID');
             }
           }
         });
@@ -79,11 +80,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // After menu mounts, load header to fill drawer fields
-      loadHeader(true);
+      loadHeader();
     } catch (e) {
       console.error('Failed to load menu component', e);
       // Still try to fill header
-      loadHeader(true);
+      loadHeader();
     }
   })();
 });

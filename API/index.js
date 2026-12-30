@@ -15,10 +15,10 @@ const providers   = require('./controllers/providers');
 const verify      = require('./controllers/verify_customer');
 const orders      = require('./controllers/orders');
 const airtime     = require('./controllers/airtime');
-const dataCtrl    = { create: require('../lib/unavailable') };
+const dataCtrl    = require('./controllers/data');
 const electricity = require('./controllers/electricity');
-const cable = require('./controllers/cable');
-const betting     = { create: require('../lib/unavailable') };
+const cable       = require('./controllers/cable');
+const betting     = require('./controllers/betting');
 const epins       = require('./controllers/epins');
 const budgetData  = require('./controllers/budget_data');
 const smm         = require('./controllers/smm');
@@ -36,6 +36,25 @@ router.use(limiter({
   windowMs: 60_000,
   limit: parseInt(process.env.DEVAPI_RPM || '60', 10)
 }));
+
+// ============================================
+// STEP 3: Debug endpoint (no auth)
+// ============================================
+router.all('/debug', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Debug endpoint - showing what was received',
+    method: req.method,
+    content_type: req.headers['content-type'] || 'none',
+    query:   req.query,
+    body:    req.body,
+    input:   req.input,
+    headers: {
+      'x-api-key':     req.headers['x-api-key']     || null,
+      'authorization': req.headers['authorization'] || null
+    }
+  });
+});
 
 // ============================================
 // META ROUTES
@@ -72,7 +91,6 @@ router.all('/electricity', auth, electricity.create);
 router.all('/cable',       auth, cable.create);
 router.all('/tv',          auth, cable.create);
 router.all('/betting',     auth, betting.create);
-router.get('/epins/delivery/:id',auth,epins.delivery);
 router.all('/epins',       auth, epins.create);
 
 // ============================================
@@ -88,7 +106,6 @@ router.all('/status',             auth, orders.requery);
 // ============================================
 router.all('/budget-data/plans', auth, budgetData.plans);
 router.all('/budget-data',       auth, budgetData.create);
-require('../server/hub/automation').mount(router,require('../db').pool,auth);
 
 // ============================================
 // SMM PANEL
@@ -139,8 +156,8 @@ router.use((req, res) => {
       '/verify-customer', '/verify',
 
       // VTU
-      '/airtime', '/electricity', '/cable', '/tv',
-      '/epins',
+      '/airtime', '/data', '/electricity',
+      '/cable', '/tv', '/betting', '/epins',
 
       // Orders
       '/orders/:request_id', '/requery', '/status',

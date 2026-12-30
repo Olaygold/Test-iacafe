@@ -1,4 +1,4 @@
-//
+// 
 // ═══════════════════════════════════════════════════════════════════
 //  Pricing Manager Page — Full JavaScript
 //
@@ -139,17 +139,7 @@
   }
 
   function showToast(msg, type = 'ok') {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.className = 'toast';
-    toastEl.classList.remove('hidden');
-    toastEl.style.borderColor =
-      type === 'ok'   ? 'rgba(34,197,94,.4)'  :
-      type === 'warn' ? 'rgba(245,158,11,.4)' :
-      type === 'info' ? 'rgba(59,130,246,.4)' :
-                        'rgba(239,68,68,.4)';
-    clearTimeout(toastEl._t);
-    toastEl._t = setTimeout(() => toastEl.classList.add('hidden'), 4000);
+    CafeUI.notify(msg ?? '', type);
   }
 
   async function fetchJSON(url, opts = {}) {
@@ -173,7 +163,7 @@
 
   function confirmAction(title, msg) {
     return new Promise(resolve => {
-      if (!confirmModal) { resolve(Atlas.confirm(`${title}\n\n${msg}`)); return; }
+      if (!confirmModal) { resolve(CafeUI.confirm(`${title}\n\n${msg}`)); return; }
       if (confirmTitle) confirmTitle.textContent = title;
       if (confirmMsg)   confirmMsg.textContent   = msg;
       modalShow(confirmModal);
@@ -268,7 +258,7 @@
 
     statsRow.innerHTML = items.map(item => `
       <div class="stat-box">
-        <div class="sv" >
+        <div class="sv" ${item.color ? `style="color:${item.color};"` : ''}>
           ${escapeHTML(String(item.val ?? '—'))}
         </div>
         <div class="sl">${item.lbl}</div>
@@ -388,7 +378,7 @@
     if (!state.data.length) {
       priceTable.innerHTML = `
         <tbody><tr><td colspan="10"
-          data-ui="s8bbe14d5">
+          style="text-align:center;padding:3rem;opacity:.5;">
           No plans found — try adjusting filters
         </td></tr></tbody>`;
       return;
@@ -397,15 +387,15 @@
     priceTable.innerHTML = `
       <thead>
         <tr>
-          <th data-ui="s651945a0">Network</th>
-          <th data-ui="s66dbd5d0">Plan Name</th>
+          <th style="min-width:120px;">Network</th>
+          <th style="min-width:180px;">Plan Name</th>
           <th>Provider</th>
           <th>Type</th>
-          <th data-ui="s365391b2">Cost ₦</th>
-          <th data-ui="s365391b2">User ₦</th>
-          <th data-ui="s365391b2">API ₦</th>
-          <th data-ui="s365391b2">VTU ₦</th>
-          <th data-ui="sc3c7cd97">Margin</th>
+          <th style="min-width:110px;">Cost ₦</th>
+          <th style="min-width:110px;">User ₦</th>
+          <th style="min-width:110px;">API ₦</th>
+          <th style="min-width:110px;">VTU ₦</th>
+          <th style="min-width:80px;">Margin</th>
           <th>⚠️</th>
         </tr>
       </thead>
@@ -472,23 +462,23 @@
 
     const provBadge = `
       <span class="prov-badge"
-            data-tone="provider">
+            style="background:${bc.bg};border:1px solid ${bc.border};color:${bc.color};">
         ${escapeHTML(plan.provider)}
       </span>`;
 
     const warnIcon = plan.has_warning
       ? `<span class="has-warning-icon" data-id="${plan.id}"
                title="Click to see warnings">⚠️</span>`
-      : `<span data-ui="s1d11be7d">✅</span>`;
+      : `<span style="color:#10b981;font-size:.8rem;">✅</span>`;
 
     return `
-      <tr data-id="${plan.id}" ${plan.has_warning ? 'data-warning' : ''}>
+      <tr data-id="${plan.id}" ${plan.has_warning ? 'style="background:rgba(239,68,68,.03);"' : ''}>
         <td>
           <div><b>${escapeHTML(plan.network_name || '')}</b></div>
           <div class="small muted">#${plan.network_id}</div>
         </td>
         <td>
-          <div data-ui="sa828909e">
+          <div style="max-width:200px;">
             <b>${escapeHTML(plan.name || '')}</b>
           </div>
           <div class="small muted">
@@ -496,7 +486,7 @@
             ${plan.validity ? `• ${escapeHTML(plan.validity)}` : ''}
           </div>
           ${plan.is_fallback
-            ? '<div class="small" data-ui="s6414af5e">🔗 Fallback</div>'
+            ? '<div class="small" style="color:#8b5cf6;">🔗 Fallback</div>'
             : ''}
         </td>
         <td>${provBadge}</td>
@@ -518,7 +508,7 @@
         <td class="price-cell">
           <div class="price-display" data-id="${plan.id}" data-field="user_price"
                title="Click to edit user price"
-               ${!plan.user_price ? 'data-missing' : ''}>
+               ${!plan.user_price ? 'style="color:#ef4444;"' : ''}>
             ${plan.user_price ? fmtMoney(plan.user_price) : '+ Set price'}
           </div>
           <input class="price-input" type="number" step="0.01"
@@ -530,7 +520,7 @@
         <td class="price-cell">
           <div class="price-display" data-id="${plan.id}" data-field="api_user_price"
                title="Click to edit API price"
-               ${!plan.api_user_price ? 'data-missing' : ''}>
+               ${!plan.api_user_price ? 'style="color:#f97316;"' : ''}>
             ${plan.api_user_price ? fmtMoney(plan.api_user_price) : '+ Set price'}
           </div>
           <input class="price-input" type="number" step="0.01"
@@ -542,7 +532,7 @@
         <td class="price-cell">
           <div class="price-display" data-id="${plan.id}" data-field="vtu_owner_price"
                title="Click to edit VTU owner price (or auto-calculated from API price)"
-               ${!plan.vtu_owner_price ? 'data-missing' : ''}>
+               ${!plan.vtu_owner_price ? 'style="color:#6b7280;"' : ''}>
             ${plan.vtu_owner_price ? fmtMoney(plan.vtu_owner_price) : '—'}
           </div>
           <input class="price-input" type="number" step="0.01"
@@ -704,7 +694,7 @@
       if (warnTd && plan.has_warning !== undefined) {
         warnTd.innerHTML = plan.has_warning
           ? `<span class="has-warning-icon" data-id="${id}" title="Click to see warnings">⚠️</span>`
-          : `<span data-ui="s1d11be7d">✅</span>`;
+          : `<span style="color:#10b981;font-size:.8rem;">✅</span>`;
 
         const newWarnIcon = warnTd.querySelector('.has-warning-icon');
         if (newWarnIcon) {
@@ -734,7 +724,7 @@
       if (!planWarning || !planWarning.warnings?.length) {
         if (warningModalContent) {
           warningModalContent.innerHTML = `
-            <div data-ui="se31f7114">
+            <div style="text-align:center;padding:1rem;opacity:.5;">
               No current warnings for this plan ✅
             </div>`;
         }
@@ -756,12 +746,12 @@
 
         if (warningModalContent) {
           warningModalContent.innerHTML = `
-            <div class="small muted" data-ui="s761d3add">
+            <div class="small muted" style="margin-bottom:10px;">
               ${plan.name} • ${plan.network_name} • ${plan.provider}
             </div>
-            <div data-ui="sda12f285">
+            <div style="margin-bottom:12px;">
               <b>Current prices:</b>
-              <div class="small" data-ui="s96ad6099">
+              <div class="small" style="margin-top:4px;">
                 Cost: ${fmtMoney(plan.provider_price)} →
                 VTU: ${fmtMoney(plan.vtu_owner_price)} →
                 API: ${fmtMoney(plan.api_user_price)} →
@@ -772,11 +762,12 @@
               const info = WARNING_INFO[code] || { label: code, sev: 'info', msg: '' };
               const color = sevColor[info.sev] || '#6b7280';
               return `
-                <div data-tone="warning">
-                  <div data-tone="label">
+                <div style="padding:8px 12px;border-radius:6px;margin-bottom:6px;
+                            background:${color}10;border:1px solid ${color}30;">
+                  <div style="color:${color};font-weight:700;font-size:.85rem;">
                     ${escapeHTML(info.label)}
                   </div>
-                  <div class="small muted" data-ui="s7a21c6ac">
+                  <div class="small muted" style="margin-top:2px;">
                     ${escapeHTML(info.msg)}
                   </div>
                 </div>`;
@@ -786,7 +777,7 @@
     } catch (e) {
       if (warningModalContent) {
         warningModalContent.innerHTML = `
-          <div data-ui="s4efb9064">
+          <div style="color:#ef4444;padding:1rem;">
             Failed to load warning details: ${escapeHTML(e.message)}
           </div>`;
       }
@@ -821,7 +812,7 @@
 
     if (!data.total_plans_with_warnings) {
       warningsList.innerHTML = `
-        <div data-ui="s8bbe14d5">
+        <div style="text-align:center;padding:3rem;opacity:.5;">
           🎉 No pricing warnings found! All plans look good.
         </div>`;
       return;
@@ -839,13 +830,13 @@
               <span class="warn-pill ${wt.severity}">
                 ${wt.severity.toUpperCase()}
               </span>
-              <b data-ui="s5dd2a678">${escapeHTML(wt.label)}</b>
-              <span class="small muted" data-ui="s391ef124">
+              <b style="margin-left:8px;">${escapeHTML(wt.label)}</b>
+              <span class="small muted" style="margin-left:6px;">
                 (${wt.count} plan${wt.count !== 1 ? 's' : ''})
               </span>
             </div>
           </div>
-          <div class="small muted" data-ui="sfdf33f23">
+          <div class="small muted" style="margin-bottom:8px;">
             ${escapeHTML(wt.message)}
           </div>
           <div class="table-wrap">
@@ -869,7 +860,7 @@
                       <td><b>${escapeHTML(p.name || '')}</b></td>
                       <td>
                         <span class="prov-badge"
-                              data-tone="provider">
+                              style="background:${bc.bg};border:1px solid ${bc.border};color:${bc.color};">
                           ${escapeHTML(p.provider)}
                         </span>
                       </td>
@@ -882,14 +873,14 @@
                       <td>
                         <button class="btn ghost js-go-to-plan"
                                 data-id="${p.id}"
-                                data-ui="sdbd68c10">
+                                style="font-size:.72rem;">
                           ✏️ Edit Price
                         </button>
                       </td>
                     </tr>`;
                 }).join('')}
                 ${wt.plans.length > 20
-                  ? `<tr><td colspan="7" class="small muted" data-ui="se1bb965b">
+                  ? `<tr><td colspan="7" class="small muted" style="text-align:center;padding:8px;">
                        ...and ${wt.plans.length - 20} more
                      </td></tr>`
                   : ''}

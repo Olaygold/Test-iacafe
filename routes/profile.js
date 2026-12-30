@@ -9,7 +9,17 @@ const bcrypt = require('bcrypt');
 
 
 // Ensure schema: phone_locked once-only update flag
-// Provisioned by migrations/002_platform.sql.
+async function ensureProfileSchema() {
+  const client = await pool.connect();
+  try {
+    await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_locked BOOLEAN DEFAULT FALSE`);
+  } catch (err) {
+    console.error('ensureProfileSchema error:', err);
+  } finally {
+    client.release();
+  }
+}
+ensureProfileSchema();
 
 function auth(req, res, next) {
   if (!req.session || !req.session.user) {
@@ -70,8 +80,8 @@ router.post('/password', auth, async (req, res) => {
     if (new_password !== confirm_password) {
       return res.status(400).json({ success: false, msg: 'Passwords do not match' });
     }
-    if (typeof new_password!=='string'||new_password.length<10||Buffer.byteLength(new_password)>72) {
-      return res.status(400).json({ success: false, msg: 'New password must be at least 10 characters and at most 72 bytes' });
+    if (new_password.length < 6) {
+      return res.status(400).json({ success: false, msg: 'New password must be at least 6 characters' });
     }
 
     const r = await pool.query('SELECT password FROM users WHERE uid=$1', [uid]);
@@ -80,13 +90,9 @@ router.post('/password', auth, async (req, res) => {
     const ok = await bcrypt.compare(old_password, r.rows[0].password);
     if (!ok) return res.status(400).json({ success: false, msg: 'Old password is incorrect' });
 
-    const hashed = await bcrypt.hash(new_password, 12);
-    const changed=await pool.query('UPDATE users SET password=$1,auth_revision=auth_revision+1,reset_token=NULL,reset_expiry=NULL WHERE uid=$2 AND password=$3 RETURNING auth_revision',[hashed,uid,r.rows[0].password]);
-    if(!changed.rowCount)return res.status(409).json({success:false,msg:'Password changed. Please sign in again.'});
+    const hashed = await bcrypt.hash(new_password, 10);
+    await pool.query('UPDATE users SET password=$1 WHERE uid=$2', [hashed, uid]);
 
-    const user={...req.session.user,revision:changed.rows[0].auth_revision};
-    await new Promise((resolve,reject)=>req.session.regenerate(e=>e?reject(e):resolve()));req.session.user=user;
-    await new Promise((resolve,reject)=>req.session.save(e=>e?reject(e):resolve()));
     res.json({ success: true, msg: 'Password updated successfully' });
   } catch (err) {
     console.error('POST /api/profile/password error:', err);
@@ -157,8 +163,7 @@ router.post('/phone', auth, async (req, res) => {
     const ok = await bcrypt.compare(password, r.rows[0].password);
     if (!ok) return res.status(400).json({ success: false, msg: 'Password is incorrect' });
 
-    if(!/^0[789][01]\d{8}$/.test(new_phone))return res.status(400).json({msg:'Invalid number'});
-    const changed=await require('../lib/settle').atomic(pool,async c=>{await c.query('select pg_advisory_xact_lock(hashtextextended($1,2))',[new_phone]);const result=await c.query('update users set phone=$1,phone_locked=true where uid=$2 and phone_locked is not true and not exists(select 1 from users where phone=$1 and uid<>$2)',[new_phone,uid]);if(result.rowCount)await c.query("delete from cafe_ops.hub_identities where uid=$1 and provider='phone'",[uid]);return result.rowCount});if(!changed)return res.status(409).json({msg:'Phone unavailable'});
+    await pool.query('UPDATE users SET phone=$1, phone_locked=true WHERE uid=$2', [new_phone, uid]);
     if (req.session.user) req.session.user.phone = new_phone;
 
     res.json({ success: true, msg: 'Phone updated. Future changes require admin approval.' });

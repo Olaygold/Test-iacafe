@@ -5,6 +5,7 @@ const { payReq, conflict } = require('../utils/errors');
 const { createOrder, updateStatus, refund } = require('./_createOrder');
 const responders = require('../utils/responders');
 const autosync = require('../utils/provider_autosync');
+const vtu = require('../utils/provider_vtu');
 const { pool } = require('../../db');
 
 const SERVICE_MAP = new Map(Object.entries({
@@ -29,6 +30,13 @@ const DISPLAY_NAMES = {
   'ibadan-electric': 'Ibadan (IBEDC)', 'kaduna-electric': 'Kaduna (KAEDCO)',
   'abuja-electric': 'Abuja (AEDC)', 'enugu-electric': 'Enugu (EEDC)',
   'benin-electric': 'Benin (BEDC)', 'aba-electric': 'Aba Electric', 'yola-electric': 'Yola (YEDC)',
+};
+
+const DISCO_DISCOUNTS = {
+  'ikeja-electric': 0.7, 'eko-electric': 0.7, 'kano-electric': 0.7,
+  'portharcourt-electric': 0.7, 'jos-electric': 0.6, 'ibadan-electric': 0.7,
+  'kaduna-electric': 0.7, 'abuja-electric': 0.7, 'enugu-electric': 0.7,
+  'benin-electric': 0.7, 'aba-electric': 0.7, 'yola-electric': 0.7, default: 0.7,
 };
 
 const REQUERY_INTERVAL_MS = 5 * 60 * 1000;
@@ -177,6 +185,9 @@ function readStoredOutcome(tx) {
     customerName: meta.customer_name ?? null,
   };
 }
+function isLegacyVtu(meta) {
+  return meta.provider === 'vtu' && meta.settlement !== 'webhook' && meta.note !== 'upstream disabled';
+}
 function assertPurchaseConfig() {
   if (typeof autosync.assertElectricityPurchaseConfig === 'function') return autosync.assertElectricityPurchaseConfig();
   if (!envValue('AUTOSYNC_TOKEN') && !envValue('AUTOSYNC_API_KEY') && !envValue('AUTOSYNC_API_TOKEN')) {
@@ -241,12 +252,96 @@ async function syncCompletedTokensToLedger() {
   } catch (error) { console.error('[Electricity token backfill]', error?.code || error?.name || 'Error'); }
 }
 
+const LEGACY_TOKEN_KEYS = new Set(['electricitytoken', 'token', 'vendtoken', 'vendingtoken', 'metertoken', 'credittoken', 'rechargetoken', 'stdtoken', 'powertoken', 'prepaidtoken']);
+const LEGACY_UNIT_KEYS = new Set(['units', 'electricityunits', 'kwh', 'vendunits', 'creditunits', 'energy', 'unit']);
+const LEGACY_SKIP_KEYS = new Set(['request', 'requestdata', 'requestbody', 'headers', 'authorization', 'pin']);
+function findLegacyField(obj, keys, parse, depth = 0) {
+  if (!obj || typeof obj !== 'object' || depth > 15) return null;
+  const keyOf = (key) => key.toLowerCase().replace(/[_\s-]/g, '');
+  for (const [key, value] of Object.entries(obj)) {
+    if (keyOf(key) === 'pin' || !keys.has(keyOf(key))) continue;
+    const parsed = parse(value); if (parsed !== null) return parsed;
+  }
+  for (const [key, value] of Object.entries(obj)) {
+    if (LEGACY_SKIP_KEYS.has(keyOf(key))) continue;
+    const nested = findLegacyField(value, keys, parse, depth + 1);
+    if (nested !== null) return nested;
+  }
+  return null;
+}
+async function requeryVtu(providerRequestId) {
+  try {
+    const raw = await vtu.requery(providerRequestId);
+    const data = raw?.data || {}, meta = data.meta_data || {};
+    return {
+      status: normalizeStatus(data.status || raw?.status),
+      token: findLegacyField(meta, LEGACY_TOKEN_KEYS, cleanToken) ?? findLegacyField(raw, LEGACY_TOKEN_KEYS, cleanToken),
+      units: findLegacyField(meta, LEGACY_UNIT_KEYS, cleanUnits) ?? findLegacyField(raw, LEGACY_UNIT_KEYS, cleanUnits),
+      customerName: cleanValue(meta.customer_name || data.customer_name || data.name),
+      customerAddress: cleanValue(meta.customer_address || data.customer_address || data.address),
+      band: cleanValue(meta.band || data.band),
+    };
+  } catch { return { status: 'processing' }; }
+}
+async function reconcileLegacyVtu(tx, manual = false) {
+  const { uid, request_id: requestId } = tx;
+  const meta = asMeta(tx.meta_data);
+  const saved = readStoredOutcome(tx);
+  if (!isLegacyVtu(meta) || !meta.provider_request_id || saved.status === 'failed' || saved.status === 'refunded') return saved;
+  const wasCompleted = saved.status === 'success';
+  if (wasCompleted && (cleanToken(saved.token) || normalizeMeterType(meta.meter_type) === 'postpaid')) return saved;
+  const result = await requeryVtu(meta.provider_request_id);
+  if (result.status === 'success' && (!wasCompleted || result.token)) {
+    const fields = buildCustomerFields(meta, result);
+    await updateStatus(uid, requestId, 'completed-api', { ...meta, ...fields, ...(wasCompleted ? { recovered_token: true } : {}), ...(manual ? { requeried_manually: true } : {}), resolved_at: new Date().toISOString() });
+    if (!manual) await syncTokenToLedger(uid, requestId, fields);
+    return { status: 'success', token: fields.token, units: fields.units, customerName: fields.customer_name };
+  }
+  if (!wasCompleted && (result.status === 'failed' || result.status === 'refunded')) {
+    await refund(uid, requestId, 'provider_failed', { provider_reference: meta.provider_reference || null, resolved_at: new Date().toISOString() });
+    return { ...saved, status: 'failed' };
+  }
+  if (!manual) {
+    await pool.query(`UPDATE api_transactions SET requery_attempts = COALESCE(requery_attempts, 0) + 1, last_requery_at = NOW()
+      WHERE uid = $1 AND request_id = $2 AND category = 'electricity' AND meta_data->>'provider' = 'vtu' AND COALESCE(meta_data->>'settlement', '') <> 'webhook'`, [uid, requestId]);
+  }
+  return saved;
+}
+
+const VTU_SUBMITTED_SQL = `meta_data->>'provider' = 'vtu' AND COALESCE(meta_data->>'settlement', '') <> 'webhook'
+  AND BTRIM(COALESCE(meta_data->>'provider_request_id', '')) <> '' AND COALESCE(meta_data->>'note', '') <> 'upstream disabled'`;
 let apiWorkerInterval = null, apiWorkerStartup = null, isApiWorkerRunning = false;
+async function requeryLegacyRows(rows) {
+  for (const tx of rows) {
+    try { await reconcileLegacyVtu(tx); } catch (error) { console.error('[Electricity VTU requery]', error?.code || error?.name || 'Error'); }
+    await sleep(2000);
+  }
+}
 async function runApiRequeryWorker() {
   if (isApiWorkerRunning) return;
   isApiWorkerRunning = true;
   try {
+    const pending = await pool.query(`SELECT uid, request_id, status, meta_data FROM api_transactions
+      WHERE category = 'electricity' AND ${VTU_SUBMITTED_SQL}
+        AND (LOWER(status) LIKE '%processing%' OR LOWER(status) LIKE '%pending%' OR LOWER(status) IN ('initiated', 'queued'))
+        AND COALESCE(requery_attempts, 0) < $1 ORDER BY created_at ASC LIMIT 100`, [MAX_REQUERY_ATTEMPTS]);
+    await requeryLegacyRows(pending.rows);
+    const missing = await pool.query(`SELECT uid, request_id, status, meta_data FROM api_transactions
+      WHERE category = 'electricity' AND ${VTU_SUBMITTED_SQL}
+        AND LOWER(status) IN ('completed-api', 'completed', 'success', 'successful')
+        AND COALESCE(meta_data->>'meter_type', '') NOT IN ('postpaid', 'post-paid', 'post_paid')
+        AND LOWER(BTRIM(COALESCE(meta_data->>'token', ''))) IN ('', 'null', 'undefined', 'successful', 'success', 'failed', 'pending', 'ok', 'completed')
+        AND COALESCE(requery_attempts, 0) < $1 ORDER BY created_at DESC LIMIT 20`, [MAX_REQUERY_ATTEMPTS]);
+    await requeryLegacyRows(missing.rows);
     await syncCompletedTokensToLedger();
+    const expired = await pool.query(`SELECT uid, request_id, meta_data FROM api_transactions
+      WHERE category = 'electricity' AND ${VTU_SUBMITTED_SQL}
+        AND (LOWER(status) LIKE '%processing%' OR LOWER(status) LIKE '%pending%')
+        AND COALESCE(requery_attempts, 0) >= $1`, [MAX_REQUERY_ATTEMPTS]);
+    for (const tx of expired.rows) {
+      try { await refund(tx.uid, tx.request_id, 'provider_failed', { provider_reference: asMeta(tx.meta_data).provider_reference || null, resolved_at: new Date().toISOString() }); }
+      catch (error) { console.error('[Electricity VTU expiry]', error?.code || error?.name || 'Error'); }
+    }
   } catch (error) { console.error('[Electricity worker]', error?.code || error?.name || 'Error'); }
   finally { isApiWorkerRunning = false; }
 }
@@ -263,7 +358,6 @@ function startApiWorker() {
 }
 
 exports.create = async (req, res) => {
-  if(!isTruthy(process.env.FULFILL_UPSTREAM))return require('../../lib/unavailable')(req,res);
   try {
     const input = getInput(req);
     const reqId = input.request_id || input.requestId || input.ref;
@@ -284,7 +378,8 @@ exports.create = async (req, res) => {
     const cleanMeterId = String(custId).trim().replace(/\D/g, '');
     if (!cleanMeterId) return sendError(res, 400, 'invalid_field', 'Meter number is required');
 
-    {
+    const fulfillUpstream = isTruthy(process.env.FULFILL_UPSTREAM) || isTruthy(req.query?.force) || isTruthy(input.force);
+    if (fulfillUpstream) {
       try { assertPurchaseConfig(); }
       catch { return sendError(res, 401, 'unauthorized', 'Missing API key'); }
       if (typeof autosync.validateElectricity === 'function') {
@@ -293,18 +388,18 @@ exports.create = async (req, res) => {
         } catch (error) {
           const text = String(error?.message || '');
           if (error.status === 404 || /meter not found|invalid meter|customer not found/i.test(text)) return sendError(res, 400, 'invalid_field', 'Meter number not found. Please verify your meter number.');
-          return sendError(res,503,'verification_unavailable','Could not verify the meter. No charge made.');
+          if (error.status === 401 || error.status === 403) return sendError(res, 401, 'unauthorized', 'Missing API key');
         }
       }
     }
 
     const serviceName = DISPLAY_NAMES[sid];
-    const discountPercent = await require('../../lib/rates').get(pool,`power.api.${sid}`);
+    const discountPercent = DISCO_DISCOUNTS[sid] ?? DISCO_DISCOUNTS.default;
     const providerRequestId = makeProviderRequestId(uid, reqId);
     const orderMeta = {
-      meter_number: cleanMeterId, meter_type: meterTypeValue, disco: sid, provider: 'autosync',
+      meter_number: cleanMeterId, meter_type: meterTypeValue, disco: sid, provider: 'vtu',
       settlement: 'webhook', provider_request_id: providerRequestId, discount_percent: discountPercent,
-      note:'Awaiting confirmation',
+      note: fulfillUpstream ? 'Awaiting confirmation' : 'upstream disabled',
     };
     const order = await createOrder({
       uid, category: 'electricity', product_name: 'Electricity', service_id: sid, request_id: reqId,
@@ -317,6 +412,11 @@ exports.create = async (req, res) => {
       order_id: order.order_id, amount: amt, amount_charged: Number(order.amount_charged).toFixed(2),
       discount: Number(order.discount).toFixed(2), request_id: reqId,
     });
+    if (!fulfillUpstream) {
+      await updateStatus(uid, reqId, 'processing-api', orderMeta);
+      return res.status(202).json(responders.processing('Electricity', serviceName, responseFields()));
+    }
+
     let purchase;
     try { purchase = await submitPurchase({ request_ref: providerRequestId, customer_id: cleanMeterId, service_id: sid, variation_id: meterTypeValue, amount: amt }); }
     catch (error) { purchase = outcomeFromError(error); }
@@ -354,7 +454,7 @@ exports.requery = async (req, res) => {
     const tx = rows[0];
     if (!tx) return sendError(res, 404, 'not_found', 'Transaction not found');
     const meta = asMeta(tx.meta_data);
-    const result = readStoredOutcome(tx);
+    const result = isLegacyVtu(meta) ? await reconcileLegacyVtu(tx, true) : readStoredOutcome(tx);
     if (result.status === 'success') await syncTokenToLedger(uid, reqId, result);
     return res.json({ success: true, data: { request_id: reqId, status: result.status, token: result.token, units: result.units, customer_name: result.customerName, amount_charged: Number(tx.amount_charged), message: result.token ? 'Token delivered' : (result.status === 'processing' ? 'Still processing, check back soon' : 'No token available yet') } });
   } catch (error) {
@@ -397,7 +497,7 @@ async function applyProviderNotice(body) {
     if (current === 'refunded') return { updated: false, reason: 'conflict_already_refunded', request_id: row.request_id };
     const changed = current !== 'success' || tokenDigits(meta.token) !== tokenDigits(fields.token) || cleanUnits(meta.units) !== cleanUnits(fields.units);
     if (!changed) return { updated: false, reason: 'already_success', request_id: row.request_id };
-    await updateStatus(row.uid, row.request_id, 'completed-api', { ...meta, ...fields, provider: 'autosync', settlement: 'webhook', resolved_at: new Date().toISOString() });
+    await updateStatus(row.uid, row.request_id, 'completed-api', { ...meta, ...fields, provider: 'vtu', settlement: 'webhook', resolved_at: new Date().toISOString() });
     await syncTokenToLedger(row.uid, row.request_id, fields);
     console.log('[Electricity customer webhook] queued', { request_id: row.request_id, status: 'completed-api', token: Boolean(fields.token) });
     return { updated: true, reason: 'updated_success', request_id: row.request_id };
@@ -423,4 +523,4 @@ exports.applyProviderNotice = applyProviderNotice;
 exports.startApiWorker = startApiWorker;
 exports.stopApiWorker = stopApiWorker;
 exports.runApiRequeryWorker = runApiRequeryWorker;
-if(require('../../lib/jobs'))startApiWorker();
+startApiWorker();

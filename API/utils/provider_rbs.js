@@ -209,7 +209,6 @@ async function callRbs(method, path, body, timeoutMs = DEFAULT_TIMEOUT_MS) {
     console.log(`[RBS] ${method} ${url} -> ${res.status}`, JSON.stringify(json).slice(0, 300));
   }
 
-  if(json && typeof json==='object')Object.defineProperty(json,Symbol.for('ia.httpStatus'),{value:res.status});
   return json ?? {};
 }
 

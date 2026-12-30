@@ -1,13 +1,16 @@
 
 <!DOCTYPE html>
-<html class="atlas public-docs-budget-data ui-docs" lang="en">
+<html data-ia="public-docs-budget-data" data-space="docs" data-foundation="docs" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Budget Data API - IA-Café Documentation</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+    
+    
+    
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
 <body data-page="budget-data">
     <!-- Sidebar Container -->
@@ -26,17 +29,17 @@
 
         <!-- Header -->
         <header class="page-header">
-            <h1 class="page-title">Budget Data API</h1>
+            <h1 class="page-title">💸 Budget Data API</h1>
             <p class="page-subtitle">
-                Affordable data plans with great value. SME and corporate gifting bundles
+                Affordable data plans with great value. SME and corporate gifting bundles 
                 at discounted rates. Perfect for cost-conscious users.
             </p>
         </header>
 
         <!-- Quick Overview -->
         <section class="section">
-            <h2 class="section-title">Quick Overview</h2>
-
+            <h2 class="section-title">📊 Quick Overview</h2>
+            
             <div class="cards-grid">
                 <div class="info-card">
                     <div class="info-card-icon">💰</div>
@@ -58,14 +61,14 @@
 
         <!-- Get Plans -->
         <section class="section">
-            <h2 class="section-title">Step 1: Get Available Plans</h2>
-
+            <h2 class="section-title">📋 Step 1: Get Available Plans</h2>
+            
             <div class="endpoint-box">
                 <span class="method method-get">GET</span>
                 <span class="endpoint-url">/devapi/v1/budget-data/plans?network_id=1</span>
             </div>
 
-            <h3 data-ui="s40ae9598">Network IDs</h3>
+            <h3 style="margin: 20px 0 15px;">Network IDs</h3>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -117,14 +120,14 @@
 
         <!-- Purchase Budget Data -->
         <section class="section">
-            <h2 class="section-title">Step 2: Purchase Budget Data</h2>
-
+            <h2 class="section-title">🛒 Step 2: Purchase Budget Data</h2>
+            
             <div class="endpoint-box">
                 <span class="method method-post">POST</span>
                 <span class="endpoint-url">/devapi/v1/budget-data</span>
             </div>
 
-            <h3 data-ui="s40ae9598">Request Parameters</h3>
+            <h3 style="margin: 20px 0 15px;">Request Parameters</h3>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -185,7 +188,7 @@
 
         <!-- Response -->
         <section class="section">
-            <h2 class="section-title">Response Example</h2>
+            <h2 class="section-title">📤 Response Example</h2>
 
             <div class="code-block">
                 <div class="code-header">

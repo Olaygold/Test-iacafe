@@ -1,35 +1,222 @@
 
 <!doctype html>
-<html class="atlas workspace admin-user staff" lang="en" data-theme="light">
+<html data-ia="admin-user" data-space="panel" data-foundation="" lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin Users</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-<script defer src="/admin/assets/js/admin.js"></script></head>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net"/>
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
 <body>
-  <div id="adminMenu"></div>
   <!-- Top navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+
+      <!-- Desktop group menus -->
+      <nav class="groupbar" aria-label="Primary">
+        <details class="dd">
+          <summary>Overview ▾</summary>
+          <div class="panel">
+            <a href="/admin/dashboard">Dashboard</a>
+            <a href="/admin/analysis">Analytics</a>
+          </div>
+        </details>
+
+        <details class="dd" open>
+          <summary>Users ▾</summary>
+          <div class="panel">
+            <a class="active" href="/admin/user">Users (All)</a>
+            <a href="/admin/users/verified">Verified Users</a>
+            <a href="/admin/users/locked">Locked Users</a>
+            <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+            <a href="/admin/virtual-accounts">Virtual Accounts</a>
+            <a href="/admin/terms">Terms Acceptance</a>
+            <a href="/admin/sessions">Sessions</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Transactions ▾</summary>
+          <div class="panel">
+            <a href="/admin/transactions">All Transactions</a>
+            <a href="/admin/transactions/pending">Pending</a>
+            <a href="/admin/transactions/success">Success</a>
+            <a href="/admin/transactions/failed">Failed</a>
+            <a href="/admin/api-transactions">API Transactions</a>
+            <a href="/admin/deposits">Deposits</a>
+            <a href="/admin/withdrawals">Withdrawals</a>
+            <a href="/admin/refunds">Refunds</a>
+            <a href="/admin/requery-queue">Requery Queue</a>
+            <a href="/admin/queue-monitor">Queue Monitor</a>
+            <a href="/admin/error-logs">Error Logs</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Catalog ▾</summary>
+          <div class="panel">
+            <a href="/admin/data-plans">Data Plans</a>
+            <a href="/admin/price-rules">Price Rules</a>
+            <a href="/admin/airtime">Airtime Rates</a>
+            <a href="/admin/electricity">Electricity Plans</a>
+            <a href="/admin/tv">TV Packages</a>
+            <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+            <a href="/admin/discounts">Discounts</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>API & Dev ▾</summary>
+          <div class="panel">
+            <a href="/admin/api-keys">API Keys</a>
+            <a href="/admin/webhooks">Webhooks</a>
+            <a href="/admin/ip-allowlist">IP Allowlist</a>
+            <a href="/admin/providers">Providers</a>
+            <a href="/admin/provider-failover">Provider Failover</a>
+            <a href="/admin/api-metrics">API Metrics</a>
+            <a href="/admin/dev-docs">Developer Docs</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Reports ▾</summary>
+          <div class="panel">
+            <a href="/admin/exports">Exports</a>
+            <a href="/admin/reports/daily">Daily Report</a>
+            <a href="/admin/reports/monthly">Monthly Report</a>
+            <a href="/admin/reports/by-product">By Product</a>
+            <a href="/admin/reports/by-provider">By Provider</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Settings ▾</summary>
+          <div class="panel">
+            <a href="/admin/admins">Admins</a>
+            <a href="/admin/audit-logs">Audit Logs</a>
+            <a href="/admin/system-health">System Health</a>
+            <a href="/admin/notifications">Notifications</a>
+            <a href="/admin/settings">Settings: General</a>
+            <a href="/admin/settings/branding">Branding</a>
+            <a href="/admin/settings/pricing">Pricing</a>
+            <a href="/admin/settings/security">Security</a>
+            <a href="/admin/support">Support Tickets</a>
+            <a href="/admin/logout">Log out</a>
+          </div>
+        </details>
+      </nav>
+
+      <!-- Actions -->
+      <div class="actions">
+        <span class="live"><span class="dot"></span>Live</span>
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile overlay menu -->
+  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+    <div class="m-head">
+      <div style="font-weight:900">Menu</div>
+      <button id="closeMenu" class="btn">Close</button>
+    </div>
+    <div class="sheet">
+      <div class="m-groups">
+        <details open><summary>Overview</summary>
+          <a href="/admin/dashboard">Dashboard</a>
+          <a href="/admin/analysis">Analytics</a>
+        </details>
+        <details open><summary>Users</summary>
+          <a class="active" href="/admin/user">Users (All)</a>
+          <a href="/admin/users/verified">Verified Users</a>
+          <a href="/admin/users/locked">Locked Users</a>
+          <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+          <a href="/admin/virtual-accounts">Virtual Accounts</a>
+          <a href="/admin/terms">Terms Acceptance</a>
+          <a href="/admin/sessions">Sessions</a>
+        </details>
+        <details><summary>Transactions</summary>
+          <a href="/admin/transactions">All Transactions</a>
+          <a href="/admin/transactions/pending">Pending</a>
+          <a href="/admin/transactions/success">Success</a>
+          <a href="/admin/transactions/failed">Failed</a>
+          <a href="/admin/api-transactions">API Transactions</a>
+          <a href="/admin/deposits">Deposits</a>
+          <a href="/admin/withdrawals">Withdrawals</a>
+          <a href="/admin/refunds">Refunds</a>
+          <a href="/admin/requery-queue">Requery Queue</a>
+          <a href="/admin/queue-monitor">Queue Monitor</a>
+          <a href="/admin/error-logs">Error Logs</a>
+        </details>
+        <details><summary>Catalog</summary>
+          <a href="/admin/data-plans">Data Plans</a>
+          <a href="/admin/price-rules">Price Rules</a>
+          <a href="/admin/airtime">Airtime Rates</a>
+          <a href="/admin/electricity">Electricity Plans</a>
+          <a href="/admin/tv">TV Packages</a>
+          <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+          <a href="/admin/discounts">Discounts</a>
+        </details>
+        <details><summary>API & Dev</summary>
+          <a href="/admin/api-keys">API Keys</a>
+          <a href="/admin/webhooks">Webhooks</a>
+          <a href="/admin/ip-allowlist">IP Allowlist</a>
+          <a href="/admin/providers">Providers</a>
+          <a href="/admin/provider-failover">Provider Failover</a>
+          <a href="/admin/api-metrics">API Metrics</a>
+          <a href="/admin/dev-docs">Developer Docs</a>
+        </details>
+        <details><summary>Reports</summary>
+          <a href="/admin/exports">Exports</a>
+          <a href="/admin/reports/daily">Daily Report</a>
+          <a href="/admin/reports/monthly">Monthly Report</a>
+          <a href="/admin/reports/by-product">By Product</a>
+          <a href="/admin/reports/by-provider">By Provider</a>
+        </details>
+        <details><summary>Settings</summary>
+          <a href="/admin/admins">Admins</a>
+          <a href="/admin/audit-logs">Audit Logs</a>
+          <a href="/admin/system-health">System Health</a>
+          <a href="/admin/notifications">Notifications</a>
+          <a href="/admin/settings">Settings: General</a>
+          <a href="/admin/settings/branding">Branding</a>
+          <a href="/admin/settings/pricing">Pricing</a>
+          <a href="/admin/settings/security">Security</a>
+          <a href="/admin/support">Support Tickets</a>
+          <a href="/admin/logout">Log out</a>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
   <main class="main">
     <div class="topbar">
       <div class="title">Users</div>
       <div class="filters">
         <input id="q" class="input" placeholder="Search uid / name / email / phone" />
-        <select id="verified" class="input" data-ui="s4592c743">
+        <select id="verified" class="input" style="min-width:140px">
           <option value="">Any verified</option>
           <option value="true">Verified</option>
           <option value="false">Unverified</option>
         </select>
-        <select id="locked" class="input" data-ui="s4592c743">
+        <select id="locked" class="input" style="min-width:140px">
           <option value="">Any lock</option>
           <option value="false">Unlocked</option>
           <option value="true">Locked</option>
         </select>
-        <input id="min" class="input" placeholder="Min balance" data-ui="s465bfea3"/>
-        <input id="max" class="input" placeholder="Max balance" data-ui="s465bfea3"/>
-        <select id="size" class="input" data-ui="s465bfea3">
+        <input id="min" class="input" placeholder="Min balance" style="width:120px"/>
+        <input id="max" class="input" placeholder="Max balance" style="width:120px"/>
+        <select id="size" class="input" style="width:120px">
           <option>20</option><option>50</option><option>100</option>
         </select>
         <button id="exportBtn" class="btn">Export CSV</button>
@@ -51,7 +238,7 @@
               <th>Phone</th>
               <th data-sort="balance" class="sortable">Balance</th>
               <th>Flags</th>
-              <th data-ui="s54c2afb7">Action</th>
+              <th style="text-align:right;">Action</th>
             </tr>
           </thead>
           <tbody id="rows"><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
@@ -70,9 +257,9 @@
   <!-- Drawer -->
   <div class="mask" id="mask"></div>
   <aside class="drawer" id="drawer" aria-hidden="true">
-    <header data-ui="s72dbfaaa">
+    <header style="display:flex; align-items:center; justify-content:space-between;">
       <div>
-        <div data-ui="s2b953210" id="d_name">—</div>
+        <div style="font-weight:800;" id="d_name">—</div>
         <div class="muted" id="d_uid">—</div>
       </div>
       <button class="btn" id="closeDrawer">✖</button>
@@ -93,10 +280,10 @@
         <div class="grid2">
           <div class="field"><label>Email</label><div id="d_email" class="muted">—</div></div>
           <div class="field"><label>Phone</label><div id="d_phone" class="muted">—</div></div>
-          <div class="field"><label>Balance</label><div id="d_balance" data-ui="s2b953210">—</div></div>
+          <div class="field"><label>Balance</label><div id="d_balance" style="font-weight:800;">—</div></div>
           <div class="field"><label>Flags</label><div id="d_flags" class="muted">—</div></div>
         </div>
-        <div data-ui="s06c0747e"></div>
+        <div style="height:12px"></div>
         <div class="card">
           <div class="hd">Recent transactions</div>
           <div class="bd">
@@ -113,38 +300,39 @@
       <!-- Flags & Roles -->
       <section class="pane" id="pane-flags">
         <div class="grid2">
-          <div class="field"><label for="f_full_name">Full name</label><input id="f_full_name"/></div>
-          <div class="field"><label for="f_phone">Phone</label><input id="f_phone"/></div>
+          <div class="field"><label>Full name</label><input id="f_full_name"/></div>
+          <div class="field"><label>Phone</label><input id="f_phone"/></div>
           <div class="field"><label>Verified</label><div><input id="f_verified" type="checkbox"/> <span class="muted">is_verified</span></div></div>
           <div class="field"><label>Locked</label><div><input id="f_locked" type="checkbox"/> <span class="muted">is_locked</span></div></div>
           <div class="field"><label>Phone locked</label><div><input id="f_phone_locked" type="checkbox"/> <span class="muted">phone_locked</span></div></div>
-
+          <div class="field"><label>Admin</label><div><input id="f_admin" type="checkbox"/> <span class="muted">is_admin</span></div></div>
+          <div class="field"><label>API discount %</label><input id="f_discount" type="number" min="0" max="100" step="0.01"/></div>
         </div>
-        <div data-ui="s6a8e0598"></div>
+        <div style="height:10px"></div>
         <button class="btn primary" id="saveFlags">Save changes</button>
       </section>
 
       <!-- Balance -->
       <section class="pane" id="pane-balance">
-        <div class="field"><label>Current balance</label><div id="b_current" data-ui="s2b953210">—</div></div>
+        <div class="field"><label>Current balance</label><div id="b_current" style="font-weight:800;">—</div></div>
         <div class="grid2">
-          <div class="field"><label for="b_dir">Direction</label>
+          <div class="field"><label>Direction</label>
             <select id="b_dir"><option value="credit">Credit</option><option value="debit">Debit</option></select>
           </div>
-          <div class="field"><label for="b_amount">Amount (NGN)</label><input id="b_amount" type="number" min="0" step="0.01"/></div>
+          <div class="field"><label>Amount (NGN)</label><input id="b_amount" type="number" min="0" step="0.01"/></div>
         </div>
-        <div class="field"><label for="b_reason">Reason</label><textarea id="b_reason" rows="3" placeholder="Reason (optional)"></textarea></div>
+        <div class="field"><label>Reason</label><textarea id="b_reason" rows="3" placeholder="Reason (optional)"></textarea></div>
         <button class="btn primary" id="applyBalance">Apply</button>
       </section>
 
       <!-- API & Security -->
       <section class="pane" id="pane-api">
         <div class="card"><div class="hd">API Keys</div><div class="bd table-wrap"><table><thead><tr><th>Name</th><th>Prefix</th><th>Last4</th><th>Scopes</th><th>Active</th></tr></thead><tbody id="api_keys"><tr><td colspan="5" class="muted">No keys</td></tr></tbody></table></div></div>
-        <div data-ui="s6a8e0598"></div>
+        <div style="height:10px"></div>
         <div class="card"><div class="hd">Webhooks</div><div class="bd table-wrap"><table><thead><tr><th>URL</th><th>Events</th><th>Active</th><th>Last delivery</th></tr></thead><tbody id="webhooks"><tr><td colspan="4" class="muted">No webhooks</td></tr></tbody></table></div></div>
-        <div data-ui="s6a8e0598"></div>
-        <button class="btn" id="resetPass">Send password reset email</button>
-        <div class="muted" id="resetInfo" data-ui="s8a77e5a3"></div>
+        <div style="height:10px"></div>
+        <button class="btn" id="resetPass">Generate password reset link</button>
+        <div class="muted" id="resetInfo" style="margin-top:8px;"></div>
       </section>
 
       <!-- Accounts -->
@@ -178,6 +366,23 @@
 
   <script>
     // Mobile menu
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('openMenu').onclick = () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); };
+    document.getElementById('closeMenu').onclick = () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); };
+    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
+
+    // Theme toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    let theme = localStorage.getItem('theme') || 'dark';
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    themeBtn.onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    };
 
     // Helpers
     const $ = (id) => document.getElementById(id);
@@ -233,7 +438,7 @@
             <td>${u.phone ?? ''}</td>
             <td>${fmtMoney(u.balance)}</td>
             <td class="muted">${u.is_admin ? 'Admin · ' : ''}${u.is_verified ? 'Verified' : 'Unverified'}${u.is_locked ? ' · Locked' : ''}${u.phone_locked ? ' · PhoneLocked' : ''}</td>
-            <td data-ui="s54c2afb7"><button class="btn" data-uid="${u.uid}">Manage</button></td>
+            <td style="text-align:right;"><button class="btn" data-uid="${u.uid}">Manage</button></td>
           </tr>
         `).join('');
       }
@@ -290,9 +495,9 @@
     // Detail loading
     async function openDrawer(uid) {
       const r = await fetch(`/api/admin/users/${encodeURIComponent(uid)}`);
-      if (!r.ok) return Atlas.toast('Error loading user');
+      if (!r.ok) return CafeUI.alert('Error loading user');
       const j = await r.json();
-      if (!j.success) return Atlas.toast('Error loading user');
+      if (!j.success) return CafeUI.alert('Error loading user');
       const u = j.user;
       S.selected = u;
 
@@ -310,6 +515,8 @@
       $('f_verified').checked = !!u.is_verified;
       $('f_locked').checked = !!u.is_locked;
       $('f_phone_locked').checked = !!u.phone_locked;
+      $('f_admin').checked = !!u.is_admin;
+      $('f_discount').value = u.api_discount_percent ?? 0;
 
       // Balance
       $('b_current').textContent = fmtMoney(u.balance);
@@ -374,20 +581,20 @@
     // Save flags/roles
     document.getElementById('saveFlags').onclick = async () => {
       if (!S.selected) return;
-      const reason=await Atlas.prompt('Reason for this account change (6–300 characters)');if(!reason||reason.trim().length<6)return;
-      const body = {reason,
+      const body = {
         full_name: document.getElementById('f_full_name').value.trim(),
         phone: document.getElementById('f_phone').value.trim(),
         is_verified: document.getElementById('f_verified').checked,
         is_locked: document.getElementById('f_locked').checked,
         phone_locked: document.getElementById('f_phone_locked').checked,
-
+        is_admin: document.getElementById('f_admin').checked,
+        api_discount_percent: Number(document.getElementById('f_discount').value || 0)
       };
       const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
       const j = await r.json();
-      if (!r.ok || !j.success) return Atlas.toast('Update failed');
+      if (!r.ok || !j.success) return CafeUI.alert('Update failed');
       S.selected = j.user;
       document.getElementById('d_name').textContent = j.user.full_name;
       document.getElementById('d_phone').textContent = j.user.phone || '—';
@@ -401,17 +608,13 @@
       const dir = document.getElementById('b_dir').value;
       const amt = Number(document.getElementById('b_amount').value);
       const reason = document.getElementById('b_reason').value.trim();
-      if (!(amt > 0)) return Atlas.toast('Enter amount');
-      if(reason.length<6)return Atlas.toast('A reason of at least six characters is required');
-      const fingerprint=JSON.stringify([S.selected.uid,dir,amt,reason]);
-      if(S.adjustment?.fingerprint!==fingerprint)S.adjustment={fingerprint,key:crypto.randomUUID()};
+      if (!(amt > 0)) return CafeUI.alert('Enter amount');
       const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}/adjust-balance`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ direction: dir, amount: amt, reason,idempotency_key:S.adjustment.key })
+        body: JSON.stringify({ direction: dir, amount: amt, reason })
       });
       const j = await r.json();
-      if (!r.ok || !j.success) return Atlas.toast(j.msg||'Adjust failed');
-      S.adjustment=null;
+      if (!r.ok || !j.success) return CafeUI.alert('Adjust failed');
       document.getElementById('b_current').textContent = fmtMoney(j.after);
       document.getElementById('d_balance').textContent = fmtMoney(j.after);
       document.getElementById('b_amount').value = '';
@@ -424,8 +627,9 @@
       if (!S.selected) return;
       const r = await fetch(`/api/admin/users/${encodeURIComponent(S.selected.uid)}/reset-password`, { method: 'POST' });
       const j = await r.json();
-      if (!r.ok || !j.success) return Atlas.toast('Failed to create reset link');
-      document.getElementById('resetInfo').textContent='A reset email was requested for the customer.';
+      if (!r.ok || !j.success) return CafeUI.alert('Failed to create reset link');
+      const link = `${location.origin}/reset/${j.token}`;
+      document.getElementById('resetInfo').textContent = `Reset link (expires in 15 mins): ${link}`;
     };
 
     // Deep link and initial load

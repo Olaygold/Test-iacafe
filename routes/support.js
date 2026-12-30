@@ -1,50 +1,37 @@
-const router = require('express').Router(),
-  { sendEmail } = require('../email/email'),
-  { config, valid } = require('../email/config'),
-  templates = require('../email/templates');
-const profile = () => require('../server/owner').profile(require('../db').pool);
-router.get('/address', async (_, res) => {
+const express = require('express');
+const router = express.Router();
+const { sendEmail } = require('../email/email');
+
+router.post('/contact', async (req, res) => {
   try {
-    const { brand, address, notice, hours, whatsapp, telegram, terms } = await profile();
-    res.set('Cache-Control', 'no-store').json({ brand, address, notice, hours, whatsapp, telegram, terms });
-  } catch {
-    res.status(503).json({ message: 'Support details unavailable' });
+    const { name, email, uid, subject, message } = req.body;
+
+    if (!name || !email || !subject || !message) {
+      return res.status(400).json({ success: false, message: 'All fields required' });
+    }
+
+    // Send email to support
+    await sendEmail({
+      from: `IA Café Support <noreply@iacafe.com.ng>`,
+      to: 'iaworld.ng@gmail.com',
+      replyTo: email,
+      subject: `[Support] ${subject}`,
+      html: `
+        <h3>New Support Message</h3>
+        <p><strong>From:</strong> ${name} (${email})</p>
+        <p><strong>UID:</strong> ${uid || 'N/A'}</p>
+        <p><strong>Subject:</strong> ${subject}</p>
+        <hr>
+        <p>${message.replace(/\n/g, '<br>')}</p>
+      `
+    });
+
+    res.json({ success: true, message: 'Message sent successfully' });
+
+  } catch (err) {
+    console.error('Contact form error:', err);
+    res.status(500).json({ success: false, message: 'Failed to send message' });
   }
 });
-router.post(
-  '/contact',
-  require('express-rate-limit')({
-    windowMs: 900000,
-    max: 5,
-    message: { message: 'Please wait before sending another request.' },
-  }),
-  async (req, res) => {
-    const uid = req.session?.user?.uid;
-    if (!uid) return res.status(401).json({ message: 'Sign in to contact support.' });
-    const { name, email, subject, message } = req.body;
-    if (
-      !valid(email) ||
-      ![name, subject, message].every((s) => typeof s === 'string' && s.trim()) ||
-      name.length > 120 ||
-      subject.length > 140 ||
-      message.length > 5000 ||
-      /[\r\n]/.test(subject)
-    )
-      return res.status(400).json({ message: 'Check your email, subject and message.' });
-    try {
-      await sendEmail({
-        category: 'support',
-        to: (await profile()).address,
-        replyTo: email,
-        subject: '[Support] ' + subject,
-        html: templates.contact({ name, email, uid, subject, message }),
-      });
-      return res.json({ success: true, message: 'Accepted for delivery.' });
-    } catch {
-      return res
-        .status(503)
-        .json({ message: 'Unable to confirm delivery. Please use another support channel.' });
-    }
-  },
-);
+
 module.exports = router;

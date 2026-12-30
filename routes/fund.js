@@ -12,12 +12,26 @@ function authMiddleware(req, res, next) {
   next();
 }
 
-router.get('/fee-meta',authMiddleware,async(req,res)=>{
- try{
- const rates=require('../lib/rates');
- const [standard,safehaven]=await Promise.all(['default','safehaven'].map(k=>rates.get(pool,'funding.aspfiy.'+k)));
- res.json({status:true,paga_pct:standard,palmpay_pct:standard,safehaven_pct:safehaven});
- }catch{return res.status(503).json({status:false,message:'Funding fees unavailable'});}
+// Fee bump for provider percentage fees (decimal). Default +0.10% (0.001)
+const EXTRA_PCT = Number(process.env.ASPFIY_FEE_BUMP || 0.001);
+
+// 1) Fee meta for UI
+router.get('/fee-meta', authMiddleware, async (_req, res) => {
+  try {
+    const pagaPct = (0.01 + EXTRA_PCT) * 100;
+    const palmpayPct = (0.01 + EXTRA_PCT) * 100;
+    const safehavenPct = (0.008 + EXTRA_PCT) * 100;
+    
+    res.json({
+      status: true,
+      bump: EXTRA_PCT,
+      paga_pct: Number(pagaPct.toFixed(2)),
+      palmpay_pct: Number(palmpayPct.toFixed(2)),
+      safehaven_pct: Number(safehavenPct.toFixed(2))
+    });
+  } catch (e) {
+    res.json({ status: false, message: 'Fee meta error' });
+  }
 });
 
 // FIXED: Helper to extract VA fields from Aspfiy response

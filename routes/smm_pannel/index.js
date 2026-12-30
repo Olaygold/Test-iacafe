@@ -44,7 +44,6 @@ function ensureAuth(req, res, next) {
 
 // All routes below require login
 router.use(ensureAuth);
-router.use(['/services','/order'],(req,res,next)=>EXO_API_KEY&&/^https:\/\//i.test(EXO_API_URL)?next():require('../../lib/unavailable')(req,res));
 
 // ══════════════════════════════════════════════════════════════
 //  HELPER — call ExoSupplier provider API
@@ -150,7 +149,7 @@ router.get('/services', async (req, res) => {
         provider_rate_usd_per_1k,
         fx_rate_used
       FROM smm_services
-      WHERE active = TRUE AND price_ngn_per_1k>0 AND min>0 AND max>=min
+      WHERE active = TRUE
       ORDER BY category, name
     `);
 
@@ -201,16 +200,14 @@ router.get('/services', async (req, res) => {
 //   8. Save order with provider order ID
 //   9. Commit everything
 //
-//  Ambiguous provider outcomes remain reserved for reconciliation.
+//  If the provider call fails → rollback wallet deduction
 //
 //  Body: { serviceId, link, quantity, comments? }
 //  Response: { success, id, order_id, amount_ngn, balance_after }
 // ══════════════════════════════════════════════════════════════
 
 router.post('/order', async (req, res) => {
-  const client=await pool.connect().catch(()=>null);
-  if(!client)return require('../../lib/unavailable')(req,res);
-  let reserved=false,orderId;
+  const client = await pool.connect();
 
   try {
     const uid = req.session.user.uid;
@@ -236,10 +233,6 @@ router.post('/order', async (req, res) => {
       });
     }
 
-    const {requestId:reference,quotedRate,pin}=req.body;
-    if(typeof reference!=='string'||!/^[-a-f0-9]{36}$/i.test(reference)||typeof link!=='string'||link.length>2048||!(/^(?:@?[a-zA-Z0-9_.-]{1,100}|https?:\/\/[^\s<>]+)$/.test(link.trim())))return res.status(400).json({success:false,msg:'Enter a valid link or username and refresh your quote.'});
-    if(link.includes('://')){try{const url=new URL(link);if(url.username||url.password)throw Error();}catch{return res.status(400).json({success:false,msg:'Invalid link'});}}
-    const requestId='SMM_'+crypto.createHash('sha256').update(uid+':'+reference).digest('hex').slice(0,32);
     // ── Step 2: Load service from database ────────────────────
     const { rows: svcRows } = await client.query(`
       SELECT
@@ -281,7 +274,7 @@ router.post('/order', async (req, res) => {
     }
 
     // ── Step 4: Validate quantity against service limits ──────
-    if (!Number.isSafeInteger(qty) || qty < 1) {
+    if (!qty || isNaN(qty) || qty < 1) {
       return res.status(400).json({
         success : false,
         msg     : 'Please enter a valid quantity'
@@ -307,7 +300,7 @@ router.post('/order', async (req, res) => {
     // Simple: (qty / 1000) × price_ngn_per_1k
     const amountNgn = calcAmount(qty, svc.price_ngn_per_1k);
 
-    if (!Number.isFinite(amountNgn)||amountNgn <= 0) {
+    if (amountNgn <= 0) {
       return res.status(400).json({
         success : false,
         msg     : 'Could not calculate price. Please try again.'
@@ -320,7 +313,7 @@ router.post('/order', async (req, res) => {
     // Lock the user row so no concurrent orders can
     // both see the same balance and both pass the check
     const { rows: userRows } = await client.query(
-      'SELECT balance,pin FROM users WHERE uid = $1 AND is_locked IS NOT TRUE FOR UPDATE',
+      'SELECT balance FROM users WHERE uid = $1 FOR UPDATE',
       [uid]
     );
 
@@ -332,10 +325,6 @@ router.post('/order', async (req, res) => {
       });
     }
 
-    const reject=async(code,msg)=>{await client.query('ROLLBACK');return res.status(code).json({success:false,msg});};
-    if(!userRows[0].pin||typeof pin!=='string'||!/^\d{4}$/.test(pin)||!await require('bcrypt').compare(pin,userRows[0].pin))return await reject(403,'Enter your transaction PIN');
-    if((await client.query('SELECT 1 FROM transactions WHERE request_id=$1',[requestId])).rowCount)return await reject(409,'Order already submitted. Check your orders.');
-    if(quotedRate!==Number(svc.price_ngn_per_1k)||!(await client.query('SELECT id FROM smm_services WHERE id=$1 AND active AND price_ngn_per_1k=$2 AND min<=$3 AND max>=$3 AND provider_service_id=$4 AND type IS NOT DISTINCT FROM $5 FOR SHARE',[svc.id,quotedRate,qty,svc.provider_service_id,svc.type])).rowCount)return await reject(409,'Service changed. Refresh before continuing.');
     const balanceBefore = Number(userRows[0].balance || 0);
 
     // ── Step 7: Check wallet balance ──────────────────────────
@@ -357,7 +346,7 @@ router.post('/order', async (req, res) => {
 
     // ── Step 9: Save order to database (no provider ID yet) ───
     const trxRef   = randomRef();
-
+    const requestId = makeRequestId(uid);
 
     const { rows: orderRows } = await client.query(`
       INSERT INTO smm_orders (
@@ -392,12 +381,9 @@ router.post('/order', async (req, res) => {
         (uid, type, status, amount, fee,
          balance_before, balance_after,
          transaction_ref, request_id)
-      VALUES ($1,'smm_order','processing',$2,0,$3,$4,$5,$6)
+      VALUES ($1,'smm_order','success',$2,0,$3,$4,$5,$6)
     `, [uid, amountNgn, balanceBefore, balanceAfter, trxRef, requestId]);
 
-    orderId=localOrderId;
-    await client.query('INSERT INTO cafe_ops.social_orders(order_id,request_id,uid) VALUES($1,$2,$3)',[orderId,requestId,uid]);
-    await client.query('COMMIT');reserved=true;
     // ── Step 11: Send order to ExoSupplier ───────────────────
     // Build the payload based on service type
     let providerPayload;
@@ -422,14 +408,45 @@ router.post('/order', async (req, res) => {
 
     const provResp = await providerCall(providerPayload);
 
-    const providerId=Number(provResp?.order);
-    if(!Number.isSafeInteger(providerId)||providerId<1||provResp?.error)throw Error('Unconfirmed order');
-    await client.query('UPDATE smm_orders SET provider_order_id=$1 WHERE id=$2',[providerId,localOrderId]);
-    return res.status(202).json({success:true,status:'processing',id:localOrderId,request_id:requestId,amount_ngn:amountNgn,balance_after:balanceAfter,msg:'Order accepted; delivery is pending.'});
-  }catch(err){
-    if(reserved)return res.status(202).json({success:false,status:'processing',id:orderId,msg:'Delivery unconfirmed. Check Orders before trying again.'});
-    try{await client.query('ROLLBACK');}catch{}
-    return res.status(503).json({success:false,msg:'Could not confirm order. Check history before retrying.'});
+    // Provider must return an order ID
+    if (!provResp || !provResp.order) {
+      throw new Error(
+        typeof provResp === 'object'
+          ? (provResp.error || 'Provider did not return an order ID')
+          : 'Invalid response from provider'
+      );
+    }
+
+    const providerOrderId = Number(provResp.order);
+
+    // ── Step 12: Save provider order ID to our order ──────────
+    await client.query(
+      'UPDATE smm_orders SET provider_order_id = $1 WHERE id = $2',
+      [providerOrderId, localOrderId]
+    );
+
+    // ── Step 13: Commit everything ────────────────────────────
+    await client.query('COMMIT');
+
+    // Return success to frontend
+    res.json({
+      success      : true,
+      id           : localOrderId,       // our internal order ID
+      order_id     : providerOrderId,    // ExoSupplier order ID
+      amount_ngn   : amountNgn,          // what was charged in NGN
+      balance_after: balanceAfter,       // new wallet balance
+      msg          : 'Order placed successfully!'
+    });
+
+  } catch (err) {
+    // Something went wrong — roll back wallet deduction
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    console.error('[SMM /order] Error:', err.message);
+    res.status(500).json({
+      success : false,
+      msg     : err.message || 'Order failed. Please try again.'
+    });
+
   } finally {
     client.release();
   }
@@ -548,9 +565,25 @@ router.get('/status/:id', async (req, res) => {
       order  : rows[0].provider_order_id,
     });
 
-    if(!stat?.status)return res.status(503).json({success:false,msg:'Status unavailable'});
-    const saved=await require('../../lib/social').update(pool,uid,localId,stat);
-    res.json({success:true,provider:{status:saved||stat.status,start_count:stat.start_count,remains:stat.remains}});
+    // Save latest status to our database
+    // So we always have a local copy of the current state
+    await pool.query(`
+      UPDATE smm_orders
+      SET
+        status      = $1,
+        start_count = $2,
+        remains     = $3,
+        updated_at  = NOW()
+      WHERE id = $4
+    `, [
+      (stat.status || 'processing').toLowerCase(),
+      stat.start_count || null,
+      stat.remains     || null,
+      localId,
+    ]);
+
+    res.json({ success: true, provider: stat });
+
   } catch (err) {
     console.error('[SMM /status] Error:', err.message);
     res.status(500).json({
@@ -620,14 +653,13 @@ router.post('/refill', async (req, res) => {
     });
 
     // resp = { refill: <id> }
-    if(!resp?.refill||resp.error)return res.status(502).json({success:false,msg:'Refill not confirmed'});
-    res.json({success:true,refill:resp.refill});
+    res.json({ success: true, refill: resp.refill });
 
   } catch (err) {
     console.error('[SMM /refill] Error:', err.message);
     res.status(500).json({
       success : false,
-      msg     : 'Refill not confirmed. Check the order.'
+      msg     : err.message || 'Refill request failed. Please try again.'
     });
   }
 });
@@ -704,13 +736,36 @@ router.post('/cancel', async (req, res) => {
       orders : providerIds.join(','),
     });
 
-    const accepted=cancellable.filter(item=>Array.isArray(resp)&&resp.some(r=>String(r.order)===String(item.provider_order_id)&&Number(r.cancel)===1)).map(r=>r.id);
-    res.status(accepted.length?202:409).json({success:accepted.length>0,accepted,msg:accepted.length?'Cancellation requested. Check order status.':'Cancellation not confirmed.'});
+    // Update our database for any successfully cancelled orders
+    // resp is an array: [{ order: 9, cancel: 1 }, { order: 2, cancel: { error: '...' } }]
+    if (Array.isArray(resp)) {
+      for (const r of resp) {
+        // cancel: 1 means success, cancel: { error: '...' } means failed
+        const success = r.cancel && typeof r.cancel !== 'object';
+        if (success) {
+          // Find our local ID for this provider order ID
+          const local = cancellable.find(
+            c => String(c.provider_order_id) === String(r.order)
+          );
+          if (local) {
+            await pool.query(
+              `UPDATE smm_orders
+               SET status = 'cancelled', updated_at = NOW()
+               WHERE id = $1`,
+              [local.id]
+            );
+          }
+        }
+      }
+    }
+
+    res.json({ success: true, results: resp });
+
   } catch (err) {
     console.error('[SMM /cancel] Error:', err.message);
     res.status(500).json({
       success : false,
-      msg     : 'Cancellation not confirmed. Check the order.'
+      msg     : err.message || 'Cancel failed. Please try again.'
     });
   }
 });

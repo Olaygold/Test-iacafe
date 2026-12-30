@@ -1,3 +1,4 @@
+
 /* ═══════════════════════════════════════════════════════════════════════
    /js/electricity.js - SS FASHION (Merged)
    ─ Keeps your exact working backend API calls
@@ -5,6 +6,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 document.addEventListener('DOMContentLoaded', async () => {
+
   /* ─────────────────────────────────────────────
      COMMON INIT
      ───────────────────────────────────────────── */
@@ -16,8 +18,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Fallback greeting
     const h = new Date().getHours();
     const el = document.getElementById('greetingText');
-    if (el)
-      el.textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + '!';
+    if (el) el.textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + '!';
   }
 
   /* ─────────────────────────────────────────────
@@ -25,70 +26,70 @@ document.addEventListener('DOMContentLoaded', async () => {
      ───────────────────────────────────────────── */
 
   // Hidden inputs (populated by card clicks)
-  const serviceIdInput = document.getElementById('serviceId');
-  const variationInput = document.getElementById('variationId');
+  const serviceIdInput  = document.getElementById('serviceId');
+  const variationInput  = document.getElementById('variationId');
 
   // Visible inputs
   const customerIdInput = document.getElementById('customerId');
-  const amountInput = document.getElementById('amount');
-  const pinInput = document.getElementById('pin');
+  const amountInput     = document.getElementById('amount');
+  const pinInput        = document.getElementById('pin');
 
   // Buttons
-  const verifyBtn = document.getElementById('verifyBtn');
-  const payBtn = document.getElementById('payBtn');
-  const payBtnText = document.getElementById('payBtnText');
-  const copyTokenBtn = document.getElementById('copyTokenBtn');
-  const pinToggle = document.getElementById('pinToggle');
+  const verifyBtn     = document.getElementById('verifyBtn');
+  const payBtn        = document.getElementById('payBtn');
+  const payBtnText    = document.getElementById('payBtnText');
+  const copyTokenBtn  = document.getElementById('copyTokenBtn');
+  const pinToggle     = document.getElementById('pinToggle');
 
   // Cards / Sections
-  const customerCard = document.getElementById('customerCard');
-  const paySection = document.getElementById('paySection');
-  const tokenBox = document.getElementById('tokenBox');
-  const recentTxBox = document.getElementById('recentTx');
+  const customerCard  = document.getElementById('customerCard');
+  const paySection    = document.getElementById('paySection');
+  const tokenBox      = document.getElementById('tokenBox');
+  const recentTxBox   = document.getElementById('recentTx');
 
   // Customer display
-  const vName = document.getElementById('vName');
+  const vName    = document.getElementById('vName');
   const vAddress = document.getElementById('vAddress');
-  const vMeter = document.getElementById('vMeter');
+  const vMeter   = document.getElementById('vMeter');
   const vAccount = document.getElementById('vAccount');
-  const vBand = document.getElementById('vBand');
-  const vMin = document.getElementById('vMin');
-  const vMax = document.getElementById('vMax');
+  const vBand    = document.getElementById('vBand');
+  const vMin     = document.getElementById('vMin');
+  const vMax     = document.getElementById('vMax');
 
   // Token display
-  const tToken = document.getElementById('tToken');
-  const tUnits = document.getElementById('tUnits');
+  const tToken  = document.getElementById('tToken');
+  const tUnits  = document.getElementById('tUnits');
   const tStatus = document.getElementById('tStatus');
   const tAmount = document.getElementById('tAmount');
 
   // Summary
-  const sumDisco = document.getElementById('sumDisco');
-  const sumType = document.getElementById('sumType');
-  const sumMeter = document.getElementById('sumMeter');
+  const sumDisco    = document.getElementById('sumDisco');
+  const sumType     = document.getElementById('sumType');
+  const sumMeter    = document.getElementById('sumMeter');
   const sumCustomer = document.getElementById('sumCustomer');
-  const sumAmount = document.getElementById('sumAmount');
+  const sumAmount   = document.getElementById('sumAmount');
 
   // Errors
-  const formError = document.getElementById('formError');
+  const formError     = document.getElementById('formError');
   const formErrorText = document.getElementById('formErrorText');
 
   // Quick amounts
   const quickAmounts = document.getElementById('quickAmounts');
 
   // Modals
-  const confirmModal = document.getElementById('confirmModal');
+  const confirmModal    = document.getElementById('confirmModal');
   const processingModal = document.getElementById('processingModal');
-  const cancelBtn = document.getElementById('cancelBtn');
-  const confirmPayBtn = document.getElementById('confirmPayBtn');
-  const confirmError = document.getElementById('confirmError');
+  const cancelBtn       = document.getElementById('cancelBtn');
+  const confirmPayBtn   = document.getElementById('confirmPayBtn');
+  const confirmError    = document.getElementById('confirmError');
   const confirmErrorText = document.getElementById('confirmErrorText');
 
   // Confirm display
-  const cDisco = document.getElementById('cDisco');
-  const cType = document.getElementById('cType');
-  const cMeter = document.getElementById('cMeter');
+  const cDisco    = document.getElementById('cDisco');
+  const cType     = document.getElementById('cType');
+  const cMeter    = document.getElementById('cMeter');
   const cCustomer = document.getElementById('cCustomer');
-  const cAmount = document.getElementById('cAmount');
+  const cAmount   = document.getElementById('cAmount');
 
   // Toast
   const toastEl = document.getElementById('toastNotification');
@@ -96,77 +97,42 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* ─────────────────────────────────────────────
      STATE (from your original)
      ───────────────────────────────────────────── */
-  let verifyData = null,
-    submission = null;
-  function quoteLabel(amount) {
-    const rate = Number(verifyData?.discount_rate);
-    if (!Number.isFinite(rate)) return money(amount);
-    const discount = Math.round((Math.round(amount * 100) * Math.round(rate * 100)) / 10000) / 100;
-    return `${money(amount)} · wallet debit ${money(amount - discount)} (${rate}% off)`;
-  }
-  let selectedDisco = '';
-  let selectedDiscoName = '';
-  let selectedType = '';
-  let toastTimer = null;
+  let verifyData         = null;
+  let selectedDisco      = '';
+  let selectedDiscoName  = '';
+  let selectedType       = '';
+  let toastTimer         = null;
 
   /* ─────────────────────────────────────────────
      DISCO NAMES MAP
      ───────────────────────────────────────────── */
   const DISCO_NAMES = {
-    'ikeja-electric': 'Ikeja (IKEDC)',
-    'eko-electric': 'Eko (EKEDC)',
-    'kano-electric': 'Kano (KEDCO)',
+    'ikeja-electric':        'Ikeja (IKEDC)',
+    'eko-electric':          'Eko (EKEDC)',
+    'kano-electric':         'Kano (KEDCO)',
     'portharcourt-electric': 'Port Harcourt (PHED)',
-    'jos-electric': 'Jos (JED)',
-    'ibadan-electric': 'Ibadan (IBEDC)',
-    'kaduna-electric': 'Kaduna (KAEDCO)',
-    'abuja-electric': 'Abuja (AEDC)',
-    'enugu-electric': 'Enugu (EEDC)',
-    'benin-electric': 'Benin (BEDC)',
-    'aba-electric': 'Aba (ABA Power)',
-    'yola-electric': 'Yola (YEDC)',
+    'jos-electric':          'Jos (JED)',
+    'ibadan-electric':       'Ibadan (IBEDC)',
+    'kaduna-electric':       'Kaduna (KAEDCO)',
+    'abuja-electric':        'Abuja (AEDC)',
+    'enugu-electric':        'Enugu (EEDC)',
+    'benin-electric':        'Benin (BEDC)',
+    'aba-electric':          'Aba (ABA Power)',
+    'yola-electric':         'Yola (YEDC)'
   };
 
   /* ─────────────────────────────────────────────
      HELPERS (from your original)
      ───────────────────────────────────────────── */
-  const money = (n) => '₦' + Number(n || 0).toLocaleString();
-  const onlyDigits = (s) => String(s || '').replace(/\D/g, '');
-  const isValidPin = (p) => /^\d{4}$/.test(p);
+  const money = n => '₦' + Number(n || 0).toLocaleString();
+  const onlyDigits = s => String(s || '').replace(/\D/g, '');
+  const isValidPin = p => /^\d{4}$/.test(p);
 
   /* ─────────────────────────────────────────────
      TOAST SYSTEM (new SS fashion)
      ───────────────────────────────────────────── */
   function showToast(type, title, message) {
-    if (!toastEl) {
-      // Fallback to old toast or Common.toast
-      if (typeof Common !== 'undefined' && Common.toast) {
-        Common.toast(message || title);
-      }
-      return;
-    }
-
-    if (toastTimer) clearTimeout(toastTimer);
-
-    const icons = {
-      success: 'bi-check-circle-fill',
-      error: 'bi-exclamation-circle-fill',
-      warning: 'bi-exclamation-triangle-fill',
-      info: 'bi-info-circle-fill',
-    };
-
-    toastEl.className = `toast-notification ${type}`;
-
-    const iconEl = toastEl.querySelector('.toast-icon i');
-    const titleEl = toastEl.querySelector('.toast-title');
-    const msgEl = toastEl.querySelector('.toast-message');
-
-    if (iconEl) iconEl.className = `bi ${icons[type] || icons.info}`;
-    if (titleEl) titleEl.textContent = title;
-    if (msgEl) msgEl.textContent = message;
-
-    setTimeout(() => toastEl.classList.add('show'), 50);
-    toastTimer = setTimeout(() => hideToast(), 5000);
+    CafeUI.notify(message ?? '', type, title);
   }
 
   function hideToast() {
@@ -178,7 +144,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Simple toast wrapper (matches old API)
   function toast(msg) {
-    showToast('info', 'Notice', msg);
+    CafeUI.notify(msg ?? '', 'info');
   }
 
   /* ─────────────────────────────────────────────
@@ -240,10 +206,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const card = e.target.closest('.disco-card');
     if (!card) return;
 
-    document.querySelectorAll('.disco-card').forEach((c) => c.classList.remove('active'));
+    document.querySelectorAll('.disco-card').forEach(c => c.classList.remove('active'));
     card.classList.add('active');
 
-    selectedDisco = card.dataset.value || '';
+    selectedDisco     = card.dataset.value || '';
     selectedDiscoName = DISCO_NAMES[selectedDisco] || selectedDisco;
 
     if (serviceIdInput) serviceIdInput.value = selectedDisco;
@@ -257,19 +223,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   discoGrid?.addEventListener('keypress', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       const card = e.target.closest('.disco-card');
-      if (card) {
-        e.preventDefault();
-        card.click();
-      }
+      if (card) { e.preventDefault(); card.click(); }
     }
   });
 
   /* ─────────────────────────────────────────────
      METER TYPE SELECTION (new - replaces dropdown)
      ───────────────────────────────────────────── */
-  document.querySelectorAll('.meter-card').forEach((card) => {
+  document.querySelectorAll('.meter-card').forEach(card => {
     card.addEventListener('click', () => {
-      document.querySelectorAll('.meter-card').forEach((c) => c.classList.remove('active'));
+      document.querySelectorAll('.meter-card').forEach(c => c.classList.remove('active'));
       card.classList.add('active');
       selectedType = card.dataset.type || '';
       if (variationInput) variationInput.value = selectedType;
@@ -280,10 +243,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     card.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        card.click();
-      }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
     });
   });
 
@@ -298,8 +258,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function resetVerify() {
     if (customerCard) customerCard.classList.remove('show');
-    if (paySection) paySection.style.display = 'none';
-    if (payBtn) payBtn.disabled = true;
+    if (paySection)   paySection.style.display = 'none';
+    if (payBtn)       payBtn.disabled = true;
     verifyData = null;
   }
 
@@ -310,7 +270,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btn = e.target.closest('.quick-btn');
     if (!btn) return;
 
-    document.querySelectorAll('.quick-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     if (amountInput) amountInput.value = btn.dataset.amount;
     updateSummary();
@@ -318,9 +278,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   amountInput?.addEventListener('input', () => {
-    document.querySelectorAll('.quick-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
     const val = parseInt(amountInput.value);
-    document.querySelectorAll('.quick-btn').forEach((b) => {
+    document.querySelectorAll('.quick-btn').forEach(b => {
       if (parseInt(b.dataset.amount) === val) b.classList.add('active');
     });
     updateSummary();
@@ -347,12 +307,9 @@ document.addEventListener('DOMContentLoaded', async () => {
      UPDATE SUMMARY (new)
      ───────────────────────────────────────────── */
   function updateSummary() {
-    if (sumDisco) sumDisco.textContent = selectedDiscoName || '-';
-    if (sumType)
-      sumType.textContent = selectedType
-        ? selectedType.charAt(0).toUpperCase() + selectedType.slice(1)
-        : '-';
-    if (sumMeter) sumMeter.textContent = customerIdInput?.value || '-';
+    if (sumDisco)    sumDisco.textContent    = selectedDiscoName || '-';
+    if (sumType)     sumType.textContent     = selectedType ? selectedType.charAt(0).toUpperCase() + selectedType.slice(1) : '-';
+    if (sumMeter)    sumMeter.textContent    = customerIdInput?.value || '-';
     if (sumCustomer) sumCustomer.textContent = verifyData?.customer_name || '-';
 
     const amt = parseFloat(amountInput?.value || 0);
@@ -364,10 +321,15 @@ document.addEventListener('DOMContentLoaded', async () => {
      ───────────────────────────────────────────── */
   function validatePayForm() {
     const amount = parseFloat(amountInput?.value || 0);
-    const pin = pinInput?.value || '';
-    const min = Number(verifyData?.min_purchase_amount || 100);
+    const pin    = pinInput?.value || '';
+    const min    = Number(verifyData?.min_purchase_amount || 100);
 
-    const isValid = selectedDisco && selectedType && verifyData && amount >= min && isValidPin(pin);
+    const isValid =
+      selectedDisco &&
+      selectedType &&
+      verifyData &&
+      amount >= min &&
+      isValidPin(pin);
 
     if (payBtn) payBtn.disabled = !isValid;
     return isValid;
@@ -377,9 +339,9 @@ document.addEventListener('DOMContentLoaded', async () => {
      VERIFY CUSTOMER (your exact API call)
      ───────────────────────────────────────────── */
   verifyBtn?.addEventListener('click', async () => {
-    const service_id = selectedDisco || serviceIdInput?.value?.trim();
+    const service_id   = selectedDisco || serviceIdInput?.value?.trim();
     const variation_id = selectedType || variationInput?.value?.trim();
-    const customer_id = onlyDigits(customerIdInput?.value);
+    const customer_id  = onlyDigits(customerIdInput?.value);
 
     if (!service_id) {
       showToast('warning', 'Select DISCO', 'Please select a DISCO provider.');
@@ -400,7 +362,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
 
     if (customerCard) customerCard.classList.remove('show');
-    if (paySection) paySection.style.display = 'none';
+    if (paySection)   paySection.style.display = 'none';
     verifyData = null;
 
     showProcessing();
@@ -411,7 +373,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ service_id, variation_id, customer_id }),
+        body: JSON.stringify({ service_id, variation_id, customer_id })
       });
 
       const j = await r.json();
@@ -420,18 +382,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       // YOUR EXACT DATA MAPPING
       verifyData = j.data || {};
 
-      if (vName) vName.textContent = verifyData.customer_name || '-';
+      if (vName)    vName.textContent    = verifyData.customer_name || '-';
       if (vAddress) vAddress.textContent = verifyData.customer_address || '-';
-      if (vMeter) vMeter.textContent = verifyData.meter_number || customer_id;
+      if (vMeter)   vMeter.textContent   = verifyData.meter_number || customer_id;
       if (vAccount) vAccount.textContent = verifyData.account_number || '-';
-      if (vBand) vBand.textContent = verifyData.service_band || verifyData.band || '-';
-      if (vMin) vMin.textContent = Number(verifyData.min_purchase_amount || 0).toLocaleString();
-      if (vMax) vMax.textContent = Number(verifyData.max_purchase_amount || 0).toLocaleString();
+      if (vBand)    vBand.textContent    = verifyData.service_band || verifyData.band || '-';
+      if (vMin)     vMin.textContent     = Number(verifyData.min_purchase_amount || 0).toLocaleString();
+      if (vMax)     vMax.textContent     = Number(verifyData.max_purchase_amount || 0).toLocaleString();
 
       // Show customer card + pay section
       if (customerCard) customerCard.classList.add('show');
-      if (paySection) paySection.style.display = 'block';
-      if (payBtn) payBtn.disabled = true; // Wait for amount + pin
+      if (paySection)   paySection.style.display = 'block';
+      if (payBtn)       payBtn.disabled = true; // Wait for amount + pin
 
       updateSummary();
 
@@ -441,10 +403,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       setTimeout(() => {
         paySection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 400);
+
     } catch (e) {
       if (customerCard) customerCard.classList.remove('show');
-      if (paySection) paySection.style.display = 'none';
-      if (payBtn) payBtn.disabled = true;
+      if (paySection)   paySection.style.display = 'none';
+      if (payBtn)       payBtn.disabled = true;
       verifyData = null;
 
       showToast('error', 'Verification Failed', e.message || 'Check the meter number and try again.');
@@ -462,38 +425,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearError();
 
     const amount = Number(amountInput?.value || 0);
-    const pin = pinInput?.value?.trim();
+    const pin    = pinInput?.value?.trim();
 
     const min = Number(verifyData?.min_purchase_amount || 0);
     const max = Number(verifyData?.max_purchase_amount || 0);
 
-    if (!verifyData) {
-      showError('Verify customer first');
-      return;
-    }
-    if (!(amount > 0)) {
-      showError('Enter a valid amount');
-      return;
-    }
-    if (min && amount < min) {
-      showError(`Minimum amount is ${money(min)}`);
-      return;
-    }
-    if (max && amount > max) {
-      showError(`Maximum amount is ${money(max)}`);
-      return;
-    }
-    if (!isValidPin(pin)) {
-      showError('Enter your 4-digit PIN');
-      return;
-    }
+    if (!verifyData) { showError('Verify customer first'); return; }
+    if (!(amount > 0)) { showError('Enter a valid amount'); return; }
+    if (min && amount < min) { showError(`Minimum amount is ${money(min)}`); return; }
+    if (max && amount > max) { showError(`Maximum amount is ${money(max)}`); return; }
+    if (!isValidPin(pin)) { showError('Enter your 4-digit PIN'); return; }
 
     // Populate confirm modal
-    if (cDisco) cDisco.textContent = selectedDiscoName;
-    if (cType) cType.textContent = selectedType.charAt(0).toUpperCase() + selectedType.slice(1);
-    if (cMeter) cMeter.textContent = customerIdInput?.value || '-';
+    if (cDisco)    cDisco.textContent    = selectedDiscoName;
+    if (cType)     cType.textContent     = selectedType.charAt(0).toUpperCase() + selectedType.slice(1);
+    if (cMeter)    cMeter.textContent    = customerIdInput?.value || '-';
     if (cCustomer) cCustomer.textContent = verifyData.customer_name || '-';
-    if (cAmount) cAmount.textContent = quoteLabel(amount);
+    if (cAmount)   cAmount.textContent   = money(amount);
 
     if (confirmError) confirmError.classList.remove('show');
 
@@ -518,11 +466,11 @@ document.addEventListener('DOMContentLoaded', async () => {
      ───────────────────────────────────────────── */
   confirmPayBtn?.addEventListener('click', async () => {
     // YOUR EXACT VARIABLES
-    const service_id = selectedDisco || serviceIdInput?.value?.trim();
+    const service_id   = selectedDisco || serviceIdInput?.value?.trim();
     const variation_id = selectedType || variationInput?.value?.trim();
-    const customer_id = onlyDigits(customerIdInput?.value);
-    const amount = Number(amountInput?.value);
-    const pin = pinInput?.value?.trim();
+    const customer_id  = onlyDigits(customerIdInput?.value);
+    const amount       = Number(amountInput?.value);
+    const pin          = pinInput?.value?.trim();
 
     // Disable button
     const origHTML = confirmPayBtn.innerHTML;
@@ -530,48 +478,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     confirmPayBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
 
     closeModal(confirmModal);
-    showProcessing();
+    setTimeout(() => showProcessing(), 150);
 
     try {
       // YOUR EXACT API CALL
-      const intent = JSON.stringify([service_id, variation_id, customer_id, amount]);
-      if (submission?.intent !== intent) submission = { intent, id: crypto.randomUUID() };
-      const r = await Atlas.checkout('/api/electricity/purchase', {
+      const r = await fetch('/api/electricity/purchase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({
-          service_id,
-          variation_id,
-          customer_id,
-          amount,
-          pin,
-          request_id: submission.id,
-          quoted_rate: verifyData?.discount_rate,
-        }),
+        body: JSON.stringify({ service_id, variation_id, customer_id, amount, pin })
       });
 
       const j = await r.json();
-      if(r.status===202||r.status>=500||r.status===409||['processing', 'pending', 'refunded'].includes(j.trx?.status)) {
-        hideProcessing();
-        if (pinInput) pinInput.value = '';
-        const refunded = j.trx?.status === 'refunded';
-        if (refunded) submission = null;
-        Atlas.payment(r,r.status===409?{...j,status:'pending'}:j);
-        loadDashboard();
-        loadElectricityTransactions(5);
+      if (j.trx && (r.status === 202 || String(j.trx.status).toLowerCase() !== 'success')) {
+        hideProcessing(); tokenBox?.classList.remove('show');
+        CafeUI.report(r.status === 202 ? 'processing' : String(j.trx.status).toLowerCase(), j.trx.request_id);
+        resetPayForm();
         return;
       }
-      if (!r.ok || !j.success || j.trx?.status !== 'success')
-        throw Error(j.msg || 'Check your history before retrying.');
-      submission = null;
+      if (!r.ok || !j.success || !j.trx) throw new Error(j.msg || 'Purchase failed');
 
       hideProcessing();
 
       // YOUR EXACT DATA MAPPING
       const d = j.trx || {};
-      if (tToken) tToken.textContent = d.token || '-';
-      if (tUnits) tUnits.textContent = d.units || '-';
+      if (tToken)  tToken.textContent  = d.token || '-';
+      if (tUnits)  tUnits.textContent  = d.units || '-';
       if (tStatus) tStatus.textContent = d.status || '-';
       if (tAmount) tAmount.textContent = money(amount);
 
@@ -582,11 +514,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         tokenBox?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 400);
 
-      showToast(
-        'success',
-        'Payment confirmed',
-        variation_id === 'prepaid' && !d.token ? 'Your token is pending. Check your receipt.' : j.msg,
-      );
+      showToast('success', 'Payment Successful!', j.msg || `Token: ${d.token || 'Generated'}`);
 
       // Reload wallet + transactions (your original logic)
       setTimeout(() => {
@@ -601,6 +529,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       // Reset form
       resetPayForm();
+
     } catch (e) {
       hideProcessing();
 
@@ -623,8 +552,8 @@ document.addEventListener('DOMContentLoaded', async () => {
      ───────────────────────────────────────────── */
   function resetPayForm() {
     if (amountInput) amountInput.value = '';
-    if (pinInput) pinInput.value = '';
-    document.querySelectorAll('.quick-btn').forEach((b) => b.classList.remove('active'));
+    if (pinInput)    pinInput.value    = '';
+    document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
     clearError();
     updateSummary();
     if (payBtn) payBtn.disabled = true;
@@ -643,9 +572,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const origText = copyTokenBtn.innerHTML;
       copyTokenBtn.innerHTML = '<i class="bi bi-check-lg"></i> Copied!';
-      setTimeout(() => {
-        copyTokenBtn.innerHTML = origText;
-      }, 2000);
+      setTimeout(() => { copyTokenBtn.innerHTML = origText; }, 2000);
     } catch (_) {
       showToast('error', 'Copy Failed', 'Please copy the token manually');
     }
@@ -694,6 +621,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!j.user.hasPin) {
         showToast('warning', 'PIN Required', 'Please set your 4-digit PIN in Profile → Security');
       }
+
     } catch (_) {
       const nameEl = document.getElementById('userNameHeader');
       const walletEl = document.getElementById('walletHeader');
@@ -705,14 +633,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* ─────────────────────────────────────────────
      RECENT TRANSACTIONS (your exact API call + new UI)
      ───────────────────────────────────────────── */
-  const statusClass=IAState.tone;
+  function statusClass(s) {
+    const t = (s || '').toLowerCase();
+    if (t.includes('success') || t.includes('complet') || t.includes('deliver')) return 'success';
+    if (t.includes('process') || t.includes('pending')) return 'pending';
+    return 'failed';
+  }
+
   function timeAgo(dateStr) {
     if (!dateStr) return '';
     const diff = Date.now() - new Date(dateStr).getTime();
     const m = Math.floor(diff / 60000);
     const h = Math.floor(diff / 3600000);
     const d = Math.floor(diff / 86400000);
-    if (m < 1) return 'Just now';
+    if (m < 1)  return 'Just now';
     if (m < 60) return `${m}m ago`;
     if (h < 24) return `${h}h ago`;
     return `${d}d ago`;
@@ -724,7 +658,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       // YOUR EXACT API CALL
       const r = await fetch(`/api/electricity/transactions?limit=${limit}`, {
-        credentials: 'include',
+        credentials: 'include'
       });
       const j = await r.json();
 
@@ -751,13 +685,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       // NEW SS Fashion render
-      recentTxBox.innerHTML = list
-        .map((tx) => {
-          const sc = statusClass(tx.status);
-          const si = sc === 'success' ? 'check' : sc === 'pending' ? 'clock' : 'x';
-          const ta = timeAgo(tx.created_at);
+      recentTxBox.innerHTML = list.map(tx => {
+        const sc = statusClass(tx.status);
+        const si = sc === 'success' ? 'check' : sc === 'pending' ? 'clock' : 'x';
+        const ta = timeAgo(tx.created_at);
 
-          return `
+        return `
           <div class="tx-item">
             <div class="tx-icon">
               <i class="bi bi-lightning-charge-fill"></i>
@@ -772,13 +705,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="tx-right">
               <div class="tx-amount">${money(tx.amount_charged || tx.amount)}</div>
               <span class="tx-status ${sc}">
-                <i class="bi bi-${si}"></i> ${IAState.label(tx.status)}
+                <i class="bi bi-${si}"></i> ${tx.status || '-'}
               </span>
             </div>
           </div>
         `;
-        })
-        .join('');
+      }).join('');
+
     } catch (_) {
       recentTxBox.innerHTML = `
         <div class="empty-state">
@@ -797,4 +730,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   loadElectricityTransactions(5);
 
   console.log('⚡ Electricity page initialized!');
+
 });

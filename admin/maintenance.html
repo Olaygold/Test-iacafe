@@ -1,20 +1,43 @@
 <!DOCTYPE html>
-<html class="atlas workspace admin-maintenance bs ui-kit staff" lang="en">
+<html data-ia="admin-maintenance" data-space="panel" data-foundation="base" lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Maintenance Control – Admin</title>
-  <meta name="theme-color" content="#00785f" />
+  <meta name="theme-color" content="#0ea5a0" />
 
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-<script defer src="/admin/assets/js/admin.js"></script></head>
+  
+  
+  
+  
+
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
 <body>
-  <div id="adminMenu"></div>
 
   <div id="offcanvasSlot"></div>
 
   <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username">Admin Panel</p>
+      <p class="greeting">Maintenance Control</p>
+    </div>
+    <div class="header-right">
+      <a href="/admin/dashboard" class="fund-btn">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </a>
+    </div>
+  </header>
 
   <!-- Toast -->
   <div id="toast" class="toast-notification">
@@ -121,7 +144,7 @@
           </div>
 
           <!-- Message -->
-          <div class="form-group" data-ui="sa66f410a">
+          <div class="form-group" style="grid-column: 1 / -1;">
             <label class="form-label">
               <i class="bi bi-chat-text"></i>
               Maintenance Message
@@ -130,7 +153,7 @@
           </div>
 
           <!-- Info Message -->
-          <div class="form-group" data-ui="sa66f410a">
+          <div class="form-group" style="grid-column: 1 / -1;">
             <label class="form-label">
               <i class="bi bi-info-circle"></i>
               Additional Info (optional)
@@ -146,7 +169,7 @@
             Exempted Users (can access during maintenance)
           </label>
           <div class="form-hint">Add users by UID or email who should bypass maintenance</div>
-
+          
           <div class="exceptions-list" id="exceptionsList">
             <!-- Exception tags will be added here -->
           </div>
@@ -196,7 +219,7 @@
         </table>
       </div>
 
-      <div class="empty-state" id="emptyState" data-ui="s5790ffba">
+      <div class="empty-state" id="emptyState" style="display: none;">
         <i class="bi bi-inbox"></i>
         <h5>No pages found</h5>
         <p>Click "Refresh Pages" to scan for available pages</p>
@@ -206,15 +229,21 @@
   </main>
 
   <!-- Bottom Navbar -->
+  <nav class="navbar-bottom">
+    <a href="/admin/dashboard" class="nav-link"><i class="bi bi-speedometer2"></i>Dashboard</a>
+    <a href="/admin/users" class="nav-link"><i class="bi bi-people"></i>Users</a>
+    <a href="/admin/maintenance" class="nav-link active"><i class="bi bi-wrench"></i>Maintenance</a>
+    <a href="/admin/settings" class="nav-link"><i class="bi bi-gear"></i>Settings</a>
+  </nav>
 
-  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/studio/bootstrap.bundle.min.js"></script>
   <script>
     // ========================================
     // ADMIN MAINTENANCE CONTROL JS
     // ========================================
 
     document.addEventListener('DOMContentLoaded', () => {
-
+      
       // Elements
       const pageSelect = document.getElementById('pageSelect');
       const durationPicker = document.getElementById('durationPicker');
@@ -243,7 +272,7 @@
       // ========================================
       // DURATION PICKER
       // ========================================
-
+      
       durationPicker.addEventListener('click', (e) => {
         const btn = e.target.closest('.duration-option');
         if (!btn) return;
@@ -262,7 +291,7 @@
       // ========================================
       // EXCEPTIONS
       // ========================================
-
+      
       addExceptionBtn.addEventListener('click', addException);
       exceptionInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
@@ -307,7 +336,7 @@
       // ========================================
       // LOAD PAGES
       // ========================================
-
+      
       async function loadPages() {
         try {
           const response = await fetch('/api/admin/maintenance/pages', {
@@ -317,7 +346,7 @@
 
           if (data.success && data.pages) {
             allPages = data.pages;
-
+            
             // Populate select
             pageSelect.innerHTML = `
               <option value="">-- Select a page --</option>
@@ -336,7 +365,7 @@
       // ========================================
       // LOAD MAINTENANCE STATUS
       // ========================================
-
+      
       async function loadMaintenanceStatus() {
         try {
           const response = await fetch('/api/admin/maintenance/list', {
@@ -356,7 +385,7 @@
 
       function renderPagesTable() {
         const search = searchPages.value.toLowerCase();
-        const filtered = maintenanceData.filter(m =>
+        const filtered = maintenanceData.filter(m => 
           m.page_path.toLowerCase().includes(search)
         );
 
@@ -373,7 +402,7 @@
         pagesTableBody.innerHTML = filtered.map(m => {
           const endTime = m.end_time ? new Date(m.end_time).toLocaleString() : 'Indefinite';
           const isActive = m.is_active;
-
+          
           return `
             <tr>
               <td><span class="page-path">${m.page_path}</span></td>
@@ -404,7 +433,7 @@
       function updateStats() {
         const active = maintenanceData.filter(m => m.is_active).length;
         const inactive = maintenanceData.length - active;
-        const totalExemptions = maintenanceData.reduce((sum, m) =>
+        const totalExemptions = maintenanceData.reduce((sum, m) => 
           sum + (m.exempted_users || []).length, 0
         );
 
@@ -419,7 +448,7 @@
       // ========================================
       // FORM SUBMIT
       // ========================================
-
+      
       maintenanceForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -481,7 +510,7 @@
       // ========================================
       // EDIT MAINTENANCE
       // ========================================
-
+      
       window.editMaintenance = async (pagePath) => {
         const m = maintenanceData.find(x => x.page_path === pagePath);
         if (!m) return;
@@ -503,9 +532,9 @@
       // ========================================
       // CLEAR MAINTENANCE
       // ========================================
-
+      
       window.clearMaintenance = async (pagePath) => {
-        if (!await Atlas.confirm(`Clear maintenance for ${pagePath}?`)) return;
+        if (!await CafeUI.confirm(`Clear maintenance for ${pagePath}?`)) return;
 
         try {
           const response = await fetch('/api/admin/maintenance/clear', {
@@ -532,7 +561,7 @@
       // ========================================
       // GLOBAL MAINTENANCE
       // ========================================
-
+      
       document.getElementById('globalMaintenanceBtn').addEventListener('click', () => {
         pageSelect.value = '*';
         document.getElementById('maintenanceForm').scrollIntoView({ behavior: 'smooth' });
@@ -541,9 +570,9 @@
       // ========================================
       // CLEAR ALL
       // ========================================
-
+      
       document.getElementById('clearAllBtn').addEventListener('click', async () => {
-        if (!await Atlas.confirm('Clear ALL maintenance? All pages will be accessible.')) return;
+        if (!await CafeUI.confirm('Clear ALL maintenance? All pages will be accessible.')) return;
 
         try {
           const response = await fetch('/api/admin/maintenance/clear-all', {
@@ -568,7 +597,7 @@
       // ========================================
       // REFRESH PAGES
       // ========================================
-
+      
       document.getElementById('refreshPagesBtn').addEventListener('click', () => {
         loadPages();
         loadMaintenanceStatus();
@@ -578,21 +607,10 @@
       // ========================================
       // TOAST
       // ========================================
-
+      
       function showToast(message, type = 'success') {
-        const toast = document.getElementById('toast');
-        const toastMessage = document.getElementById('toastMessage');
-
-        toast.className = `toast-notification ${type}`;
-        toast.querySelector('i').className = `bi bi-${type === 'success' ? 'check-circle-fill' : 'exclamation-circle-fill'}`;
-        toastMessage.textContent = message;
-
-        toast.classList.add('show');
-
-        setTimeout(() => {
-          toast.classList.remove('show');
-        }, 3000);
-      }
+    CafeUI.notify(message ?? '', type);
+  }
 
     });
   </script>

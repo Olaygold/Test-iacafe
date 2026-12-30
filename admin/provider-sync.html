@@ -1,12 +1,14 @@
 <!doctype html>
-<html class="atlas workspace admin-provider-sync admin-kit staff" lang="en" data-theme="light">
+<html data-ia="admin-provider-sync" data-space="panel" data-foundation="panel" lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Provider Sync</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+  
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
 <body>
   <div id="adminMenu"></div>
@@ -18,7 +20,7 @@
         <div class="title">Provider Plan Sync</div>
         <span class="live"><span class="dot"></span>Live</span>
       </div>
-      <div class="row" data-ui="s4725bb71">
+      <div class="row" style="gap:8px;flex-wrap:wrap;">
         <button id="syncAllBtn" class="btn primary">
           🔄 Sync All Providers Now
         </button>
@@ -36,13 +38,13 @@
           🔔
           <div class="badge hidden" id="notifCount">0</div>
         </div>
-
+        <button id="themeBtn" class="btn" title="Toggle theme">🌙</button>
       </div>
     </div>
 
     <!-- ── Scheduler status bar ──────────────────────── -->
-    <div id="schedulerBar" class="card" data-ui="s1b2410eb">
-      <div class="row" data-ui="s58c1e373">
+    <div id="schedulerBar" class="card" style="margin-bottom:12px;padding:10px 16px;">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
         <div class="small">
           <span class="muted">Auto sync:</span>
           <span id="schedulerStatus">Loading…</span>
@@ -63,7 +65,7 @@
     </div>
 
     <!-- ── Provider status cards ─────────────────────── -->
-    <div id="providerCards" class="row" data-ui="s952f7c25"></div>
+    <div id="providerCards" class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:16px;"></div>
 
     <!-- ── Tab bar ───────────────────────────────────── -->
     <div class="tab-bar">
@@ -76,18 +78,18 @@
     <!-- ══════════ TAB: Fetch & Compare ══════════ -->
     <div id="tab-fetch" class="tab-content">
       <!-- Fetch controls -->
-      <div class="card" data-ui="s2b583d73">
+      <div class="card" style="margin-bottom:14px;">
         <div class="bd">
-          <div class="row" data-ui="s8bd881bd">
+          <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;">
             <div>
-              <label for="fetchProvider" class="small muted">Provider</label>
-              <select id="fetchProvider" class="select" data-ui="s94253f99">
+              <label class="small muted">Provider</label>
+              <select id="fetchProvider" class="select" style="min-width:160px;">
                 <option value="">— Select provider —</option>
               </select>
             </div>
             <div>
-              <label for="fetchNetwork" class="small muted">Network (optional)</label>
-              <select id="fetchNetwork" class="select" data-ui="s94253f99">
+              <label class="small muted">Network (optional)</label>
+              <select id="fetchNetwork" class="select" style="min-width:160px;">
                 <option value="">All networks</option>
                 <option value="1">MTN</option>
                 <option value="2">Glo</option>
@@ -111,31 +113,31 @@
           <div class="sb-val" id="s_total">0</div>
           <div class="sb-lbl">Total Plans</div>
         </div>
-        <div class="summary-box" data-ui="s87a00e85">
-          <div class="sb-val" data-ui="sacd97a46" id="s_matched">0</div>
+        <div class="summary-box" style="border-color:#10b98140;">
+          <div class="sb-val" style="color:#10b981;" id="s_matched">0</div>
           <div class="sb-lbl">Matched ✅</div>
         </div>
-        <div class="summary-box" data-ui="s7f4b8bd4">
-          <div class="sb-val" data-ui="se3c7e5c6" id="s_changed">0</div>
+        <div class="summary-box" style="border-color:#f9731640;">
+          <div class="sb-val" style="color:#f97316;" id="s_changed">0</div>
           <div class="sb-lbl">Price Changed 🔄</div>
         </div>
-        <div class="summary-box" data-ui="s1624e3e7">
-          <div class="sb-val" data-ui="s14a59c66" id="s_new">0</div>
+        <div class="summary-box" style="border-color:#3b82f640;">
+          <div class="sb-val" style="color:#3b82f6;" id="s_new">0</div>
           <div class="sb-lbl">New Plans ➕</div>
         </div>
-        <div class="summary-box" data-ui="sa3a28289">
-          <div class="sb-val" data-ui="sb0eb59c1" id="s_disabled">0</div>
+        <div class="summary-box" style="border-color:#ef444440;">
+          <div class="sb-val" style="color:#ef4444;" id="s_disabled">0</div>
           <div class="sb-lbl">Disabled ❌</div>
         </div>
-        <div class="summary-box" data-ui="sfd99cd44">
-          <div class="sb-val" data-ui="s6414af5e" id="s_notInProvider">0</div>
+        <div class="summary-box" style="border-color:#8b5cf640;">
+          <div class="sb-val" style="color:#8b5cf6;" id="s_notInProvider">0</div>
           <div class="sb-lbl">Not In Provider 👻</div>
         </div>
       </div>
 
       <!-- Filter bar for results -->
-      <div id="fetchFilterBar" class="hidden" data-ui="s761d3add">
-        <div class="row" data-ui="s4725bb71">
+      <div id="fetchFilterBar" class="hidden" style="margin-bottom:10px;">
+        <div class="row" style="gap:8px;flex-wrap:wrap;">
           <button class="btn ghost fetch-filter-btn active" data-filter="all">
             All
           </button>
@@ -153,7 +155,7 @@
           </button>
 
           <!-- Import all new plans button -->
-          <div data-ui="s6d000617" id="importAllWrap" class="hidden">
+          <div style="margin-left:auto;" id="importAllWrap" class="hidden">
             <button id="importAllNewBtn" class="btn primary">
               ➕ Import All New Plans
             </button>
@@ -163,22 +165,23 @@
 
       <!-- Results table -->
       <div class="card">
-        <div id="fetchResultsLoading" class="skeleton hidden" data-ui="s356935a2"></div>
+        <div id="fetchResultsLoading" class="skeleton hidden" style="height:100px;"></div>
         <div id="fetchResults">
-          <div data-ui="s8bbe14d5">
+          <div style="text-align:center;padding:3rem;opacity:.5;">
             Select a provider and click Fetch Live Plans to see results
           </div>
         </div>
       </div>
     </div>
 
+
     <!-- ══════════ TAB: Cross-Provider Compare ══════════ -->
     <div id="tab-compare" class="tab-content hidden">
-      <div class="card" data-ui="s2b583d73">
+      <div class="card" style="margin-bottom:14px;">
         <div class="bd">
-          <div class="row" data-ui="s8bd881bd">
+          <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;">
             <div>
-              <label for="compareNetwork" class="small muted">Network (optional)</label>
+              <label class="small muted">Network (optional)</label>
               <select id="compareNetwork" class="select">
                 <option value="">All networks</option>
                 <option value="1">MTN</option>
@@ -198,41 +201,43 @@
       </div>
 
       <div id="compareResults">
-        <div data-ui="s8bbe14d5">
+        <div style="text-align:center;padding:3rem;opacity:.5;">
           Click Compare to see plans grouped across providers
         </div>
       </div>
     </div>
+
 
     <!-- ══════════ TAB: Price Alerts ══════════ -->
     <div id="tab-notifications" class="tab-content hidden">
       <div class="card">
         <div class="hd">
           <div><b>🔔 Price Change Alerts</b></div>
-          <div class="row" data-ui="sf0abc1db">
+          <div class="row" style="gap:6px;">
             <button id="markAllReadBtn" class="btn ghost">
               ✓ Mark All Read
             </button>
             <button id="dismissAllBtn" class="btn ghost"
-                    data-ui="s1f9cae9e">
+                    style="color:#ef4444;border-color:rgba(239,68,68,.4);">
               ✕ Dismiss All
             </button>
             <button id="refreshNotifsBtn" class="btn">↻</button>
           </div>
         </div>
         <div class="bd">
-          <div id="notifsLoading" class="skeleton hidden" data-ui="s66beb193"></div>
+          <div id="notifsLoading" class="skeleton hidden" style="height:80px;"></div>
           <div id="notifsList"></div>
         </div>
       </div>
     </div>
+
 
     <!-- ══════════ TAB: Sync Log ══════════ -->
     <div id="tab-log" class="tab-content hidden">
       <div class="card">
         <div class="hd">
           <div><b>📜 Sync History</b></div>
-          <div class="row" data-ui="sf0abc1db">
+          <div class="row" style="gap:6px;">
             <select id="logProviderFilter" class="select">
               <option value="">All providers</option>
             </select>
@@ -240,11 +245,11 @@
           </div>
         </div>
         <div class="bd">
-          <div id="logLoading" class="skeleton hidden" data-ui="s66beb193"></div>
+          <div id="logLoading" class="skeleton hidden" style="height:80px;"></div>
           <div id="logTable"></div>
-          <div class="row" data-ui="s3508f51f">
+          <div class="row" style="justify-content:space-between;margin-top:10px;">
             <div class="small muted" id="logStats"></div>
-            <div class="row" data-ui="sd7676839">
+            <div class="row" style="gap:4px;">
               <button id="logPrev" class="btn">← Prev</button>
               <button id="logNext" class="btn">Next →</button>
             </div>
@@ -259,19 +264,20 @@
     </div>
   </main>
 
+
   <!-- ═══════════════════════════════════════════════════
        MODAL: Import Plan
   ════════════════════════════════════════════════════ -->
   <div id="importModal" class="modalMask">
-    <div class="modalCard" data-ui="s765d57b5">
+    <div class="modalCard" style="max-width:560px;">
       <div class="modalHead">
         <div><b id="importTitle">Import Plan</b></div>
         <button class="btn ghost" data-close="#importModal">✕</button>
       </div>
       <div class="modalBody">
         <!-- Plan info (readonly) -->
-        <div class="card" data-ui="s2706ed2b">
-          <div class="small muted" data-ui="sc81ce4b2">Plan being imported:</div>
+        <div class="card" style="margin-bottom:14px;padding:12px;">
+          <div class="small muted" style="margin-bottom:4px;">Plan being imported:</div>
           <div id="importPlanInfo"></div>
         </div>
 
@@ -281,13 +287,13 @@
 
         <div class="price-grid">
           <div>
-            <label for="imp_show_provider_price" class="small muted">Provider Cost (locked)</label>
+            <label class="small muted">Provider Cost (locked)</label>
             <input id="imp_show_provider_price" class="input" disabled/>
           </div>
           <div>
             <label class="small muted">
               User Price *
-              <span class="small muted" data-ui="s46cec891">
+              <span class="small muted" style="margin-left:4px;">
                 (what users pay)
               </span>
             </label>
@@ -297,7 +303,7 @@
           <div>
             <label class="small muted">
               API Price *
-              <span class="small muted" data-ui="s46cec891">
+              <span class="small muted" style="margin-left:4px;">
                 (what API resellers pay)
               </span>
             </label>
@@ -307,13 +313,13 @@
           <div>
             <label class="small muted">
               VTU Owner Price
-              <span class="small muted" data-ui="s46cec891">
+              <span class="small muted" style="margin-left:4px;">
                 (auto-calculated)
               </span>
             </label>
             <input id="imp_vtu_price" class="input" type="number"
                    step="0.01" placeholder="Auto"/>
-            <div class="small muted" data-ui="s7a21c6ac">
+            <div class="small muted" style="margin-top:2px;">
               Formula: provider + (api − provider) ÷ 2
             </div>
           </div>
@@ -322,15 +328,15 @@
         <!-- Auto-calc preview -->
         <div id="importPricePreview"
              class="card"
-             data-ui="s6eaaed63">
-          <div class="small muted" data-ui="sc81ce4b2">
+             style="margin-top:12px;padding:10px;display:none;">
+          <div class="small muted" style="margin-bottom:4px;">
             Price preview:
           </div>
           <div id="importPricePreviewContent"></div>
         </div>
 
-        <div data-ui="s56f43562">
-          <label for="imp_active" class="small muted">Import as Active?</label>
+        <div style="margin-top:12px;">
+          <label class="small muted">Import as Active?</label>
           <select id="imp_active" class="select">
             <option value="true">Yes — active immediately</option>
             <option value="false">No — import as inactive</option>
@@ -346,52 +352,53 @@
     </div>
   </div>
 
+
   <!-- ═══════════════════════════════════════════════════
        MODAL: Import All New Plans (bulk)
   ════════════════════════════════════════════════════ -->
   <div id="importBulkModal" class="modalMask">
-    <div class="modalCard" data-ui="s4294bfa9">
+    <div class="modalCard" style="max-width:500px;">
       <div class="modalHead">
         <div><b>Import All New Plans</b></div>
         <button class="btn ghost" data-close="#importBulkModal">✕</button>
       </div>
       <div class="modalBody">
-        <p class="small muted" data-ui="s2b583d73">
+        <p class="small muted" style="margin-bottom:14px;">
           Set default pricing for all new plans being imported.
           You can adjust individual prices later in the Pricing Manager.
         </p>
 
         <div id="importBulkInfo"
              class="card"
-             data-ui="s075c0b8f">
+             style="margin-bottom:14px;padding:10px;">
         </div>
 
         <div class="price-grid">
           <div>
-            <label for="bulk_method" class="small muted">Markup Method</label>
+            <label class="small muted">Markup Method</label>
             <select id="bulk_method" class="select">
               <option value="percent">% Markup (e.g. 20%)</option>
               <option value="flat">Flat Naira (e.g. +₦50)</option>
             </select>
           </div>
           <div>
-            <label for="bulk_user_markup" class="small muted">User Price Markup</label>
+            <label class="small muted">User Price Markup</label>
             <input id="bulk_user_markup" class="input" type="number"
                    step="0.01" placeholder="e.g. 20"/>
-            <div class="small muted" id="bulk_markup_hint" data-ui="s7a21c6ac">
+            <div class="small muted" id="bulk_markup_hint" style="margin-top:2px;">
               Add 20% to provider price
             </div>
           </div>
           <div>
-            <label for="bulk_api_markup" class="small muted">API Price Markup</label>
+            <label class="small muted">API Price Markup</label>
             <input id="bulk_api_markup" class="input" type="number"
                    step="0.01" placeholder="e.g. 15"/>
-            <div class="small muted" data-ui="s7a21c6ac">
+            <div class="small muted" style="margin-top:2px;">
               Add this to provider price for API price
             </div>
           </div>
           <div>
-            <label for="bulk_active" class="small muted">Import as Active?</label>
+            <label class="small muted">Import as Active?</label>
             <select id="bulk_active" class="select">
               <option value="true">Yes — active immediately</option>
               <option value="false">No — import as inactive</option>
@@ -408,16 +415,17 @@
     </div>
   </div>
 
+
   <!-- ═══════════════════════════════════════════════════
        MODAL: Notifications Panel
   ════════════════════════════════════════════════════ -->
   <div id="notifModal" class="modalMask">
-    <div class="modalCard" data-ui="sf98945b9">
+    <div class="modalCard" style="max-width:580px;">
       <div class="modalHead">
         <div><b>🔔 Price Change Alerts</b></div>
         <button class="btn ghost" data-close="#notifModal">✕</button>
       </div>
-      <div class="modalBody" data-ui="sa3f95238">
+      <div class="modalBody" style="max-height:60vh;overflow-y:auto;">
         <div id="notifModalList"></div>
       </div>
       <div class="modalFoot">
@@ -427,17 +435,18 @@
     </div>
   </div>
 
+
   <!-- ═══════════════════════════════════════════════════
        MODAL: Confirm
   ════════════════════════════════════════════════════ -->
   <div id="confirmModal" class="modalMask">
-    <div class="modalCard" data-ui="s0fd8744d">
+    <div class="modalCard" style="max-width:420px;">
       <div class="modalHead">
         <div><b id="confirmTitle">Confirm</b></div>
         <button class="btn ghost" data-close="#confirmModal">✕</button>
       </div>
       <div class="modalBody">
-        <p id="confirmMsg" data-ui="sda25a2e5"></p>
+        <p id="confirmMsg" style="font-size:.95rem;"></p>
       </div>
       <div class="modalFoot">
         <button class="btn ghost" data-close="#confirmModal">Cancel</button>
@@ -445,6 +454,7 @@
       </div>
     </div>
   </div>
+
 
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>

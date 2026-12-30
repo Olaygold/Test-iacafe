@@ -1,3 +1,0 @@
-BEGIN;
-ALTER TABLE public.users ADD COLUMN IF NOT EXISTS auth_revision bigint NOT NULL DEFAULT 0;
-COMMIT;

@@ -14,14 +14,7 @@ const Common = (() => {
   // Unified toast (same as Data page: #toast.toast-floating)
   let toastTimer;
   function toast(msg, _type = 'info', ms = 2400) {
-    const el = $('#toast');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.remove('hidden');
-    el.classList.add('animate-pop');     // tiny pop
-    setTimeout(() => el.classList.remove('animate-pop'), 200);
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+    CafeUI.notify(msg ?? '', _type);
   }
 
   function confettiBurst() {
@@ -32,7 +25,7 @@ const Common = (() => {
     const h = (cv.height = Math.floor(innerHeight * dpr));
     Object.assign(cv.style, { position:'fixed', inset:'0', width:innerWidth+'px', height:innerHeight+'px', pointerEvents:'none', zIndex:2100 });
     const ctx = cv.getContext('2d');
-    const colors = ['#bbf394', '#ffffff', '#00785f', '#87dfbf'];
+    const colors = ['#ffd700', '#ffffff', '#7f00ff', '#b794f4'];
     const parts = Array.from({ length: 140 }, () => ({
       x: Math.random() * w, y: -20, r: Math.random() * 6 + 3,
       vx: (Math.random() - 0.5) * 3 * dpr, vy: (Math.random() - 0.5) * 2 * dpr + 2,
@@ -69,7 +62,7 @@ const Common = (() => {
       const data = await res.json();
       if (!data.success) return;
       const name = data.user.full_name;
-      const balance = '₦' + Number(data.user.balance || 0).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const balance = '₦' + Number(data.user.balance || 0).toLocaleString();
 
       $('#userNameHeader') && ($('#userNameHeader').textContent = name);
       $('#walletHeader')   && ($('#walletHeader').textContent   = balance);

@@ -9,7 +9,7 @@ const webpush = require('web-push');
 const { pool } = require('../db');
 
 // Initialize VAPID with env vars
-if(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT) webpush.setVapidDetails(
+webpush.setVapidDetails(
   process.env.VAPID_SUBJECT || 'mailto:support@iacafe.com.ng',
   process.env.VAPID_PUBLIC_KEY,
   process.env.VAPID_PRIVATE_KEY
@@ -19,7 +19,6 @@ if(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.
  * GET /api/vapid-public-key
  * Returns VAPID public key for frontend subscription
  */
-router.use(['/vapid-public-key','/subscribe','/send-notification'],(req,res,next)=>process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT?next():require('../lib/unavailable')(req,res));
 router.get('/vapid-public-key', (req, res) => {
   res.json({ 
     publicKey: process.env.VAPID_PUBLIC_KEY 
@@ -42,7 +41,6 @@ router.post('/subscribe', async (req, res) => {
     }
 
     const { endpoint, keys } = subscription;
-    if(!require('../server/hub/channels').allowedEndpoint(endpoint))return res.status(400).json({success:false,msg:'Unsupported push service'});
     const { p256dh, auth } = keys;
 
     // Insert or update subscription
@@ -141,7 +139,7 @@ router.post('/send-notification', async (req, res) => {
   try {
     // Check if admin or system call
     const isAdmin = req.session?.admin?.role === 'admin';
-    const isSystem = !!process.env.PUSH_API_KEY && req.headers['x-api-key'] === process.env.PUSH_API_KEY;
+    const isSystem = req.headers['x-api-key'] === process.env.PUSH_API_KEY;
     
     if (!isAdmin && !isSystem) {
       return res.status(403).json({ 

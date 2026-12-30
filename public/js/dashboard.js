@@ -1,9 +1,11 @@
+
 /**
- * dashboard.js — IA Café Lagoon dashboard
- * Render the signed-in wallet from boot data or a single request.
+ * dashboard.js — IA Café Dashboard V3
+ * Works WITH app.js (no conflict, no double fetch)
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+
   // ══════════════════════════════════════════════════
   // HELPERS
   // ══════════════════════════════════════════════════
@@ -11,28 +13,24 @@ document.addEventListener('DOMContentLoaded', () => {
   const BAL_KEY = 'ia_bal_hidden';
 
   function money(n) {
-    return (
-      '₦' +
-      Number(n || 0).toLocaleString(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })
-    );
+    return '₦' + Number(n || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   }
 
   function relTime(dateStr) {
     if (!dateStr) return '';
     const diff = Date.now() - new Date(dateStr).getTime();
     const m = Math.floor(diff / 60000);
-    if (m < 1) return 'Just now';
-    if (m < 60) return `${m}m ago`;
+    if (m < 1)   return 'Just now';
+    if (m < 60)  return `${m}m ago`;
     const h = Math.floor(diff / 3600000);
-    if (h < 24) return `${h}h ago`;
+    if (h < 24)  return `${h}h ago`;
     const d = Math.floor(diff / 86400000);
-    if (d < 7) return `${d}d ago`;
+    if (d < 7)   return `${d}d ago`;
     return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
+      month: 'short', day: 'numeric'
     });
   }
 
@@ -40,17 +38,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getTxLabel(type) {
     const t = (type || '').toLowerCase();
-    const community={giveaway_reserve:'Giveaway reservation',giveaway_return:'Unused prize returned',referral_withdrawal:'Referral reward',ticket_purchase:'Event tickets',ticket_earning:'Ticket sale'};if(Object.hasOwn(community,t))return community[t];
-    if (t.includes('airtime_cash') || t.includes('airtime2cash') || t.includes('airtime-to-cash'))
-      return 'Airtime to Cash';
-    if (t.includes('airtime')) return 'Airtime';
-    if (t.includes('data')) return 'Data Bundle';
-    if (t.includes('electr')) return 'Electricity';
+    if (t.includes('airtime_cash') || t.includes('airtime2cash') || t.includes('airtime-to-cash')) return 'Airtime to Cash';
+    if (t.includes('airtime'))     return 'Airtime';
+    if (t.includes('data'))        return 'Data Bundle';
+    if (t.includes('electr'))      return 'Electricity';
     if (t.includes('cable') || t.includes('tv')) return 'Cable TV';
     if (t.includes('betting') || t.includes('bet')) return 'Betting';
     if (t.includes('fund') || t.includes('deposit') || t.includes('topup')) return 'Wallet Funding';
-    if (t.includes('withdraw')) return 'Withdrawal';
-    if (t==='exampin') return 'Exam PINs';
+    if (t.includes('withdraw'))    return 'Withdrawal';
     if (t.includes('epin') || t.includes('epins')) return 'ePIN';
     if (t.includes('smm') || t.includes('social')) return 'Social Boost';
     return type || 'Transaction';
@@ -59,58 +54,55 @@ document.addEventListener('DOMContentLoaded', () => {
   function getTxIcon(type) {
     const t = (type || '').toLowerCase();
     if (t.includes('airtime_cash') || t.includes('airtime2cash')) return ['bi-arrow-left-right', 'ti-a2c'];
-    if (t.includes('airtime')) return ['bi-phone', 'ti-airtime'];
-    if (t.includes('data')) return ['bi-wifi', 'ti-data'];
-    if (t.includes('electr')) return ['bi-lightning-charge', 'ti-electricity'];
+    if (t.includes('airtime'))     return ['bi-phone-fill',          'ti-airtime'];
+    if (t.includes('data'))        return ['bi-wifi',                 'ti-data'];
+    if (t.includes('electr'))      return ['bi-lightning-fill',       'ti-electricity'];
     if (t.includes('cable') || t.includes('tv')) return ['bi-tv-fill', 'ti-tv'];
     if (t.includes('betting') || t.includes('bet')) return ['bi-controller', 'ti-betting'];
-    if (t.includes('fund') || t.includes('deposit') || t.includes('topup'))
-      return ['bi-arrow-down-left', 'ti-fund'];
-    if (t.includes('withdraw')) return ['bi-arrow-down-circle-fill', 'ti-withdraw'];
-    if (t.includes('epin')) return ['bi-ticket-perforated', 'ti-epin'];
-    return ['bi-receipt', 'ti-default'];
+    if (t.includes('fund') || t.includes('deposit') || t.includes('topup')) return ['bi-arrow-up-circle-fill', 'ti-fund'];
+    if (t.includes('withdraw'))    return ['bi-arrow-down-circle-fill', 'ti-withdraw'];
+    if (t.includes('epin'))        return ['bi-ticket-perforated',    'ti-epin'];
+    return ['bi-receipt',                                              'ti-default'];
   }
 
-  function getTxStatusCls(status){const tone=IAState.tone(status);return ['tp-'+(tone==='reversed'?'refunded':tone),tone==='success'?'bi-check-circle-fill':tone==='pending'?'bi-clock-fill':tone==='failed'?'bi-x-circle-fill':'bi-arrow-counterclockwise']}
+  function getTxStatusCls(status) {
+    const s = (status || '').toLowerCase();
+    if (s.includes('success') || s.includes('complet') || s.includes('deliver')) return ['tp-success', 'bi-check-circle-fill'];
+    if (s.includes('pending') || s.includes('process')) return ['tp-pending', 'bi-clock-fill'];
+    if (s.includes('refund'))  return ['tp-refunded', 'bi-arrow-counterclockwise'];
+    return ['tp-failed', 'bi-x-circle-fill'];
+  }
+
   function isCredit(type) {
     const t = (type || '').toLowerCase();
-    return (
-      t.includes('fund') ||
-      t.includes('deposit') ||
-      t.includes('topup') ||
-      t.includes('credit') ||
-      t.includes('airtime_cash') ||
-      t.includes('airtime2cash') ||
-      t.includes('refund')
-    );
+    return t.includes('fund') || t.includes('deposit') ||
+           t.includes('topup') || t.includes('credit') ||
+           t.includes('airtime_cash') || t.includes('airtime2cash') ||
+           t.includes('refund');
   }
 
   // ══════════════════════════════════════════════════
   // BALANCE TOGGLE (eye button)
   // ══════════════════════════════════════════════════
 
-  let balHidden = false;
-  try {
-    balHidden = localStorage.getItem(BAL_KEY) === '1';
-  } catch {}
-  let balValue = 0;
+  let balHidden = localStorage.getItem(BAL_KEY) === '1';
+  let balValue  = 0;
 
-  const wAmount = document.getElementById('wAmount');
-  const eyeIco = document.getElementById('eyeIco');
-  const toggleBal = document.getElementById('toggleBal');
+  const wAmount    = document.getElementById('wAmount');
+  const eyeIco     = document.getElementById('eyeIco');
+  const toggleBal  = document.getElementById('toggleBal');
   const walletHeader = document.getElementById('walletHeader');
 
   function showBalance() {
     if (!wAmount) return;
-    toggleBal.setAttribute('aria-label', balHidden ? 'Show balance' : 'Hide balance');
     if (balHidden) {
       wAmount.textContent = '₦ ••••••';
-
-      if (eyeIco) eyeIco.className = 'bi bi-eye-slash';
+      wAmount.style.filter = '';
+      if (eyeIco) eyeIco.className = 'bi bi-eye-slash-fill';
     } else {
       wAmount.textContent = money(balValue);
-
-      if (eyeIco) eyeIco.className = 'bi bi-eye';
+      wAmount.style.filter = '';
+      if (eyeIco) eyeIco.className = 'bi bi-eye-fill';
     }
     // Keep header in sync
     if (walletHeader) {
@@ -121,9 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (toggleBal) {
     toggleBal.addEventListener('click', () => {
       balHidden = !balHidden;
-      try {
-        localStorage.setItem(BAL_KEY, balHidden ? '1' : '0');
-      } catch {}
+      localStorage.setItem(BAL_KEY, balHidden ? '1' : '0');
       showBalance();
 
       // Tiny bounce
@@ -135,16 +125,29 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ══════════════════════════════════════════════════
+  // COUNT-UP ANIMATION
+  // ══════════════════════════════════════════════════
+
+  function countUp(target, ms = 1000) {
+    if (!wAmount || balHidden) { showBalance(); return; }
+    const start = performance.now();
+    function frame(now) {
+      const p = Math.min((now - start) / ms, 1);
+      // Ease out expo
+      const e = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
+      wAmount.textContent = money(target * e);
+      if (p < 1) requestAnimationFrame(frame);
+      else wAmount.textContent = money(target);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ══════════════════════════════════════════════════
   // RENDER TRANSACTIONS
   // ══════════════════════════════════════════════════
 
   const txWrap = document.getElementById('txWrap');
 
-  function escapeText(value) {
-    const el = document.createElement('span');
-    el.textContent = String(value);
-    return el.innerHTML;
-  }
   function renderTx(txs) {
     if (!txWrap) return;
 
@@ -157,76 +160,55 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    txWrap.innerHTML = txs
-      .map((tx, i) => {
-        const label = getTxLabel(tx.type);
-        const [ico, icoCls] = getTxIcon(tx.type);
-        const [stCls, stIco] = getTxStatusCls(tx.status);
-        const change = Number(tx.balance_after) - Number(tx.balance_before);
-        const credit =
-          tx.balance_before != null && tx.balance_after != null && Number.isFinite(change) && change !== 0
-            ? change > 0
-            : isCredit(tx.type);
-        const sign = stCls==='tp-success'?(credit ? '+' : '−'):'';
-        const amtCls = credit ? 'credit' : 'debit';
-        const time = relTime(tx.created_at);
-        const status=IAState.label(tx.status);
-        const detail =
-          tx.product && String(tx.product).toLowerCase() !== label.toLowerCase()
-            ? tx.product
-            : tx.service_id || (tx.transaction_ref ? 'Ref · ' + String(tx.transaction_ref).slice(-10) : '');
-        const amount = credit ? (tx.net_amount ?? tx.amount) : (tx.amount_charged ?? tx.amount);
-        return `<a href="/transactions${tx.id ? '?id='+encodeURIComponent(tx.id) : ''}" class="entry"><span class="entry-icon ${icoCls}"><i class="bi ${ico}"></i></span>
-      <span class="entry-name"><strong>${escapeText(label)}</strong><small>${escapeText(detail || time)}</small></span>
-      <time>${escapeText(time)}</time><span class="state ${stCls}">${escapeText(status)}</span>
-      <strong class="entry-amount ${amtCls}">${sign}${money(amount)}</strong></a>`;
-      })
-      .join('');
+    txWrap.innerHTML = txs.map((tx, i) => {
+      const label             = getTxLabel(tx.type);
+      const [ico, icoCls]     = getTxIcon(tx.type);
+      const [stCls, stIco]    = getTxStatusCls(tx.status);
+      const credit            = isCredit(tx.type);
+      const sign              = credit ? '+' : '-';
+      const amtCls            = credit ? 'credit' : 'debit';
+      const time              = relTime(tx.created_at);
+      const delay             = (i * 0.06).toFixed(2);
+
+      return `
+        <div class="tx-row"
+             style="opacity:0;transform:translateY(16px);
+                    transition:opacity 0.4s ease ${delay}s,
+                               transform 0.4s ease ${delay}s;">
+          <div class="tx-ico ${icoCls}">
+            <i class="bi ${ico}"></i>
+          </div>
+          <div class="tx-mid">
+            <div class="tx-name">${label}</div>
+            <div class="tx-when">${time}</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt ${amtCls}">${sign}${money(tx.amount)}</div>
+            <div class="tx-pill ${stCls}">
+              <i class="bi ${stIco}"></i> ${tx.status || 'unknown'}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    // Trigger slide-in after paint
+    requestAnimationFrame(() => {
+      txWrap.querySelectorAll('.tx-row').forEach(el => {
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+      });
+    });
   }
-  const byId = (id) => document.getElementById(id);
-  byId('today').textContent = new Intl.DateTimeFormat('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Africa/Lagos',
-  }).format(new Date());
-  byId('expandServices').onclick = function () {
-    const open = byId('grid').classList.toggle('expanded');
-    this.setAttribute('aria-expanded', String(open));
-    this.querySelector('span').textContent = open ? 'Show less' : 'View all';
-  };
-  const picker = byId('finder'),
-    search = byId('query');
-  const candidates = [...document.querySelectorAll('#grid a, .rail nav a')].filter(
-    (a, i, l) => l.findIndex((x) => x.href === a.href) === i && !a.href.endsWith('/logout'),
-  );
-  function filter() {
-    const results = candidates.filter((a) =>
-      (a.textContent+' '+({'/bulk':'bulk airtime bulk data csv','/schedules':'schedule scheduled transactions scheduled airtime scheduled data recurring','/giveaways':'join giveaway host giveaway'}[a.pathname]||'')).toLowerCase().includes(search.value.trim().toLowerCase()),
-    );
-    byId('matches').replaceChildren(...results.map((a) => a.cloneNode(true)));
-    if (!results.length) byId('matches').textContent = 'No matching services';
-  }
-  byId('find').onclick = () => {
-    search.value = '';
-    filter();
-    picker.showModal();
-    search.focus();
-  };
-  picker.querySelector('button').onclick = () => picker.close();
-  search.oninput = filter;
-  document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && !picker.open && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
-      e.preventDefault();
-      byId('find').click();
-    }
-    if (e.key === 'Enter' && document.activeElement === search) byId('matches').querySelector('a')?.click();
-  });
-  // MAIN LOAD
+
+  // ══════════════════════════════════════════════════
+  // MAIN LOAD — Uses app.js's single fetch
   // ══════════════════════════════════════════════════
 
   async function initDashboard() {
+    // Wait for app.js to finish fetching
+    // app.js sets window.App.loadHeader which calls /api/dashboard
+    // We hook into that result via window.renderDashboard
+
     // Try boot data first (fastest — server renders it)
     const boot = window.__BOOT_DATA__;
     if (boot?.success) {
@@ -234,16 +216,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // Fetch when boot data is not available.
+    // Otherwise fetch ourselves (only if app.js hasn't loaded yet)
     try {
-      const r = await fetch('/api/dashboard', { credentials: 'include' });
+      const r    = await fetch('/api/dashboard', { credentials: 'include' });
       const data = await r.json();
-      if (!r.ok || !data.success) throw Error('Wallet unavailable');
-      applyData(data);
+      if (data.success) applyData(data);
     } catch (err) {
       console.error('[Dashboard] Load failed:', err);
       if (wAmount) wAmount.textContent = '₦ --';
-      txWrap.textContent = 'Could not load your wallet. Refresh to try again.';
+      renderTx([]);
     }
   }
 
@@ -257,26 +238,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (balHidden) {
       showBalance();
     } else {
-      showBalance();
+      countUp(balValue);
       if (walletHeader) walletHeader.textContent = money(balValue);
     }
 
     // Greeting in wallet card
     const wSub = document.getElementById('wSub');
-    if (byId('userNameHeader')) byId('userNameHeader').textContent = user.full_name || 'My profile';
-    if (byId('userUIDDrawer')) byId('userUIDDrawer').textContent = user.uid || '';
     if (wSub) {
       const hour = new Date().getHours();
-      const g = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+      const g    = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
       const name = (user.full_name || '').split(' ')[0];
-      wSub.textContent = `Good ${g}${name ? ', ' + name : ''}`;
-      byId('avatar').textContent = (user.full_name || 'IA')
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((x) => x[0])
-        .join('')
-        .toUpperCase();
+      wSub.innerHTML = `Good ${g}${name ? ', <span class="wh-name">' + name + '</span>' : ''}! 👋`;
     }
 
     // Transactions
@@ -299,9 +271,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const setPinBtn = document.getElementById('setPinBtn');
   if (setPinBtn) {
     setPinBtn.addEventListener('click', async () => {
-      const pin = document.getElementById('pinInput')?.value?.trim();
+      const pin     = document.getElementById('pinInput')?.value?.trim();
       const confirm = document.getElementById('confirmPinInput')?.value?.trim();
-      const errEl = document.getElementById('pinError');
+      const errEl   = document.getElementById('pinError');
 
       if (!/^\d{4}$/.test(pin || '')) {
         if (errEl) errEl.textContent = 'PIN must be exactly 4 digits.';
@@ -314,10 +286,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
         const r = await fetch('/api/set-pin', {
-          method: 'POST',
+          method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ pin }),
+          body:    JSON.stringify({ pin })
         });
         if (r.ok) {
           document.getElementById('pinModal').style.display = 'none';
@@ -336,12 +308,96 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ══════════════════════════════════════════════════
+  // PROMO SLIDER
+  // ══════════════════════════════════════════════════
+
+  function initSlider() {
+    const scroll = document.getElementById('promoScroll');
+    const dots   = document.querySelectorAll('.p-dot');
+    if (!scroll || !dots.length) return;
+
+    const slides  = scroll.querySelectorAll('.promo-slide');
+    let current   = 0;
+    let timer;
+
+    function goTo(idx) {
+      current = (idx + slides.length) % slides.length;
+      if (slides[current]) {
+        slides[current].scrollIntoView({
+          behavior: 'smooth', block: 'nearest', inline: 'start'
+        });
+      }
+      dots.forEach((d, i) => d.classList.toggle('on', i === current));
+    }
+
+    function next() { goTo(current + 1); }
+
+    function start() {
+      stop();
+      timer = setInterval(next, 3800);
+    }
+
+    function stop() { clearInterval(timer); }
+
+    // Dot clicks
+    dots.forEach(d => {
+      d.addEventListener('click', () => {
+        goTo(parseInt(d.dataset.i));
+        start();
+      });
+    });
+
+    // Scroll-based dot update
+    scroll.addEventListener('scroll', () => {
+      const w   = slides[0]?.offsetWidth || 1;
+      const gap = 12;
+      const idx = Math.round(scroll.scrollLeft / (w + gap));
+      if (idx !== current) {
+        current = idx;
+        dots.forEach((d, i) => d.classList.toggle('on', i === current));
+      }
+    }, { passive: true });
+
+    // Pause on interaction
+    scroll.addEventListener('mouseenter', stop);
+    scroll.addEventListener('mouseleave', start);
+    scroll.addEventListener('touchstart', stop, { passive: true });
+    scroll.addEventListener('touchend', () => setTimeout(start, 2500), { passive: true });
+
+    start();
+  }
+
+  // ══════════════════════════════════════════════════
+  // SLIDE-UP ANIMATIONS (IntersectionObserver)
+  // ══════════════════════════════════════════════════
+
+  function initAnimations() {
+    const els = document.querySelectorAll('.slide-up');
+
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(el => el.classList.add('in'));
+      return;
+    }
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          obs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.08 });
+
+    els.forEach(el => obs.observe(el));
+  }
+
+  // ══════════════════════════════════════════════════
   // BALANCE AUTO-REFRESH (every 60s)
   // ══════════════════════════════════════════════════
 
   async function refreshBalance() {
     try {
-      const r = await fetch('/api/user/balance', { credentials: 'include' });
+      const r    = await fetch('/api/user/balance', { credentials: 'include' });
       const data = await r.json();
       if (data.success && typeof data.balance === 'number') {
         balValue = data.balance;
@@ -363,5 +419,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // INIT
   // ══════════════════════════════════════════════════
 
+  initAnimations();
+  initSlider();
   initDashboard();
+
 });

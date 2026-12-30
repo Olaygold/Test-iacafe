@@ -11,11 +11,11 @@ const router = express.Router();
    CONFIG
    ════════════════════════════════════════════ */
 const ASPFIY_SECRET = process.env.ASPFIY_SECRET_KEY || "";
-
-const DEBUG         = String(process.env.ASPFIY_DEBUG || "false").toLowerCase() === "true";
+const EXTRA_PCT     = Number(process.env.ASPFIY_FEE_BUMP || 0.001);
+const DEBUG         = String(process.env.ASPFIY_DEBUG || "true").toLowerCase() === "true";
 
 const dbg  = (...a) => { if (DEBUG) console.log("[ASPFIY_DEBUG]", ...a); };
-const log = dbg;
+const log  = (...a) => console.log("[Aspfiy]", ...a);
 const warn = (...a) => console.warn("[Aspfiy]", ...a);
 
 /* ════════════════════════════════════════════
@@ -30,7 +30,8 @@ const normalizeAcc = (s) => String(s || "").replace(/\D/g, "");
    ───────────────────────────────────────────── */
 function verifyAspfiySignature(req) {
   if (!ASPFIY_SECRET) {
-    return false;
+    warn("No ASPFIY_SECRET_KEY configured - skipping signature verification");
+    return true;
   }
 
   const signature = req.get("x-wiaxy-signature") || req.get("x-aspfiy-signature") || "";
@@ -45,18 +46,26 @@ function verifyAspfiySignature(req) {
     .update(ASPFIY_SECRET)
     .digest("hex");
 
-  return /^[a-f0-9]{32}$/i.test(signature)&&crypto.timingSafeEqual(Buffer.from(signature,'hex'),Buffer.from(expectedSignature,'hex'));
+  dbg("Signature check:", {
+    received: signature.substring(0, 8) + "...",
+    expected: expectedSignature.substring(0, 8) + "...",
+  });
+
+  return signature.toLowerCase() === expectedSignature.toLowerCase();
 }
 
 /* ─────────────────────────────────────────────
    Net deposit calculation after fees
    ───────────────────────────────────────────── */
-async function computeNetAspfiy(amount, bankName) {
+function computeNetAspfiy(amount, bankName) {
   const paid = safeNum(amount);
   const bank = (bankName || "").toLowerCase();
 
-  const rate=await require('../lib/rates').get(pool,'funding.aspfiy.'+(bank.includes('safehaven')?'safehaven':'default'));
-  return paid-require('../lib/rates').discount(Math.round(paid*100),rate)/100;
+  if (bank.includes("paga"))      return Math.max(0, paid - paid * (0.01 + EXTRA_PCT));
+  if (bank.includes("palmpay"))   return Math.max(0, paid - paid * (0.01 + EXTRA_PCT));
+  if (bank.includes("safehaven")) return Math.max(0, paid - paid * (0.008 + EXTRA_PCT));
+
+  return Math.max(0, paid - paid * (0.01 + EXTRA_PCT));
 }
 
 /* ─────────────────────────────────────────────
@@ -235,6 +244,7 @@ async function qualifyCampaignReferral(uid, amount) {
 async function processPayment(payload) {
   const paymentData = extractPaymentData(payload);
 
+  log("Processing payment:", JSON.stringify(paymentData, null, 2));
 
   const {
     accountNumber,
@@ -256,8 +266,15 @@ async function processPayment(payload) {
     return { success: false, message: "Missing or invalid amount" };
   }
 
-  if(typeof uniqueRef!=='string'||!uniqueRef.trim())return {success:false,message:'Missing transaction reference'};
-  const refForDuplicate=uniqueRef;
+  if (!uniqueRef) {
+    warn("Missing unique reference (wiaxy_ref/transaction_ref) in webhook");
+    if (!originalRef) {
+      return { success: false, message: "Missing reference" };
+    }
+    log("Falling back to original reference:", originalRef);
+  }
+
+  const refForDuplicate = uniqueRef || originalRef;
 
   log(`Using reference for duplicate check: ${refForDuplicate} (original: ${originalRef})`);
 
@@ -284,7 +301,7 @@ async function processPayment(payload) {
   }
 
   // ── Calculate net amount after fees ─────────
-  const net=Number((await computeNetAspfiy(amount,bankName)).toFixed(2));
+  const net = computeNetAspfiy(amount, bankName);
   const fee = Math.max(0, +(amount - net).toFixed(2));
 
   log(`Calculated: paid=${amount}, net=${net}, fee=${fee}`);
@@ -292,7 +309,7 @@ async function processPayment(payload) {
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
-    if(!await require('../lib/deposits').reserve(c,refForDuplicate,amount,net)){await c.query('ROLLBACK');return {success:true,message:'Already processed'};}
+
     // Lock user row and get current balance
     const u = await c.query(
       "SELECT balance FROM users WHERE uid=$1 FOR UPDATE",
@@ -339,6 +356,11 @@ async function processPayment(payload) {
 
     await c.query("COMMIT");
 
+    console.log(
+      `✅ [Aspfiy] Deposit credited | uid=${uid} paid=${amount} net=${net} ` +
+      `fee=${fee} ref=${refForDuplicate} (orig:${originalRef}) ` +
+      `bank=${bankName} before=${before} after=${after}`
+    );
 
     // ── v5.0 NEW: Try to qualify campaign referral ──
     // Runs AFTER the DB commit so the deposit is already
@@ -380,9 +402,73 @@ async function processTransferNotification(data) {
     return { success: false, message: "Missing reference" };
   }
 
-  if(!['success','completed','failed'].includes(status))return {success:false,message:'Transfer needs review'};
-  await require('../lib/withdrawals').settle(pool,reference,status==='failed'?'failed':'success');
-  return {success:true};
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+
+    const t = await c.query(
+      `SELECT id, uid, status AS current_status, amount, fee
+       FROM   transactions
+       WHERE  type = 'withdrawal'
+         AND  (transaction_ref=$1 OR request_id=$1)
+       FOR UPDATE`,
+      [reference]
+    );
+
+    if (!t.rows.length) {
+      await c.query("COMMIT");
+      warn("No local withdrawal found for ref:", reference);
+      return { success: false, message: "Withdrawal not found" };
+    }
+
+    const tx            = t.rows[0];
+    const currentStatus = (tx.current_status || "").toLowerCase();
+
+    // ── Successful transfer ─────────────────────
+    if (status === "success" || status === "completed") {
+      if (currentStatus !== "success") {
+        await c.query(
+          `UPDATE transactions
+           SET status='success', message='Transfer completed via Aspfiy'
+           WHERE id=$1`,
+          [tx.id]
+        );
+      }
+      await c.query("COMMIT");
+      console.log(`✅ [Aspfiy] Withdrawal success | uid=${tx.uid} ref=${reference}`);
+      return { success: true, message: "Withdrawal completed" };
+    }
+
+    // ── Failed / reversed transfer ──────────────
+    if (status === "failed" || status === "reversed") {
+      if (currentStatus !== "failed") {
+        const refund = +(safeNum(tx.amount) + safeNum(tx.fee)).toFixed(2);
+        await c.query(
+          "UPDATE users SET balance = COALESCE(balance,0) + $1 WHERE uid=$2",
+          [refund, tx.uid]
+        );
+        await c.query(
+          `UPDATE transactions
+           SET status='failed', message='Transfer failed — refunded to wallet'
+           WHERE id=$1`,
+          [tx.id]
+        );
+      }
+      await c.query("COMMIT");
+      console.log(`↩️ [Aspfiy] Withdrawal failed + refunded | uid=${tx.uid} ref=${reference}`);
+      return { success: true, message: "Withdrawal failed and refunded" };
+    }
+
+    await c.query("COMMIT");
+    return { success: true, message: "Status noted" };
+
+  } catch (e) {
+    try { await c.query("ROLLBACK"); } catch {}
+    console.error("[Aspfiy] Transfer DB error:", e);
+    return { success: false, message: "Database error" };
+  } finally {
+    c.release();
+  }
 }
 
 /* ════════════════════════════════════════════
@@ -429,7 +515,17 @@ router.get("/", (req, res) => {
 // Main webhook receiver
 router.post("/", async (req, res) => {
   const startTime = Date.now();
+
   try {
+    // Always log incoming webhooks
+    console.log("\n========== ASPFIY WEBHOOK RECEIVED ==========");
+    console.log("Time:",    new Date().toISOString());
+    console.log("Headers:", JSON.stringify({
+      "x-wiaxy-signature": req.get("x-wiaxy-signature") ? "present" : "missing",
+      "content-type":      req.get("content-type"),
+    }));
+    console.log("Body:", JSON.stringify(req.body, null, 2));
+    console.log("==============================================\n");
 
     // Verify signature before anything else
     if (!verifyAspfiySignature(req)) {
@@ -449,20 +545,36 @@ router.post("/", async (req, res) => {
 
     log(`Event: "${event}", Type: "${type}"`);
 
-    // The legacy static header does not confirm the amount. Require an independently
-    // verified, body-bound attestation from the merchant's trusted payment relay.
-    if(!require('../lib/relay')(req,process.env.ASPFIY_RELAY_SECRET))return res.status(503).json({status:false,message:'Payment verification required'});
-    let result;
-    if(isTransferWebhook(payload))result=await processTransferNotification(payload.data||payload);
-    else if(isPaymentWebhook(payload)){
-      const state=String(payload.data?.status||payload.status||'').toLowerCase();
-      if(!['success','successful','completed'].includes(state))return res.status(422).json({status:false});
-      result=await processPayment(payload);
-    }else return res.status(422).json({status:false});
-    return res.status(result?.success?200:503).json({status:Boolean(result?.success)});
-  }catch(err){
-    console.error('Payment relay error',err.code||err.name);
-    return res.status(503).json({status:false});
+    // ACK immediately so Aspfiy does not retry
+    res.status(200).json({ status: true, message: "Webhook received" });
+
+    // Process async after response is sent
+    setImmediate(async () => {
+      try {
+        let result;
+
+        if (isPaymentWebhook(payload)) {
+          log("Detected as PAYMENT webhook");
+          // processPayment now also calls qualifyCampaignReferral internally
+          result = await processPayment(payload);
+        } else if (isTransferWebhook(payload)) {
+          log("Detected as TRANSFER webhook");
+          result = await processTransferNotification(payload.data || payload);
+        } else {
+          warn("Unknown webhook type - not processed:", { event, type });
+          result = { success: false, message: "Unknown webhook type" };
+        }
+
+        log("Processing result:", result, `(${Date.now() - startTime}ms)`);
+
+      } catch (err) {
+        console.error("[Aspfiy] Processing error:", err);
+      }
+    });
+
+  } catch (err) {
+    console.error("[Aspfiy] Webhook handler error:", err);
+    return res.status(200).json({ status: true, message: "Error logged" });
   }
 });
 

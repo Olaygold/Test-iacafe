@@ -20,7 +20,7 @@
   }
 
   function setMoney(id, value) {
-    setEl(id,value==null?'Unavailable':fmtMoney(value));
+    setEl(id, fmtMoney(value));
   }
 
   function setDot(id, status) {
@@ -92,15 +92,15 @@
     if (!tbody) return;
 
     if (!list || list.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="3" class="muted" data-ui="s91a87015">No users found</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="3" class="muted" style="text-align:center;">No users found</td></tr>';
       return;
     }
 
     tbody.innerHTML = list.map((u, i) => `
       <tr>
-        <td data-ui="sec92aba0">${i + 1}</td>
+        <td style="font-weight:700; color: var(--muted);">${i + 1}</td>
         <td>${String(u.full_name || '—').replace(/</g, '&lt;')}</td>
-        <td data-ui="se3ec02ac">₦${fmtMoney(u.balance)}</td>
+        <td style="font-weight:700;">₦${fmtMoney(u.balance)}</td>
       </tr>
     `).join('');
   }
@@ -111,7 +111,7 @@
     if (!tbody) return;
 
     if (!breakdown || Object.keys(breakdown).length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" data-ui="sdfdfcaf0">No orders today</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--muted);">No orders today</td></tr>';
       return;
     }
 
@@ -127,11 +127,11 @@
 
       rows.push(`
         <tr>
-          <td data-ui="seed0f8fb">${displayCat}</td>
+          <td style="font-weight:600;">${displayCat}</td>
           <td><span class="badge ok">${fmtNum(completed)}</span></td>
           <td><span class="badge info">${fmtNum(processing)}</span></td>
           <td><span class="badge danger">${fmtNum(failed)}</span></td>
-          <td data-ui="se3ec02ac">${fmtNum(total)}</td>
+          <td style="font-weight:700;">${fmtNum(total)}</td>
         </tr>
       `);
     }
@@ -170,9 +170,12 @@
 
     // Map provider name to dot element id
     const dotMap = {
+      'VTU.ng':       'vtuDot',
+      'Jossey VTU':   'josseyDot',
       'EXO Supplier': 'exoDot',
+      'ClubKonnect':  'ckDot',
       '247API':       'a247Dot',
-      '2FAST':      'amaksubDot',
+      'Amaksub':      'amaksubDot',
       'Exampin':      'exampinDot'
     };
 
@@ -212,7 +215,10 @@
       }
 
       // ── Provider balances ──────────────────────────────────────────────────
+      setMoney('vtuBalance',         data.vtuBalance);
+      setMoney('josseyBalance',      data.josseyBalance);
       setMoney('exoBalance',         data.exoBalance);
+      setMoney('ckBalance',          data.ckBalance);
       setMoney('a247Wallet',         data.a247?.wallet);
       setMoney('amaksubBalance',     data.amaksubBalance);
       setMoney('exampinBalance',     data.exampinBalance);
@@ -249,7 +255,7 @@
       showAlerts(data);
 
       // ── Health status ──────────────────────────────────────────────────────
-      if (health) health.textContent = 'Report loaded';
+      if (health) health.textContent = 'OK ✓';
 
       // ── Toast ──────────────────────────────────────────────────────────────
       if (showToast && typeof window.toast === 'function') {
@@ -315,11 +321,35 @@
     };
   }
 
+  // ─── Theme toggle ──────────────────────────────────────────────────────────
+  function bindTheme() {
+    const btn = $('themeBtn2');
+    if (!btn) return;
+
+    btn.onclick = () => {
+      const html  = document.documentElement;
+      const theme = html.getAttribute('data-theme');
+      const next  = theme === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      btn.textContent = next === 'dark' ? '🌙' : '☀️';
+      try { localStorage.setItem('admin-theme', next); } catch {}
+    };
+
+    // Restore saved theme
+    try {
+      const saved = localStorage.getItem('admin-theme');
+      if (saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+        btn.textContent = saved === 'dark' ? '🌙' : '☀️';
+      }
+    } catch {}
+  }
+
   // ─── Init ──────────────────────────────────────────────────────────────────
   document.addEventListener('DOMContentLoaded', () => {
     bindSearch();
     bindRefresh();
-    Atlas.themeButton($('themeBtn2'));
+    bindTheme();
     loadAnalysis();
   });
 

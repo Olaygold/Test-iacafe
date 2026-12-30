@@ -1,1 +1,514 @@
-<!doctype html><html lang="en" class="atlas status-screen"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Service maintenance · IA Café</title><link rel="stylesheet" href="/style.css"><script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script></head><body><main class="a-stack a-card"><a href="/" class="cafe-logo"><img width="36" height="36" src="/images/cafe.svg" alt="">IA Café</a><h1>Service maintenance</h1><p id="statusDesc" class="a-muted">This service is temporarily unavailable. Please check again later.</p><p id="currentInfo" role="status"></p><button id="recheck" class="a-btn line">Check availability</button><script src="/js/maintenance.js" defer></script><a class="a-btn" href="/">Back home</a><a href="/about#contact" class="a-link">Get help</a></main></body></html>
+
+<!DOCTYPE html>
+<html data-ia="public-maintenance" data-space="customer" data-foundation="" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Under Maintenance – IA Café VTU</title>
+  <meta name="theme-color" content="#0ea5a0" />
+  <meta name="robots" content="noindex, nofollow" />
+
+  
+  
+  
+
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-animation">
+    <i class="bi bi-gear-fill floating-gear gear-1"></i>
+    <i class="bi bi-gear-fill floating-gear gear-2"></i>
+    <i class="bi bi-gear floating-gear gear-3"></i>
+    <i class="bi bi-gear floating-gear gear-4"></i>
+  </div>
+
+  <div class="particles" id="particles"></div>
+
+  <!-- Main Container -->
+  <div class="maintenance-container">
+
+    <!-- Logo -->
+    <div class="logo">
+      <img src="/studio/mark.svg" alt="IA Café VTU" onerror="this.style.display='none'">
+      <div class="logo-text">IA Café VTU</div>
+    </div>
+
+    <!-- Maintenance Icon -->
+    <div class="maintenance-icon" id="maintenanceIcon">
+      <i class="bi bi-wrench-adjustable" id="maintenanceIconInner"></i>
+    </div>
+
+    <!-- Title -->
+    <h1 class="maintenance-title" id="maintenanceTitle">
+      We're <span id="titleHighlight">Upgrading</span>
+    </h1>
+
+    <!-- Description -->
+    <p class="maintenance-desc" id="maintenanceMessage">
+      We're currently performing scheduled maintenance to improve your experience. 
+      We'll be back online shortly!
+    </p>
+
+    <!-- Page Being Maintained -->
+    <div class="page-info" id="pageInfo" style="display: none;">
+      <i class="bi bi-file-earmark-code"></i>
+      <span>Page: <code id="pagePath">/dashboard</code></span>
+    </div>
+
+    <!-- Countdown -->
+    <div class="countdown-section" id="countdownSection">
+      <div class="countdown-label" id="countdownLabel">Estimated Time Remaining</div>
+      <div class="countdown-grid">
+        <div class="countdown-item" id="hoursItem">
+          <div class="countdown-value" id="countHours">00</div>
+          <div class="countdown-unit">Hours</div>
+        </div>
+        <div class="countdown-item" id="minutesItem">
+          <div class="countdown-value" id="countMinutes">00</div>
+          <div class="countdown-unit">Minutes</div>
+        </div>
+        <div class="countdown-item" id="secondsItem">
+          <div class="countdown-value" id="countSeconds">00</div>
+          <div class="countdown-unit">Seconds</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-section" id="progressSection">
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <div class="progress-text" id="progressText">
+        <span id="progressPercent">0</span>% Complete
+      </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="info-card" id="infoCard">
+      <h5 id="infoCardTitle"><i class="bi bi-info-circle-fill"></i> What's Happening?</h5>
+      <p id="infoMessage">
+        Our team is working hard to bring you new features and improvements. 
+        Your data is safe and all transactions will be processed normally once we're back.
+      </p>
+    </div>
+
+    <!-- Redirect Message (Hidden by default) -->
+    <div class="redirect-message" id="redirectMessage">
+      <p>
+        <span class="spinner"></span>
+        <span id="redirectText">Redirecting you now...</span>
+      </p>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-group" id="buttonGroup">
+      <a href="/" class="btn-main btn-primary-custom" id="homeBtn">
+        <i class="bi bi-house"></i>
+        Go to Homepage
+      </a>
+      <button class="btn-main btn-secondary-custom" id="checkBalanceBtn">
+        <i class="bi bi-wallet2"></i>
+        Check Balance
+      </button>
+    </div>
+
+    <!-- Balance Section -->
+    <div class="balance-section" id="balanceSection">
+      <div class="balance-title">Your Current Balance</div>
+      <div class="balance-card" id="balanceCard">
+        <div class="balance-amount" id="balanceAmount">₦0.00</div>
+        <div class="balance-label">Wallet Balance</div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="maintenance-footer">
+      <p class="footer-text">
+        Need urgent help? Contact our support team
+      </p>
+      <div class="social-links">
+        <a href="https://wa.me/2348000000000" class="social-link" title="WhatsApp">
+          <i class="bi bi-whatsapp"></i>
+        </a>
+        <a href="mailto:support@iacafe.com" class="social-link" title="Email">
+          <i class="bi bi-envelope-fill"></i>
+        </a>
+        <a href="https://t.me/iacafe" class="social-link" title="Telegram">
+          <i class="bi bi-telegram"></i>
+        </a>
+        <a href="tel:+2348000000000" class="social-link" title="Call">
+          <i class="bi bi-telephone-fill"></i>
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Scroll Indicator -->
+  <div class="scroll-indicator" id="scrollIndicator">
+    <i class="bi bi-chevron-down"></i>
+    Scroll for more
+  </div>
+
+  <script>
+    // ========================================
+    // MAINTENANCE PAGE JS - ENHANCED
+    // ========================================
+
+    // Store the target page for redirect
+    let targetPage = '/';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      
+      // Create particles
+      createParticles();
+
+      // Get maintenance info from URL or API
+      loadMaintenanceInfo();
+
+      // Check balance button
+      document.getElementById('checkBalanceBtn')?.addEventListener('click', checkBalance);
+
+      // Handle scroll indicator
+      handleScrollIndicator();
+
+      // Get target page from URL
+      const urlParams = new URLSearchParams(window.location.search);
+      targetPage = urlParams.get('page') || '/';
+    });
+
+    // ========================================
+    // HANDLE SCROLL INDICATOR
+    // ========================================
+    
+    function handleScrollIndicator() {
+      const indicator = document.getElementById('scrollIndicator');
+      if (!indicator) return;
+
+      const checkScrollable = () => {
+        const isScrollable = document.body.scrollHeight > window.innerHeight;
+        const isAtBottom = (window.innerHeight + window.scrollY) >= document.body.scrollHeight - 50;
+        
+        if (isScrollable && !isAtBottom) {
+          indicator.classList.add('visible');
+        } else {
+          indicator.classList.remove('visible');
+        }
+      };
+
+      checkScrollable();
+      window.addEventListener('scroll', checkScrollable, { passive: true });
+      window.addEventListener('resize', checkScrollable, { passive: true });
+
+      indicator.addEventListener('click', () => {
+        window.scrollBy({ top: 200, behavior: 'smooth' });
+      });
+    }
+
+    // ========================================
+    // CREATE PARTICLES
+    // ========================================
+    
+    function createParticles() {
+      const container = document.getElementById('particles');
+      if (!container) return;
+
+      for (let i = 0; i < 30; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 15 + 's';
+        particle.style.animationDuration = (10 + Math.random() * 10) + 's';
+        container.appendChild(particle);
+      }
+    }
+
+    // ========================================
+    // CREATE CONFETTI
+    // ========================================
+    
+    function createConfetti() {
+      const colors = ['#f59e0b', '#10b981', '#0ea5a0', '#fff', '#fcd34d'];
+      
+      for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + '%';
+        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        confetti.style.width = (5 + Math.random() * 10) + 'px';
+        confetti.style.height = (5 + Math.random() * 10) + 'px';
+        confetti.style.animation = `confetti-fall ${2 + Math.random() * 3}s linear forwards`;
+        confetti.style.animationDelay = Math.random() * 0.5 + 's';
+        document.body.appendChild(confetti);
+
+        // Remove after animation
+        setTimeout(() => confetti.remove(), 5000);
+      }
+    }
+
+    // ========================================
+    // LOAD MAINTENANCE INFO
+    // ========================================
+    
+    async function loadMaintenanceInfo() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const page = urlParams.get('page') || '/';
+      targetPage = page;
+
+      try {
+        const response = await fetch(`/api/maintenance/status?page=${encodeURIComponent(page)}`, {
+          credentials: 'include'
+        });
+
+        if (!response.ok) {
+          console.log('No maintenance info available');
+          return;
+        }
+
+        const data = await response.json();
+
+        if (data.success && data.maintenance) {
+          const m = data.maintenance;
+
+          if (m.message) {
+            document.getElementById('maintenanceMessage').textContent = m.message;
+          }
+
+          if (m.info_message) {
+            document.getElementById('infoMessage').textContent = m.info_message;
+          }
+
+          if (m.page_path && m.page_path !== '/') {
+            document.getElementById('pagePath').textContent = m.page_path;
+            document.getElementById('pageInfo').style.display = 'inline-flex';
+          }
+
+          if (m.end_time) {
+            startCountdown(new Date(m.end_time), new Date(m.start_time || Date.now()));
+          } else {
+            document.getElementById('countdownSection').style.display = 'none';
+            document.getElementById('progressSection').style.display = 'none';
+          }
+        }
+
+      } catch (err) {
+        console.error('Failed to load maintenance info:', err);
+      }
+    }
+
+    // ========================================
+    // COUNTDOWN TIMER WITH AUTO REDIRECT
+    // ========================================
+    
+    let countdownInterval;
+
+    function startCountdown(endTime, startTime) {
+      const totalDuration = endTime - startTime;
+
+      function update() {
+        const now = new Date();
+        const remaining = endTime - now;
+
+        if (remaining <= 0) {
+          clearInterval(countdownInterval);
+          
+          // Maintenance complete - show success state
+          showMaintenanceComplete();
+          return;
+        }
+
+        const hours = Math.floor(remaining / (1000 * 60 * 60));
+        const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+        // Animate value changes
+        animateValue('countHours', String(hours).padStart(2, '0'));
+        animateValue('countMinutes', String(minutes).padStart(2, '0'));
+        animateValue('countSeconds', String(seconds).padStart(2, '0'));
+
+        // Update progress
+        const elapsed = totalDuration - remaining;
+        const progress = Math.min(100, Math.round((elapsed / totalDuration) * 100));
+        document.getElementById('progressBar').style.width = progress + '%';
+        document.getElementById('progressPercent').textContent = progress;
+      }
+
+      update();
+      countdownInterval = setInterval(update, 1000);
+    }
+
+    // Animate countdown value changes
+    function animateValue(elementId, newValue) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      
+      const currentValue = el.textContent;
+      if (currentValue !== newValue) {
+        el.style.transform = 'scale(1.1)';
+        el.textContent = newValue;
+        setTimeout(() => {
+          el.style.transform = 'scale(1)';
+        }, 150);
+      }
+    }
+
+    // ========================================
+    // MAINTENANCE COMPLETE
+    // ========================================
+    
+    function showMaintenanceComplete() {
+      // Create confetti celebration
+      createConfetti();
+
+      // Update icon
+      const icon = document.getElementById('maintenanceIcon');
+      const iconInner = document.getElementById('maintenanceIconInner');
+      icon.classList.add('success');
+      iconInner.className = 'bi bi-check-circle-fill';
+
+      // Update title
+      document.getElementById('titleHighlight').textContent = 'Complete!';
+      document.getElementById('titleHighlight').classList.add('success');
+
+      // Update message
+      document.getElementById('maintenanceMessage').innerHTML = 
+        'Maintenance has been completed successfully! <br>Thank you for your patience.';
+
+      // Update countdown label
+      const countdownLabel = document.getElementById('countdownLabel');
+      countdownLabel.textContent = 'Maintenance Finished';
+      countdownLabel.classList.add('success');
+
+      // Update countdown items
+      document.getElementById('countHours').textContent = '00';
+      document.getElementById('countMinutes').textContent = '00';
+      document.getElementById('countSeconds').textContent = '00';
+      document.getElementById('hoursItem').classList.add('success');
+      document.getElementById('minutesItem').classList.add('success');
+      document.getElementById('secondsItem').classList.add('success');
+
+      // Update progress bar
+      document.getElementById('progressBar').style.width = '100%';
+      document.getElementById('progressBar').classList.add('success');
+      document.getElementById('progressText').innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> 100% Complete';
+      document.getElementById('progressText').classList.add('success');
+
+      // Update info card
+      const infoCard = document.getElementById('infoCard');
+      infoCard.classList.add('success');
+      document.getElementById('infoCardTitle').innerHTML = '<i class="bi bi-check-circle-fill"></i> All Done!';
+      document.getElementById('infoMessage').textContent = 
+        'Everything is back to normal. You will be redirected to your requested page in a moment.';
+
+      // Show redirect message
+      const redirectMessage = document.getElementById('redirectMessage');
+      redirectMessage.classList.add('show');
+
+      // Update redirect text with countdown
+      let redirectCount = 5;
+      document.getElementById('redirectText').textContent = `Redirecting in ${redirectCount} seconds...`;
+      
+      const redirectInterval = setInterval(() => {
+        redirectCount--;
+        if (redirectCount > 0) {
+          document.getElementById('redirectText').textContent = `Redirecting in ${redirectCount} seconds...`;
+        } else {
+          document.getElementById('redirectText').textContent = 'Redirecting now...';
+        }
+      }, 1000);
+
+      // Hide balance section during redirect
+      document.getElementById('balanceSection').style.display = 'none';
+
+      // Update buttons
+      const buttonGroup = document.getElementById('buttonGroup');
+      buttonGroup.innerHTML = `
+        <a href="${targetPage}" class="btn-main btn-success-custom" id="continueBtn">
+          <i class="bi bi-arrow-right-circle"></i>
+          Continue to Page
+        </a>
+        <a href="/" class="btn-main btn-secondary-custom">
+          <i class="bi bi-house"></i>
+          Go to Homepage
+        </a>
+      `;
+
+      // Auto redirect after 5 seconds
+      setTimeout(() => {
+        clearInterval(redirectInterval);
+        redirectToPage();
+      }, 5000);
+    }
+
+    // ========================================
+    // REDIRECT TO ORIGINAL PAGE
+    // ========================================
+    
+    function redirectToPage() {
+      // Add fade out effect
+      document.body.classList.add('fade-out');
+      
+      // Redirect after fade
+      setTimeout(() => {
+        window.location.href = targetPage;
+      }, 500);
+    }
+
+    // ========================================
+    // CHECK BALANCE
+    // ========================================
+    
+    async function checkBalance() {
+      const btn = document.getElementById('checkBalanceBtn');
+      const card = document.getElementById('balanceCard');
+      const amountEl = document.getElementById('balanceAmount');
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Loading...';
+
+      try {
+        const response = await fetch('/api/user/balance', {
+          credentials: 'include'
+        });
+
+        const data = await response.json();
+
+        if (data.success && data.balance !== undefined) {
+          amountEl.textContent = '₦' + Number(data.balance).toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+          card.classList.add('show');
+        } else {
+          amountEl.textContent = 'Login required';
+          card.classList.add('show');
+        }
+
+      } catch (err) {
+        console.error('Failed to check balance:', err);
+        amountEl.textContent = 'Unable to fetch';
+        card.classList.add('show');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-wallet2"></i> Check Balance';
+      }
+    }
+
+    // ========================================
+    // MANUAL TEST (Remove in production)
+    // ========================================
+    
+    // Uncomment below to test completion animation after 5 seconds:
+    // setTimeout(showMaintenanceComplete, 5000);
+  </script>
+
+</body>
+</html>

@@ -1,36 +1,298 @@
 <!DOCTYPE html>
-<html class="atlas public-more bs ui-kit bay" lang="en-NG">
+<html data-ia="public-more" data-space="customer" data-foundation="base" lang="en-NG">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>All services · IA Café</title>
-  <meta name="theme-color" content="#00785f" />
+  <title>IA Café VTU – More Features</title>
+  <meta name="theme-color" content="#7f00ff" />
 
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+  
+  
+  
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
-<body><ia-navigation data-page="more"></ia-navigation><script src="/js/navigation.js"></script>
+<body>
 
   <!-- Offcanvas (shared) -->
-
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
 
   <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
+    </div>
+  </header>
 
+  <main class="container-fluid px-3 pt-3">
 
-  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>All services</h1><p>Choose what you’d like to do.</p></div></div><label class="baysearch service-search"><svg aria-hidden="true" class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /> </svg><input type="search" aria-label="Search services" id="featureSearch" placeholder="Search services"></label><section class="baypanel directory"><h2>Wallet</h2><a href="/fund" class="baylink"><svg aria-hidden="true" class="lucide lucide-wallet" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /> </svg><span>Add money</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/transfer" class="baylink"><svg aria-hidden="true" class="lucide lucide-send" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" /> </svg><span>Send money</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/withdraw" class="baylink"><svg aria-hidden="true" class="lucide lucide-landmark" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /> </svg><span>Withdraw</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/transactions" class="baylink"><svg aria-hidden="true" class="lucide lucide-receipt-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /> </svg><span>History</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a></section><section class="baypanel directory"><h2>Services</h2><a href="/airtime" class="baylink"><svg aria-hidden="true" class="lucide lucide-smartphone" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect x="6" y="2" width="12" height="20" rx="2" ry="2" /> <path d="M12 18h.01" /> </svg><span>Buy airtime</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/data" class="baylink"><svg aria-hidden="true" class="lucide lucide-wifi" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 20h.01" /> <path d="M2 8.82a15 15 0 0 1 20 0" /> <path d="M5 12.859a10 10 0 0 1 14 0" /> <path d="M8.5 16.429a5 5 0 0 1 7 0" /> </svg><span>Budget Data</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/bulk" class="baylink"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h7"/></svg><span>Bulk transactions</span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a href="/schedules" class="baylink"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v6M12 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M8 2v4m8-4v4M3 9h18M22 17.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M17.5 15v2.5l1.5 1"/></svg><span>Scheduler</span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a href="/giveaways" class="baylink"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 4 2 7 2c3 0 5 6 5 6s2-6 5-6c3 0 5 6-5 6"/></svg><span>Giveaways</span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a href="/tv" class="baylink"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="15" rx="3"/><path d="m8 2 4 4 4-4M7 12v3m10-3v3"/></svg><span>Cable TV</span></a><a href="/electricity" class="baylink"><svg aria-hidden="true" class="lucide lucide-zap" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /> </svg><span>Electricity</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/airtime-to-cash" class="baylink"><svg aria-hidden="true" class="lucide lucide-hand-coins" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /> </svg><span>Airtime to cash</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/epins" class="baylink"><svg aria-hidden="true" class="lucide lucide-ticket" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /> </svg><span>Recharge PINs</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/exam" class="baylink"><svg aria-hidden="true" class="lucide lucide-graduation-cap" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /> </svg><span>Exam PINs</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/social-boost" class="baylink"><svg aria-hidden="true" class="lucide lucide-rocket" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /> </svg><span>Social boost</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/tickets" class="baylink"><svg aria-hidden="true" class="lucide lucide-ticket-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="m9 12 2 2 4-4" /> </svg><span>Event tickets</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a></section><section class="baypanel directory"><h2>Rewards</h2><a class="baylink" href="/qr"><i class="bi bi-qr-code"></i><span>QR generator</span></a><a class="baylink" href="/pricing"><i class="bi bi-tags"></i><span>Pricing</span></a><a href="/refer" class="baylink"><svg aria-hidden="true" class="lucide lucide-users" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /> </svg><span>Refer & earn</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/spin" class="baylink"><svg aria-hidden="true" class="lucide lucide-disc-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /> </svg><span>Spin & win</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/task" class="baylink"><svg aria-hidden="true" class="lucide lucide-list-checks" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 5h8" /> <path d="M13 12h8" /> <path d="M13 19h8" /> <path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /> </svg><span>Tasks</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a></section><section class="baypanel directory"><h2>Resources</h2><a href="/pricing" class="baylink"><svg aria-hidden="true" class="lucide lucide-tags" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z" /> <path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193" /> <circle cx="10.5" cy="6.5" r=".5" fill="currentColor" /> </svg><span>Prices</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/developer" class="baylink"><svg aria-hidden="true" class="lucide lucide-code-xml" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m18 16 4-4-4-4" /> <path d="m6 8-4 4 4 4" /> <path d="m14.5 4-5 16" /> </svg><span>Developer API</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/support" class="baylink"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Help & support</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/profile" class="baylink"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg><span>My profile</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/about" class="baylink"><svg aria-hidden="true" class="lucide lucide-coffee" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /> </svg><span>About IA Café</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/terms" class="baylink"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg><span>Terms & privacy</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a></section><p id="noServices" hidden>No matching services. Try another name.</p></main>
+    <!-- Hero / Intro -->
+    <section class="hero mb-3">
+      <div class="d-flex align-items-center justify-content-between flex-wrap">
+        <div>
+          <span class="ribbon"><i class="bi bi-stars"></i> Explore More</span>
+          <h3 class="mt-2 mb-1 gradient-text">All Features in One Place</h3>
+          <p class="small-muted mb-0">Browse products, tools, and goodies built to make your life easier.</p>
+        </div>
+        <div class="mt-2">
+          <a href="/support" class="btn-ghost me-2">Request a feature</a>
+          <a href="/developer" class="btn-brand">API & Docs</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search -->
+    <div class="mb-3 d-flex gap-2 align-items-center">
+      <div class="input-group" style="max-width:520px;">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input id="featureSearch" class="form-control" placeholder="Search features (e.g., electricity, API, gift cards)" />
+      </div>
+      <div class="ms-auto small-muted">Tip: Click a card to open that feature.</div>
+    </div>
+
+    <!-- Category chips -->
+    <div class="type-chips mb-3">
+      <span class="chip active" data-filter="all"><i class="bi bi-grid"></i> All</span>
+      <span class="chip" data-filter="telecom"><i class="bi bi-wifi"></i> Telecom</span>
+      <span class="chip" data-filter="utility"><i class="bi bi-lightning-charge"></i> Utilities</span>
+      <span class="chip" data-filter="business"><i class="bi bi-briefcase"></i> Business</span>
+      <span class="chip" data-filter="goodies"><i class="bi bi-gift"></i> Goodies</span>
+      <span class="chip" data-filter="dev"><i class="bi bi-code-slash"></i> Developers</span>
+    </div>
+
+    <!-- Features Grid -->
+    <section class="section">
+      <h5 class="section-title">Quick Access</h5>
+      <div class="row g-3" id="featuresGrid">
+
+        <!-- Telecom -->
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="telecom" data-keywords="airtime to cash swap sell convert">
+          <a href="/airtime-to-cash" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-cash-coin text-accent"></i>
+              <h6>Airtime to Cash</h6>
+              <small class="small-muted">Convert airtime to wallet balance</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="telecom" data-keywords="epins pins voucher print pdf">
+          <a href="/epins" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-ticket-perforated text-accent"></i>
+              <h6>ePINs</h6>
+              <small class="small-muted">Generate printable PIN vouchers</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="telecom" data-keywords="airtime recharge topup">
+          <a href="/airtime" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-phone-fill text-accent"></i>
+              <h6>Buy Airtime</h6>
+              <small class="small-muted">Instant recharge for all networks</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="telecom" data-keywords="data bundles plans sme gifting">
+          <a href="/data" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-wifi text-accent"></i>
+              <h6>Buy Data</h6>
+              <small class="small-muted">Affordable bundles, fast delivery</small>
+            </div>
+          </a>
+        </div>
+
+        <!-- Utilities -->
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="utility" data-keywords="electricity power prepaid">
+          <a href="/electricity" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-lightning-fill text-accent"></i>
+              <h6>Electricity</h6>
+              <small class="small-muted">Vendors across DISCOs, instant token</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="utility" data-keywords="cable tv dstv gotv startimes">
+          <a href="/tv" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-tv-fill text-accent"></i>
+              <h6>Cable TV</h6>
+              <small class="small-muted">DSTV, GOTV, Startimes subscriptions</small>
+            </div>
+          </a>
+        </div>
+
+        <!-- Business -->
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="business" data-keywords="bulk sms messaging marketing">
+          <a href="/bulk-sms" class="card-link" data-soon="true">
+            <div class="card ripple">
+              <i class="bi bi-chat-left-text text-accent"></i>
+              <h6>Bulk SMS <span class="badge-soft ms-1">Soon</span></h6>
+              <small class="small-muted">Send campaigns with high deliverability</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="business" data-keywords="education waec neco jamb pins">
+          <a href="/education" class="card-link" data-soon="true">
+            <div class="card ripple">
+              <i class="bi bi-mortarboard-fill text-accent"></i>
+              <h6>Education <span class="badge-soft ms-1">Soon</span></h6>
+              <small class="small-muted">WAEC/NECO/JAMB ePINs & services</small>
+            </div>
+          </a>
+        </div>
+
+        <!-- Goodies -->
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="goodies" data-keywords="gift cards cards trade">
+          <a href="/giftcards" class="card-link" data-soon="true">
+            <div class="card ripple">
+              <i class="bi bi-gift-fill text-accent"></i>
+              <h6>Gift Cards <span class="badge-soft ms-1">Soon</span></h6>
+              <small class="small-muted">Buy/sell popular gift cards</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="goodies" data-keywords="spin win reward promo">
+          <a href="/spin" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-arrow-repeat text-accent"></i>
+              <h6>Spin & Win</h6>
+              <small class="small-muted">Play and win exciting rewards</small>
+            </div>
+          </a>
+        </div>
+
+        <!-- Dev / Community -->
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="dev" data-keywords="api developers docs integrate">
+          <a href="/developer" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-braces-asterisk text-accent"></i>
+              <h6>API Access</h6>
+              <small class="small-muted">Build on our platform with REST APIs</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="goodies" data-keywords="referral rewards affiliate">
+          <a href="/referral" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-people-fill text-accent"></i>
+              <h6>Referral & Rewards</h6>
+              <small class="small-muted">Earn by inviting friends</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="business" data-keywords="betting wallet fund topup">
+          <a href="/betting" class="card-link" data-soon="true">
+            <div class="card ripple">
+              <i class="bi bi-trophy-fill text-accent"></i>
+              <h6>Betting Top‑Up <span class="badge-soft ms-1">Soon</span></h6>
+              <small class="small-muted">Fund major betting wallets</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 feature" data-cat="goodies" data-keywords="support help contact">
+          <a href="/support" class="card-link">
+            <div class="card ripple">
+              <i class="bi bi-headset text-accent"></i>
+              <h6>Support Center</h6>
+              <small class="small-muted">We’re here to help 24/7</small>
+            </div>
+          </a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Why choose us -->
+    <section class="section">
+      <h5 class="section-title">Why IA Café?</h5>
+      <div class="glass">
+        <span class="pill">Fast delivery</span>
+        <span class="pill">Secure payments</span>
+        <span class="pill">Great pricing</span>
+        <span class="pill">24/7 support</span>
+        <span class="pill">Reseller-friendly</span>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <h5 class="section-title">FAQs</h5>
+      <div class="accordion" id="faqAcc">
+        <div class="accordion-item">
+          <h2 class="accordion-header" id="q1h">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q1">
+              How do I request a new feature?
+            </button>
+          </h2>
+          <div id="q1" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+            <div class="accordion-body">
+              Hit “Request a feature” above or contact Support. We prioritize based on demand and feasibility.
+            </div>
+          </div>
+        </div>
+        <div class="accordion-item mt-2">
+          <h2 class="accordion-header" id="q2h">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q2">
+              Can I integrate with your APIs?
+            </button>
+          </h2>
+          <div id="q2" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+            <div class="accordion-body">
+              Yes. Visit the Developers page for API keys, docs, test endpoints, and SDK samples.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <!-- Bottom Navbar (standardized) -->
-
+  <nav class="navbar-bottom" aria-label="Primary">
+    <a href="/dashboard" class="nav-link" aria-label="Dashboard"><i class="bi bi-house-door"></i>Dashboard</a>
+    <a href="/task" class="nav-link" aria-label="Task"><i class="bi bi-list-task"></i>Task</a>
+    <a href="/transactions" class="nav-link" aria-label="Transactions"><i class="bi bi-clock-history"></i>Transactions</a>
+    <a href="/profile" class="nav-link" aria-label="Profile"><i class="bi bi-person"></i>Profile</a>
+  </nav>
 
   <!-- Floating Support Button -->
-
+  <a href="/support" class="support-btn" title="Contact Support" aria-label="Contact Support">
+    <i class="bi bi-chat-dots-fill"></i>
+  </a>
 
   <!-- Unified toast -->
   <div id="toast" class="toast-floating hidden" role="status" aria-live="polite"></div>
 
-  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/studio/bootstrap.bundle.min.js"></script>
   <script src="/js/common.js" defer></script>
-
-
+  <script src="/js/app.js" defer></script>
+  <script src="/js/features.js" defer></script>
 </body>
 </html>

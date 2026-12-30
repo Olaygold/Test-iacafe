@@ -15,7 +15,7 @@ router.get('/', requireAdmin, async (req,res)=>{
   const { q, uid, active } = req.query;
   const { page, pageSize, offset } = paged(req.query);
   const { column, dir } = allowSort(req.query.sort, ['created_at','last_used_at','name','uid','active']);
-  const conds=['k.revoked_at IS NULL'], params=[];
+  const conds=[], params=[];
   if (q) { params.push(`%${q}%`); conds.push(`(k.name ILIKE $${params.length} OR k.uid ILIKE $${params.length} OR COALESCE(u.email,'') ILIKE $${params.length})`); }
   if (uid) { params.push(uid); conds.push(`k.uid = $${params.length}`); }
   if (active === 'true' || active === 'false') { params.push(active==='true'); conds.push(`k.active = $${params.length}`); }
@@ -38,13 +38,12 @@ router.get('/', requireAdmin, async (req,res)=>{
 
 router.patch('/:id', requireAdmin, async (req,res)=>{
   const id = req.params.id;
-  if(req.body.active!==undefined&&typeof req.body.active!=='boolean')return res.status(400).json({success:false});
   const set=[], params=[];
   if (req.body.active !== undefined) set.push(`active = $${params.push(!!req.body.active)}`);
   if (req.body.name !== undefined) set.push(`name = $${params.push(req.body.name)}`);
   if (!set.length) return res.status(400).json({ success:false, msg:'No fields' });
   try {
-    const r = await pool.query(`UPDATE public.user_api_keys SET ${set.join(', ')} WHERE id=$${params.push(id)} AND revoked_at IS NULL RETURNING id,name,active,last4,scopes`, params);
+    const r = await pool.query(`UPDATE public.user_api_keys SET ${set.join(', ')} WHERE id=$${params.push(id)} RETURNING *`, params);
     if (!r.rows.length) return res.status(404).json({ success:false, msg:'Not found' });
     res.json({ success:true, key:r.rows[0] });
   } catch(e) { res.status(500).json({ success:false, msg:'Update failed' }); }

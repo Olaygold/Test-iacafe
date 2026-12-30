@@ -260,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 toast('Deactivated'); loadAnnouncements();
               } catch { toast('Server error'); }
             } else if (act === 'del') {
-              if (!await Atlas.confirm('Delete this announcement?')) return;
+              if (!await CafeUI.confirm('Delete this announcement?')) return;
               btn.disabled = true;
               try {
                 const r = await fetch(`/api/admin/notify/announcements/${id}`, { method: 'DELETE', credentials: 'include' });

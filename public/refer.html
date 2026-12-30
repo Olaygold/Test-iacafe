@@ -1,18 +1,25 @@
 
 <!DOCTYPE html>
-<html class="atlas public-refer bs ui-kit bay" lang="en">
+<html data-ia="public-refer" data-space="customer" data-foundation="base" lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Refer & earn · IA Café</title>
+  <title>IA Café – Refer & Earn</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#00785f" />
+  <meta name="theme-color" content="#0ea5a0" />
+  
+  
+  
+  
 
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
-<body><ia-navigation data-page="refer"></ia-navigation><script src="/js/navigation.js"></script>
+<body>
 
-
+  <div id="offcanvasSlot"></div>
 
   <!-- ── TOAST ──────────────────────────────────── -->
   <div id="rfToast" class="rf-toast">
@@ -26,27 +33,54 @@
   </div>
 
   <!-- ── HEADER ─────────────────────────────────── -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas"
+              data-bs-target="#userDrawer" aria-label="Menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm"></span>
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2">
+        <i class="bi bi-plus-circle"></i> Fund
+      </a>
+    </div>
+  </header>
 
-
-  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Refer & earn</h1><p>Share your link and track rewards.</p></div></div>
+  <main class="container-fluid px-3 pt-3" style="padding-bottom:100px;">
 
     <!-- ── HERO ─────────────────────────────────── -->
-    <div class="bayextra"><div class="rf-pills">
-<div class="rf-pill">
-<i class="bi bi-wallet2"></i>
+    <div class="rf-hero">
+      <div class="rf-hero-content">
+        <h2><i class="bi bi-people-fill"></i> Refer & Earn</h2>
+        <p>Invite friends, earn ₦120 per qualified referral</p>
+        <div class="rf-pills">
+          <div class="rf-pill">
+            <i class="bi bi-wallet2"></i>
             Wallet: <span id="heroBalance">...</span>
-</div>
-<div class="rf-pill green">
-<i class="bi bi-gift-fill"></i>
+          </div>
+          <div class="rf-pill green">
+            <i class="bi bi-gift-fill"></i>
             Earned: <span id="heroEarned">...</span>
-</div>
-</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- ── STATS ─────────────────────────────────── -->
     <div class="rf-stats" id="rfStats">
       <div class="rf-stat-card">
         <div class="rf-stat-icon"
-          data-ui="s68c60cf7">
+          style="background:rgba(14,165,160,0.12);color:#0ea5a0;">
           <i class="bi bi-people-fill"></i>
         </div>
         <div class="rf-stat-val" id="statTotal">-</div>
@@ -54,7 +88,7 @@
       </div>
       <div class="rf-stat-card">
         <div class="rf-stat-icon"
-          data-ui="se6f78bf6">
+          style="background:rgba(34,197,94,0.12);color:#22c55e;">
           <i class="bi bi-check-circle-fill"></i>
         </div>
         <div class="rf-stat-val" id="statCredited">-</div>
@@ -62,7 +96,7 @@
       </div>
       <div class="rf-stat-card">
         <div class="rf-stat-icon"
-          data-ui="s31291eaf">
+          style="background:rgba(245,158,11,0.12);color:#f59e0b;">
           <i class="bi bi-hourglass-split"></i>
         </div>
         <div class="rf-stat-val" id="statPending">-</div>
@@ -70,7 +104,7 @@
       </div>
       <div class="rf-stat-card">
         <div class="rf-stat-icon"
-          data-ui="s51c53e4d">
+          style="background:rgba(139,92,246,0.12);color:#8b5cf6;">
           <i class="bi bi-cash-coin"></i>
         </div>
         <div class="rf-stat-val" id="statBalance">-</div>
@@ -87,11 +121,11 @@
       <div class="rf-link-box">
         <div class="rf-link-url" id="rfLinkText">Loading...</div>
         <button class="rf-copy-btn" id="copyLinkBtn" title="Copy link">
-          <i class="bi bi-copy" id="copyLinkIco" aria-hidden="true"></i>
+          <i class="bi bi-copy" id="copyLinkIco"></i>
         </button>
       </div>
 
-      <a id="inviteQr" href="/qr">Save invitation as QR →</a><div class="rf-share-row">
+      <div class="rf-share-row">
         <button class="rf-share-btn rf-share-wa" id="shareWa">
           <i class="bi bi-whatsapp"></i> WhatsApp
         </button>
@@ -105,20 +139,23 @@
     </div>
 
     <!-- ── WITHDRAW CARD ───────────────────────── -->
-    <div class="rf-card" id="withdrawCard" data-ui="s6b99de8b">
+    <div class="rf-card" id="withdrawCard" style="display:none;">
       <div class="rf-card-title">
         <i class="bi bi-wallet2"></i> Referral Balance
       </div>
-      <div data-ui="s448f4c60">
+      <div style="display:flex;align-items:center;
+        justify-content:space-between;margin-bottom:16px;">
         <div>
-          <div data-ui="s46d8a251" id="withdrawBal">
+          <div style="font-size:2rem;font-weight:900;
+            color:var(--accent);line-height:1;" id="withdrawBal">
             ₦0.00
           </div>
-          <div data-ui="s19580d9a">
+          <div style="font-size:0.78rem;color:var(--text-muted);
+            margin-top:4px;">
             Available to withdraw to wallet
           </div>
         </div>
-        <div data-ui="s55e0e5a0">💰</div>
+        <div style="font-size:2.5rem;">💰</div>
       </div>
       <button class="rf-withdraw-btn" id="withdrawBtn">
         <i class="bi bi-arrow-down-circle-fill"></i>
@@ -153,20 +190,20 @@
         <div class="rf-list" id="rfList">
           <!-- Skeletons -->
           <div class="rf-item sk-row" id="sk1">
-            <div class="sk" data-ui="sc47826eb"></div>
-            <div data-ui="s97445a8d">
-              <div class="sk" data-ui="s1c7c9007"></div>
-              <div class="sk" data-ui="s54d77bdc"></div>
+            <div class="sk" style="width:44px;height:44px;border-radius:50%;flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div class="sk" style="height:11px;width:55%;margin-bottom:8px;"></div>
+              <div class="sk" style="height:9px;width:38%;"></div>
             </div>
-            <div class="sk" data-ui="s898d0f89"></div>
+            <div class="sk" style="width:60px;height:20px;border-radius:8px;"></div>
           </div>
           <div class="rf-item sk-row" id="sk2">
-            <div class="sk" data-ui="sc47826eb"></div>
-            <div data-ui="s97445a8d">
-              <div class="sk" data-ui="scbcf1f2d"></div>
-              <div class="sk" data-ui="s40ef0495"></div>
+            <div class="sk" style="width:44px;height:44px;border-radius:50%;flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div class="sk" style="height:11px;width:65%;margin-bottom:8px;"></div>
+              <div class="sk" style="height:9px;width:42%;"></div>
             </div>
-            <div class="sk" data-ui="s898d0f89"></div>
+            <div class="sk" style="width:60px;height:20px;border-radius:8px;"></div>
           </div>
         </div>
       </div>
@@ -185,16 +222,19 @@
         <h3 id="campTitle">🏆 Referral Champion Campaign</h3>
         <p id="campDesc">
           Refer the most friends, climb the leaderboard,
-          and check the campaign terms before joining.
+          and win up to ₦50,000 in prizes!
         </p>
-        <div data-ui="s32a08838">
-          <div data-ui="s321ab2bc">
-            <i class="bi bi-calendar-event" data-ui="s4f03f834"></i>
-            Ends: <span id="campEndDate" data-ui="s6078a080">—</span>
+        <div style="display:flex;align-items:center;
+          gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <div style="font-size:0.78rem;color:rgba(255,255,255,0.6);
+            display:flex;align-items:center;gap:6px;">
+            <i class="bi bi-calendar-event" style="color:#a78bfa;"></i>
+            Ends: <span id="campEndDate" style="color:#fff;font-weight:700;">—</span>
           </div>
-          <div data-ui="s321ab2bc">
-            <i class="bi bi-people-fill" data-ui="s4f03f834"></i>
-            <span id="campParticipants" data-ui="s6078a080">—</span>
+          <div style="font-size:0.78rem;color:rgba(255,255,255,0.6);
+            display:flex;align-items:center;gap:6px;">
+            <i class="bi bi-people-fill" style="color:#a78bfa;"></i>
+            <span id="campParticipants" style="color:#fff;font-weight:700;">—</span>
             participants
           </div>
         </div>
@@ -204,7 +244,7 @@
       </div>
 
       <!-- No campaign state (hidden by default) -->
-      <div class="rf-card" id="noCampCard" data-ui="s6b99de8b">
+      <div class="rf-card" id="noCampCard" style="display:none;">
         <div class="rf-empty">
           <div class="rf-empty-icon">🏆</div>
           <div class="rf-empty-title">No Active Campaign</div>
@@ -216,7 +256,7 @@
       </div>
 
       <!-- My Position (shown when joined) -->
-      <div class="camp-pos-card" id="campPosCard" data-ui="s6b99de8b">
+      <div class="camp-pos-card" id="campPosCard" style="display:none;">
         <div class="camp-rank-badge">
           <div>
             <div class="camp-rank-num" id="myRank">#—</div>
@@ -230,11 +270,16 @@
             <span id="myTotalRefs">0</span> total refs
           </div>
         </div>
-        <div data-ui="s54c2afb7">
-          <div data-ui="sf62c0995">
+        <div style="text-align:right;">
+          <div style="font-size:0.7rem;color:var(--text-muted);
+            font-weight:600;text-transform:uppercase;
+            letter-spacing:0.4px;margin-bottom:4px;">
             Current Prize
           </div>
-          <div data-ui="s8dbf24b3">
+          <div style="width:10px;height:10px;border-radius:50%;
+            background:#22c55e;
+            box-shadow:0 0 6px rgba(34,197,94,0.6);
+            margin-left:auto;">
           </div>
         </div>
       </div>
@@ -243,38 +288,91 @@
       <div class="rf-card" id="campLeaderCard">
         <div class="rf-card-title">
           <i class="bi bi-bar-chart-fill"></i> Live Leaderboard
-          <span data-ui="sbe7ab05e">
+          <span style="margin-left:auto;font-size:0.7rem;
+            font-weight:600;color:var(--text-muted);
+            text-transform:none;letter-spacing:0;">
             Top 100
           </span>
         </div>
         <div class="lb-table" id="lbTable">
           <!-- Skeleton -->
-          <div class="lb-row" data-ui="sed7b3d87">
-            <div class="sk" data-ui="s05ffcab9"></div>
-            <div class="sk" data-ui="sc5600447"></div>
-            <div data-ui="s97445a8d">
-              <div class="sk" data-ui="se6539ffe"></div>
-              <div class="sk" data-ui="se3569f7f"></div>
+          <div class="lb-row" style="gap:12px;">
+            <div class="sk" style="width:32px;height:20px;border-radius:6px;"></div>
+            <div class="sk" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div class="sk" style="height:10px;width:60%;margin-bottom:7px;"></div>
+              <div class="sk" style="height:8px;width:40%;"></div>
             </div>
-            <div class="sk" data-ui="s4beb0974"></div>
+            <div class="sk" style="width:50px;height:18px;border-radius:6px;"></div>
           </div>
-          <div class="lb-row" data-ui="sed7b3d87">
-            <div class="sk" data-ui="s05ffcab9"></div>
-            <div class="sk" data-ui="sc5600447"></div>
-            <div data-ui="s97445a8d">
-              <div class="sk" data-ui="sb8715231"></div>
-              <div class="sk" data-ui="sc6c6ad08"></div>
+          <div class="lb-row" style="gap:12px;">
+            <div class="sk" style="width:32px;height:20px;border-radius:6px;"></div>
+            <div class="sk" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div class="sk" style="height:10px;width:50%;margin-bottom:7px;"></div>
+              <div class="sk" style="height:8px;width:35%;"></div>
             </div>
-            <div class="sk" data-ui="s4beb0974"></div>
+            <div class="sk" style="width:50px;height:18px;border-radius:6px;"></div>
           </div>
-          <div class="lb-row" data-ui="sed7b3d87">
-            <div class="sk" data-ui="s05ffcab9"></div>
-            <div class="sk" data-ui="sc5600447"></div>
-            <div data-ui="s97445a8d">
-              <div class="sk" data-ui="s5bd0fcc5"></div>
-              <div class="sk" data-ui="s42cfa1f2"></div>
+          <div class="lb-row" style="gap:12px;">
+            <div class="sk" style="width:32px;height:20px;border-radius:6px;"></div>
+            <div class="sk" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div class="sk" style="height:10px;width:70%;margin-bottom:7px;"></div>
+              <div class="sk" style="height:8px;width:45%;"></div>
             </div>
-            <div class="sk" data-ui="s4beb0974"></div>
+            <div class="sk" style="width:50px;height:18px;border-radius:6px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prize Tiers -->
+      <div class="rf-card">
+        <div class="rf-card-title">
+          <i class="bi bi-gift-fill"></i> Prize Structure
+        </div>
+        <div class="prize-tiers">
+          <div class="prize-tier">
+            <div class="prize-tier-ico">🥇</div>
+            <div class="prize-tier-info">
+              <div class="prize-tier-pos">1st Place</div>
+              <div class="prize-tier-amt">₦50,000</div>
+            </div>
+          </div>
+          <div class="prize-tier">
+            <div class="prize-tier-ico">🥈</div>
+            <div class="prize-tier-info">
+              <div class="prize-tier-pos">2nd Place</div>
+              <div class="prize-tier-amt">₦30,000</div>
+            </div>
+          </div>
+          <div class="prize-tier">
+            <div class="prize-tier-ico">🥉</div>
+            <div class="prize-tier-info">
+              <div class="prize-tier-pos">3rd Place</div>
+              <div class="prize-tier-amt">₦10,000</div>
+            </div>
+          </div>
+          <div class="prize-tier">
+            <div class="prize-tier-ico">🎖️</div>
+            <div class="prize-tier-info">
+              <div class="prize-tier-pos">4th – 10th Place</div>
+              <div class="prize-tier-amt">₦5,000 each</div>
+            </div>
+          </div>
+          <div class="prize-tier">
+            <div class="prize-tier-ico">🎗️</div>
+            <div class="prize-tier-info">
+              <div class="prize-tier-pos">11th – 50th Place</div>
+              <div class="prize-tier-amt">₦1,000 each</div>
+            </div>
+          </div>
+          <div class="prize-tier">
+            <div class="prize-tier-ico">⭐</div>
+            <div class="prize-tier-info">
+              <div class="prize-tier-pos">51st – 100th Place</div>
+              <div class="prize-tier-amt">₦500 each</div>
+            </div>
           </div>
         </div>
       </div>
@@ -294,7 +392,7 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="sf340d22f">
+              style="background:rgba(14,165,160,0.15);color:#0ea5a0;">
               1
             </div>
             <div class="rf-how-body">
@@ -308,7 +406,7 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="s51fca176">
+              style="background:rgba(245,158,11,0.15);color:#f59e0b;">
               2
             </div>
             <div class="rf-how-body">
@@ -322,16 +420,16 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="s44b81575">
+              style="background:rgba(139,92,246,0.15);color:#8b5cf6;">
               3
             </div>
             <div class="rf-how-body">
               <div class="rf-how-title">Friend Gets Active</div>
               <div class="rf-how-desc">
                 Within 30 days, your friend must complete
-                <strong data-ui="sa16a100f">10 transactions</strong>
+                <strong style="color:var(--text-strong);">10 transactions</strong>
                 (data, airtime, or any purchase) spending
-                a total of <strong data-ui="sa16a100f">₦1,000 or more</strong>.
+                a total of <strong style="color:var(--text-strong);">₦1,000 or more</strong>.
               </div>
               <div class="rf-how-badge">
                 <i class="bi bi-exclamation-circle-fill"></i>
@@ -342,23 +440,23 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="sae5c9cfe">
+              style="background:rgba(34,197,94,0.15);color:#22c55e;">
               4
             </div>
             <div class="rf-how-body">
-              <div class="rf-how-title">Referral reward</div>
+              <div class="rf-how-title">You Earn ₦120</div>
               <div class="rf-how-desc">
                 Once qualified, your referral bonus of
-                <strong data-ui="sf918b2a5"><span id="bonusRate">—</span></strong>
+                <strong style="color:#22c55e;">₦120</strong>
                 is automatically credited to your referral balance
-                after <strong data-ui="sa16a100f">3 days</strong>.
+                after <strong style="color:var(--text-strong);">3 days</strong>.
               </div>
             </div>
           </div>
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="s83140c6a">
+              style="background:rgba(249,115,22,0.15);color:#f97316;">
               ⚠
             </div>
             <div class="rf-how-body">
@@ -366,7 +464,7 @@
               <div class="rf-how-desc">
                 If your friend does NOT complete 10 transactions within
                 30 days, the referral is
-                <strong data-ui="sb0eb59c1">disqualified</strong>
+                <strong style="color:#ef4444;">disqualified</strong>
                 and no bonus is paid.
               </div>
             </div>
@@ -374,7 +472,7 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="sf340d22f">
+              style="background:rgba(14,165,160,0.15);color:#0ea5a0;">
               5
             </div>
             <div class="rf-how-body">
@@ -398,14 +496,14 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="s44b81575">
+              style="background:rgba(139,92,246,0.15);color:#8b5cf6;">
               1
             </div>
             <div class="rf-how-body">
               <div class="rf-how-title">Join the Campaign</div>
               <div class="rf-how-desc">
                 Go to the Campaign tab and click
-                <strong data-ui="sa16a100f">Join Campaign</strong>.
+                <strong style="color:var(--text-strong);">Join Campaign</strong>.
                 It's free to join.
               </div>
             </div>
@@ -413,7 +511,7 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="sf340d22f">
+              style="background:rgba(14,165,160,0.15);color:#0ea5a0;">
               2
             </div>
             <div class="rf-how-body">
@@ -421,7 +519,7 @@
               <div class="rf-how-desc">
                 For the campaign, a referral counts the moment your
                 friend registers and makes a deposit of
-                <strong data-ui="sa16a100f">₦1,000 or more</strong>.
+                <strong style="color:var(--text-strong);">₦1,000 or more</strong>.
                 Instantly qualifies — no need to wait for 10 transactions.
               </div>
             </div>
@@ -429,7 +527,7 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="s51fca176">
+              style="background:rgba(245,158,11,0.15);color:#f59e0b;">
               3
             </div>
             <div class="rf-how-body">
@@ -444,13 +542,19 @@
 
           <div class="rf-how-step">
             <div class="rf-how-num"
-              data-ui="sae5c9cfe">
+              style="background:rgba(34,197,94,0.15);color:#22c55e;">
               4
             </div>
             <div class="rf-how-body">
               <div class="rf-how-title">Win Cash Prizes</div>
               <div class="rf-how-desc">
-                Check the current campaign description for eligibility, prize details and payout terms. For questions, <a href="/support">contact support</a>.
+                When the campaign ends, the top 100 referrers
+                automatically receive their prize money directly
+                to their wallet. No claim needed.
+              </div>
+              <div class="rf-how-badge">
+                <i class="bi bi-trophy-fill"></i>
+                1st place wins ₦50,000!
               </div>
             </div>
           </div>
@@ -464,8 +568,8 @@
   </main>
 
   <!-- Bootstrap + Scripts -->
-  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-
+  <script src="/studio/bootstrap.bundle.min.js"></script>
+  
 
   <script>
   /* ══════════════════════════════════════════════
@@ -480,8 +584,7 @@
   let hasJoinedCamp    = false;
 
   // ── Helpers ───────────────────────────────────
-  const safeText=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
+  const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
     minimumFractionDigits: 2, maximumFractionDigits: 2
   });
 
@@ -499,21 +602,7 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
   // ── Toast ──────────────────────────────────────
   let toastTimer;
   function showToast(type, title, msg) {
-    const el = document.getElementById('rfToast');
-    const ico = document.getElementById('toastIco');
-    const t   = document.getElementById('toastTitle');
-    const m   = document.getElementById('toastMsg');
-    el.className = `rf-toast ${type}`;
-    ico.className = type === 'success'
-      ? 'bi bi-check-circle-fill'
-      : type === 'error'
-        ? 'bi bi-x-circle-fill'
-        : 'bi bi-info-circle-fill';
-    t.textContent = title;
-    m.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
+    CafeUI.notify(msg ?? '', type, title);
   }
 
   // ── Tabs ───────────────────────────────────────
@@ -556,10 +645,9 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
     try {
       const res  = await fetch('/api/referral/overview');
       const data = await res.json();
-      if (!data.success) throw Error();
+      if (!data.success) return;
 
-      document.getElementById('bonusRate').textContent=fmt(data.reward);
-      referralLink = new URL(data.referral_link,location.origin).href;document.getElementById('inviteQr').href='/qr#'+encodeURIComponent(referralLink);
+      referralLink     = data.referral_link;
       availableBalance = data.available_balance || 0;
 
       // Update link display
@@ -575,7 +663,6 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
       document.getElementById('heroEarned').textContent  = fmt(data.total_earned);
 
       // Show withdraw card if balance > 0
-      document.getElementById('withdrawCard').style.display='none';
       if (availableBalance > 0) {
         document.getElementById('withdrawCard').style.display = 'block';
         document.getElementById('withdrawBal').textContent    = balFmt;
@@ -585,7 +672,7 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
       renderReferralList(data.referrals || []);
 
     } catch (e) {
-      document.getElementById('rfLinkText').replaceChildren(Atlas.link('Unavailable · Retry','/refer'));
+      console.error('[Referral] load error:', e);
     }
   }
 
@@ -600,7 +687,7 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
           <div class="rf-empty-icon">👥</div>
           <div class="rf-empty-title">No Referrals Yet</div>
           <div class="rf-empty-desc">
-            Share your referral link to start earning rewards
+            Share your referral link to start earning ₦120
             per qualified friend!
           </div>
         </div>`;
@@ -610,13 +697,13 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
     refs.forEach(ref => {
       const color  = avColor(ref.full_name);
       const init   = avInit(ref.full_name);
-      const pct    = Math.min(100, (Number(ref.transaction_count)||0)*10,Math.floor((Number(ref.total_spent)||0)/10));
+      const pct    = Math.min(100, Math.round((ref.transaction_count / 10) * 100));
       const status = ref.status || 'pending';
 
       const badgeMap = {
         pending       : { cls: 'rf-badge-pending',      ico: 'hourglass-split', lbl: 'Pending' },
         qualified     : { cls: 'rf-badge-qualified',    ico: 'check-circle-fill', lbl: 'Qualified' },
-        credited      : { cls: 'rf-badge-credited',     ico: 'cash-coin', lbl: 'Credited' },
+        credited      : { cls: 'rf-badge-credited',     ico: 'cash-coin', lbl: 'Credited ₦120' },
         disqualified  : { cls: 'rf-badge-disqualified', ico: 'x-circle-fill', lbl: 'Disqualified' }
       };
       const b = badgeMap[status] || badgeMap.pending;
@@ -628,20 +715,20 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
       const el = document.createElement('div');
       el.className = 'rf-item';
       el.innerHTML = `
-        <div class="rf-av">${safeText(init)}</div>
+        <div class="rf-av" style="background:${color};">${init}</div>
         <div class="rf-item-info">
-          <div class="rf-item-name">${safeText(ref.full_name || 'Unknown')}</div>
+          <div class="rf-item-name">${ref.full_name || 'Unknown'}</div>
           <div class="rf-item-sub">
-            ${safeText(ref.phone || '—')} ·
+            ${ref.phone || '—'} ·
             Joined ${new Date(ref.joined_at).toLocaleDateString('en-NG')}
           </div>
           ${status === 'pending' ? `
             <div class="rf-progress-wrap">
               <div class="rf-progress-bar">
-                <progress aria-label="Qualifying purchases" max="100" value="${pct}"></progress>
+                <div class="rf-progress-fill" style="width:${pct}%;"></div>
               </div>
               <div class="rf-progress-lbl">
-                <span>${Number(ref.transaction_count)||0}/10 purchases · ${fmt(ref.total_spent)} / ₦1,000</span>
+                <span>${ref.transaction_count || 0}/10 transactions</span>
                 <span>${expiresText}</span>
               </div>
             </div>` : ''}
@@ -787,7 +874,7 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
 
       if (!data.leaderboard.length) {
         table.innerHTML = `
-          <div class="rf-empty" data-ui="sf1a7eed3">
+          <div class="rf-empty" style="padding:24px 0;">
             <div class="rf-empty-title">No participants yet</div>
             <div class="rf-empty-desc">Be the first on the leaderboard!</div>
           </div>`;
@@ -807,9 +894,9 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
         row.className = `lb-row ${rowClass} ${isMe ? 'is-me' : ''}`;
         row.innerHTML = `
           <div class="lb-pos ${posClass}">${posIcon}</div>
-          <div class="lb-av">${safeText(init)}</div>
+          <div class="lb-av" style="background:${color};">${init}</div>
           <div class="lb-info">
-            <div class="lb-name">${safeText(entry.name)}${isMe ? ' <span data-ui="sa805525b">(You)</span>' : ''}</div>
+            <div class="lb-name">${entry.name}${isMe ? ' <span style="color:var(--accent);">(You)</span>' : ''}</div>
             <div class="lb-refs">${entry.qualified_count} qualified refs</div>
             ${isMe ? '<span class="lb-me-tag">Your Position</span>' : ''}
           </div>
@@ -875,7 +962,8 @@ const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
 
   // ── Boot ───────────────────────────────────────
   (async () => {
-    await Promise.all([loadDashboard(),
+    await loadDashboard();
+    await Promise.all([
       loadReferrals(),
       loadCampaign()
     ]);

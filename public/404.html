@@ -1,1 +1,74 @@
-<!doctype html><html lang="en" class="atlas status-screen"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found · IA Café</title><link rel="stylesheet" href="/style.css"><script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script></head><body><main class="a-stack a-card"><a href="/" class="cafe-logo"><img width="36" height="36" src="/images/cafe.svg" alt="">IA Café</a><h1>Page not found</h1><p id="statusDesc" class="a-muted">The link may be out of date. Return home or contact us if you need help.</p><a class="a-btn" href="/">Return home</a><a href="/about#contact" class="a-link">Get help</a></main></body></html>
+
+<!DOCTYPE html>
+<html data-ia="public-404" data-space="customer" data-foundation="base" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Page Not Found | IA Café VTU</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#7f00ff" />
+  
+  
+  
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
+<body>
+
+  <!-- Offcanvas Menu (reused across pages) -->
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <!-- Header (kept for consistency and to open menu) -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3 d-flex align-items-center justify-content-center min-vh-100" role="main">
+    <div class="glass text-center animate-pop max-w-500 w-100">
+      <h1 class="display-1 fw-bold text-accent mb-2">404</h1>
+      <h2 class="h4 fw-semibold mb-2">Oops! Page Not Found</h2>
+      <p class="mb-4 text-white-50">
+        Looks like you’ve wandered off the dashboard path. The page you’re looking for doesn’t exist or moved.
+        Try going back home or use the menu to explore.
+      </p>
+      <a href="/dashboard" class="btn-brand d-inline-flex align-items-center justify-content-center">
+        <i class="bi bi-house-door me-2"></i> Go Back Home
+      </a>
+    </div>
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="navbar-bottom" aria-label="Primary">
+    <a href="/dashboard" class="nav-link" aria-label="Home"><i class="bi bi-house-door"></i>Home</a>
+    <a href="/task" class="nav-link" aria-label="Task"><i class="bi bi-list-task"></i>Task</a>
+    <a href="/transactions" class="nav-link" aria-label="Transactions"><i class="bi bi-clock-history"></i>Transactions</a>
+    <a href="/profile" class="nav-link" aria-label="Profile"><i class="bi bi-person"></i>Profile</a>
+  </nav>
+
+  <!-- Floating Support Button -->
+  <a href="/support" class="support-btn" title="Contact Support" aria-label="Contact Support">
+    <i class="bi bi-chat-dots-fill"></i>
+  </a>
+
+  <script src="/studio/bootstrap.bundle.min.js"></script>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>

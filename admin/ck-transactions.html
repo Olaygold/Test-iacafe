@@ -1,16 +1,27 @@
 
 <!doctype html>
-<html class="atlas workspace admin-ck-transactions staff" lang="en" data-theme="light">
+<html data-ia="admin-ck-transactions" data-space="panel" data-foundation="" lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • CK Transaction</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-<script defer src="/admin/assets/js/admin.js"></script></head>
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
 <body>
-  <div id="adminMenu"></div>
+<header class="nav">
+  <div class="nav-inner">
+    <div style="display:flex;gap:10px;align-items:center"><div style="width:36px;height:36px;border-radius:12px;background:conic-gradient(from 120deg,#22d3ee,#7c3aed,#22d3ee)"></div><b>IA-Café Admin</b></div>
+    <div></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="btn" href="/admin/ck-plans">CK Plans</a>
+      <a class="btn" href="/admin/logout">Logout</a>
+    </div>
+  </div>
+</header>
+
 <main class="main">
   <div class="card">
     <div class="hd"><b>CK Transaction (Request ID)</b></div>
@@ -19,24 +30,24 @@
         <input id="rid" class="input" placeholder="Enter request_id e.g. CK_..." />
         <button id="inspectBtn" class="btn">Inspect</button>
       </div>
-      <div id="msg" class="muted" data-ui="s8a77e5a3"></div>
+      <div id="msg" class="muted" style="margin-top:8px"></div>
     </div>
   </div>
 
-  <div class="card" id="localCard" data-ui="s6b99de8b">
+  <div class="card" id="localCard" style="display:none">
     <div class="hd"><b>Local Transaction</b></div>
     <div class="bd" id="localInfo"></div>
   </div>
 
-  <div class="card" id="provCard" data-ui="s6b99de8b">
+  <div class="card" id="provCard" style="display:none">
     <div class="hd"><b>Provider (CK) Response</b></div>
     <div class="bd">
       <div class="row" id="statusRow"></div>
       <pre id="provJson"></pre>
-      <div class="row" data-ui="s8a77e5a3">
+      <div class="row" style="margin-top:8px">
         <button id="requeryBtn" class="btn">Requery (auto-update/auto-refund)</button>
       </div>
-      <div id="actMsg" class="muted" data-ui="sfe7b4979"></div>
+      <div id="actMsg" class="muted" style="margin-top:6px"></div>
     </div>
   </div>
 </main>
@@ -45,17 +56,27 @@
 const $ = (id)=>document.getElementById(id);
 const state = { rid:null };
 
-function badge(t, c){ return `<span class="${c}" data-ui="sdb2f629c">${t}</span>`; }
+function badge(t, c){ return `<span class="${c}" style="margin-right:6px">${t}</span>`; }
 function showLocal(tx) {
   $('localCard').style.display = '';
-  const body=$('localInfo');body.replaceChildren();for(const [key,value] of Object.entries(tx)){
-    const line=document.createElement('p');line.textContent=key.replaceAll('_',' ')+': '+(value??'—');body.append(line);
-  }
+  $('localInfo').innerHTML = `
+    <div><b>UID:</b> ${tx.uid}</div>
+    <div><b>Type:</b> ${tx.type}</div>
+    <div><b>Status:</b> ${tx.status}</div>
+    <div><b>Amount:</b> ₦${Number(tx.amount).toLocaleString()}</div>
+    <div><b>Fee:</b> ₦${Number(tx.fee||0).toLocaleString()}</div>
+    <div><b>Phone:</b> ${tx.phone || ''}</div>
+    <div><b>Product:</b> ${tx.product || ''}</div>
+    <div><b>Request ID:</b> ${tx.request_id}</div>
+    <div><b>OrderID:</b> ${tx.transaction_ref || ''}</div>
+    <div><b>Message:</b> ${tx.message || ''}</div>
+    <div class="muted">Created: ${new Date(tx.created_at).toLocaleString()}</div>
+  `;
 }
 function showProvider(p, mapped){
   $('provCard').style.display = '';
   $('statusRow').innerHTML =
-    badge(`Mapped: ${mapped}`, mapped==='success'?'ok':mapped==='pending'?'warn':'bad') +
+    badge(`Mapped: ${mapped}`, mapped==='completed'?'ok':mapped==='pending'?'warn':'bad') +
     badge(`status: ${p.status || p.orderstatus || '—'}`, 'warn') +
     badge(`statuscode: ${p.statuscode || '—'}`, 'warn') +
     (p.orderid ? badge(`orderid: ${p.orderid}`, 'ok') : '');

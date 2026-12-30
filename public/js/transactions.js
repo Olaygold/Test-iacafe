@@ -19,6 +19,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const searchWrapper = $('#searchWrapper');
 
   // Stats elements
+  const statTotal = $('#statTotal');
+  const statSuccess = $('#statSuccess');
+  const statPending = $('#statPending');
+  const statFailed = $('#statFailed');
 
   // Receipt modal bits
   const txModal = new bootstrap.Modal($('#txModal'));
@@ -36,6 +40,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let selectedTx = null;
   let total = 0;
   let hasMore = false;
+  let stats = { total: 0, success: 0, pending: 0, failed: 0 };
 
   // Filters
   const filters = {
@@ -45,16 +50,167 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   // Utils
-  const money = n => '₦' + Number(n || 0).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+  const money = n => '₦' + Number(n || 0).toLocaleString(undefined, { 
+    minimumFractionDigits: 2, 
+    maximumFractionDigits: 2 
   });
-
+  
   const escapeHtml = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  
+  // Normalize status - handles all variations, case-insensitive, with/without hyphens
+  const normalizeStatus = (s) => {
+    if (!s) return 'unknown';
+    const status = String(s).toLowerCase().trim().replace(/[\s_]/g, '-');
+    
+    // Map variations to standard statuses
+    const statusMap = {
+      // Success variations
+      'success': 'success',
+      'successful': 'success',
+      'succeed': 'success',
+      'completed': 'completed',
+      'complete': 'completed',
+      'done': 'success',
+      'delivered': 'success',
+      
+      // Success API variations
+      'completed-api': 'completed-api',
+      'completedapi': 'completed-api',
+      'success-api': 'completed-api',
+      'successapi': 'completed-api',
+      
+      // Pending variations
+      'pending': 'pending',
+      'awaiting': 'pending',
+      'waiting': 'pending',
+      'queued': 'pending',
+      'initiated': 'pending',
+      
+      // Processing variations
+      'processing': 'processing',
+      'process': 'processing',
+      'in-progress': 'processing',
+      'inprogress': 'processing',
+      
+      // Processing API variations
+      'processing-api': 'processing-api',
+      'processingapi': 'processing-api',
+      
+      // Failed variations
+      'failed': 'failed',
+      'fail': 'failed',
+      'failure': 'failed',
+      'error': 'failed',
+      'rejected': 'failed',
+      'declined': 'failed',
+      'cancelled': 'failed',
+      'canceled': 'failed',
+      
+      // Refunded variations
+      'refunded': 'refunded',
+      'refund': 'refunded',
+      'reversed': 'refunded',
+      'reversal': 'refunded',
+      
+      // Refunded API variations
+      'refunded-api': 'refunded-api',
+      'refundedapi': 'refunded-api',
+      'refund-api': 'refunded-api',
+      'refundapi': 'refunded-api',
+      'reversed-api': 'refunded-api',
+      'reversedapi': 'refunded-api'
+    };
+    
+    return statusMap[status] || status;
+  };
 
-  const normalizeStatus=s=>String(s||'').toLowerCase().replaceAll('_','-');
-  const statusClass=s=>IAState.tone(s);
-  function getStatusConfig(s){const tone=statusClass(s);return {class:tone,text:IAState.label(s),icon:({success:'bi-check-circle-fill',pending:'bi-clock-fill',failed:'bi-x-circle-fill',refunded:'bi-arrow-counterclockwise',reversed:'bi-arrow-counterclockwise'})[tone]}}
+  // Get status class for CSS
+  const statusClass = (s) => {
+    const normalized = normalizeStatus(s);
+    
+    // Group similar statuses
+    if (['success', 'successful', 'completed', 'completed-api'].includes(normalized)) {
+      return normalized === 'completed-api' ? 'completed-api' : 'success';
+    }
+    if (['pending', 'processing', 'awaiting'].includes(normalized)) {
+      return 'pending';
+    }
+    if (normalized === 'processing-api') {
+      return 'processing-api';
+    }
+    if (['refunded', 'reversed'].includes(normalized)) {
+      return 'refunded';
+    }
+    if (normalized === 'refunded-api') {
+      return 'refunded-api';
+    }
+    if (['failed', 'error', 'rejected', 'declined', 'cancelled'].includes(normalized)) {
+      return 'failed';
+    }
+    
+    return 'pending'; // Default
+  };
+
+  // Status configurations for display
+  const statusConfig = {
+    'success': { 
+      icon: 'bi-check-circle-fill', 
+      text: 'Successful', 
+      class: 'success' 
+    },
+    'completed': { 
+      icon: 'bi-check-circle-fill', 
+      text: 'Completed', 
+      class: 'success' 
+    },
+    'completed-api': { 
+      icon: 'bi-check2-all', 
+      text: 'Completed (API)', 
+      class: 'completed-api' 
+    },
+    'pending': { 
+      icon: 'bi-clock-fill', 
+      text: 'Pending', 
+      class: 'pending' 
+    },
+    'processing': { 
+      icon: 'bi-hourglass-split', 
+      text: 'Processing', 
+      class: 'pending' 
+    },
+    'processing-api': { 
+      icon: 'bi-arrow-repeat', 
+      text: 'Processing (API)', 
+      class: 'processing-api' 
+    },
+    'failed': { 
+      icon: 'bi-x-circle-fill', 
+      text: 'Failed', 
+      class: 'failed' 
+    },
+    'refunded': { 
+      icon: 'bi-arrow-counterclockwise', 
+      text: 'Refunded', 
+      class: 'refunded' 
+    },
+    'refunded-api': { 
+      icon: 'bi-arrow-left-right', 
+      text: 'Refunded (API)', 
+      class: 'refunded-api' 
+    },
+    'unknown': { 
+      icon: 'bi-question-circle', 
+      text: 'Unknown', 
+      class: 'pending' 
+    }
+  };
+
+  // Get config for a status
+  const getStatusConfig = (s) => {
+    const normalized = normalizeStatus(s);
+    return statusConfig[normalized] || statusConfig['unknown'];
+  };
+
   const typeIcon = t => {
     switch ((t || '').toLowerCase()) {
       case 'data': return 'bi-wifi';
@@ -75,10 +231,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       'airtime': 'Airtime Purchase',
       'electricity': 'Electricity Bill',
       'tv': 'TV Subscription',
-      'epin': 'Recharge PINs', 'exampin': 'Exam PINs',
+      'epin': 'ePIN Purchase',
       'fund': 'Wallet Funding',
       'withdrawal': 'Withdrawal',
-      'giveaway_reserve':'Giveaway reservation','giveaway_return':'Unused prize returned','ticket_purchase':'Event tickets','ticket_earning':'Ticket sale','referral_withdrawal':'Referral reward','spin': 'Spin & Win','deposit':'Wallet funding','transfer_in':'Money received','transfer_out':'Money sent','transfer_external':'External transfer','airtime_cash':'Airtime to cash'
+      'spin': 'Spin & Win'
     };
     return labels[(t || '').toLowerCase()] || 'Transaction';
   };
@@ -119,7 +275,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     cardsGrid.innerHTML = '';
     emptyState?.classList.add('hidden');
     paginationWrapper?.classList.remove('hidden');
-
+    
     for (let i = 0; i < 5; i++) {
       const skeleton = document.createElement('div');
       skeleton.className = 'tx-skeleton';
@@ -135,42 +291,99 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  let loadingVersion=0;
-  const day = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Lagos'});
-  const clock = new Intl.DateTimeFormat('en-NG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Lagos'});
+  function updateStats(data) {
+    // Handle various API response formats
+    const statsData = data.stats || data.statistics || {};
+    
+    stats.total = data.total || 0;
+    
+    // Success includes completed, completed-api, success
+    stats.success = (statsData.success || 0) + 
+                    (statsData.completed || 0) + 
+                    (statsData['completed-api'] || 0) +
+                    (statsData.completedApi || 0);
+    
+    // Pending includes pending, processing, processing-api
+    stats.pending = (statsData.pending || 0) + 
+                    (statsData.processing || 0) + 
+                    (statsData['processing-api'] || 0) +
+                    (statsData.processingApi || 0);
+    
+    // Failed includes failed, error, rejected
+    stats.failed = (statsData.failed || 0) + 
+                   (statsData.error || 0) + 
+                   (statsData.rejected || 0);
+
+    if (statTotal) statTotal.textContent = stats.total.toLocaleString();
+    if (statSuccess) statSuccess.textContent = stats.success.toLocaleString();
+    if (statPending) statPending.textContent = stats.pending.toLocaleString();
+    if (statFailed) statFailed.textContent = stats.failed.toLocaleString();
+  }
+
   function renderCards(rows = []) {
-    cardsGrid.replaceChildren();
-    emptyState?.classList.toggle('hidden',rows.length>0);
-    paginationWrapper?.classList.toggle('hidden',!rows.length);
-    $('#historyCount').textContent=total.toLocaleString()+(total===1?' result':' results');
-    const today=day.format(Date.now()),yesterday=day.format(Date.now()-86400000);
-    let previous='';
-    for(const tx of rows){
-      const date=new Date(tx.created_at), valid=Number.isFinite(date.getTime());
-      const key=valid?day.format(date):'Other';
-      if(previous!==key && filters.sortBy==='created_at'){
-        const label=document.createElement('h3');label.className='tx-day';label.textContent=key===today?'Today':key===yesterday?'Yesterday':key;cardsGrid.append(label);previous=key;
-      }
-      const type=String(tx.type||'').toLowerCase(),status=statusClass(tx.status),config=getStatusConfig(tx.status);
-      const incoming=type.endsWith('_api_credit')||['wallet_refund','giveaway_return','ticket_earning','referral_withdrawal','fund','deposit','wallet_funding','transfer_in','refund','credit'].includes(type);
-      const credit=tx.balance_before!=null&&tx.balance_after!=null&&Number(tx.balance_after)!==Number(tx.balance_before)?Number(tx.balance_after)>Number(tx.balance_before):incoming;
-      const isFinal=status==='success'||status==='completed-api';
-      const icon=type.startsWith('transfer')?(incoming?'bi-arrow-down-left':'bi-arrow-up-right'):typeIcon(type);
-      const label=typeLabel(type)==='Transaction'?(type.replace(/[_-]/g,' ')||'Transaction'):typeLabel(type);
-      const desc=[tx.product||tx.service_id,tx.phone||tx.customer_id].filter(Boolean).join(' · ');const ref=tx.transaction_ref||tx.request_id||tx.reference;
-      const amount=tx.amount_charged==null||tx.amount_charged===''?tx.amount:tx.amount_charged;
-      const card=document.createElement('button');card.type='button';card.className='ledger-item';
-      const tint=type==='data'?'blue':type==='electricity'?'amber':type.startsWith('transfer')?'purple':'mint';
-      card.innerHTML=`<span class="ledger-icon ${tint}"><i class="bi ${icon}"></i></span>
-        <span class="ledger-detail"><strong>${escapeHtml(label)}</strong><small>${valid?(filters.sortBy==='created_at'?clock.format(date):formatDate(date)):''}${desc?' · '+escapeHtml(String(desc)):''}</small>${ref?`<small class="ledger-ref">${escapeHtml(String(ref))}</small>`:''}</span>
-        <span class="ledger-sum"><strong class="${credit&&isFinal?'incoming':''}">${isFinal?(credit?'+':'−'):''}${amount==null?'—':money(amount)}</strong>
-        <small class="result-${status}">${escapeHtml(config.text)}</small></span><i class="bi bi-chevron-right"></i>`;
-      card.addEventListener('click',()=>openDetails(tx.id));cardsGrid.append(card);
+    cardsGrid.innerHTML = '';
+
+    if (!rows.length) {
+      emptyState?.classList.remove('hidden');
+      paginationWrapper?.classList.add('hidden');
+      return;
     }
+
+    emptyState?.classList.add('hidden');
+    paginationWrapper?.classList.remove('hidden');
+
+    const frag = document.createDocumentFragment();
+    
+    rows.forEach((tx) => {
+      const card = document.createElement('div');
+      const status = statusClass(tx.status);
+      const config = getStatusConfig(tx.status);
+      const type = (tx.type || '').toLowerCase();
+      const icon = typeIcon(type);
+      const isCredit = type === 'fund' || type === 'refund' || normalizeStatus(tx.status).includes('refund');
+      
+      card.className = `tx-card ${status}`;
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-label', `View ${tx.type} transaction details`);
+      
+      card.innerHTML = `
+        <div class="tx-icon ${type}">
+          <i class="bi ${icon}"></i>
+        </div>
+        <div class="tx-details">
+          <div class="tx-title">
+            ${escapeHtml(typeLabel(tx.type))}
+            ${tx.provider ? `<span class="type-badge">${escapeHtml(tx.provider)}</span>` : ''}
+          </div>
+          <div class="tx-meta">
+            <span><i class="bi bi-box-seam"></i> ${escapeHtml(tx.product || tx.service || tx.type)}</span>
+            ${tx.phone ? `<span><i class="bi bi-phone"></i> ${escapeHtml(tx.phone)}</span>` : ''}
+            <span><i class="bi bi-clock"></i> ${formatShortDate(tx.created_at)}</span>
+          </div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount ${isCredit ? 'credit' : 'debit'}">
+            ${isCredit ? '+' : '-'}${money(tx.amount_charged ?? tx.amount ?? 0)}
+          </div>
+          <div class="tx-status ${status}">
+            <i class="bi ${config.icon}"></i>
+            ${escapeHtml(config.text)}
+          </div>
+        </div>
+      `;
+
+      card.addEventListener('click', () => openDetails(tx.id));
+      card.addEventListener('keypress', (e) => { if (e.key === 'Enter') openDetails(tx.id); });
+      
+      frag.appendChild(card);
+    });
+
+    cardsGrid.appendChild(frag);
   }
 
   async function loadList() {
-    const version=++loadingVersion; $('#historyCount').textContent='Loading…';setSkeletons();
+    setSkeletons();
     try {
       const qs = new URLSearchParams({
         q: filters.q,
@@ -186,12 +399,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       }).toString();
 
       const j = await fetchJSON('/api/transactions/list?' + qs);
-      if(version!==loadingVersion)return;const rows = j.data || [];
+      const rows = j.data || [];
       total = j.total || rows.length;
       hasMore = !!j.hasMore;
 
       // Update stats
-
+      updateStats(j);
 
       // Render cards
       renderCards(rows);
@@ -199,16 +412,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Update pagination info
       const start = ((j.page || filters.page) - 1) * filters.limit + 1;
       const end = Math.min(start + rows.length - 1, total);
-
+      
       if (pageInfo) {
         pageInfo.innerHTML = `Showing <strong>${rows.length > 0 ? start : 0}-${end}</strong> of <strong>${total}</strong> transactions`;
       }
-
+      
       if (prevBtn) prevBtn.disabled = (j.page || filters.page) <= 1;
       if (nextBtn) nextBtn.disabled = !hasMore;
 
     } catch (e) {
-      if(version!==loadingVersion)return;$('#historyCount').textContent='';
+      console.warn(e);
       cardsGrid.innerHTML = `
         <div class="glass p-4 text-center">
           <i class="bi bi-exclamation-triangle text-warning fs-1 mb-3 d-block"></i>
@@ -226,12 +439,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Search functionality
   if (searchInput) {
     searchInput.addEventListener('input', () => {
-      const val=searchInput.value.trim();$('#f_q').value=val;
-
+      const val = searchInput.value.trim();
+      
       if (searchWrapper) {
         searchWrapper.classList.toggle('has-value', val.length > 0);
       }
-
+      
       clearTimeout(window.__searchDebounce);
       window.__searchDebounce = setTimeout(() => {
         filters.q = val;
@@ -258,21 +471,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     chip.addEventListener('click', function() {
       $$('.filter-chip').forEach(c => c.classList.remove('active'));
       this.classList.add('active');
-
+      
       const filter = this.dataset.filter;
       filters.type = filter === 'all' ? '' : filter;
       filters.page = 1;
-
+      
       // Also update the drawer select
       const typeSelect = $('#f_type');
       if (typeSelect) typeSelect.value = filters.type;
-
+      
       loadList();
     });
   });
 
   // Filters from drawer
-  function applyFiltersFromDrawer() {clearTimeout(window.__searchDebounce);
+  function applyFiltersFromDrawer() {
     filters.q = $('#f_q')?.value.trim() || '';
     filters.type = $('#f_type')?.value || '';
     filters.status = $('#f_status')?.value || '';
@@ -292,8 +505,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Update active chip
     $$('.filter-chip').forEach(c => {
-      c.classList.toggle('active',
-        (filters.type === '' && c.dataset.filter === 'all') ||
+      c.classList.toggle('active', 
+        (filters.type === '' && c.dataset.filter === 'all') || 
         c.dataset.filter === filters.type
       );
     });
@@ -306,15 +519,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function resetFilters() {
-    ['f_q','f_type','f_status','f_provider','f_from','f_to'].forEach(id => {
-      const el = $('#' + id);
-      if (el) el.value = '';
+    ['f_q','f_type','f_status','f_provider','f_from','f_to'].forEach(id => { 
+      const el = $('#' + id); 
+      if (el) el.value = ''; 
     });
-
+    
     const limitEl = $('#f_limit');
     const sortEl = $('#f_sort');
     const orderEl = $('#f_order');
-
+    
     if (limitEl) limitEl.value = '10';
     if (sortEl) sortEl.value = 'created_at';
     if (orderEl) orderEl.value = 'desc';
@@ -334,21 +547,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   $('#applyFilters')?.addEventListener('click', applyFiltersFromDrawer);
-  $('#clearHistory')?.addEventListener('click',resetFilters);
   $('#resetFilters')?.addEventListener('click', resetFilters);
 
   // Pager
-  prevBtn?.addEventListener('click', () => {
-    if (filters.page > 1) {
-      filters.page--;
-      loadList();
+  prevBtn?.addEventListener('click', () => { 
+    if (filters.page > 1) { 
+      filters.page--; 
+      loadList(); 
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    } 
   });
-
-  nextBtn?.addEventListener('click', () => {
-    filters.page++;
-    loadList();
+  
+  nextBtn?.addEventListener('click', () => { 
+    filters.page++; 
+    loadList(); 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -357,21 +569,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.target && e.target.id === 'copyUID') {
       const uid = $('#userUIDDrawer')?.textContent || '';
       if (!uid || uid === '...') return;
-      try {
-        await navigator.clipboard.writeText(uid);
-        Common.toast('UID copied');
-      } catch {
-        Common.toast('Could not copy');
+      try { 
+        await navigator.clipboard.writeText(uid); 
+        Common.toast('UID copied'); 
+      } catch { 
+        Common.toast('Could not copy'); 
       }
     }
   });
 
   // Details / Receipt
-  let detailVersion=0;
   async function openDetails(id) {
-    const version=++detailVersion;$('#paymentNotice').replaceChildren();
     selectedTx = null;
-
+    
     // Show loading state
     if (receiptStatus) receiptStatus.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
     if (receiptAmount) receiptAmount.textContent = '₦...';
@@ -383,21 +593,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>
       `;
     }
-
+    
     if (resellerToggle) resellerToggle.checked = false;
     if (hideBalancesToggle) hideBalancesToggle.checked = false;
     txModal.show();
 
     try {
       const j = await fetchJSON('/api/transactions/' + encodeURIComponent(id));
-      if(version!==detailVersion)return;
       selectedTx = j.tx || j.data || j;
       renderReceipt();
     } catch (e) {
-      if(version!==detailVersion)return;
+      console.warn(e);
       if (receiptDetails) {
         receiptDetails.innerHTML = `
-          <div class="receipt-row" data-ui="s8b490ad8">
+          <div class="receipt-row" style="background: rgba(239,68,68,0.1);">
             <span class="receipt-label text-danger">Error</span>
             <span class="receipt-value text-danger">${escapeHtml(e.message)}</span>
           </div>
@@ -431,12 +640,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Update amount
     if (receiptAmount) {
-      receiptAmount.textContent = Atlas.money(selectedTx.amount_charged || selectedTx.amount);
+      receiptAmount.textContent = money(selectedTx.amount_charged ?? selectedTx.amount ?? 0);
     }
 
     // Build details rows
     const rows = [];
-
+    
     const addRow = (label, value, options = {}) => {
       if (value === null || value === undefined || String(value).trim() === '') return;
       const displayValue = options.money ? money(value) : escapeHtml(String(value));
@@ -451,16 +660,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Core details
     addRow('Transaction ID', selectedTx.id, { mono: true });
-    if(!reseller){addRow('Reference',selectedTx.transaction_ref);addRow('Provider reference',selectedTx.reference)}
     if (!reseller) addRow('Request ID', selectedTx.request_id, { mono: true });
     addRow('Type', typeLabel(selectedTx.type));
     addRow('Product', selectedTx.product || selectedTx.service);
     addRow('Recipient', selectedTx.phone || selectedTx.customer_id);
-
+    
     if (selectedTx.customer_name) {
       addRow('Customer Name', selectedTx.customer_name);
     }
-
+    
     if (selectedTx.package_name || selectedTx.variation_id) {
       addRow('Package', selectedTx.package_name || selectedTx.variation_id);
     }
@@ -477,7 +685,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         rows.push(`
           <div class="receipt-row">
             <span class="receipt-label">Balance</span>
-            <span class="receipt-value">${Atlas.money(selectedTx.balance_before)} → ${Atlas.money(selectedTx.balance_after)}</span>
+            <span class="receipt-value">${money(selectedTx.balance_before || 0)} → ${money(selectedTx.balance_after || 0)}</span>
           </div>
         `);
       }
@@ -506,7 +714,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Message/response
-    if (selectedTx.message && !['epin','exampin'].includes(type)) {
+    if (selectedTx.message) {
       addRow('Message', selectedTx.message);
     }
 
@@ -514,35 +722,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     const normalizedStatus = normalizeStatus(selectedTx.status);
     if (normalizedStatus.includes('-api')) {
       rows.push(`
-        <div class="receipt-row" data-ui="s70da6561">
-          <span class="receipt-label" data-ui="s518b095c">
+        <div class="receipt-row" style="background: rgba(59,130,246,0.1); border: 1px dashed rgba(59,130,246,0.3);">
+          <span class="receipt-label" style="color: #2563eb;">
             <i class="bi bi-cloud-check me-1"></i> API Transaction
           </span>
-          <span class="receipt-value" data-ui="s917e16f0">
+          <span class="receipt-value" style="color: #2563eb; font-size: 0.75rem;">
             Processed via external API
           </span>
         </div>
       `);
     }
 
-    const notice=$('#paymentNotice');notice.replaceChildren();
-    const state=statusClass(selectedTx.status);
-    if(state==='reversed')notice.append(Atlas.note('Reversal recorded. Check wallet history for the matching entry.','info'));
-    else if(state.startsWith('refund'))notice.append(Atlas.note('Refund recorded. Check your wallet history for the credit.','info'));
-    else if(state==='failed')notice.append(Atlas.note('Payment failed. This status does not confirm a refund. Check your balance or contact support.','error'));
-    else if(!['success','completed-api'].includes(state))notice.append(Atlas.note('Not confirmed. Check this payment again before retrying.','warning'));
-    else if(['epin','exampin'].includes(type)&&!reseller)notice.append(Atlas.link('Check delivery in My PINs →',type==='epin'?'/epins#library':'/exam#library'));
+    // Extra fields (for non-reseller view)
+    if (!reseller) {
+      try {
+        const ex = typeof selectedTx.extra === 'string' ? JSON.parse(selectedTx.extra) : selectedTx.extra;
+        if (ex && typeof ex === 'object') {
+          Object.entries(ex).forEach(([k, v]) => {
+            if (v !== null && v !== undefined && String(v).trim() !== '') {
+              addRow(k.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), String(v));
+            }
+          });
+        }
+      } catch {}
+    }
+
     // Render to details container
     if (receiptDetails) {
       receiptDetails.innerHTML = rows.join('');
-
+      
       if (reseller) {
         receiptDetails.innerHTML += `
-          <div class="receipt-row" data-ui="s14706205">
-            <span class="receipt-label" data-ui="s5a2c8fae">
+          <div class="receipt-row" style="background: rgba(245,158,11,0.1); border: 1px dashed rgba(245,158,11,0.3);">
+            <span class="receipt-label" style="color: #d97706;">
               <i class="bi bi-eye-slash me-1"></i> Reseller View
             </span>
-            <span class="receipt-value" data-ui="sfd17cbe2">
+            <span class="receipt-value" style="color: #d97706; font-size: 0.75rem;">
               Internal IDs & balances hidden
             </span>
           </div>
@@ -557,11 +772,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Copy buttons
   $('#copyTxIdBtn')?.addEventListener('click', async () => {
     if (!selectedTx) return;
-    try {
-      await navigator.clipboard.writeText(String(selectedTx.id || ''));
-      Common.toast('Transaction ID copied');
-    } catch {
-      Common.toast('Copy failed');
+    try { 
+      await navigator.clipboard.writeText(String(selectedTx.id || '')); 
+      Common.toast('Transaction ID copied'); 
+    } catch { 
+      Common.toast('Copy failed'); 
     }
   });
 
@@ -571,11 +786,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       Common.toast('No ID available');
       return;
     }
-    try {
-      await navigator.clipboard.writeText(String(rid));
-      Common.toast('ID copied');
-    } catch {
-      Common.toast('Copy failed');
+    try { 
+      await navigator.clipboard.writeText(String(rid)); 
+      Common.toast('ID copied'); 
+    } catch { 
+      Common.toast('Copy failed'); 
     }
   });
 
@@ -585,33 +800,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('#emailErr')?.classList.add('hidden');
     const emailTo = $('#emailTo');
     if (emailTo) emailTo.value = '';
-
+    
     const includeEpins = $('#includeEpins');
-    if(includeEpins){includeEpins.checked=false;includeEpins.onchange=()=>{$('#receiptPinBox').hidden=!includeEpins.checked;$('#receiptPin').value='';};includeEpins.onchange();}
-
+    if (includeEpins) includeEpins.checked = false;
+    
     const bizName = $('#bizName');
     if (bizName) bizName.value = 'IA Café';
-
+    
     const layout = $('#layout');
     if (layout) layout.value = 'A4';
-
+    
     const pps = $('#pps');
     if (pps) pps.value = '10';
-
+    
     const isEpin = (selectedTx.type || '').toLowerCase() === 'epin';
     $('#epinOptions')?.classList.toggle('hidden', !isEpin);
-
+    
     emailModal.show();
   });
 
   $('#sendEmailBtn')?.addEventListener('click', async () => {
     if (!selectedTx) return;
-
+    
     const err = $('#emailErr');
     const btn = $('#sendEmailBtn');
     const text = btn?.querySelector('.btn-text');
     const spin = btn?.querySelector('.spinner-border');
-
+    
     err?.classList.add('hidden');
     if (btn) btn.disabled = true;
     if (text) text.textContent = 'Sending…';
@@ -619,14 +834,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
       const payload = { email: $('#emailTo')?.value.trim() };
-
+      
       if (!payload.email) {
         throw new Error('Please enter an email address');
       }
-
+      
       if ((selectedTx.type || '').toLowerCase() === 'epin') {
         payload.include_epins = $('#includeEpins')?.checked;
-        if(payload.include_epins){payload.pin=$('#receiptPin').value;$('#receiptPin').value='';if(!/^\d{4}$/.test(payload.pin))throw Error('Enter your four-digit PIN.');}
         payload.business_name = $('#bizName')?.value.trim();
         payload.layout = $('#layout')?.value;
         payload.pins_per_sheet = Number($('#pps')?.value);
@@ -641,7 +855,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const j = await res.json();
       if (!res.ok || !j.success) throw new Error(j.message || 'Failed to send');
-
+      
       emailModal.hide();
       Common.toast(j.message || 'Receipt sent successfully!');
     } catch (e) {
@@ -661,11 +875,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const receiptBodyWrapper = $('.receipt-body-wrapper');
     const receiptHeader = $('.receipt-header');
     const receiptFooter = $('.receipt-footer');
-
+    
     // Create temporary container
     const container = document.createElement('div');
-    container.classList.add('export-canvas');
-
+    container.style.cssText = 'position: absolute; left: -9999px; background: #fff; width: 400px;';
+    
     // Clone header
     if (receiptHeader) {
       const headerClone = receiptHeader.cloneNode(true);
@@ -674,27 +888,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (closeBtn) closeBtn.remove();
       container.appendChild(headerClone);
     }
-
+    
     // Clone body content
     if (receiptBodyWrapper) {
       const bodyClone = receiptBodyWrapper.cloneNode(true);
       container.appendChild(bodyClone);
     }
-
+    
     // Clone footer
     if (receiptFooter) {
       container.appendChild(receiptFooter.cloneNode(true));
     }
-
+    
     document.body.appendChild(container);
-
-    const canvas = await html2canvas(container, {
-      backgroundColor: '#ffffff',
-      scale: 2,
+    
+    const canvas = await html2canvas(container, { 
+      backgroundColor: '#ffffff', 
+      scale: 2, 
       useCORS: true,
       logging: false
     });
-
+    
     container.remove();
     return canvas;
   }
@@ -703,12 +917,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#saveImgBtn')?.addEventListener('click', async () => {
     const btn = $('#saveImgBtn');
     const originalHTML = btn?.innerHTML;
-
+    
     try {
       if (btn) btn.innerHTML = '<i class="bi bi-hourglass-split"></i><span>Saving...</span>';
-
+      
       const canvas = await captureReceiptCanvas();
-
+      
       if (canvas.toBlob) {
         canvas.toBlob((blob) => {
           if (!blob) return;
@@ -744,20 +958,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#savePdfBtn')?.addEventListener('click', async () => {
     const btn = $('#savePdfBtn');
     const originalHTML = btn?.innerHTML;
-
+    
     try {
       if (btn) btn.innerHTML = '<i class="bi bi-hourglass-split"></i><span>Saving...</span>';
-
+      
       const canvas = await captureReceiptCanvas();
       const imgData = canvas.toDataURL('image/png');
       const { jsPDF } = window.jspdf;
-
-      const pdf = new jsPDF({
-        orientation: 'p',
-        unit: 'pt',
-        format: 'a4'
+      
+      const pdf = new jsPDF({ 
+        orientation: 'p', 
+        unit: 'pt', 
+        format: 'a4' 
       });
-
+      
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
       const ratio = Math.min((pageWidth - 80) / canvas.width, (pageHeight - 80) / canvas.height);
@@ -765,7 +979,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const h = canvas.height * ratio;
       const x = (pageWidth - w) / 2;
       const y = 40;
-
+      
       pdf.addImage(imgData, 'PNG', x, y, w, h);
       pdf.save(`IA_Cafe_Receipt_${selectedTx?.id || 'tx'}.pdf`);
       Common.toast('PDF saved successfully!');
@@ -781,22 +995,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#shareBtn')?.addEventListener('click', async () => {
     const btn = $('#shareBtn');
     const originalHTML = btn?.innerHTML;
-
+    
     try {
       if (btn) btn.innerHTML = '<i class="bi bi-hourglass-split"></i><span>...</span>';
-
+      
       const canvas = await captureReceiptCanvas();
       const blob = await new Promise((res) => canvas.toBlob(b => res(b), 'image/png', 0.95));
-
+      
       if (!blob) throw new Error('blob failed');
 
       const file = new File([blob], `IA_Cafe_Receipt_${selectedTx?.id || 'tx'}.png`, { type: 'image/png' });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: 'IA Café VTU Receipt',
-          text: `Transaction Receipt - ${money(selectedTx?.amount_charged || selectedTx?.amount || 0)}`
+        await navigator.share({ 
+          files: [file], 
+          title: 'IA Café VTU Receipt', 
+          text: `Transaction Receipt - ${money(selectedTx?.amount_charged || selectedTx?.amount || 0)}` 
         });
         Common.toast('Shared successfully!');
       } else {
@@ -827,8 +1041,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const greetingEl = $('#greetingText');
   if (greetingEl) greetingEl.textContent = greeting + '!';
 
-  const preset = new URLSearchParams(location.search).get('type');
-  const chip=[...$$('.filter-chip')].find(el=>el.dataset.filter===preset);
-  if(chip)chip.click();else await loadList();
- const receipt=new URLSearchParams(location.search).get('id');if(/^\d+$/.test(receipt))await openDetails(receipt);
+  // Initial load
+  await loadList();
 });

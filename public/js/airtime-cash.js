@@ -33,7 +33,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let pollTimer = null;
   let currentReqId = localStorage.getItem('aircash_request_id') || null;
 
-  let discounts={},recipients={},activeNets=new Set();
+  // Defaults (will be overridden by meta if available)
+  let discounts = { MTN: 0.15, GLO: 0.15, AIRTEL: 0.35, '9MOBILE': 0.35 };
+  let recipients = { MTN: '07040786433', GLO: '08156108288'  };
+  let activeNets = new Set(['MTN', 'GLO']); // servers may return active list
 
   // Load meta (discounts, recipients, active)
   (async function loadMeta() {
@@ -64,12 +67,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (feePill) {
         const d = discounts[net];
         if (typeof d === 'number') {
-          feePill.textContent = `${Number((d * 100).toFixed(2))}% fee`;
+          feePill.textContent = `${Math.round(d * 100)}% fee`;
         }
       }
     });
     // Set initial recipient/fee for currentNet
-    feePercentLine.textContent = `${Number(((discounts[currentNet] || 0) * 100).toFixed(2))}%`;
+    feePercentLine.textContent = `${Math.round((discounts[currentNet] || 0) * 100)}%`;
     recipientLine.textContent = recipients[currentNet] || '—';
   }
 
@@ -96,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const d = Number(discounts[currentNet] || 0);
     const payout = Math.max(0, +(amt * (1 - d)).toFixed(2));
     payoutLine.textContent = `Payout: ${ngn(payout)}`;
-    feePercentLine.textContent = `${Number((d * 100).toFixed(2))}%`;
+    feePercentLine.textContent = `${Math.round(d * 100)}%`;
     recipientLine.textContent = recipients[currentNet] || '—';
   }
 
@@ -140,10 +143,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Copy recipient
   copyRecipient?.addEventListener('click', async () => {
-    await Atlas.copy(recipientLine.textContent.trim());
+    try { await navigator.clipboard.writeText(recipientLine.textContent.trim()); } catch {}
   });
   copyRecipient2?.addEventListener('click', async () => {
-    await Atlas.copy(reqRecTxt.textContent.trim());
+    try { await navigator.clipboard.writeText(reqRecTxt.textContent.trim()); } catch {}
   });
 
   // Helpers
@@ -158,11 +161,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const sender = fmt11(senderEl.value);
     const isActive = activeNets.has(currentNet) && !!recipients[currentNet];
 
-    if (!isActive) { Atlas.toast(`${currentNet} is not active at the moment.`); return; }
-    if (!sender || sender.length !== 11) { Atlas.toast('Enter a valid 11-digit Sender Phone'); return; }
-    if (!amt || amt < 50) { Atlas.toast('Minimum amount is ₦50'); return; }
+    if (!isActive) { CafeUI.alert(`${currentNet} is not active at the moment.`); return; }
+    if (!sender || sender.length !== 11) { CafeUI.alert('Enter a valid 11-digit Sender Phone'); return; }
+    if (!amt || amt < 50) { CafeUI.alert('Minimum amount is ₦50'); return; }
 
-    if(!await Atlas.confirm(`Network: ${currentNet}\nSender: ${sender}\nRecipient: ${recipients[currentNet]}\nAirtime: ${ngn(amt)}\n${payoutLine.textContent}\nOnly transfer after the request has been created.`, 'Review airtime sale'))return;
     createBtn.disabled = true;
     const old = createBtn.innerHTML;
     createBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Creating...';
@@ -172,10 +174,10 @@ document.addEventListener('DOMContentLoaded', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ network: currentNet, quoted_rate:discounts[currentNet],amount: amt, sender_phone: sender })
+        body: JSON.stringify({ network: currentNet, amount: amt, sender_phone: sender })
       });
       const j = await r.json();
-      if (!r.ok || !j.success) { Atlas.toast(j.msg || 'Create failed'); return; }
+      if (!r.ok || !j.success) { CafeUI.alert(j.msg || 'Create failed'); return; }
 
       currentReqId = j.request_id;
       localStorage.setItem('aircash_request_id', currentReqId);
@@ -191,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showRequestBox(true);
       document.getElementById('reqBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch {
-      Atlas.toast('Server error. Try again.');
+      CafeUI.alert('Server error. Try again.');
     } finally {
       createBtn.disabled = false;
       createBtn.innerHTML = old;
@@ -220,12 +222,12 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify({ request_id: currentReqId })
       });
       const j = await r.json();
-      if (!r.ok || !j.success) { Atlas.toast(j.msg || 'Update failed'); return; }
+      if (!r.ok || !j.success) { CafeUI.alert(j.msg || 'Update failed'); return; }
       statusLine.textContent = j.sale.status;
       statusMsg.textContent = 'Marked as sent. Waiting for SMS verification...';
       startPolling();
     } catch {
-      Atlas.toast('Server error. Try again.');
+      CafeUI.alert('Server error. Try again.');
     } finally {
       iSentBtn.disabled = false;
     }
@@ -249,8 +251,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (s === 'completed' || s === 'rejected') {
         clearInterval(pollTimer); pollTimer = null;
         localStorage.removeItem('aircash_request_id');
-        if (s === 'completed') Atlas.toast('Credited successfully: ' + ngn(j.sale.payout_amount));
-        else Atlas.toast('Rejected: ' + (j.sale.message || ''));
+        if (s === 'completed') CafeUI.alert('Credited successfully: ' + ngn(j.sale.payout_amount));
+        else CafeUI.alert('Rejected: ' + (j.sale.message || ''));
       }
     } catch {}
   }

@@ -1,12 +1,16 @@
 
 // /API/controllers/providers.js
+const vtu = require('../utils/provider_vtu');
 
 // All supported providers/services
 const PROVIDERS = {
-  cable:{services:['dstv','gotv','startimes','showmax'],description:'Cable TV'},
   airtime: {
     services: ['mtn', 'airtel', 'glo', '9mobile'],
     description: 'Mobile airtime top-up'
+  },
+  data: {
+    services: ['mtn', 'airtel', 'glo', '9mobile', 'smile'],
+    description: 'Mobile data bundles'
   },
   electricity: {
     services: [
@@ -40,6 +44,17 @@ const PROVIDERS = {
       'aba': 'aba-electric'
     },
     description: 'Electricity bill payment (prepaid/postpaid)'
+  },
+  cable: {
+    services: ['dstv', 'gotv', 'startimes', 'showmax'],
+    description: 'Cable TV subscription'
+  },
+  betting: {
+    services: [
+      '1xBet', 'BangBet', 'Bet9ja', 'BetKing', 'BetLand', 'BetLion',
+      'BetWay', 'CloudBet', 'LiveScoreBet', 'MerryBet', 'NaijaBet', 'NairaBet', 'SupaBet'
+    ],
+    description: 'Betting wallet funding'
   },
   epins: {
     services: ['mtn', 'glo', 'airtel', '9mobile'],
@@ -130,7 +145,7 @@ exports.list = async (req, res) => {
     // Debug log
     if (process.env.DEBUG_API === 'true') {
       console.log('[Providers] list - Method:', req.method);
-
+      console.log('[Providers] list - Input:', input);
     }
 
     // ✅ Extract optional filter parameters
@@ -150,7 +165,7 @@ exports.list = async (req, res) => {
     // If filtering by product
     if (filterProduct) {
       const productKey = String(filterProduct).toLowerCase();
-      const providerData = Object.hasOwn(PROVIDERS,productKey) && PROVIDERS[productKey];
+      const providerData = PROVIDERS[productKey];
       
       if (!providerData) {
         return res.status(400).json({
@@ -161,7 +176,7 @@ exports.list = async (req, res) => {
           },
           received: filterProduct,
           valid_products: Object.keys(PROVIDERS),
-          hint: 'Use one of: airtime, electricity, epins'
+          hint: 'Use one of: airtime, data, electricity, cable, betting, epins'
         });
       }
 
@@ -208,7 +223,10 @@ exports.list = async (req, res) => {
       message: 'All service providers retrieved',
       data: {
         airtime: PROVIDERS.airtime.services,
+        data: PROVIDERS.data.services,
         electricity: PROVIDERS.electricity.services,
+        cable: PROVIDERS.cable.services,
+        betting: PROVIDERS.betting.services,
         epins: PROVIDERS.epins.services
       }
     });
@@ -236,7 +254,7 @@ exports.variations = async (req, res) => {
     // Debug log
     if (process.env.DEBUG_API === 'true') {
       console.log('[Providers] variations - Method:', req.method);
-
+      console.log('[Providers] variations - Input:', input);
     }
 
     // ✅ Extract parameters with fallback names
@@ -255,7 +273,6 @@ exports.variations = async (req, res) => {
     const productValue = product || category || type;
     const serviceValue = service_id || serviceId || service || network || network_id || provider;
 
-    if(['tv','cable'].includes(String(productValue).toLowerCase()))return require('./cable').variations(res,serviceValue);
     // Validate product
     if (!productValue) {
       return res.status(400).json({
@@ -264,12 +281,12 @@ exports.variations = async (req, res) => {
           code: 'missing_product',
           message: 'product parameter is required'
         },
-        hint: 'Send parameters via: query string (?product=electricity), JSON body, or form-data',
+        hint: 'Send parameters via: query string (?product=data), JSON body, or form-data',
         example: {
-          query: '/variations?product=electricity&service_id=mtn',
-          json: '{"product":"electricity","service_id":"mtn"}'
+          query: '/variations?product=data&service_id=mtn',
+          json: '{"product":"data","service_id":"mtn"}'
         },
-        valid_products: ['electricity', 'epins'],
+        valid_products: ['data', 'cable'],
         alternative_names: {
           product: ['category', 'type'],
           service_id: ['serviceId', 'service', 'network', 'network_id', 'provider']
@@ -279,6 +296,103 @@ exports.variations = async (req, res) => {
 
     const productKey = String(productValue).toLowerCase();
 
+    // Handle DATA variations
+    if (productKey === 'data') {
+      const sid = serviceValue ? normalizeServiceId('data', serviceValue) : undefined;
+      
+      // Validate service_id if provided
+      if (sid && !PROVIDERS.data.services.includes(sid)) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'invalid_service_id',
+            message: 'Invalid network/service_id for data'
+          },
+          received: serviceValue,
+          valid_services: PROVIDERS.data.services,
+          hint: 'Use network name (mtn, airtel, glo, 9mobile, smile) or ID (1, 2, 3, 4, 5)'
+        });
+      }
+
+      try {
+        const response = await vtu.variationsData(sid);
+        const variations = response.data || response.variations || response;
+
+        return res.json({
+          success: true,
+          code: 'success',
+          message: sid 
+            ? `${formatServiceName(sid)} data plans retrieved` 
+            : 'All data plans retrieved',
+          product: 'data',
+          service_id: sid || 'all',
+          service_name: sid ? formatServiceName(sid) : 'All Networks',
+          count: Array.isArray(variations) ? variations.length : 0,
+          data: variations
+        });
+      } catch (e) {
+        const msg = e?.body?.message || e?.message || 'Failed to fetch data variations';
+        return res.status(502).json({
+          success: false,
+          error: {
+            code: 'upstream_error',
+            message: msg
+          },
+          product: 'data',
+          service_id: sid || 'all'
+        });
+      }
+    }
+
+    // Handle CABLE variations
+    if (productKey === 'cable' || productKey === 'tv') {
+      const sid = serviceValue ? String(serviceValue).toLowerCase() : undefined;
+      
+      // Validate service_id if provided
+      if (sid && !PROVIDERS.cable.services.includes(sid)) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'invalid_service_id',
+            message: 'Invalid cable service_id'
+          },
+          received: serviceValue,
+          valid_services: PROVIDERS.cable.services,
+          hint: 'Use: dstv, gotv, startimes, or showmax'
+        });
+      }
+
+      try {
+        const response = await vtu.variationsTV(sid);
+        const variations = response.data || response.variations || response;
+
+        return res.json({
+          success: true,
+          code: 'success',
+          message: sid 
+            ? `${formatServiceName(sid)} plans retrieved` 
+            : 'All TV plans retrieved',
+          product: 'cable',
+          service_id: sid || 'all',
+          service_name: sid ? formatServiceName(sid) : 'All Providers',
+          count: Array.isArray(variations) ? variations.length : 0,
+          data: variations
+        });
+      } catch (e) {
+        const msg = e?.body?.message || e?.message || 'Failed to fetch cable variations';
+        return res.status(502).json({
+          success: false,
+          error: {
+            code: 'upstream_error',
+            message: msg
+          },
+          product: 'cable',
+          service_id: sid || 'all'
+        });
+      }
+    }
+
+    // Handle ELECTRICITY variations (meter types)
     if (productKey === 'electricity' || productKey === 'power') {
       const sid = serviceValue ? normalizeServiceId('electricity', serviceValue) : undefined;
       
@@ -365,8 +479,8 @@ exports.variations = async (req, res) => {
         message: 'Invalid or unsupported product for variations'
       },
       received: productValue,
-      valid_products: ['electricity', 'epins'],
-      hint: 'Use /budget-data/plans for data'
+      valid_products: ['data', 'cable', 'electricity', 'epins'],
+      hint: 'Use product=data or product=cable for dynamic variations from provider'
     });
 
   } catch (e) {

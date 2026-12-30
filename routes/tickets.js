@@ -6,15 +6,14 @@ const crypto = require('crypto');
 const QRCode = require('qrcode');
 const jose = require('jose');
 const { pool } = require('../db');
-const { sendEmail } = require('../email/email');
+const { Resend } = require('resend');
 
+const resend = new Resend(process.env.RESEND_API_KEY);
 const router = express.Router();
-router.use((req,res,next)=>{res.set('Cache-Control','private, no-store');next()});
-function visible({private_key_jwk,access_code_hash,verifier_salt,...rest},uid){return {...rest,can_manage:rest.owner_uid===uid}}
 
 // --- Config ---
 const FEE_RATE = 0.02; // 2% platform fee
-const APP_BASE_URL = process.env.PUBLIC_ORIGIN || process.env.APP_BASE_URL || 'https://iacafe.com.ng';
+const APP_BASE_URL = process.env.APP_BASE_URL || 'https://iacafe.com.ng';
 
 // --- SSE broker (per-event) ---
 const eventStreams = new Map(); // Map<eventId, Set<res>>
@@ -75,8 +74,8 @@ function round2(n) { return Math.round(Number(n) * 100) / 100; }
 function jtiHash(salt, jti) {
   return crypto.createHash('sha256').update(salt + jti).digest('hex');
 }
-async function eventKeys(eventId,db=pool) {
-  const { rows } = await db.query(
+async function eventKeys(eventId) {
+  const { rows } = await pool.query(
     'SELECT public_key_jwk, private_key_jwk, verifier_salt FROM events WHERE id=$1',
     [eventId]
   );
@@ -85,8 +84,8 @@ async function eventKeys(eventId,db=pool) {
   const priv = await jose.importJWK(rows[0].private_key_jwk, 'EdDSA');
   return { pub, priv, verifier_salt: rows[0].verifier_salt };
 }
-async function signTicketToken({ eventId, ticketId, ticketTypeId, jti, db=pool }) {
-  const { priv } = await eventKeys(eventId,db);
+async function signTicketToken({ eventId, ticketId, ticketTypeId, jti }) {
+  const { priv } = await eventKeys(eventId);
   const now = Math.floor(Date.now() / 1000);
   const token = await new jose.SignJWT({ tid: ticketId, eid: eventId, jti, ttype: ticketTypeId })
     .setProtectedHeader({ alg: 'EdDSA' })
@@ -125,7 +124,7 @@ router.post('/events', requireLogin, async (req, res) => {
       capacity
     } = req.body;
 
-    if (!name?.trim() || !Date.parse(starts_at) || (ends_at&&!(Date.parse(ends_at)>Date.parse(starts_at))) || (capacity!=null&&(!Number.isInteger(capacity)||capacity<1))) return res.status(400).json({ success: false, msg: 'Check name, capacity and event dates' });
+    if (!name || !starts_at) return res.status(400).json({ success: false, msg: 'name and starts_at required' });
     if (!['public','private','unlisted'].includes(visibility)) return res.status(400).json({ success: false, msg: 'visibility invalid' });
     if (!['none','one_time','timed'].includes(reentry_policy)) return res.status(400).json({ success: false, msg: 'reentry_policy invalid' });
     if (visibility === 'private' && !access_code) return res.status(400).json({ success: false, msg: 'access_code required for private event' });
@@ -152,7 +151,7 @@ router.post('/events', requireLogin, async (req, res) => {
     ];
 
     const { rows } = await client.query(insert, vals);
-    res.json({ success: true, event: visible(rows[0],req.session.user.uid) });
+    res.json({ success: true, event: rows[0] });
   } catch (e) {
     console.error('Create event', e);
     res.status(500).json({ success: false, msg: 'Server error' });
@@ -180,7 +179,6 @@ router.patch('/events/:eventId', requireLogin, async (req, res) => {
     const e = existing.rows[0];
     let access_code_hash = e.access_code_hash;
     let vis = visibility ?? e.visibility;
-    if(!['private','public','unlisted'].includes(vis)||(vis==='private'&&!access_code&&!access_code_hash))return res.status(400).json({msg:'Check visibility and access code'});
     if (vis === 'private' && access_code) {
       access_code_hash = await bcrypt.hash(access_code.toLowerCase(), 10);
     }
@@ -208,7 +206,7 @@ router.patch('/events/:eventId', requireLogin, async (req, res) => {
         vis, access_code_hash, reentry_policy || null, reentry_until || null, capacity || null, is_active
       ]
     );
-    res.json({ success: true, event: visible(upd.rows[0],uid) });
+    res.json({ success: true, event: upd.rows[0] });
   } catch (e) {
     console.error('Update event', e);
     res.status(500).json({ success: false, msg: 'Server error' });
@@ -223,7 +221,7 @@ router.get('/events', requireLogin, async (req, res) => {
     const uid = req.session.user.uid; // TEXT
     const pubRes = await pool.query(
       `SELECT * FROM events
-       WHERE is_active=TRUE AND visibility='public' AND (ends_at is null or ends_at>now())
+       WHERE is_active=TRUE AND visibility='public'
        ORDER BY starts_at ASC`
     );
     const myRes = await pool.query(
@@ -251,7 +249,7 @@ router.get('/events', requireLogin, async (req, res) => {
       ttypes = tRes.rows;
     }
     const grouped = events.map(e => ({
-      ...visible(e,uid),
+      ...e,
       ticket_types: ttypes.filter(t => t.event_id === e.id).map(t => ({
         ...t,
         remaining: t.quantity_total - t.quantity_sold
@@ -283,7 +281,7 @@ router.get('/events/:eventId', requireLogin, async (req, res) => {
     // Unlisted: accessible via direct link; API returns details.
 
     const ttypes = await pool.query('SELECT * FROM ticket_types WHERE event_id=$1 ORDER BY id ASC', [eventId]);
-    res.json({ success: true, event: visible(e,uid), ticket_types: ttypes.rows });
+    res.json({ success: true, event: e, ticket_types: ttypes.rows });
   } catch (e) {
     console.error('Event details', e);
     res.status(500).json({ success: false, msg: 'Server error' });
@@ -325,7 +323,7 @@ router.post('/events/:eventId/ticket-types', requireLogin, async (req, res) => {
       name, level, price, quantity_total, per_user_limit,
       color_hex, sound_key, voice_phrase, zone, sale_starts, sale_ends
     } = req.body;
-    if (!name?.trim() || !Number.isFinite(price)||price<0||price>10000000||!Number.isSafeInteger(quantity_total)||quantity_total<1||(per_user_limit!=null&&(!Number.isInteger(per_user_limit)||per_user_limit<1))) {
+    if (!name || price == null || !quantity_total) {
       return res.status(400).json({ success: false, msg: 'name, price, quantity_total required' });
     }
     const { rows } = await pool.query(
@@ -347,8 +345,6 @@ router.post('/events/:eventId/ticket-types', requireLogin, async (req, res) => {
 router.get('/events/:eventId/ticket-types', requireLogin, async (req, res) => {
   try {
     const eventId = Number(req.params.eventId);
-    const event=(await pool.query('select visibility,owner_uid from events where id=$1',[eventId])).rows[0];
-    if(!event||(event.visibility==='private'&&event.owner_uid!==req.session.user.uid&&!isAdmin(req)&&!ensureUnlockSession(req)[eventId]))return res.status(403).json({msg:'Enter the access code first'});
     const { rows } = await pool.query('SELECT * FROM ticket_types WHERE event_id=$1 ORDER BY id ASC', [eventId]);
     res.json({ success: true, ticket_types: rows });
   } catch (e) {
@@ -364,17 +360,13 @@ router.post('/purchase', requireLogin, async (req, res) => {
   const client = await pool.connect();
   try {
     const { ticket_type_id, quantity: qtyRaw } = req.body;
-    const quantity = qtyRaw;
-    const {pin,nonce}=req.body,uid=req.session.user.uid;
-    if(!Number.isInteger(quantity)||quantity>50||!/^[a-f0-9-]{32,40}$/i.test(nonce)||!Number.isFinite(req.body.quoted_price))return res.status(400).json({msg:'Check your quote and choose up to 50 tickets.'});
+    const quantity = Math.max(1, parseInt(qtyRaw || 1, 10));
     if (!ticket_type_id || quantity < 1) {
       return res.status(400).json({ success: false, msg: 'ticket_type_id and quantity required' });
     }
 
     await client.query('BEGIN');
 
-    const first=await client.query('insert into cafe_ops.ticket_receipts(uid,nonce) values($1,$2) on conflict do nothing',[uid,nonce]);
-    if(!first.rowCount){const old=await client.query('select receipt from cafe_ops.ticket_receipts where uid=$1 and nonce=$2',[uid,nonce]);await client.query('COMMIT');return res.json(old.rows[0].receipt)}
     // 1) Lock the ticket type and its event row
     const ttRes = await client.query(
       `SELECT tt.*, 
@@ -387,9 +379,6 @@ router.post('/purchase', requireLogin, async (req, res) => {
     );
     const tt = ttRes.rows[0];
     if (!tt) throw new Error('Ticket type not found');
-    if(tt.owner_uid===uid)throw Error('Organisers cannot buy their own tickets');
-    if(tt.visibility==='private'&&!ensureUnlockSession(req)[tt.event_id])throw Error('Enter the access code first');
-    if(!(Number(tt.price)>=0))throw Error('Invalid price');
     if (!tt.is_active) throw new Error('Event is not active');
     if (tt.sale_starts && new Date(tt.sale_starts) > new Date()) throw new Error('Sales not started');
     if (tt.sale_ends && new Date(tt.sale_ends) < new Date()) throw new Error('Sales ended');
@@ -425,25 +414,20 @@ router.post('/purchase', requireLogin, async (req, res) => {
 
     // 5) Lock buyer and organizer balances (users.uid is TEXT)
     const buyerRes = await client.query(
-      'SELECT uid, email, balance,pin FROM users WHERE uid = $1 AND is_locked IS NOT TRUE FOR UPDATE',
+      'SELECT uid, email, balance FROM users WHERE uid = $1 FOR UPDATE',
       [req.session.user.uid]
     );
     if (!buyerRes.rows[0]) throw new Error('User not found');
     const buyer = buyerRes.rows[0];
 
     const total = round2(Number(tt.price) * quantity);
-    if(total>0&&(!buyer.pin||typeof pin!=='string'||!/^\d{4}$/.test(pin)||!await bcrypt.compare(pin,buyer.pin)))throw Error('Check your wallet PIN.');
     if (Number(buyer.balance) < total) throw new Error('Insufficient balance');
 
-    if(req.body.quoted_price != null && req.body.quoted_price !== Number(tt.price)){
-      await client.query('ROLLBACK');
-      return res.status(409).json({success:false,msg:'Ticket price changed. Refresh before buying.'});
-    }
     const platform_fee = round2(total * FEE_RATE);
     const organizer_net = round2(total - platform_fee);
 
     const orgRes = await client.query('SELECT uid, balance FROM users WHERE uid = $1 FOR UPDATE', [tt.owner_uid]);
-    const org = orgRes.rows[0];if(!org)throw Error('Organiser unavailable');
+    const org = orgRes.rows[0];
 
     const buyerReqId = makeRequestId(buyer.uid);
     const orgReqId   = makeRequestId(tt.owner_uid);
@@ -491,7 +475,7 @@ router.post('/purchase', requireLogin, async (req, res) => {
         0,
         org_before,
         org_after,
-        ref+'-ORG'
+        ref
       ]
     );
 
@@ -522,7 +506,7 @@ router.post('/purchase', requireLogin, async (req, res) => {
       );
       const ticket = tRes.rows[0];
       const token = await signTicketToken({
-        db:client,eventId: tt.event_id,
+        eventId: tt.event_id,
         ticketId: ticket.id,
         ticketTypeId: ticket_type_id,
         jti
@@ -530,28 +514,24 @@ router.post('/purchase', requireLogin, async (req, res) => {
       createdTickets.push({ ...ticket, token });
     }
 
-    const receipt={success:true,order_id:order.id,total,platform_fee,organizer_net,tickets:createdTickets.map(({id,status})=>({id,status}))};
-    await client.query('update cafe_ops.ticket_receipts set receipt=$3 where uid=$1 and nonce=$2',[uid,nonce,receipt]);
     await client.query('COMMIT');
 
-    if(!buyer.email)return res.json(receipt);
     // Email tickets (best-effort)
     try {
-      const attachments=[];
       const imgs = await Promise.all(createdTickets.map(async (t) => {
-        const content=await QRCode.toBuffer(t.token,{width:400,margin:4}); const contentId='ticket-'+t.id;attachments.push({filename:contentId+'.png',content,contentId}); const dataUrl='cid:'+contentId;
+        const dataUrl = await QRCode.toDataURL(t.token, { width: 360, margin: 1 });
         return `<div style="margin:12px 0">
-          <div style="font-weight:600">${String(tt.name).replace(/[<>&]/g,'')} - Ticket #${t.id}</div>
+          <div style="font-weight:600">${tt.name} - Ticket #${t.id}</div>
           <img src="${dataUrl}" width="360" height="360" style="border:1px solid #eee;border-radius:8px" />
         </div>`;
       }));
-      await sendEmail({category:'ticket',attachments,
-
+      await resend.emails.send({
+        from: 'IA Café <support@resend.dev>',
         to: buyer.email,
         subject: `Your tickets for ${tt.name}`,
         html: `
           <div style="font-family:system-ui,Arial;max-width:640px;margin:auto">
-            <h2>🎟️ ${String(tt.name).replace(/[<>&]/g,'')}</h2>
+            <h2>🎟️ ${tt.name}</h2>
             <p>Show this QR at the entrance. Keep it private.</p>
             ${imgs.join('')}
             <p style="color:#888;font-size:12px">Order #${order.id} — Ref ${ref}</p>
@@ -559,14 +539,25 @@ router.post('/purchase', requireLogin, async (req, res) => {
         `
       });
     } catch (mailErr) {
-      console.warn('Ticket email not confirmed. Ticket available in My Tickets.');
+      console.warn('Ticket email failed:', mailErr.message);
     }
 
-    return res.json(receipt);
+    return res.json({
+      success: true,
+      order_id: order.id,
+      total,
+      platform_fee,
+      organizer_net,
+      tickets: createdTickets.map(t => ({
+        id: t.id,
+        token: t.token,
+        status: t.status
+      }))
+    });
   } catch (e) {
     try { await client.query('ROLLBACK'); } catch {}
     console.error('Purchase error:', e.message);
-    return res.status(400).json({ success: false, msg:e.code?'Unable to issue tickets. Check My Tickets.':e.message });
+    return res.status(400).json({ success: false, msg: e.message || 'Purchase failed' });
   } finally {
     client.release();
   }
@@ -609,7 +600,7 @@ router.get('/:ticketId/qr.png', requireLogin, async (req, res) => {
     const token = await signTicketToken({
       eventId: t.event_id, ticketId: t.id, ticketTypeId: t.ticket_type_id, jti: t.token_jti
     });
-    const png = await QRCode.toBuffer(token, { width: 400, margin: 4 });
+    const png = await QRCode.toBuffer(token, { width: 400, margin: 1 });
     res.set('Content-Type', 'image/png').send(png);
   } catch (e) {
     console.error('QR', e);
@@ -723,9 +714,9 @@ router.post('/claim', scanLimiter, requireLogin, async (req, res) => {
 
     await client.query('BEGIN');
 
-    const evt = await client.query('SELECT is_active,ends_at,verifier_salt, reentry_policy, reentry_until FROM events WHERE id=$1 FOR UPDATE', [eventId]);
+    const evt = await client.query('SELECT verifier_salt, reentry_policy, reentry_until FROM events WHERE id=$1 FOR UPDATE', [eventId]);
     if (!evt.rows[0]) { await client.query('ROLLBACK'); return res.status(404).json({ ok: false, reason: 'event_not_found' }); }
-    const ev = evt.rows[0];if(!ev.is_active||(ev.ends_at&&Date.parse(ev.ends_at)<Date.now())){await client.query('ROLLBACK');return res.status(409).json({ok:false,reason:'event_closed'})}
+    const ev = evt.rows[0];
 
     const tRes = await client.query(
       `SELECT id, status FROM tickets WHERE id=$1 AND event_id=$2 AND token_jti=$3 FOR UPDATE`,
@@ -993,7 +984,7 @@ router.post('/debug/verify', requireLogin, async (req, res) => {
 function initCleanup() {
   try {
     const cron = require('node-cron');
-    if(require('../lib/jobs'))cron.schedule('15 3 * * *', async () => {
+    cron.schedule('15 3 * * *', async () => {
       try {
         await pool.query('DELETE FROM event_staff_invites WHERE expires_at < NOW()');
         await pool.query(

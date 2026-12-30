@@ -1,0 +1,340 @@
+
+<!DOCTYPE html>
+<html data-ia="public-data3" data-space="customer" data-foundation="base" lang="en-NG">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IA Café VTU – Buy Data</title>
+  <meta name="theme-color" content="#0ea5a0" />
+  <meta name="description" content="Buy affordable data bundles for MTN, Airtel, Glo, 9mobile, and Smile. Instant delivery, best prices." />
+
+  
+  
+  
+  
+
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
+<body>
+
+  <!-- Offcanvas slot -->
+  <div id="offcanvasSlot"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="toast-notification" role="alert" aria-live="assertive">
+    <div class="toast-icon">
+      <i class="bi bi-check-circle-fill"></i>
+    </div>
+    <div class="toast-content">
+      <div class="toast-title">Success</div>
+      <div class="toast-message">Your action was completed successfully.</div>
+    </div>
+    <button class="toast-close" onclick="hideToast()" aria-label="Close">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <div class="toast-progress"></div>
+  </div>
+
+  <main class="container-fluid px-3 pt-3">
+
+    <!-- Page Hero -->
+    <section class="page-hero">
+      <div class="page-hero-content">
+        <h2>
+          <i class="bi bi-wifi"></i>
+          Budget data
+        </h2>
+        <p>Get affordable data plans for all networks. Instant delivery, best prices guaranteed.</p>
+        <div class="hero-badges">
+          <div class="hero-badge">
+            <i class="bi bi-lightning-charge-fill"></i>
+            Instant Delivery
+          </div>
+          <div class="hero-badge">
+            <i class="bi bi-shield-check"></i>
+            Secure Payment
+          </div>
+          <div class="hero-badge">
+            <i class="bi bi-cash-coin"></i>
+            Best Prices
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Network Selection -->
+    <section class="network-section">
+      <div class="section-title">
+        <i class="bi bi-broadcast"></i>
+        Select Network
+      </div>
+      <div class="network-grid" id="networkGrid">
+        <button class="network-card mtn active" data-net-id="1" data-net-name="MTN" type="button">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">MTN</div>
+          <div class="network-name">MTN</div>
+          <div class="network-tag">Fast & reliable</div>
+        </button>
+        <button class="network-card airtel" data-net-id="4" data-net-name="Airtel" type="button">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">AIR</div>
+          <div class="network-name">Airtel</div>
+          <div class="network-tag">Great value</div>
+        </button>
+        <button class="network-card glo" data-net-id="2" data-net-name="Glo" type="button">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">GLO</div>
+          <div class="network-name">Glo</div>
+          <div class="network-tag">Affordable</div>
+        </button>
+        <button class="network-card nmobile" data-net-id="3" data-net-name="9mobile" type="button">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">9MB</div>
+          <div class="network-name">9mobile</div>
+          <div class="network-tag">Reliable</div>
+        </button>
+        <button class="network-card smile" data-net-id="5" data-net-name="Smile" type="button">
+          <div class="network-check"><i class="bi bi-check"></i></div>
+          <div class="network-logo">SMI</div>
+          <div class="network-name">Smile</div>
+          <div class="network-tag">4G LTE</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Search Section -->
+    <section class="search-section">
+      <div class="search-wrapper">
+        <div class="search-input-group" id="searchWrapper">
+          <i class="bi bi-search search-icon"></i>
+          <input type="text" id="searchInput" placeholder="Search plans (e.g. 1GB, 30 days, SME)..." />
+          <button class="clear-btn" id="clearSearchBtn" aria-label="Clear search"><i class="bi bi-x"></i></button>
+        </div>
+        <div class="plans-status" id="plansStatus">
+          <i class="bi bi-check-circle-fill"></i>
+          <span>Ready</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Type Filters -->
+    <div class="type-filters" id="typeFilters">
+      <button class="type-chip active" data-type="all">All Plans</button>
+      <button class="type-chip" data-type="sme">SME</button>
+      <button class="type-chip" data-type="gifting">Gifting</button>
+      <button class="type-chip" data-type="corporate">Corporate</button>
+      <button class="type-chip" data-type="direct">Direct</button>
+    </div>
+
+    <!-- Plans Section -->
+    <section class="plans-section">
+      <div class="section-title">
+        <i class="bi bi-grid-3x3-gap-fill"></i>
+        Available Plans
+        <span class="badge-count" id="plansCount">0</span>
+      </div>
+      <div class="plans-grid" id="plansGrid">
+        <!-- Skeleton loaders will be injected here -->
+      </div>
+    </section>
+
+    <!-- Recent Transactions -->
+    <section class="recent-section">
+      <div class="recent-header">
+        <h5>
+          <i class="bi bi-clock-history"></i>
+          Recent Purchases
+        </h5>
+        <a href="/transactions?type=data" class="view-all-link">
+          View All <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="tx-list" id="recentTx">
+        <!-- Transactions loaded here -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="navbar-bottom" aria-label="Primary">
+    <a href="/dashboard" class="nav-link" aria-label="Home"><i class="bi bi-house-door"></i>Home</a>
+    <a href="/task" class="nav-link" aria-label="Task"><i class="bi bi-list-task"></i>Task</a>
+    <a href="/transactions" class="nav-link" aria-label="Transactions"><i class="bi bi-clock-history"></i>History</a>
+    <a href="/profile" class="nav-link" aria-label="Profile"><i class="bi bi-person"></i>Profile</a>
+  </nav>
+
+  <!-- Floating Support Button -->
+  <a href="/support" class="support-btn" title="Contact Support" aria-label="Contact Support">
+    <i class="bi bi-chat-dots-fill"></i>
+  </a>
+
+  <!-- ======================================== -->
+  <!-- MODALS -->
+  <!-- ======================================== -->
+
+  <!-- Plan Details Modal -->
+  <div id="planDetailsModal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <div class="modal-hero-icon">
+          <i class="bi bi-wifi"></i>
+        </div>
+      </div>
+      <div class="modal-body">
+        <h4 class="modal-title" id="planTitle">Plan Details</h4>
+        <p class="modal-subtitle">Review the plan details below</p>
+        <div class="modal-details" id="planBody">
+          <!-- Plan details rendered here -->
+        </div>
+        <div class="modal-buttons">
+          <button class="modal-btn secondary" id="closePlanBtn">
+            <i class="bi bi-x-lg"></i> Close
+          </button>
+          <button class="modal-btn primary" id="selectPlanBtn">
+            <i class="bi bi-bag-check"></i> Select Plan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Purchase Modal -->
+  <div id="dataConfirmModal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets3.lottiefiles.com/packages/lf20_qp1q7mct.json"
+          style="width:120px;height:120px;margin:0 auto;"></lottie-player>
+      </div>
+      <div class="modal-body">
+        <h4 class="modal-title" id="confirmTitle">Confirm Purchase</h4>
+        <p class="modal-subtitle">Please verify the details below</p>
+        
+        <div class="modal-details" id="confirmDetails">
+          <!-- Confirm details rendered here -->
+        </div>
+
+        <div class="modal-input-group">
+          <label class="modal-input-label">
+            <i class="bi bi-telephone-fill"></i> Phone Number
+          </label>
+          <input type="tel" id="buyPhone" class="modal-input" placeholder="e.g. 08012345678" maxlength="11" inputmode="tel" autocomplete="tel" />
+        </div>
+
+        <div class="modal-error" id="buyError">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <span id="buyErrorText">Error message here</span>
+        </div>
+
+        <div class="modal-buttons">
+          <button class="modal-btn secondary" id="cancelConfirmBtn">
+            Cancel
+          </button>
+          <button class="modal-btn primary" id="proceedPinBtn">
+            <i class="bi bi-arrow-right"></i> Continue
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Modal -->
+  <div id="dataPinModal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets10.lottiefiles.com/packages/lf20_rsa8ecmy.json"
+          style="width:120px;height:120px;margin:0 auto;"></lottie-player>
+      </div>
+      <div class="modal-body">
+        <h4 class="modal-title" id="pinTitle">Enter Your PIN</h4>
+        <p class="modal-subtitle">Enter your 4-digit transaction PIN to confirm</p>
+
+        <div class="modal-input-group">
+          <input type="password" id="buyPin" class="modal-input pin-input" maxlength="4" inputmode="numeric" placeholder="••••" autocomplete="off" />
+        </div>
+
+        <div class="modal-error" id="pinErr">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <span id="pinErrText">Invalid PIN</span>
+        </div>
+
+        <div class="modal-buttons">
+          <button class="modal-btn secondary" id="cancelPinBtn">
+            Cancel
+          </button>
+          <button class="modal-btn primary" id="confirmBuyBtn">
+            <i class="bi bi-shield-lock-fill"></i> Confirm & Pay
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing Modal -->
+  <div id="processingModal" class="modal-overlay" aria-hidden="true" aria-live="polite">
+    <div class="modal-card">
+      <div class="modal-body modal-processing">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets9.lottiefiles.com/packages/lf20_usmfx6bp.json"></lottie-player>
+        <h5>Processing Your Order...</h5>
+        <p id="processingNote">Please wait while we confirm with the provider. Do not close this page.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="successModal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-hero success-hero">
+        <lottie-player autoplay mode="normal"
+          src="https://assets2.lottiefiles.com/packages/lf20_jbrw3hcz.json"
+          style="width:140px;height:140px;margin:0 auto;"></lottie-player>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <h4 class="modal-title" style="color:#16a34a;">Purchase Successful!</h4>
+        <p class="modal-subtitle" id="successMessage">Your data bundle has been delivered successfully.</p>
+        <div class="modal-details" id="successDetails">
+          <!-- Success details -->
+        </div>
+        <div class="modal-buttons" style="margin-top:24px;">
+          <button class="modal-btn primary" id="closeSuccessBtn" style="background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 8px 24px rgba(22,163,74,0.35);">
+            <i class="bi bi-check-lg"></i> Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/studio/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="/js/common.js" defer></script>
+  <script src="/js/data-247.js" defer></script>
+</body>
+</html>

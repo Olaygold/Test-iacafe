@@ -1,44 +1,90 @@
-<!doctype html>
-<html class="atlas front public-resettoken studio-kit" lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <meta name="referrer" content="no-referrer" />
-    <title>Choose a new password · IA CAFÉ</title>
-    <link rel="icon" href="/icons/icon-192x192.png" />
 
-    <script defer src="/js/account.js"></script>
-    <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+<!DOCTYPE html>
+<html data-ia="public-resettoken" data-space="auth" data-foundation="base" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reset Password – IA Café VTU</title>
+
+  
+  
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
-  <body class="studio access">
-    <header class="frontbar"><div><a class="cafe-logo" href="/"><img width="36" height="36" alt="" src="/images/cafe.svg">IA Café</a><nav aria-label="Website"><a href="/#services">Services</a><a href="/pricing">Pricing</a><a href="/about">About us</a><a href="/developer">Developers</a></nav><a class="frontlogin" href="/login">Sign in</a><a class="frontcta" href="/register">Sign up</a><details><summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></summary><div><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/about">About us</a><a href="/developer">Developer API</a><a href="/terms">Terms &amp; privacy</a><a href="/dashboard">Open wallet →</a></div></details></div></header>
-    <div class="access-wrap"><div class="access-art"><strong>A fresh start.</strong></div><main class="account">
-      <h1>Choose a new password</h1>
-      <p>Use a password you don’t use on another website.</p>
-      <p id="feedback" role="alert"></p>
-      <form method="post" id="accountForm" action="" data-reset="true">
-        <label for="password">Password · 10 characters minimum</label>
-        <div class="password">
-          <input
-            type="password"
-            id="password"
-            name="password"
-            required
-            autocomplete="new-password"
-            minlength="10"
-          /><button id="reveal" type="button">Show</button>
-        </div>
-        <label
-          >Confirm password<input
-            type="password"
-            name="confirmation"
-            autocomplete="new-password"
-            required /></label
-        ><button type="submit" class="primary">Update password</button>
-      </form>
-      <div class="secondary"><a id="alternate" href="/login">Back to sign in</a></div>
-    </main></div>
-  <footer class="web-end"><a href="/">IA Café</a><a href="/#faq">FAQ</a><a href="/about#contact">Contact</a><a href="/terms#privacy">Privacy</a><a href="/terms#refunds">Refunds</a></footer></body>
+<body class="auth-page">
+  <canvas id="bgParticles" aria-hidden="true"></canvas>
+  <div class="bg-orbs" aria-hidden="true">
+    <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+  </div>
+
+  <header class="header-min">
+    <div class="container d-flex justify-content-between align-items-center">
+      <a class="brand" href="/" aria-label="IA Café VTU">
+        <img src="/logo.png" alt="IA Café logo" width="28" height="28" />
+        <span>IA Café VTU</span>
+      </a>
+      <nav class="header-links d-none d-sm-block">
+        <a href="/login">Login</a>
+        <a href="/register">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="auth-wrap container">
+      <section class="auth-card reveal-up max-w-500" id="resetCard" tabindex="-1">
+        <h2 class="mb-2">Reset Password</h2>
+        <p class="small-muted mb-3">Enter and confirm your new password.</p>
+
+        <form id="resetForm" novalidate>
+          <div class="mb-3">
+            <label for="password" class="form-label">New Password</label>
+            <div class="input-group">
+              <input class="form-control" id="password" type="password" placeholder="Enter new password" autocomplete="new-password" minlength="6" required />
+              <span class="input-group-text" id="togglePwd" aria-label="Show password" role="button"><i class="bi bi-eye"></i></span>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="confirmPassword" class="form-label">Confirm Password</label>
+            <div class="input-group">
+              <input class="form-control" id="confirmPassword" type="password" placeholder="Confirm password" autocomplete="new-password" minlength="6" required />
+              <span class="input-group-text" id="togglePwd2" aria-label="Show password" role="button"><i class="bi bi-eye"></i></span>
+            </div>
+          </div>
+
+          <button id="resetBtn" class="btn-brand ripple" type="submit">
+            <i class="bi bi-arrow-repeat me-1"></i> Reset Password
+          </button>
+
+          <p class="mt-3 links"><a href="/login">&larr; Back to Login</a></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast-floating hidden"></div>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <div id="successOverlay" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-hero mb-2 d-flex align-items-center justify-content-center" style="position:relative;">
+        <canvas id="ringsCanvas" width="160" height="160" style="position:absolute; inset:0; margin:auto;"></canvas>
+        <i class="bi bi-check-circle-fill text-white fs-1" style="position:relative;"></i>
+      </div>
+      <h5 class="mb-1">Congratulations 🎉</h5>
+      <p class="small-muted mb-3">Your password has been reset successfully.</p>
+      <div class="d-flex gap-2 justify-content-end">
+        <a href="/login" class="btn btn-brand ripple">Go to Login</a>
+      </div>
+    </div>
+  </div>
+  
+  <div id="toast" class="toast-floating hidden"></div>
+
+  
+  <script defer src="/js/reset.js"></script>
+</body>
 </html>

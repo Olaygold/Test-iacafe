@@ -15,10 +15,7 @@
   // Toast helper (shared look)
   const toastEl = document.getElementById('toastx');
   function toast(msg='Copied', t=1400){
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.style.display = 'block';
-    setTimeout(()=>{ toastEl.style.display = 'none'; }, t);
+    CafeUI.notify(msg ?? '', 'info');
   }
 
   // Time greeting + year

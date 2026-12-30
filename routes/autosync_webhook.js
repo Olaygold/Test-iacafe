@@ -147,7 +147,7 @@ async function settleApi(event, status, reference, requestRef, eventAmount) {
 
   const saved = await updateStatus(row.uid, row.request_id, "completed-api", {
     ...meta,
-    provider: 'autosync',
+    provider: "vtu",
     settlement: "webhook",
     provider_reference: reference,
     token: token || readToken(meta.token),

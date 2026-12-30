@@ -1,11 +1,11 @@
 
 // file: /js/fund-wallet.js
 document.addEventListener('DOMContentLoaded', () => {
-
+  
   // ============================================
   // ELEMENT REFERENCES
   // ============================================
-
+  
   // Paga Elements
   const pagaStatus = document.getElementById('pagaStatus');
   const pagaAccountDisplay = document.getElementById('pagaAccountDisplay');
@@ -37,8 +37,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabPanels = document.querySelectorAll('.tab-panel');
 
   // Brand/Support Info
-  const SUPPORT = {
-    brand: 'IA Café VTU',
+  const SUPPORT = { 
+    brand: 'IA Café VTU', 
     waNumber: '2348156108288',
     accNo: '8156108288',
     accName: 'ISRAEL OLAYINKA'
@@ -47,45 +47,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // TOAST NOTIFICATION SYSTEM
   // ============================================
-
+  
   function showToast(message, type = 'success', title = null) {
-    if (!toastEl) {
-      // Fallback to Common.toast if available
-      if (typeof Common !== 'undefined' && Common.toast) {
-        Common.toast(message, type);
-      }
-      return;
-    }
-
-    const icons = {
-      success: 'bi-check-circle-fill',
-      error: 'bi-exclamation-circle-fill',
-      warning: 'bi-exclamation-triangle-fill',
-      info: 'bi-info-circle-fill'
-    };
-
-    const titles = {
-      success: 'Success',
-      error: 'Error',
-      warning: 'Warning',
-      info: 'Info'
-    };
-
-    const iconEl = toastEl.querySelector('.toast-icon i');
-    const titleEl = toastEl.querySelector('.toast-title');
-    const msgEl = toastEl.querySelector('.toast-message');
-
-    toastEl.classList.remove('success', 'error', 'warning', 'info');
-    toastEl.classList.add(type);
-
-    if (iconEl) iconEl.className = `bi ${icons[type] || icons.info}`;
-    if (titleEl) titleEl.textContent = title || titles[type] || 'Notification';
-    if (msgEl) msgEl.textContent = message;
-
-    toastEl.classList.add('show');
-
-    clearTimeout(window.toastTimer);
-    window.toastTimer = setTimeout(() => hideToast(), 4000);
+    CafeUI.notify(message ?? '', type, title);
   }
 
   function hideToast() {
@@ -98,15 +62,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // UTILITY FUNCTIONS
   // ============================================
-
+  
   const fmtN = n => '₦' + Number(n || 0).toLocaleString();
-
+  
   function showProcessing(msg, title) {
     if (window.UI?.showProcessing) {
       UI.showProcessing(msg, title);
     }
   }
-
+  
   function hideProcessing() {
     if (window.UI?.hideProcessing) {
       UI.hideProcessing();
@@ -140,12 +104,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // TAB NAVIGATION
   // ============================================
-
+  
   function initTabs() {
     tabBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         const tabId = btn.getAttribute('data-tab');
-
+        
         // Update buttons
         tabBtns.forEach(b => {
           b.classList.remove('active');
@@ -158,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tabPanels.forEach(panel => {
           panel.classList.remove('active');
         });
-
+        
         const targetPanel = document.getElementById(`panel-${tabId}`);
         if (targetPanel) {
           targetPanel.classList.add('active');
@@ -170,12 +134,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // LOAD USER DATA & BALANCE
   // ============================================
-
+  
   async function loadUserData() {
     try {
       const r = await fetch('/api/dashboard', { credentials: 'include' });
       const d = await r.json();
-
+      
       if (!d.success) throw new Error('Failed to load user data');
 
       // Store user data
@@ -216,10 +180,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     } catch (e) {
       console.error('Error loading user data:', e);
-
+      
       const userNameHeader = document.getElementById('userNameHeader');
       if (userNameHeader) userNameHeader.textContent = 'Welcome';
-
+      
       const walletHeader = document.getElementById('walletHeader');
       if (walletHeader) walletHeader.textContent = fmtN(0);
 
@@ -230,10 +194,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // LOAD FEE METADATA
   // ============================================
-
+  
   async function loadFeeMeta() {
-    let meta=null;
-
+    let meta = { paga_pct: 1.0, palmpay_pct: 1.0, safehaven_pct: 0.9 };
+    
     try {
       const r = await fetch('/api/fund/fee-meta', { credentials: 'include' });
       const d = await r.json();
@@ -242,7 +206,6 @@ document.addEventListener('DOMContentLoaded', () => {
       console.error('Error loading fee meta:', e);
     }
 
-    if(!meta){for(const el of [pagaFeeBadge,palmpayFeeBadge,safehavenFeeBadge])if(el)el.textContent='Fee unavailable — check before transferring';return;}
     if (pagaFeeBadge) pagaFeeBadge.textContent = `~${meta.paga_pct}% fee`;
     if (palmpayFeeBadge) palmpayFeeBadge.textContent = `~${meta.palmpay_pct}% fee`;
     if (safehavenFeeBadge) safehavenFeeBadge.textContent = `~${meta.safehaven_pct}% fee`;
@@ -251,10 +214,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // RENDER VIRTUAL ACCOUNT (New Design)
   // ============================================
-
+  
   function renderAccountCard(container, acc) {
     if (!container) return;
-
+    
     container.innerHTML = `
       <div class="va-account">
         <div class="va-account-row">
@@ -297,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // RENDER DYNAMIC ACCOUNT (One-Time)
   // ============================================
-
+  
   function renderDynamicAccount(container, acc) {
     if (!container) return;
 
@@ -305,16 +268,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const expiresIn = acc.expires_in || '30 minutes';
 
     container.innerHTML = `
-      <div class="va-account" data-ui="sd397dcf0">
+      <div class="va-account" style="border: 2px solid var(--accent); background: rgba(245,158,11,0.08);">
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <span class="badge" data-ui="s61acc0f3">
+          <span class="badge" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; padding: 6px 12px; border-radius: 8px; font-weight: 700;">
             <i class="bi bi-lightning-charge-fill me-1"></i> One-Time Account
           </span>
-          <span class="badge" data-ui="s5cde1362">
+          <span class="badge" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 8px;">
             ${escapeHtml(acc.bank_name)}
           </span>
         </div>
-
+        
         <div class="va-account-row">
           <span class="va-account-label">Account Name</span>
           <span class="va-account-value">${escapeHtml(acc.account_name)}</span>
@@ -330,16 +293,16 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="va-account-row">
           <span class="va-account-label">Amount to Pay (Exact)</span>
-          <span class="va-account-value" data-ui="s8ef20de0">₦${amount.toLocaleString()}</span>
+          <span class="va-account-value" style="color: #22c55e; font-size: 1.3rem;">₦${amount.toLocaleString()}</span>
         </div>
-
-        <div data-ui="sef02c43a">
-          <div data-ui="s45285e8d">
-            <i class="bi bi-exclamation-triangle-fill" data-ui="s4786bcbd"></i>
+        
+        <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 14px; margin-top: 16px;">
+          <div style="display: flex; align-items: flex-start; gap: 10px;">
+            <i class="bi bi-exclamation-triangle-fill" style="color: #ef4444; font-size: 1.2rem; flex-shrink: 0;"></i>
             <div>
-              <div data-ui="sf5e70b5f">Important</div>
-              <div data-ui="sb015e9ff">
-                Pay exactly <strong data-ui="sb68d4967">₦${amount.toLocaleString()}</strong> within <strong data-ui="sb68d4967">${expiresIn}</strong>.
+              <div style="font-weight: 700; color: #ef4444; margin-bottom: 4px;">Important</div>
+              <div style="font-size: 0.85rem; color: var(--text-muted);">
+                Pay exactly <strong style="color: var(--accent);">₦${amount.toLocaleString()}</strong> within <strong style="color: var(--accent);">${expiresIn}</strong>. 
                 This account expires after one use or when time runs out.
               </div>
             </div>
@@ -375,12 +338,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // UPDATE STATUS DISPLAY
   // ============================================
-
+  
   function setStatus(element, type, message) {
     if (!element) return;
-
+    
     element.classList.remove('loading', 'success', 'error');
-
+    
     const icons = {
       loading: 'bi-arrow-repeat',
       success: 'bi-check-circle-fill',
@@ -402,7 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // LOAD VIRTUAL ACCOUNTS
   // ============================================
-
+  
   async function loadVirtualAccounts() {
     setStatus(pagaStatus, 'loading', 'Loading account details...');
     setStatus(palmpayStatus, 'loading', 'Loading account details...');
@@ -410,9 +373,9 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const r = await fetch('/api/fund/get-va', { cache: 'no-store', credentials: 'include' });
       const d = await r.json();
-
+      
       const all = Array.isArray(d.accounts) ? d.accounts : [];
-
+      
       // Filter by provider
       const paga = all.filter(x => x.bank_name === 'Paga');
       const palmpay = all.filter(x => (x.bank_name || '').toLowerCase().includes('palmpay'));
@@ -449,7 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // GENERATE PAGA ACCOUNT
   // ============================================
-
+  
   btnGeneratePaga?.addEventListener('click', async () => {
     setButtonLoading(btnGeneratePaga, true, 'Generating...');
     showProcessing('Generating your Paga virtual account...');
@@ -480,7 +443,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // GENERATE PALMPAY ACCOUNT
   // ============================================
-
+  
   btnGeneratePalmpay?.addEventListener('click', async () => {
     setButtonLoading(btnGeneratePalmpay, true, 'Generating...');
     showProcessing('Generating your PalmPay virtual account...');
@@ -511,7 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // GENERATE SAFEHAVEN DYNAMIC ACCOUNT
   // ============================================
-
+  
   btnGenerateSafehaven?.addEventListener('click', async () => {
     const amount = parseFloat(safehavenAmountInput?.value || '0');
 
@@ -561,7 +524,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ============================================
   // MANUAL FUNDING SECTION
   // ============================================
-
+  
   function setupManualFunding() {
     const copyBtn = document.getElementById('btnCopyMFAcc');
     const btnWA = document.getElementById('btnManualWA');
@@ -583,9 +546,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const uid = window.CUR_USER?.uid || 'Unknown';
       const fullName = window.CUR_USER?.full_name || 'Unknown';
       const userPhone = document.getElementById('mfPhone')?.value
-        || window.CUR_USER?.phone
-        || window.CUR_USER?.phone_number
-        || window.CUR_USER?.msisdn
+        || window.CUR_USER?.phone 
+        || window.CUR_USER?.phone_number 
+        || window.CUR_USER?.msisdn 
         || '';
 
       const channel = document.getElementById('mfChannel')?.value || '';
@@ -680,7 +643,7 @@ Please credit my wallet once confirmed. Thank you! 🙏`;
   // ============================================
   // COPY UID FROM DRAWER
   // ============================================
-
+  
   document.addEventListener('click', async (e) => {
     if (e.target && e.target.id === 'copyUID') {
       const uid = document.getElementById('userUIDDrawer')?.textContent || '';
@@ -693,14 +656,14 @@ Please credit my wallet once confirmed. Thank you! 🙏`;
   // ============================================
   // GREETING TEXT
   // ============================================
-
+  
   function setGreeting() {
     const greetingEl = document.getElementById('greetingText');
     if (!greetingEl) return;
 
     const hour = new Date().getHours();
     let greeting = 'Good day!';
-
+    
     if (hour < 12) greeting = 'Good morning! ☀️';
     else if (hour < 17) greeting = 'Good afternoon! 🌤️';
     else greeting = 'Good evening! 🌙';
@@ -711,7 +674,7 @@ Please credit my wallet once confirmed. Thank you! 🙏`;
   // ============================================
   // INITIALIZE
   // ============================================
-
+  
   async function init() {
     // Set greeting
     setGreeting();

@@ -1,3 +1,1030 @@
-<!doctype html><html class="atlas public-docs-betting studio-kit" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Betting API unavailable · IA CAFÉ</title>  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head><body class="studio guide"><header><div class="wrap bar"><a class="mark" href="/">IA CAFÉ</a><a href="/dashboard">Dashboard</a></div></header><main class="wrap" data-ui="s36c26fcb"><h1>Betting API unavailable</h1><section class="ia-closed"><strong>Not accepting orders</strong><h2>Remove this option from checkout</h2><p>Purchase and verification are unavailable. Do not queue retries. For an earlier payment, look up the original request ID before contacting support.</p><nav aria-label="Next steps"><a class="a-btn " href="/docs/orders">Order lookup</a><a class="a-btn line" href="/support">Get help</a></nav></section></main></body></html>
+
+<!DOCTYPE html>
+<html data-ia="public-docs-betting" data-space="docs" data-foundation="docs" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Betting API - IA-Café Documentation</title>
+    
+    
+    
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
+<body data-page="betting">
+    <!-- Sidebar -->
+    <div id="sidebarContainer"></div>
+
+    <main class="main">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/developer">Docs</a>
+            <span>/</span>
+            <a href="/developer#endpoints">Endpoints</a>
+            <span>/</span>
+            <span class="current">Betting</span>
+        </div>
+
+        <!-- Header -->
+        <header class="page-header">
+            <h1 class="page-title">🎮 Betting API</h1>
+            <p class="page-subtitle">
+                Fund betting wallets for major Nigerian betting platforms instantly.
+                Supports Bet9ja, BetKing, NairaBet, 1xBet, BetWay and more.
+                Always verify the customer account before charging to avoid funding the wrong betting wallet.
+            </p>
+        </header>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- QUICK OVERVIEW                                  -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">📊 Quick Overview</h2>
+            <div class="cards-grid">
+                <div class="info-card">
+                    <div class="info-card-icon">🏆</div>
+                    <h3 class="info-card-title">13 Platforms</h3>
+                    <p class="info-card-text">All major supported Nigerian betting platforms in one endpoint</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">🛡️</div>
+                    <h3 class="info-card-title">Verify First</h3>
+                    <p class="info-card-text">Confirm customer name before any wallet deduction</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">💰</div>
+                    <h3 class="info-card-title">₦100 – ₦100,000</h3>
+                    <p class="info-card-text">Flexible funding amount per transaction</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-icon">🔔</div>
+                    <h3 class="info-card-title">Webhook Updates</h3>
+                    <p class="info-card-text">Track final status reliably with transaction webhooks</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- COMMISSION / CHARGES                            -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">💰 Commission &amp; Charges</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Meaning</th>
+                            <th>Example</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">amount</code></td>
+                            <td>The full amount the betting account will receive</td>
+                            <td>₦1,000</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">discount</code></td>
+                            <td>Your savings / commission on the transaction</td>
+                            <td>₦15.00</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">amount_charged</code></td>
+                            <td>The actual amount deducted from your wallet</td>
+                            <td>₦985.00</td>
+                        </tr>
+                        <tr>
+                            <td>Betting account credited</td>
+                            <td>The user still receives the full requested funding amount</td>
+                            <td>₦1,000</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-info" style="margin-top:16px;">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>
+                    <strong>How discount works:</strong>
+                    If the user funds <strong>₦1,000</strong> and the platform discount is <strong>1.5%</strong>,
+                    the betting account receives <strong>₦1,000</strong> but your wallet is charged only <strong>₦985</strong>.
+                    The <strong>₦15</strong> difference is your margin.
+                </div>
+            </div>
+
+            <div class="alert alert-warning" style="margin-top:16px;">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    <strong>Important:</strong>
+                    Discount rates are configured server-side by IA-Café admin.
+                    If no rate is configured, the discount may be <strong>0%</strong>.
+                    Contact support if you need the current rate per platform.
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- HOW IT WORKS                                    -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🔄 How It Works</h2>
+            <div class="flow-steps">
+                <div class="flow-step">
+                    <div class="flow-step-num">1</div>
+                    <div class="flow-step-body">
+                        <h4>Verify Account</h4>
+                        <p>
+                            Call <code class="inline-code">POST /devapi/v1/verify-customer</code>
+                            with the betting account ID and betting platform.
+                            The API checks if the account exists and returns the account holder name.
+                            <strong>No wallet charge happens in this step.</strong>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-step-num">2</div>
+                    <div class="flow-step-body">
+                        <h4>Confirm With User</h4>
+                        <p>
+                            Show the returned customer name to the user before charging.
+                            Example: <em>“Fund Bet9ja for <strong>John Doe</strong> — ₦1,000?”</em>
+                            This helps prevent wrong-account funding.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-step-num">3</div>
+                    <div class="flow-step-body">
+                        <h4>Fund Betting Wallet</h4>
+                        <p>
+                            After the user confirms, call
+                            <code class="inline-code">POST /devapi/v1/betting</code>
+                            with a unique <code class="inline-code">request_id</code>, account ID, platform and amount.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flow-step flow-step-success">
+                    <div class="flow-step-num">✓</div>
+                    <div class="flow-step-body">
+                        <h4>Track Final Status</h4>
+                        <p>
+                            Listen for webhook event
+                            <code class="inline-code">transaction.status_changed</code>.
+                            If status is <code class="inline-code">completed-api</code>, the funding succeeded.
+                            If status is <code class="inline-code">refunded-api</code>, the wallet has been restored.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-success" style="margin-top:20px;">
+                <i class="bi bi-lightning-charge-fill"></i>
+                <div>
+                    <strong>Best Practice:</strong>
+                    Always verify first, always show the verified customer name to the user,
+                    and never retry a transaction that returns <code class="inline-code">processing</code>
+                    until your webhook confirms the final result.
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- SUPPORTED PLATFORMS                             -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🎯 Supported Betting Platforms</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Platform</th>
+                            <th>service_id</th>
+                            <th>Also Accepted As</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>1xBet</strong></td><td><code class="inline-code">1xBet</code></td><td><code class="inline-code">1xbet</code></td></tr>
+                        <tr><td><strong>BangBet</strong></td><td><code class="inline-code">BangBet</code></td><td><code class="inline-code">bangbet</code></td></tr>
+                        <tr><td><strong>Bet9ja</strong></td><td><code class="inline-code">Bet9ja</code></td><td><code class="inline-code">bet9ja</code></td></tr>
+                        <tr><td><strong>BetKing</strong></td><td><code class="inline-code">BetKing</code></td><td><code class="inline-code">betking</code></td></tr>
+                        <tr><td><strong>BetLand</strong></td><td><code class="inline-code">BetLand</code></td><td><code class="inline-code">betland</code></td></tr>
+                        <tr><td><strong>BetLion</strong></td><td><code class="inline-code">BetLion</code></td><td><code class="inline-code">betlion</code></td></tr>
+                        <tr><td><strong>BetWay</strong></td><td><code class="inline-code">BetWay</code></td><td><code class="inline-code">betway</code></td></tr>
+                        <tr><td><strong>CloudBet</strong></td><td><code class="inline-code">CloudBet</code></td><td><code class="inline-code">cloudbet</code></td></tr>
+                        <tr><td><strong>LiveScoreBet</strong></td><td><code class="inline-code">LiveScoreBet</code></td><td><code class="inline-code">livescorebet</code></td></tr>
+                        <tr><td><strong>MerryBet</strong></td><td><code class="inline-code">MerryBet</code></td><td><code class="inline-code">merrybet</code></td></tr>
+                        <tr><td><strong>NaijaBet</strong></td><td><code class="inline-code">NaijaBet</code></td><td><code class="inline-code">naijabet</code></td></tr>
+                        <tr><td><strong>NairaBet</strong></td><td><code class="inline-code">NairaBet</code></td><td><code class="inline-code">nairabet</code></td></tr>
+                        <tr><td><strong>SupaBet</strong></td><td><code class="inline-code">SupaBet</code></td><td><code class="inline-code">supabet</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-info" style="margin-top:16px;">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>
+                    <strong>Case-insensitive:</strong>
+                    <code class="inline-code">Bet9ja</code>, <code class="inline-code">bet9ja</code>
+                    and <code class="inline-code">BET9JA</code> are treated the same.
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ALL ENDPOINTS TABLE                             -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🗂️ All Endpoints</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th>Endpoint</th>
+                            <th>Auth</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><code class="inline-code">/devapi/v1/verify-customer</code></td>
+                            <td>Required</td>
+                            <td>Verify betting account and return customer name</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><code class="inline-code">/devapi/v1/betting</code></td>
+                            <td>Required</td>
+                            <td>Fund betting account after verification / confirmation</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ENDPOINT 1: VERIFY CUSTOMER                     -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🔍 Step 1 — POST /verify-customer</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
+                Verify a betting account before funding it.
+                This confirms the account exists on the selected platform and returns the customer name.
+                <strong>No wallet charge is made during verification.</strong>
+            </p>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/verify-customer</span>
+            </div>
+
+            <h3 style="margin:20px 0 12px;">Request Body</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Accepted Aliases</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">customer_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>account_id, user_id</td>
+                            <td>The betting account ID or username from the user's betting app profile</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">service_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>provider, platform</td>
+                            <td>The betting platform to verify against</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/verify-customer" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer_id": "12345678",
+    "service_id": "Bet9ja"
+  }'</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — Verified Successfully</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "success": true,
+  "code": "success",
+  "message": "Bet9ja customer verified",
+  "service_type": "betting",
+  "service_id": "Bet9ja",
+  "service_name": "Bet9ja",
+  "data": {
+    "customer_id": "12345678",
+    "customer_name": "John Doe",
+    "customer_address": null,
+    "customer_phone": null,
+    "extra": {}
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — Customer Not Found</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "success": false,
+  "error": {
+    "code": "customer_not_found",
+    "message": "Betting account ID not found. Please check and retry."
+  },
+  "customer_id": "12345678",
+  "service_id": "Bet9ja",
+  "hint": "Double-check your betting account ID. It is usually found in your betting app profile."
+}</pre>
+                </div>
+            </div>
+
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    <strong>Do not fund if verify fails:</strong>
+                    If verification returns <code class="inline-code">customer_not_found</code>,
+                    stop there and ask the user to check the account ID in their betting app.
+                </div>
+            </div>
+
+            <div class="alert alert-info" style="margin-top:16px;">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>
+                    <strong>Recommended confirmation message:</strong>
+                    Show the returned name to the user like this:
+                    <em>“Fund Bet9ja for <strong>John Doe</strong> — ₦1,000?”</em>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ENDPOINT 2: FUND BETTING                        -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">💸 Step 2 — POST /betting</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
+                Fund a betting account after successful verification and user confirmation.
+                Use a unique <code class="inline-code">request_id</code> for every transaction.
+            </p>
+
+            <div class="endpoint-box">
+                <span class="method method-post">POST</span>
+                <span class="endpoint-url">/devapi/v1/betting</span>
+            </div>
+
+            <h3 style="margin:20px 0 12px;">Request Body</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Aliases</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">request_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>requestId, ref</td>
+                            <td>Your unique transaction reference. Maximum 50 characters. Must not be reused.</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">customer_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>customerId, user_id, account_id, betting_id</td>
+                            <td>The betting account ID or username to fund. Minimum 3 characters.</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">service_id</code></td>
+                            <td>string</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>serviceId, provider, platform</td>
+                            <td>The betting platform to fund</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">amount</code></td>
+                            <td>number</td>
+                            <td><span class="required">Yes</span></td>
+                            <td>amt</td>
+                            <td>Funding amount in Naira. Minimum ₦100, maximum ₦100,000.</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">skip_verify</code></td>
+                            <td>boolean</td>
+                            <td><span class="optional">Optional</span></td>
+                            <td>—</td>
+                            <td>Set to <code class="inline-code">true</code> only if you already verified separately. Not recommended for normal use.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    <strong>About <code class="inline-code">request_id</code>:</strong>
+                    This must be unique per transaction.
+                    If you reuse an old value, the API will return
+                    <code class="inline-code">409 duplicate_transaction</code>
+                    and the new request will not be processed.
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">cURL</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/betting" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "request_id": "bet_20240101_abc123",
+    "customer_id": "12345678",
+    "service_id": "Bet9ja",
+    "amount": 1000
+  }'</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">JavaScript (fetch)</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>const response = await fetch('https://iacafe.com.ng/devapi/v1/betting', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_KEY',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    request_id: 'bet_20240101_abc123',
+    customer_id: '12345678',
+    service_id: 'Bet9ja',
+    amount: 1000
+  })
+});
+
+const data = await response.json();
+console.log(data);</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — Success</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "success": true,
+  "status": "completed",
+  "message": "ORDER COMPLETED",
+  "data": {
+    "order_id": 12349,
+    "customer_id": "12345678",
+    "customer_name": "John Doe",
+    "betting_platform": "Bet9ja",
+    "amount": 1000,
+    "amount_charged": "985.00",
+    "discount": "15.00",
+    "initial_balance": "5000.00",
+    "final_balance": "4015.00",
+    "request_id": "bet_20240101_abc123"
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — Processing / Pending</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "success": true,
+  "status": "processing",
+  "message": "Transaction is being processed",
+  "data": {
+    "order_id": 12349,
+    "customer_id": "12345678",
+    "betting_platform": "Bet9ja",
+    "amount": 1000,
+    "amount_charged": "985.00",
+    "request_id": "bet_20240101_abc123",
+    "note": "You will be notified via webhook once confirmed. Do NOT retry."
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Response — Provider Failed</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "success": false,
+  "error": {
+    "code": "provider_failed",
+    "message": "Provider declined the transaction"
+  },
+  "order_id": 12349,
+  "request_id": "bet_20240101_abc123",
+  "refunded": true,
+  "hint": "Check your betting account ID and try again"
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- WEBHOOKS                                        -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🔔 Webhook Events</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
+                Betting transactions emit the same webhook events as other IA-Café services.
+                Webhooks are the most reliable way to track the final outcome.
+            </p>
+
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">transaction.created</h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Payload</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "event": "transaction.created",
+  "order_id": 12349,
+  "request_id": "bet_20240101_abc123",
+  "category": "betting",
+  "service_id": "Bet9ja",
+  "product_name": "Betting",
+  "customer_id": "12345678",
+  "amount": 1000,
+  "amount_charged": 985,
+  "discount": 15,
+  "balance_before": 5000,
+  "balance_after": 4015,
+  "timestamp": "2024-01-01T00:00:00.000Z"
+}</pre>
+                </div>
+            </div>
+
+            <h3 style="margin:24px 0 14px;color:var(--text-strong);">transaction.status_changed</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Meaning</th>
+                            <th>Wallet</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="inline-code">processing-api</code></td>
+                            <td>Transaction submitted and awaiting provider confirmation</td>
+                            <td>⏳ Held</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">completed-api</code></td>
+                            <td>Betting account funded successfully</td>
+                            <td>✅ Deducted</td>
+                        </tr>
+                        <tr>
+                            <td><code class="inline-code">refunded-api</code></td>
+                            <td>Funding failed and wallet has been restored</td>
+                            <td>↩️ Restored</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Completed Webhook</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "event": "transaction.status_changed",
+  "order_id": 12349,
+  "request_id": "bet_20240101_abc123",
+  "status": "completed-api",
+  "category": "betting",
+  "service_id": "Bet9ja",
+  "customer_id": "12345678",
+  "amount": 1000,
+  "amount_charged": 985,
+  "discount": 15,
+  "provider": "vtu",
+  "timestamp": "2024-01-01T00:00:05.000Z"
+}</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Refunded Webhook</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "event": "transaction.status_changed",
+  "order_id": 12349,
+  "request_id": "bet_20240101_abc123",
+  "status": "refunded-api",
+  "category": "betting",
+  "service_id": "Bet9ja",
+  "customer_id": "12345678",
+  "amount": 1000,
+  "amount_charged": 985,
+  "refund_reason": "provider_failed",
+  "refunded_amount": 985,
+  "balance_before_refund": 4015,
+  "balance_after_refund": 5000,
+  "timestamp": "2024-01-01T00:00:08.000Z"
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- ERROR CODES                                     -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">⚠️ Error Codes &amp; What They Mean</h2>
+
+            <div class="alert alert-warning" style="margin-bottom:24px;">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    <strong>Important:</strong>
+                    A pending or timeout response does not always mean failure.
+                    If the provider response is unclear, the transaction may stay in
+                    <code class="inline-code">processing</code> while final confirmation is being checked.
+                    <strong>Do not retry while it is pending.</strong>
+                </div>
+            </div>
+
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">🔴 Validation Errors (Your Request)</h3>
+            <div class="table-wrapper" style="margin-bottom:28px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HTTP</th>
+                            <th>error.code</th>
+                            <th>What it means</th>
+                            <th>How to fix</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code class="inline-code">400</code></td><td><code class="inline-code">missing_fields</code></td><td>Required field(s) not sent</td><td>Check request body and include all required fields</td></tr>
+                        <tr><td><code class="inline-code">400</code></td><td><code class="inline-code">invalid_service_id</code></td><td>Platform not recognised</td><td>Use one of the supported betting platform IDs</td></tr>
+                        <tr><td><code class="inline-code">400</code></td><td><code class="inline-code">invalid_amount</code></td><td>Amount is not a valid positive number</td><td>Send a numeric value such as <code class="inline-code">1000</code></td></tr>
+                        <tr><td><code class="inline-code">400</code></td><td><code class="inline-code">below_minimum_amount</code></td><td>Amount is less than ₦100</td><td>Use at least ₦100</td></tr>
+                        <tr><td><code class="inline-code">400</code></td><td><code class="inline-code">above_maximum_amount</code></td><td>Amount exceeds ₦100,000</td><td>Use ₦100,000 or less</td></tr>
+                        <tr><td><code class="inline-code">400</code></td><td><code class="inline-code">invalid_customer_id</code></td><td>Betting account ID is too short</td><td>Use a valid account ID or username with at least 3 characters</td></tr>
+                        <tr><td><code class="inline-code">404</code></td><td><code class="inline-code">customer_not_found</code></td><td>Account does not exist on that platform</td><td>Ask the user to check their account ID in the betting app</td></tr>
+                        <tr><td><code class="inline-code">409</code></td><td><code class="inline-code">duplicate_transaction</code></td><td>request_id already used</td><td>Generate a new unique request ID</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">🟠 Provider / Transaction Outcome Errors</h3>
+            <div class="table-wrapper" style="margin-bottom:28px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HTTP</th>
+                            <th>error.code</th>
+                            <th>What it means</th>
+                            <th>What to do</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code class="inline-code">202</code></td><td><code class="inline-code">provider_timeout</code></td><td>Provider response is unclear and transaction is being verified</td><td>Do not retry. Wait for the webhook result.</td></tr>
+                        <tr><td><code class="inline-code">422</code></td><td><code class="inline-code">provider_failed</code></td><td>Provider clearly declined the transaction</td><td>Wallet is refunded. Ask user to check details and retry if needed.</td></tr>
+                        <tr><td><code class="inline-code">503</code></td><td><code class="inline-code">provider_unavailable</code></td><td>Provider is not configured or unavailable</td><td>Try later or contact IA-Café support</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">🔑 Authentication &amp; Server Errors</h3>
+            <div class="table-wrapper" style="margin-bottom:28px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HTTP</th>
+                            <th>error.code</th>
+                            <th>What it means</th>
+                            <th>How to fix</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code class="inline-code">401</code></td><td><code class="inline-code">unauthorized</code></td><td>Missing or invalid API key</td><td>Add <code class="inline-code">Authorization: Bearer YOUR_API_KEY</code> header</td></tr>
+                        <tr><td><code class="inline-code">402</code></td><td><code class="inline-code">insufficient_balance</code></td><td>Not enough wallet balance</td><td>Top up your IA-Café wallet first</td></tr>
+                        <tr><td><code class="inline-code">500</code></td><td><code class="inline-code">server_error</code></td><td>Unexpected internal error</td><td>Retry once. If it persists, contact support with your request_id</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">Error Response Format</h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">Error Response</span>
+                </div>
+                <div class="code-content">
+<pre>{
+  "success": false,
+  "error": {
+    "code": "provider_failed",
+    "message": "Provider declined the transaction"
+  },
+  "order_id": 12349,
+  "request_id": "bet_20240101_abc123",
+  "refunded": true
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- IMPORTANT NOTES                                 -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">📌 Important Notes</h2>
+
+            <div class="alert alert-danger" style="margin-bottom:16px;">
+                <i class="bi bi-shield-exclamation"></i>
+                <div>
+                    <strong>Always Verify Before Funding:</strong>
+                    Never go straight to the funding endpoint unless you already verified the customer account.
+                    Verification protects you from sending money to the wrong betting wallet.
+                </div>
+            </div>
+
+            <div class="alert alert-warning" style="margin-bottom:16px;">
+                <i class="bi bi-clock-fill"></i>
+                <div>
+                    <strong>Pending Means Wait:</strong>
+                    If the API returns <code class="inline-code">processing</code> or
+                    <code class="inline-code">provider_timeout</code>, the transaction is still being checked.
+                    Do not retry while waiting for the webhook result.
+                </div>
+            </div>
+
+            <div class="alert alert-info" style="margin-bottom:16px;">
+                <i class="bi bi-fingerprint"></i>
+                <div>
+                    <strong>Use request_id for Idempotency:</strong>
+                    Always send your own unique <code class="inline-code">request_id</code>.
+                    Reusing an old request ID returns <code class="inline-code">duplicate_transaction</code>
+                    and prevents accidental double funding.
+                </div>
+            </div>
+
+            <div class="alert alert-info" style="margin-bottom:16px;">
+                <i class="bi bi-wallet2"></i>
+                <div>
+                    <strong>Wallet Behaviour:</strong>
+                    On success the wallet remains deducted.
+                    If the provider clearly fails, the wallet is refunded.
+                    If the transaction is still pending, the amount may remain held until final resolution.
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <i class="bi bi-person-check-fill"></i>
+                <div>
+                    <strong>Best UX:</strong>
+                    After verify succeeds, show the returned customer name and amount clearly to the user before they confirm.
+                    Example: <em>“Fund BetKing for <strong>Jane Doe</strong> — ₦5,000?”</em>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- COMPLETE FLOW EXAMPLE — JAVASCRIPT              -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🟨 Complete Flow Example (JavaScript)</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">JavaScript — Verify + Fund Flow</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>const BASE = 'https://iacafe.com.ng/devapi/v1';
+const API_KEY = 'YOUR_API_KEY';
+
+async function post(path, body) {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+
+  return res.json();
+}
+
+async function verifyBettingAccount(customerId, platform) {
+  return post('/verify-customer', {
+    customer_id: customerId,
+    service_id: platform
+  });
+}
+
+async function fundBettingAccount(requestId, customerId, platform, amount) {
+  return post('/betting', {
+    request_id: requestId,
+    customer_id: customerId,
+    service_id: platform,
+    amount
+  });
+}
+
+async function main() {
+  const customerId = '12345678';
+  const platform = 'Bet9ja';
+  const amount = 1000;
+
+  // Step 1: Verify account
+  const verify = await verifyBettingAccount(customerId, platform);
+
+  if (!verify.success) {
+    console.error(`❌ ${verify.error.code}: ${verify.error.message}`);
+    return;
+  }
+
+  const customerName = verify.data.customer_name;
+  console.log(`✅ Verified account name: ${customerName}`);
+  console.log(`Show user: Fund ${platform} for ${customerName} — ₦${amount}?`);
+
+  // Step 2: After user confirms, fund the betting wallet
+  const requestId = `bet_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const result = await fundBettingAccount(requestId, customerId, platform, amount);
+
+  if (result.success && result.status === 'completed') {
+    const d = result.data;
+    console.log(`✅ Funding successful for ${d.customer_name}`);
+    console.log(`Amount funded: ₦${d.amount}`);
+    console.log(`Wallet charged: ₦${d.amount_charged}`);
+    console.log(`Discount: ₦${d.discount}`);
+    console.log(`Balance: ₦${d.initial_balance} → ₦${d.final_balance}`);
+  } else if (result.success && result.status === 'processing') {
+    console.log('⏳ Transaction is processing. Do NOT retry. Wait for webhook confirmation.');
+  } else {
+    console.error(`❌ ${result.error.code}: ${result.error.message}`);
+    if (result.refunded) {
+      console.log('↩️ Wallet has been refunded');
+    }
+  }
+}
+
+main();</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!-- COMPLETE FLOW EXAMPLE — PHP                     -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <section class="section">
+            <h2 class="section-title">🐘 Complete Flow Example (PHP)</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">PHP (cURL)</span>
+                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <div class="code-content">
+<pre>&lt;?php
+
+define('BASE', 'https://iacafe.com.ng/devapi/v1');
+define('API_KEY', 'YOUR_API_KEY');
+
+function apiPost($path, $body) {
+    $ch = curl_init(BASE . $path);
+
+    curl_setopt_array($ch, [
+        CURLOPT_POST           =&gt; true,
+        CURLOPT_POSTFIELDS     =&gt; json_encode($body),
+        CURLOPT_RETURNTRANSFER =&gt; true,
+        CURLOPT_HTTPHEADER     =&gt; [
+            'Authorization: Bearer ' . API_KEY,
+            'Content-Type: application/json'
+        ]
+    ]);
+
+    $res = curl_exec($ch);
+    curl_close($ch);
+
+    return json_decode($res, true);
+}
+
+// Step 1: Verify account
+$verify = apiPost('/verify-customer', [
+    'customer_id' =&gt; '12345678',
+    'service_id'  =&gt; 'Bet9ja'
+]);
+
+if (!$verify['success']) {
+    echo "❌ {$verify['error']['code']}: {$verify['error']['message']}\n";
+    exit;
+}
+
+echo "✅ Verified customer: {$verify['data']['customer_name']}\n";
+// Show user confirmation here before continuing
+
+// Step 2: Fund account
+$requestId = 'bet_' . time();
+$result = apiPost('/betting', [
+    'request_id'  =&gt; $requestId,
+    'customer_id' =&gt; '12345678',
+    'service_id'  =&gt; 'Bet9ja',
+    'amount'      =&gt; 1000
+]);
+
+if (!empty($result['success']) && ($result['status'] ?? '') === 'completed') {
+    $d = $result['data'];
+    echo "✅ Funded successfully for {$d['customer_name']}\n";
+    echo "Amount funded: ₦{$d['amount']}\n";
+    echo "Wallet charged: ₦{$d['amount_charged']}\n";
+    echo "Balance: ₦{$d['initial_balance']} → ₦{$d['final_balance']}\n";
+} elseif (!empty($result['success']) && ($result['status'] ?? '') === 'processing') {
+    echo "⏳ Processing. Do NOT retry. Wait for webhook confirmation.\n";
+} else {
+    echo "❌ {$result['error']['code']}: {$result['error']['message']}\n";
+    if (!empty($result['refunded'])) {
+        echo "↩️ Wallet refunded\n";
+    }
+}
+
+?&gt;</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <div id="footerContainer"></div>
+    </main>
+
+    <script src="/docs/js/docs-layout.js"></script>
+    <script>
+        document.querySelectorAll('.code-copy').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pre = btn.closest('.code-block').querySelector('pre');
+                navigator.clipboard.writeText(pre.innerText).then(() => {
+                    btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+                    setTimeout(() => {
+                        btn.innerHTML = '<i class="bi bi-clipboard"></i> Copy';
+                    }, 2000);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

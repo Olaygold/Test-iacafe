@@ -14,7 +14,9 @@ function auth(req, res, next) {
 }
 
 // Derive AES key from SESSION_SECRET for encrypting webhook secrets
-const AES_KEY=require('../lib/webhookKey');
+const AES_KEY = crypto.createHash('sha256')
+  .update(process.env.SESSION_SECRET || 'IA_CAFE_SECRET_KEY')
+  .digest();
 
 // Encrypt/decrypt (AES-256-GCM)
 function encSecret(plain) {
@@ -36,7 +38,44 @@ function decSecret(enc) {
 }
 
 // Ensure tables exist (safe if already created)
-// Provisioned by migrations/002_platform.sql.
+async function ensureDevSchema() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_api_keys (
+      id           SERIAL PRIMARY KEY,
+      uid          TEXT NOT NULL,
+      name         TEXT NOT NULL,
+      key_hash     TEXT NOT NULL UNIQUE,
+      last4        TEXT NOT NULL,
+      prefix       TEXT DEFAULT 'ak_live',
+      scopes       TEXT[] DEFAULT ARRAY[]::TEXT[],
+      active       BOOLEAN DEFAULT TRUE,
+      created_at   TIMESTAMPTZ DEFAULT NOW(),
+      last_used_at TIMESTAMPTZ
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_ip_allowlist (
+      uid        TEXT PRIMARY KEY,
+      cidrs      TEXT[] DEFAULT ARRAY[]::TEXT[],
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_webhooks (
+      id               SERIAL PRIMARY KEY,
+      uid              TEXT NOT NULL,
+      url              TEXT NOT NULL,
+      events           TEXT[] DEFAULT ARRAY[]::TEXT[],
+      secret_hash      TEXT NOT NULL,
+      secret_enc       TEXT NOT NULL,
+      version          TEXT DEFAULT 'v1',
+      active           BOOLEAN DEFAULT TRUE,
+      created_at       TIMESTAMPTZ DEFAULT NOW(),
+      last_delivery_at TIMESTAMPTZ
+    );
+  `);
+}
+ensureDevSchema().catch(err => console.error('ensureDevSchema error:', err));
 
 // Helpers
 function randomKey(prefix = 'ak_live') {
@@ -50,17 +89,15 @@ function isValidCIDR(c) {
   // Basic IPv4 or CIDR
   return /^(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?$/.test(c) || c === '0.0.0.0/0' || c === '*';
 }
-const delivery=require('../lib/delivery');
-router.get('/deliveries',auth,async(req,res)=>{
- try{const {rows}=await pool.query('SELECT id,event,attempts,status,created_at,updated_at FROM webhook_outbox WHERE uid=$1 ORDER BY created_at DESC,id DESC LIMIT 30',[req.session.user.uid]);res.json({success:true,rows});}
- catch{res.status(503).json({success:false,msg:'Delivery history unavailable'});}
-});
+function isValidURL(u) {
+  try {
+    const x = new URL(u);
+    return x.protocol === 'http:' || x.protocol === 'https:';
+  } catch { return false; }
+}
+
 /* ====================== API KEYS ======================= */
 
-router.get('/usage',auth,async(req,res)=>{
- try{const {rows}=await pool.query('SELECT route,status,created_at,key_id FROM cafe_ops.api_usage WHERE uid=$1 ORDER BY created_at DESC,id DESC LIMIT 30',[req.session.user.uid]);res.json({success:true,rows});}
- catch{res.status(503).json({success:false});}
-});
 // GET /api/dev/api-keys
 router.get('/api-keys', auth, async (req, res) => {
   try {
@@ -68,7 +105,7 @@ router.get('/api-keys', auth, async (req, res) => {
     const r = await pool.query(
       `SELECT id, name, prefix, last4, scopes, active, created_at, last_used_at
          FROM user_api_keys
-         WHERE uid=$1 AND revoked_at IS NULL
+         WHERE uid=$1
          ORDER BY id DESC`,
       [uid]
     );
@@ -84,8 +121,7 @@ router.post('/api-keys', auth, async (req, res) => {
   try {
     const uid = req.session.user.uid;
     const { name, scopes } = req.body || {};
-    if(!Array.isArray(scopes)||!scopes.length||scopes.some(scope=>!require('../lib/scopes').names.includes(scope)))return res.status(400).json({success:false,msg:'Select at least one valid permission.'});
-    if (typeof name!=='string'||!name.trim()||name.length>80) return res.status(400).json({ success: false, msg: 'Key name is required' });
+    if (!name) return res.status(400).json({ success: false, msg: 'Key name is required' });
 
     const value = randomKey('ak_live');
     const last4 = value.slice(-4);
@@ -110,8 +146,7 @@ router.delete('/api-keys/:id', auth, async (req, res) => {
   try {
     const uid = req.session.user.uid;
     const id = Number(req.params.id);
-    const result=await pool.query('UPDATE user_api_keys SET active=false,revoked_at=now() WHERE id=$1 AND uid=$2 AND revoked_at IS NULL RETURNING id',[id,uid]);
-    if(!result.rowCount)return res.status(404).json({success:false,msg:'Key unavailable'});
+    await pool.query('DELETE FROM user_api_keys WHERE id=$1 AND uid=$2', [id, uid]);
     res.json({ success: true });
   } catch (err) {
     console.error('DELETE /api/dev/api-keys/:id error:', err);
@@ -166,7 +201,7 @@ router.get('/webhooks', auth, async (req, res) => {
     const r = await pool.query(
       `SELECT id, url, events, active, version, created_at, last_delivery_at
          FROM user_webhooks
-         WHERE uid=$1 AND active
+         WHERE uid=$1
          ORDER BY id DESC`,
       [uid]
     );
@@ -183,17 +218,16 @@ router.post('/webhooks', auth, async (req, res) => {
     const uid = req.session.user.uid;
     let { url, events, secret, version } = req.body || {};
 
-    if (!url || !delivery.valid(url)) {
-      return res.status(400).json({ success: false, msg: 'Public HTTPS URL required' });
+    if (!url || !isValidURL(url)) {
+      return res.status(400).json({ success: false, msg: 'Valid URL is required (http/https)' });
     }
-    if (!Array.isArray(events)||!events.length||events.some(event=>!['transaction.created','transaction.status_changed','batch.accepted','batch.item','schedule.changed','schedule.executed'].includes(event))) {
+    if (!Array.isArray(events) || events.length === 0) {
       return res.status(400).json({ success: false, msg: 'At least one event is required' });
     }
     if (!secret) {
       secret = 'whsec_' + crypto.randomBytes(16).toString('hex');
     }
 
-    if(typeof secret!=='string'||secret.length<32||secret.length>256)return res.status(400).json({success:false,msg:'Use a signing secret of 32–256 characters or leave it blank.'});
     const secret_hash = hashSha256(secret);
     const secret_enc = encSecret(secret);
 
@@ -216,7 +250,7 @@ router.delete('/webhooks/:id', auth, async (req, res) => {
   try {
     const uid = req.session.user.uid;
     const id = Number(req.params.id);
-    const changed=await pool.query('UPDATE user_webhooks SET active=false WHERE id=$1 AND uid=$2 AND active', [id,uid]);if(!changed.rowCount)return res.status(404).json({success:false,msg:'Webhook unavailable'});
+    await pool.query('DELETE FROM user_webhooks WHERE id=$1 AND uid=$2', [id, uid]);
     res.json({ success: true });
   } catch (err) {
     console.error('DELETE /api/dev/webhooks/:id error:', err);
@@ -227,6 +261,16 @@ router.delete('/webhooks/:id', auth, async (req, res) => {
 // POST /api/dev/webhooks/test { id, event_type }
 router.post('/webhooks/test', auth, async (req, res) => {
   try {
+    let f = globalThis.fetch;
+    if (typeof f !== 'function') {
+      try {
+        const mod = await import('node-fetch');
+        f = mod.default;
+      } catch (e) {
+        return res.status(500).json({ success: false, msg: 'Fetch not available. Use Node 18+ or install node-fetch.' });
+      }
+    }
+
     const uid = req.session.user.uid;
     const { id, event_type } = req.body || {};
     if (!id || !event_type) {
@@ -259,13 +303,17 @@ router.post('/webhooks/test', auth, async (req, res) => {
     const sig = crypto.createHmac('sha256', secret).update(`${ts}.${raw}`).digest('hex');
     const deliveryId = 'dlv_' + crypto.randomBytes(8).toString('hex');
 
-    const resp=await delivery.send(url,{
+    const resp = await f(url, {
+      method: 'POST',
+      headers: {
         'Content-Type': 'application/json',
         'X-VTU-Signature': sig,
         'X-VTU-Timestamp': ts,
         'X-VTU-Event': event_type,
         'X-VTU-Delivery': deliveryId
-      },raw);
+      },
+      body: raw
+    });
 
     if (resp.ok) {
       await pool.query(

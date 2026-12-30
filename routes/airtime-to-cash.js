@@ -1,3 +1,4 @@
+
 // /routes/airtime-to-cash.js
 // Airtime to Cash — Normal Users (session-based)
 // Uses 2FAST 3-step state machine with dynamic identifier caching
@@ -12,24 +13,28 @@ const amaksub = require('../API/utils/provider_amaksub'); // Links to updated 2F
 // CONFIG (all from .env for easy change)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const A2C_MIN_AMOUNT = Number(process.env.A2C_MIN_AMOUNT ?? 100);
-const A2C_MAX_AMOUNT = Number(process.env.A2C_MAX_AMOUNT ?? 50000);
-const A2C_SESSION_HOURS = Number(process.env.A2C_SESSION_HOURS ?? 2);
+const A2C_CHARGE_PERCENT_USER = Number(process.env.A2C_CHARGE_PERCENT_USER ?? 10);
+const A2C_CHARGE_PERCENT_API  = Number(process.env.A2C_CHARGE_PERCENT_API  ?? 8);
+const A2C_FLAT_FEE            = Number(process.env.A2C_FLAT_FEE            ?? 50);
+const A2C_FLAT_FEE_THRESHOLD  = Number(process.env.A2C_FLAT_FEE_THRESHOLD  ?? 500);
+const A2C_MIN_AMOUNT          = Number(process.env.A2C_MIN_AMOUNT          ?? 100);
+const A2C_MAX_AMOUNT          = Number(process.env.A2C_MAX_AMOUNT          ?? 50000);
+const A2C_SESSION_HOURS       = Number(process.env.A2C_SESSION_HOURS       ?? 2);
 
 // Network mapping
 const NETWORKS = {
-  mtn: { id: '1', name: 'MTN' },
-  airtel: { id: '2', name: 'Airtel' },
-  glo: { id: '3', name: 'Glo' },
-  '9mobile': { id: '4', name: '9mobile' },
+  'mtn':     { id: '1', name: 'MTN' },
+  'airtel':  { id: '2', name: 'Airtel' },
+  'glo':     { id: '3', name: 'Glo' },
+  '9mobile': { id: '4', name: '9mobile' }
 };
 
 // Also accept numeric IDs
 const NETWORK_BY_ID = {
-  1: 'mtn',
-  2: 'airtel',
-  3: 'glo',
-  4: '9mobile',
+  '1': 'mtn',
+  '2': 'airtel',
+  '3': 'glo',
+  '4': '9mobile'
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -67,20 +72,21 @@ function normalizeNetwork(value) {
 
   // Aliases
   const aliases = {
-    'mtn-ng': 'mtn',
-    'airtel-ng': 'airtel',
-    'glo-ng': 'glo',
-    etisalat: '9mobile',
-    '9mobile-ng': '9mobile',
+    'mtn-ng': 'mtn', 'airtel-ng': 'airtel',
+    'glo-ng': 'glo', 'etisalat': '9mobile', '9mobile-ng': '9mobile'
   };
   return aliases[v] || null;
 }
 
-function calculateCharges(
-  amount,
-  { charge: chargePercent, flat: A2C_FLAT_FEE, threshold: A2C_FLAT_FEE_THRESHOLD },
-) {
-  const percentCharge = Number(((amount * chargePercent) / 100).toFixed(2));
+function generateRequestId(uid) {
+  const ts = Date.now();
+  const rand = crypto.randomBytes(4).toString('hex');
+  return `A2C_${uid}_${ts}_${rand}`;
+}
+
+function calculateCharges(amount, isApi = false) {
+  const chargePercent = isApi ? A2C_CHARGE_PERCENT_API : A2C_CHARGE_PERCENT_USER;
+  const percentCharge = Number((amount * chargePercent / 100).toFixed(2));
   const flatFee = amount < A2C_FLAT_FEE_THRESHOLD ? A2C_FLAT_FEE : 0;
   const totalCharge = Number((percentCharge + flatFee).toFixed(2));
   const payout = Number((amount - totalCharge).toFixed(2));
@@ -90,8 +96,20 @@ function calculateCharges(
     percentCharge,
     flatFee,
     totalCharge,
-    payout: Math.max(0, payout),
+    payout: Math.max(0, payout)
   };
+}
+
+function pickStatus(resp) {
+  const status = String(resp?.status || '').toLowerCase();
+  if (status === 'success') return 'success';
+  if (status === 'failed' || status === 'error') return 'failed';
+
+  const msg = String(resp?.message || '').toLowerCase();
+  if (msg.includes('gifted') || msg.includes('success')) return 'success';
+  if (msg.includes('fail') || msg.includes('error') || msg.includes('insufficient')) return 'failed';
+
+  return 'pending';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -99,13 +117,7 @@ function calculateCharges(
 // Returns A2C pricing config for frontend
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/config', async (req, res) => {
-  const rate = await require('../lib/rates')
-    .conversion(pool, 'web')
-    .catch(() => null);
-  if (!rate) return require('../lib/unavailable')(req, res);
-  const { charge: A2C_CHARGE_PERCENT_USER, flat: A2C_FLAT_FEE, threshold: A2C_FLAT_FEE_THRESHOLD } = rate;
-  res.set('Cache-Control', 'no-store');
+router.get('/config', (req, res) => {
   res.json({
     success: true,
     data: {
@@ -114,12 +126,12 @@ router.get('/config', async (req, res) => {
       flat_fee_threshold: A2C_FLAT_FEE_THRESHOLD,
       min_amount: A2C_MIN_AMOUNT,
       max_amount: A2C_MAX_AMOUNT,
-      networks: Object.keys(NETWORKS).map((k) => ({
+      networks: Object.keys(NETWORKS).map(k => ({
         id: NETWORKS[k].id,
         name: NETWORKS[k].name,
-        key: k,
-      })),
-    },
+        key: k
+      }))
+    }
   });
 });
 
@@ -139,7 +151,7 @@ router.post('/start', auth, async (req, res) => {
     if (!ph) {
       return res.status(400).json({
         success: false,
-        msg: 'Enter a valid 11-digit phone number',
+        msg: 'Enter a valid 11-digit phone number'
       });
     }
 
@@ -148,7 +160,7 @@ router.post('/start', auth, async (req, res) => {
     if (!net) {
       return res.status(400).json({
         success: false,
-        msg: 'Select a valid network (MTN, Airtel)',
+        msg: 'Select a valid network (MTN, Airtel)'
       });
     }
 
@@ -165,7 +177,7 @@ router.post('/start', auth, async (req, res) => {
          AND client_id IS NOT NULL
        ORDER BY created_at DESC
        LIMIT 1`,
-      [uid, ph, netInfo.id],
+      [uid, ph, netInfo.id]
     );
 
     if (cached.rows.length > 0) {
@@ -182,7 +194,7 @@ router.post('/start', auth, async (req, res) => {
           network: net,
           network_name: netInfo.name,
           otp_verified: true,
-          expires_at: session.expires_at,
+          expires_at: session.expires_at
         });
       }
 
@@ -196,37 +208,32 @@ router.post('/start', auth, async (req, res) => {
         network: net,
         network_name: netInfo.name,
         otp_verified: false,
-        expires_at: session.expires_at,
+        expires_at: session.expires_at
       });
     }
 
     // ── Call 2FAST Step 1 ──────────────────────────────────────────────
+    console.log(`[A2C] Step 1: Requesting OTP for ${ph} on ${netInfo.name}`);
 
     let response;
     try {
       response = await amaksub.a2cRequestOTP({
         networkId: netInfo.id,
-        phoneNumber: ph,
+        phoneNumber: ph
       });
     } catch (err) {
-      console.error('[A2C] Step 1 error:', err.name);
+      console.error('[A2C] Step 1 error:', err.message);
       return res.status(502).json({
         success: false,
-        msg: 'Failed to request OTP. Try again.',
+        msg: err.body?.message || err.message || 'Failed to request OTP. Try again.'
       });
     }
 
+    console.log('[A2C] Step 1 response:', JSON.stringify(response));
+
     // Handle standard dynamic state
-    const proof = require('../lib/conversion').authorization(response);
-    if (!proof)
-      return res
-        .status(502)
-        .json({
-          success: false,
-          msg: 'OTP request not confirmed.',
-          error: { code: 'otp_unconfirmed', message: 'OTP request not confirmed.' },
-        });
-    const { skip: isSkipOtp, id: clientId } = proof;
+    const isSkipOtp = !!response?.skip_otp;
+    const clientId = response?.identifier || 'pending_otp';
 
     // ── Save session to DB ─────────────────────────────────────────────
     const expiresAt = new Date(Date.now() + A2C_SESSION_HOURS * 60 * 60 * 1000);
@@ -236,7 +243,7 @@ router.post('/start', auth, async (req, res) => {
        (uid, phone_number, network_id, network_name, client_id, step, expires_at)
        VALUES ($1, $2, $3, $4, $5, 1, $6)
        RETURNING id`,
-      [uid, ph, netInfo.id, net, clientId, expiresAt],
+      [uid, ph, netInfo.id, net, clientId, expiresAt]
     );
 
     const sessionId = insertResult.rows[0].id;
@@ -247,26 +254,27 @@ router.post('/start', auth, async (req, res) => {
         `UPDATE a2c_sessions
          SET otp_verified = TRUE, step = 2, updated_at = NOW()
          WHERE id = $1`,
-        [sessionId],
+        [sessionId]
       );
     }
 
     res.json({
       success: true,
       step: isSkipOtp ? 3 : 2,
-      msg: isSkipOtp
-        ? 'This SIM is already active. Proceed to convert airtime.'
-        : response?.message || 'OTP sent to your phone. Enter it to verify.',
+      msg: isSkipOtp 
+        ? 'This SIM is already active. Proceed to convert airtime.' 
+        : (response?.message || 'OTP sent to your phone. Enter it to verify.'),
       session_id: sessionId,
       client_id: clientId,
       phone: ph,
       network: net,
       network_name: netInfo.name,
       otp_verified: isSkipOtp,
-      expires_at: expiresAt,
+      expires_at: expiresAt
     });
+
   } catch (err) {
-    console.error('[A2C] Start error:');
+    console.error('[A2C] Start error:', err);
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -285,7 +293,7 @@ router.post('/verify-otp', auth, async (req, res) => {
     if (!session_id || !otp) {
       return res.status(400).json({
         success: false,
-        msg: 'session_id and otp are required',
+        msg: 'session_id and otp are required'
       });
     }
 
@@ -293,13 +301,13 @@ router.post('/verify-otp', auth, async (req, res) => {
     const { rows } = await pool.query(
       `SELECT * FROM a2c_sessions
        WHERE id = $1 AND uid = $2 AND expires_at > NOW()`,
-      [session_id, uid],
+      [session_id, uid]
     );
 
     if (!rows.length) {
       return res.status(404).json({
         success: false,
-        msg: 'Session not found or expired. Please start again.',
+        msg: 'Session not found or expired. Please start again.'
       });
     }
 
@@ -315,32 +323,38 @@ router.post('/verify-otp', auth, async (req, res) => {
         client_id: session.client_id,
         phone: session.phone_number,
         network: session.network_name,
-        otp_verified: true,
+        otp_verified: true
       });
     }
 
     // ── Call 2FAST Step 2 ──────────────────────────────────────────────
+    console.log(`[A2C] Step 2: Verifying OTP for session ${session_id}`);
 
     let response;
     try {
       response = await amaksub.a2cVerifyOTP({
         networkId: session.network_id,
         phoneNumber: session.phone_number,
-        otp: String(otp),
+        otp: String(otp)
       });
     } catch (err) {
-      console.error('[A2C] Step 2 error:', err.name);
+      console.error('[A2C] Step 2 error:', err.message);
       return res.status(502).json({
         success: false,
-        msg: 'OTP verification failed. Try again.',
+        msg: err.body?.message || err.message || 'OTP verification failed. Try again.'
       });
     }
 
-    const identifier = require('../lib/conversion').authorization(response, true)?.id;
-    if (!identifier) {
+    console.log('[A2C] Step 2 response:', JSON.stringify(response));
+
+    const status = String(response?.status || '').toLowerCase();
+    const isVerified = status === 'success' || !!response?.identifier;
+    const identifier = response?.identifier || response?.data?.identifier;
+
+    if (!isVerified || !identifier) {
       return res.status(422).json({
         success: false,
-        msg: 'OTP verification failed. Check the code and try again.',
+        msg: response?.message || 'OTP verification failed. Check the code and try again.'
       });
     }
 
@@ -349,7 +363,7 @@ router.post('/verify-otp', auth, async (req, res) => {
       `UPDATE a2c_sessions
        SET otp_verified = TRUE, client_id = $2, step = 2, updated_at = NOW()
        WHERE id = $1`,
-      [session_id, identifier],
+      [session_id, identifier]
     );
 
     res.json({
@@ -361,10 +375,11 @@ router.post('/verify-otp', auth, async (req, res) => {
       phone: session.phone_number,
       network: session.network_name,
       network_name: NETWORKS[session.network_name]?.name || session.network_name,
-      otp_verified: true,
+      otp_verified: true
     });
+
   } catch (err) {
-    console.error('[A2C] Verify OTP error:');
+    console.error('[A2C] Verify OTP error:', err);
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -384,7 +399,7 @@ router.post('/transfer', auth, async (req, res) => {
     if (!session_id || !amount || !pin) {
       return res.status(400).json({
         success: false,
-        msg: 'session_id, amount, and pin are required',
+        msg: 'session_id, amount, and pin are required'
       });
     }
 
@@ -392,13 +407,13 @@ router.post('/transfer', auth, async (req, res) => {
     if (!Number.isFinite(amt) || amt < A2C_MIN_AMOUNT) {
       return res.status(400).json({
         success: false,
-        msg: `Minimum amount is ₦${A2C_MIN_AMOUNT}`,
+        msg: `Minimum amount is ₦${A2C_MIN_AMOUNT}`
       });
     }
     if (amt > A2C_MAX_AMOUNT) {
       return res.status(400).json({
         success: false,
-        msg: `Maximum amount is ₦${A2C_MAX_AMOUNT.toLocaleString()}`,
+        msg: `Maximum amount is ₦${A2C_MAX_AMOUNT.toLocaleString()}`
       });
     }
 
@@ -406,7 +421,7 @@ router.post('/transfer', auth, async (req, res) => {
     if (!/^\d{4,6}$/.test(pinStr)) {
       return res.status(400).json({
         success: false,
-        msg: 'Enter your SIM share & sell PIN (4-6 digits)',
+        msg: 'Enter your SIM share & sell PIN (4-6 digits)'
       });
     }
 
@@ -414,13 +429,13 @@ router.post('/transfer', auth, async (req, res) => {
     const { rows } = await pool.query(
       `SELECT * FROM a2c_sessions
        WHERE id = $1 AND uid = $2 AND expires_at > NOW()`,
-      [session_id, uid],
+      [session_id, uid]
     );
 
     if (!rows.length) {
       return res.status(404).json({
         success: false,
-        msg: 'Session expired. Please start again.',
+        msg: 'Session expired. Please start again.'
       });
     }
 
@@ -429,35 +444,198 @@ router.post('/transfer', auth, async (req, res) => {
     if (!session.otp_verified || session.client_id === 'pending_otp') {
       return res.status(400).json({
         success: false,
-        msg: 'OTP not verified yet. Please verify OTP first.',
+        msg: 'OTP not verified yet. Please verify OTP first.'
       });
     }
 
     // ── Calculate charges ──────────────────────────────────────────────
-    const charges = calculateCharges(amt, await require('../lib/rates').conversion(pool, 'web'));
-    if (charges.payout <= 0 || (req.body.quoted_payout != null && req.body.quoted_payout !== charges.payout))
-      return res.status(409).json({ success: false, msg: 'Check the current charges and confirm again.' });
+    const charges = calculateCharges(amt, false); // false = normal user
 
     if (charges.payout <= 0) {
       return res.status(400).json({
         success: false,
-        msg: 'Amount too small after charges. Try a larger amount.',
+        msg: 'Amount too small after charges. Try a larger amount.'
       });
     }
 
-    const result = await require('../lib/conversion').convert(pool, {
-      uid,
-      session,
-      amount: amt,
-      pin: pinStr,
-      charges,
-      channel: 'web',
-    });
-    const { code, ...body } = result;
-    if (code === 200) req.session.user.balance = body.data.balance_after;
-    return res.status(code).json({ success: code === 200, ...body });
+    const requestId = generateRequestId(uid);
+
+    // ── Check duplicate ────────────────────────────────────────────────
+    const dup = await pool.query(
+      'SELECT 1 FROM a2c_transactions WHERE request_id = $1',
+      [requestId]
+    );
+    if (dup.rowCount > 0) {
+      return res.status(409).json({
+        success: false,
+        msg: 'Duplicate request. Try again.'
+      });
+    }
+
+    // ── Call 2FAST Step 3 ──────────────────────────────────────────────
+    console.log(`[A2C] Step 3: Transferring ₦${amt} using identifier: ${session.client_id}`);
+
+    let response;
+    try {
+      response = await amaksub.a2cTransfer({
+        networkId: session.network_id,
+        phoneNumber: session.phone_number,
+        identifier: session.client_id, // Map client_id to the identifier expected by 2FAST
+        amount: amt,
+        pin: pinStr,
+        reference: requestId
+      });
+    } catch (err) {
+      console.error('[A2C] Step 3 error:', err.message);
+
+      // Save failed transaction
+      await pool.query(
+        `INSERT INTO a2c_transactions
+         (request_id, uid, phone_number, network_id, network_name,
+          amount, charge_percent, flat_fee, total_charge, payout_amount,
+          status, provider, provider_response, message)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'failed','2FAST',$11,$12)`,
+        [
+          requestId, uid, session.phone_number, session.network_id, session.network_name,
+          amt, charges.chargePercent, charges.flatFee, charges.totalCharge, charges.payout,
+          JSON.stringify(err.body || { error: err.message }),
+          err.body?.message || err.message || 'Transfer failed'
+        ]
+      );
+
+      return res.status(502).json({
+        success: false,
+        msg: err.body?.message || err.message || 'Transfer failed. Check your PIN and try again.',
+        request_id: requestId
+      });
+    }
+
+    console.log('[A2C] Step 3 response:', JSON.stringify(response));
+
+    const outcome = pickStatus(response);
+
+    if (outcome === 'success') {
+      // ── Credit user wallet ───────────────────────────────────────────
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+
+        // Lock user row
+        const userRes = await client.query(
+          'SELECT balance FROM users WHERE uid = $1 FOR UPDATE',
+          [uid]
+        );
+
+        if (!userRes.rows.length) {
+          await client.query('ROLLBACK');
+          return res.status(404).json({ success: false, msg: 'User not found' });
+        }
+
+        const balanceBefore = Number(userRes.rows[0].balance || 0);
+        const balanceAfter = Number((balanceBefore + charges.payout).toFixed(2));
+
+        // Update balance
+        await client.query(
+          'UPDATE users SET balance = $1 WHERE uid = $2',
+          [balanceAfter, uid]
+        );
+
+        // Save A2C transaction
+        await client.query(
+          `INSERT INTO a2c_transactions
+           (request_id, uid, phone_number, network_id, network_name,
+            amount, charge_percent, flat_fee, total_charge, payout_amount,
+            balance_before, balance_after,
+            status, provider, provider_response, message, completed_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'success','2FAST',$13,$14,NOW())`,
+          [
+            requestId, uid, session.phone_number, session.network_id, session.network_name,
+            amt, charges.chargePercent, charges.flatFee, charges.totalCharge, charges.payout,
+            balanceBefore, balanceAfter,
+            JSON.stringify(response),
+            response?.message || 'Transfer successful'
+          ]
+        );
+
+        // Log in main transactions ledger
+        await client.query(
+          `INSERT INTO transactions
+           (request_id, uid, type, status, amount, fee, balance_before, balance_after,
+            product, phone, transaction_ref, message, created_at)
+           VALUES ($1,$2,'airtime_cash','success',$3,$4,$5,$6,$7,$8,$9,$10,NOW())`,
+          [
+            requestId, uid,
+            charges.payout,
+            charges.totalCharge,
+            balanceBefore, balanceAfter,
+            `Airtime→Cash ${(NETWORKS[session.network_name]?.name || session.network_name)} ₦${amt.toLocaleString()}`,
+            session.phone_number,
+            requestId,
+            `Converted ₦${amt} airtime to ₦${charges.payout} cash (${charges.chargePercent}% + ₦${charges.flatFee} fee)`
+          ]
+        );
+
+        // Update session step
+        await client.query(
+          `UPDATE a2c_sessions SET step = 3, updated_at = NOW() WHERE id = $1`,
+          [session_id]
+        );
+
+        await client.query('COMMIT');
+
+        // Update active session memory
+        req.session.user.balance = balanceAfter;
+
+        return res.json({
+          success: true,
+          msg: `₦${charges.payout.toLocaleString()} credited to your wallet!`,
+          data: {
+            request_id: requestId,
+            phone: session.phone_number,
+            network: NETWORKS[session.network_name]?.name || session.network_name,
+            amount: amt,
+            charge_percent: charges.chargePercent,
+            flat_fee: charges.flatFee,
+            total_charge: charges.totalCharge,
+            payout: charges.payout,
+            balance_before: balanceBefore,
+            balance_after: balanceAfter,
+            status: 'success'
+          }
+        });
+
+      } catch (dbErr) {
+        await client.query('ROLLBACK');
+        throw dbErr;
+      } finally {
+        client.release();
+      }
+
+    } else {
+      // ── Failed ───────────────────────────────────────────────────────
+      await pool.query(
+        `INSERT INTO a2c_transactions
+         (request_id, uid, phone_number, network_id, network_name,
+          amount, charge_percent, flat_fee, total_charge, payout_amount,
+          status, provider, provider_response, message)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'failed','2FAST',$11,$12)`,
+        [
+          requestId, uid, session.phone_number, session.network_id, session.network_name,
+          amt, charges.chargePercent, charges.flatFee, charges.totalCharge, charges.payout,
+          JSON.stringify(response),
+          response?.message || 'Transfer failed'
+        ]
+      );
+
+      return res.status(422).json({
+        success: false,
+        msg: response?.message || 'Transfer failed. Check your PIN and balance.',
+        request_id: requestId
+      });
+    }
+
   } catch (err) {
-    console.error('[A2C] Transfer error:');
+    console.error('[A2C] Transfer error:', err);
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -472,10 +650,20 @@ router.get('/recent', auth, async (req, res) => {
     const uid = req.session.user.uid;
     const limit = Math.min(parseInt(req.query.limit || '5', 10), 20);
 
-    const rows = await require('../lib/conversion').recent(pool, uid, limit);
-    return res.json({ success: true, data: rows });
+    const { rows } = await pool.query(
+      `SELECT id, request_id, phone_number, network_name, amount,
+              charge_percent, flat_fee, total_charge, payout_amount,
+              status, message, created_at, completed_at
+       FROM a2c_transactions
+       WHERE uid = $1
+       ORDER BY created_at DESC
+       LIMIT $2`,
+      [uid, limit]
+    );
+
+    res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('[A2C] Recent error:');
+    console.error('[A2C] Recent error:', err);
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });
@@ -510,7 +698,7 @@ router.post('/check-session', auth, async (req, res) => {
          AND client_id IS NOT NULL
        ORDER BY created_at DESC
        LIMIT 1`,
-      [uid, ph, netInfo.id],
+      [uid, ph, netInfo.id]
     );
 
     if (rows.length > 0) {
@@ -522,13 +710,13 @@ router.post('/check-session', auth, async (req, res) => {
         client_id: s.client_id,
         otp_verified: s.otp_verified,
         current_step: s.otp_verified ? 3 : 2,
-        expires_at: s.expires_at,
+        expires_at: s.expires_at
       });
     }
 
     res.json({ success: true, has_session: false });
   } catch (err) {
-    console.error('[A2C] Check session error:');
+    console.error('[A2C] Check session error:', err);
     res.status(500).json({ success: false, msg: 'Server error' });
   }
 });

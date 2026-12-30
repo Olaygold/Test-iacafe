@@ -1,4 +1,3 @@
-const catalogue=require('../../server/plans/orders');
 
 // /API/controllers/budget_data.js
 //
@@ -237,8 +236,45 @@ function mapUpstreamHttp(status) {
 function decideUpstream(json, httpStatus) {
   httpStatus = Number(httpStatus) || 200;
 
-  const decision=require('../../lib/dataOutcome')(json,httpStatus);
-  return {decision,reason:'provider_status',message:String(json?.message||json?.status||decision)};
+  const rawStatus = String(json?.status || json?.Status || json?.data?.status || json?.data?.Status || '').trim();
+  const rawMessage = String(json?.message || json?.msg || json?.Message || json?.data?.message || json?.data?.Message || json?.error?.message || '').trim();
+  const rawCode = json?.code ?? json?.data?.code ?? json?.error?.code ?? null;
+  const codeNum = Number(rawCode);
+  const sLow = rawStatus.toLowerCase();
+  const mLow = rawMessage.toLowerCase();
+
+  if (httpStatus >= 500) return { decision: 'PROCESSING', reason: 'upstream_server_error', message: rawMessage || rawStatus || 'Provider server error' };
+  if (httpStatus >= 400) return { decision: 'FAILED', reason: 'upstream_http_error', message: rawMessage || rawStatus || 'Provider rejected request' };
+
+  const SUCCESS_STATUS = /^(success|successful|completed|delivered|approved|confirmed|done|ok|active|fulfilled|true|1)$/i;
+  const FAILED_STATUS = /^(failed|failure|error|rejected|declined|invalid|cancelled|canceled|denied|blocked|expired|insufficient|false|0)$/i;
+  const PROCESSING_STATUS = /^(pending|processing|process|queued|queue|in.progress|awaiting|verifying|initiated|submitted|ongoing|running|waiting)$/i;
+  const SUCCESS_TEXT = /\b(delivered|successful|completed|approved|confirmed|purchased|activated|fulfilled|sent|success)\b/i;
+  const FAILED_TEXT = /\b(failed|failure|error|rejected|declined|invalid|cancelled|canceled|denied|blocked|insufficient|low\s*balance|not\s*enough|wrong|bad\s*request|unauthorized|forbidden|not\s*found|mismatch|duplicate|already\s*processed|suspended|disabled|blacklisted|restricted)\b/i;
+  const PROCESSING_TEXT = /\b(pending|processing|queued|in.progress|awaiting|verifying|initiated|submitted|ongoing|waiting)\b/i;
+
+  if (SUCCESS_STATUS.test(sLow)) return { decision: 'SUCCESS', reason: 'status_success', message: rawMessage || rawStatus };
+  if (FAILED_STATUS.test(sLow)) return { decision: 'FAILED', reason: 'status_failed', message: rawMessage || rawStatus };
+  if (PROCESSING_STATUS.test(sLow)) return { decision: 'PROCESSING', reason: 'status_processing', message: rawMessage || rawStatus };
+
+  if (SUCCESS_TEXT.test(mLow)) return { decision: 'SUCCESS', reason: 'message_success', message: rawMessage };
+  if (FAILED_TEXT.test(mLow)) return { decision: 'FAILED', reason: 'message_failed', message: rawMessage };
+  if (PROCESSING_TEXT.test(mLow)) return { decision: 'PROCESSING', reason: 'message_processing', message: rawMessage };
+
+  if (Number.isFinite(codeNum)) {
+    if (codeNum === 0) return { decision: 'FAILED', reason: 'code_zero', message: rawMessage || rawStatus };
+    if (codeNum === 1) return { decision: 'SUCCESS', reason: 'code_one', message: rawMessage || rawStatus };
+    if ([100, 102, 202].includes(codeNum)) return { decision: 'PROCESSING', reason: 'code_processing', message: rawMessage || rawStatus };
+    if (codeNum >= 200 && codeNum < 300) return { decision: 'SUCCESS', reason: 'code_success', message: rawMessage || rawStatus };
+    if (codeNum >= 400 && codeNum < 500) return { decision: 'FAILED', reason: 'code_client_error', message: rawMessage || rawStatus };
+    if (codeNum >= 500) return { decision: 'PROCESSING', reason: 'code_server_error', message: rawMessage || rawStatus };
+  }
+
+  if (json?.success === true || json?.data?.success === true) return { decision: 'SUCCESS', reason: 'bool_success', message: rawMessage || rawStatus };
+  if (json?.success === false || json?.data?.success === false) return { decision: 'FAILED', reason: 'bool_failed', message: rawMessage || rawStatus };
+
+  console.warn('[Budget Data] decideUpstream uncertain — defaulting to PROCESSING', { httpStatus, rawStatus, rawMessage, rawCode });
+  return { decision: 'PROCESSING', reason: 'uncertain', message: rawMessage || rawStatus || '' };
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -323,23 +359,22 @@ exports.plans = async (req, res) => {
     if (providerFilter) {
       query = `
         SELECT id, network_id, data_plan, name,
-               api_user_price, validity, data_type, network_name, provider${catalogue.extra()}
-          FROM ${catalogue.relation()} t
+               api_user_price, validity, data_type, network_name, provider
+          FROM api247_data_plans
          WHERE active = TRUE AND network_id = $1 AND provider = $2
          ORDER BY api_user_price ASC, name ASC`;
       params = [networkId, providerFilter];
     } else {
       query = `
         SELECT id, network_id, data_plan, name,
-               api_user_price, validity, data_type, network_name, provider${catalogue.extra()}
-          FROM ${catalogue.relation()} t
+               api_user_price, validity, data_type, network_name, provider
+          FROM api247_data_plans
          WHERE active = TRUE AND network_id = $1
          ORDER BY provider ASC, api_user_price ASC, name ASC`;
       params = [networkId];
     }
 
-    const plans=await pool.query(query,params);
-    const rows=plans.rows.filter(catalogue.valid).filter(p=>isProviderConfigured(p.provider)&&Number(p.api_user_price)>0&&Number(p.api_user_price)<=200000);
+    const { rows } = await pool.query(query, params);
 
     return res.json({
       success      : true,
@@ -371,13 +406,12 @@ exports.plans = async (req, res) => {
 //  POST /budget-data
 // ══════════════════════════════════════════════════════════════
 exports.create = async (req, res) => {
-  if(!isTruthy(process.env.FULFILL_UPSTREAM))return require('../../lib/unavailable')(req,res);
   try {
     const input = getInput(req);
 
     if (process.env.DEBUG_API === 'true') {
       console.log('[Budget Data] Method:', req.method);
-
+      console.log('[Budget Data] Merged input:', JSON.stringify(input, null, 2));
     }
 
     const { request_id, phone, bypass, force, bypass_validation } = input;
@@ -385,9 +419,9 @@ exports.create = async (req, res) => {
     const bypassFlag = bypass || bypass_validation;
 
     const missing = [];
-    if (typeof request_id!=='string'||!request_id.trim()||request_id.length>128) missing.push('request_id');
+    if (!request_id)                            missing.push('request_id');
     if (!phone)                                 missing.push('phone');
-    if (!Number.isSafeInteger(planId) || planId < 1 || planId>2147483647) missing.push('data_plan');
+    if (!Number.isFinite(planId) || planId < 1) missing.push('data_plan');
 
     if (missing.length > 0) {
       return res.status(400).json({
@@ -426,8 +460,15 @@ exports.create = async (req, res) => {
       });
     }
 
-    const plan=await catalogue.lookup(pool,planId);
-    if(!plan){
+    const planRes = await pool.query(
+      `SELECT id, network_id, data_plan, name, api_user_price, provider
+         FROM api247_data_plans
+        WHERE active = TRUE AND id = $1
+        LIMIT 1`,
+      [planId]
+    );
+
+    if (!planRes.rows.length) {
       return res.status(400).json({
         success     : false,
         status      : 'rejected',
@@ -438,13 +479,13 @@ exports.create = async (req, res) => {
       });
     }
 
-    let managed;
+    const plan             = planRes.rows[0];
     const providerName     = plan.provider;
     const providerPlanCode = plan.data_plan;
     const netId            = plan.network_id;
 
     const provider = getProvider(providerName);
-    if (!provider || !isProviderConfigured(providerName)) {
+    if (!provider) {
       console.error(`[Budget Data] Provider "${providerName}" not in registry`);
       return res.status(503).json({
         success     : false,
@@ -456,14 +497,13 @@ exports.create = async (req, res) => {
     }
 
     const amt = Number(plan.api_user_price);
-    if(plan.managed&&((input.network_id!=null&&Number(input.network_id)!==netId)||(input.quoted_price!=null&&Number(input.quoted_price)!==amt)))return badRequest(res,'plan_changed','Refresh plans before submitting an order.');
     if (!Number.isFinite(amt) || amt <= 0) return badRequest(res, 'invalid_pricing', 'Plan price not available');
     if (amt > 200000)                      return badRequest(res, 'invalid_pricing', 'Plan price exceeds maximum allowed');
 
     const service_id        = serviceIdByNetwork[netId]   || 'mtn-budget';
     const service_name      = serviceNameByNetwork[netId] || 'MTN';
     const providerNetworkId = mapNetwork(providerName, netId);
-    const providerRequestId = plan.managed?catalogue.ref():makeProviderRequestId(uid, request_id);
+    const providerRequestId = makeProviderRequestId(uid, request_id);
 
     const r = await createOrder({
       uid,
@@ -472,8 +512,6 @@ exports.create = async (req, res) => {
       service_id,
       request_id,
       baseAmount   : amt,
-      discountPercent:plan.managed?0:undefined,
-      reserve:plan.managed?async(c,amount)=>{managed=await catalogue.reserve(c,{id:plan.id,channel:'api',uid,request:request_id,reference:providerRequestId,amount:Math.round(amount*100),provider:providerName,code:providerPlanCode,network:netId,phone:ph,bypass:Boolean(bypassFlag)})}:undefined,
       customer_id  : ph,
       meta_data    : {
         phone               : ph,
@@ -493,10 +531,23 @@ exports.create = async (req, res) => {
 
     const successData = buildSuccessData(r, plan, ph, service_name, request_id);
 
-    if(managed){const result=await catalogue.send(managed);const ok=await catalogue.finish(pool,{uid,request:request_id,channel:'api',snapshot:managed},result);
-     if(ok&&result.state==='delivered')return res.json({success:true,status:'completed',message:'Data delivered successfully.',request_id,data:successData,next_action:'none'});
-     if(ok&&result.state==='refunded')return res.status(422).json({success:false,status:'failed',request_id,message:'Verified refund credited.',data:buildFailedData(r,plan,ph,service_name,true),next_action:'none'});
-     return res.status(202).json({success:true,status:'processing',request_id,data:successData,message:'Check status. Do not resend.',next_action:'check_status'})}
+    const fulfillUpstream = isTruthy(process.env.FULFILL_UPSTREAM) || isTruthy(force);
+
+    if (!fulfillUpstream) {
+      await updateStatus(uid, request_id, 'processing-api', {
+        provider : providerName,
+        note     : 'upstream disabled — manual fulfillment required',
+      });
+      return res.status(202).json({
+        success     : true,
+        status      : 'processing',
+        message     : 'Your order has been received and is being processed.',
+        data        : successData,
+        next_action : 'check_status',
+        request_id,
+      });
+    }
+
     if (!isProviderConfigured(providerName)) {
       await refund(uid, request_id, 'provider_not_configured', { provider: providerName });
       return res.status(503).json({
@@ -692,7 +743,7 @@ exports.create = async (req, res) => {
     });
 
   } catch (e) {
-    if(e.publicStatus)return res.status(409).json({success:false,status:'rejected',message:'Refresh plans.'});console.error('[Budget Data] Unhandled error in create:',e.code||e.name);
+    console.error('[Budget Data] Unhandled error in create:', e);
     return res.status(500).json({
       success     : false,
       status      : 'error',

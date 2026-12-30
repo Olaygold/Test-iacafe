@@ -1,24 +1,47 @@
 
 <!DOCTYPE html>
-<html class="atlas public-airtime-cash bs ui-kit bay" lang="en">
+<html data-ia="public-airtime-cash" data-space="customer" data-foundation="base" lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Sell airtime · IA Café</title>
+  <title>IA Café VTU – Airtime to Cash</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#00785f" />
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+  <meta name="theme-color" content="#7f00ff" />
+  
+  
+  
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
-<body><ia-navigation data-page="airtime-cash"></ia-navigation><script src="/js/navigation.js"></script>
+<body>
 
   <!-- Offcanvas Menu (shared) -->
-
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
 
   <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
+    </div>
+  </header>
 
-
-  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Sell airtime</h1><p>Review the fees before sending airtime.</p></div></div>
+  <main class="container-fluid px-3 pt-3" role="main">
     <div class="row g-3">
 
       <!-- 1) Details -->
@@ -35,33 +58,33 @@
             <div class="col-6 col-md-3">
               <button class="net-card active" data-net="MTN" type="button">
                 <div class="d-flex align-items-center gap-2">
-                  <div class="net-logo" data-ui="s16b71ba3">MTN</div>
+                  <div class="net-logo" style="background:#ffd700">MTN</div>
                   <div>
                     <div class="fw-semibold">MTN</div>
                     <small class="opacity-75 state">Active</small>
                   </div>
                 </div>
-                <div class="mt-2"><span class="badge badge-fee fee-pill">—</span></div>
+                <div class="mt-2"><span class="badge badge-fee fee-pill">30% fee</span></div>
               </button>
             </div>
 
             <div class="col-6 col-md-3">
               <button class="net-card" data-net="GLO" type="button">
                 <div class="d-flex align-items-center gap-2">
-                  <div class="net-logo" data-ui="s31cd2e68">Glo</div>
+                  <div class="net-logo" style="background:#00ff88">Glo</div>
                   <div>
                     <div class="fw-semibold">Glo</div>
                     <small class="opacity-75 state">Active</small>
                   </div>
                 </div>
-                <div class="mt-2"><span class="badge badge-fee fee-pill">—</span></div>
+                <div class="mt-2"><span class="badge badge-fee fee-pill">30% fee</span></div>
               </button>
             </div>
 
             <div class="col-6 col-md-3">
               <button class="net-card" data-net="AIRTEL" type="button">
                 <div class="d-flex align-items-center gap-2">
-                  <div class="net-logo" data-ui="s4cb2302a">Airtel</div>
+                  <div class="net-logo" style="background:#ff0033">Airtel</div>
                   <div>
                     <div class="fw-semibold">Airtel</div>
                     <small class="opacity-75 state">Inactive</small>
@@ -73,7 +96,7 @@
             <div class="col-6 col-md-3">
               <button class="net-card" data-net="9MOBILE" type="button">
                 <div class="d-flex align-items-center gap-2">
-                  <div class="net-logo" data-ui="sfc3ec151">9mob</div>
+                  <div class="net-logo" style="background:#66ccff">9mob</div>
                   <div>
                     <div class="fw-semibold">9mobile</div>
                     <small class="opacity-75 state">Inactive</small>
@@ -84,19 +107,19 @@
           </div>
 
           <div class="mb-2">
-            <label for="senderPhone" class="form-label">Sender Phone (the SIM you will use)</label>
+            <label class="form-label">Sender Phone (the SIM you will use)</label>
             <input id="senderPhone" class="form-control" placeholder="e.g. 08012345678" maxlength="11" inputmode="numeric">
           </div>
 
           <div class="mb-2">
-            <label for="amount" class="form-label">Amount to send (₦)</label>
+            <label class="form-label">Amount to send (₦)</label>
             <input id="amount" class="form-control" type="number" min="50" step="1" placeholder="e.g. 1000" inputmode="numeric">
           </div>
 
           <div class="info-line" id="payoutLine">Payout: ₦0</div>
           <div class="small-muted">
-            Fee: <span id="feePercentLine">—</span>.
-            Recipient: <b id="recipientLine">—</b>
+            Fee: <span id="feePercentLine">1.5%</span>.
+            Recipient: <b id="recipientLine">07040786433</b>
             <button id="copyRecipient" class="btn btn-sm btn-outline-light ms-2">
               <i class="bi bi-clipboard"></i> Copy
             </button>
@@ -174,12 +197,19 @@
   </main>
 
   <!-- Bottom Navbar -->
-
+  <nav class="navbar-bottom" aria-label="Primary">
+    <a href="/dashboard" class="nav-link" aria-label="Home"><i class="bi bi-house-door"></i>Home</a>
+    <a href="/fund" class="nav-link" aria-label="Fund"><i class="bi bi-wallet2"></i>Fund</a>
+    <a href="/transactions" class="nav-link" aria-label="Transactions"><i class="bi bi-clock-history"></i>Transactions</a>
+    <a href="/profile" class="nav-link" aria-label="Profile"><i class="bi bi-person"></i>Profile</a>
+  </nav>
 
   <!-- Support FAB -->
+  <a href="/support" class="support-btn" title="Contact Support" aria-label="Contact Support">
+    <i class="bi bi-chat-dots-fill"></i>
+  </a>
 
-
-  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/studio/bootstrap.bundle.min.js"></script>
   <script src="/js/app.js" defer></script>
   <script src="/js/airtime-cash.js" defer></script>
 </body>

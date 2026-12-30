@@ -12,6 +12,7 @@ const QRCode   = require('qrcode');
 // CONFIG
 // ─────────────────────────────────────────────────────────────────────────────
 
+const FEE_PERCENT = Number(process.env.TRANSFER_FEE_PERCENT ?? 0);
 const MIN_AMOUNT  = Number(process.env.TRANSFER_MIN          ?? 50);
 const MAX_AMOUNT  = Number(process.env.TRANSFER_MAX          ?? 100000);
 
@@ -24,7 +25,7 @@ const EXTERNAL_SITES = [
     api_key:   process.env.WEALTH_TRADING_API_KEY || '',
     icon:      'bi-graph-up-arrow',
     color:     '#059669',
-    enabled:   !!process.env.WEALTH_TRADING_API_KEY&&/^https:\/\//i.test(process.env.WEALTH_TRADING_URL||'https://wealth.iacafe.com.ng')
+    enabled:   !!process.env.WEALTH_TRADING_API_KEY
   }
   // Add more sites here later
 ];
@@ -48,8 +49,7 @@ function generateRef(prefix = 'TRF') {
   return `${prefix}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
 }
 
-async function calculateFee(amount) {
-  const FEE_PERCENT=await require('../lib/rates').get(pool,'transfer.web.fee');
+function calculateFee(amount) {
   const fee   = Number((amount * FEE_PERCENT / 100).toFixed(2));
   const total = Number((amount + fee).toFixed(2));
   return { feePercent: FEE_PERCENT, fee, total };
@@ -59,9 +59,7 @@ async function calculateFee(amount) {
 // CONFIG
 // ═════════════════════════════════════════════════════════════════════════════
 
-router.get('/config',async(req,res)=>{
- const FEE_PERCENT=await require('../lib/rates').get(pool,'transfer.web.fee').catch(()=>null);
- if(FEE_PERCENT===null)return require('../lib/unavailable')(req,res);
+router.get('/config', (req, res) => {
   res.json({
     success: true,
     data: {
@@ -166,7 +164,7 @@ router.post('/send', auth, async (req, res) => {
     }
 
     const amt = Number(amount);
-    if (!/^\d+(?:\.\d{1,2})?$/.test(String(amount))||!Number.isFinite(amt) || amt < MIN_AMOUNT) {
+    if (!Number.isFinite(amt) || amt < MIN_AMOUNT) {
       return res.status(400).json({
         success: false,
         msg: `Minimum is ₦${MIN_AMOUNT.toLocaleString()}`
@@ -178,25 +176,21 @@ router.post('/send', auth, async (req, res) => {
         msg: `Maximum is ₦${MAX_AMOUNT.toLocaleString()}`
       });
     }
-    if (String(recipient_uid).trim() === String(senderUid)) {
+    if (recipient_uid === senderUid) {
       return res.status(400).json({ success: false, msg: 'Cannot transfer to yourself.' });
     }
 
-    const { feePercent, fee, total } = await calculateFee(amt);
-    if(req.body.quoted_percent!==feePercent)return res.status(409).json({success:false,msg:'Transfer fee changed. Reload before continuing.'});
-    if(typeof req.body.request_id!=='string'||!/^[-a-f0-9]{36}$/i.test(req.body.request_id))return res.status(400).json({success:false,msg:'Refresh to get a transfer reference'});
-    const reference='TRF_'+crypto.createHash('sha256').update(senderUid+':'+req.body.request_id).digest('hex').slice(0,30);
+    const { feePercent, fee, total } = calculateFee(amt);
+    const reference = generateRef('TRF');
 
     // Atomic transfer
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
 
-      const locked=await client.query('SELECT uid FROM users WHERE uid IN ($1,$2) AND is_locked IS NOT TRUE ORDER BY uid FOR UPDATE',[senderUid,recipient_uid]);
-      if(locked.rowCount!==2||(await client.query('SELECT 1 FROM transactions WHERE request_id=$1',[reference])).rowCount){await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Transfer already recorded or account unavailable. Check history.'});}
       // Lock sender
       const sRes = await client.query(
-        'SELECT uid, full_name, balance, pin FROM users WHERE uid = $1 AND is_locked IS NOT TRUE FOR UPDATE',
+        'SELECT uid, full_name, balance, pin FROM users WHERE uid = $1 FOR UPDATE',
         [senderUid]
       );
       if (!sRes.rows.length) {
@@ -287,7 +281,7 @@ router.post('/send', auth, async (req, res) => {
 
       // Notification (non-blocking)
       try {
-        await client.query(
+        await pool.query(
           `INSERT INTO notifications (uid, title, body, created_at)
            VALUES ($1, $2, $3, NOW())`,
           [
@@ -359,17 +353,15 @@ router.post('/send-external', auth, async (req, res) => {
     }
 
     const amt = Number(amount);
-    if (!/^\d+(?:\.\d{1,2})?$/.test(String(amount))||!Number.isFinite(amt) || amt < MIN_AMOUNT) {
+    if (!Number.isFinite(amt) || amt < MIN_AMOUNT) {
       return res.status(400).json({ success: false, msg: `Minimum is ₦${MIN_AMOUNT}` });
     }
     if (amt > MAX_AMOUNT) {
       return res.status(400).json({ success: false, msg: `Maximum is ₦${MAX_AMOUNT.toLocaleString()}` });
     }
 
-    const { feePercent, fee, total } = await calculateFee(amt);
-    if(req.body.quoted_percent!==feePercent)return res.status(409).json({success:false,msg:'Transfer fee changed. Reload before continuing.'});
-    if(typeof req.body.request_id!=='string'||!/^[-a-f0-9]{36}$/i.test(req.body.request_id))return res.status(400).json({success:false,msg:'Refresh for a reference'});
-    const reference='EXT_'+crypto.createHash('sha256').update(senderUid+':'+req.body.request_id).digest('hex').slice(0,30);
+    const { feePercent, fee, total } = calculateFee(amt);
+    const reference = generateRef('EXT');
 
     const client = await pool.connect();
     try {
@@ -377,7 +369,7 @@ router.post('/send-external', auth, async (req, res) => {
 
       // Lock sender
       const sRes = await client.query(
-        'SELECT uid, full_name, balance, pin FROM users WHERE uid = $1 AND is_locked IS NOT TRUE FOR UPDATE',
+        'SELECT uid, full_name, balance, pin FROM users WHERE uid = $1 FOR UPDATE',
         [senderUid]
       );
       if (!sRes.rows.length) {
@@ -407,31 +399,10 @@ router.post('/send-external', auth, async (req, res) => {
       const balBefore = bal;
       const balAfter  = Number((bal - total).toFixed(2));
 
-      if((await client.query('SELECT 1 FROM transactions WHERE request_id=$1',[reference])).rowCount){await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Already submitted. Check transaction history.'});}
-      // Debit sender
-      await client.query('UPDATE users SET balance = $1 WHERE uid = $2', [balAfter, senderUid]);
-
-      // Log transaction
-      await client.query(
-        `INSERT INTO transactions
-         (request_id, uid, type, status, amount, fee,
-          balance_before, balance_after,
-          product, phone, transaction_ref, message, created_at)
-         VALUES ($1,$2,'transfer_external','processing',$3,$4,$5,$6,$7,$8,$9,$10,NOW())`,
-        [
-          reference, senderUid, amt, fee, balBefore, balAfter,
-          `Transfer to ${site.name} (${account_id.trim()})`,
-          account_id.trim(), reference,
-          note ? `To ${site.name}: ${note}` : `Pending verification with ${site.name}`
-        ]
-      );
-
-      await client.query('COMMIT');
-
       // Call external API
       let extResponse;
       try {
-        const fetch=require('node-fetch');
+        const fetch = (await import('node-fetch')).default;
         const r = await fetch(`${site.url}/api/external/receive`, {
           method: 'POST',
           headers: {
@@ -446,13 +417,46 @@ router.post('/send-external', auth, async (req, res) => {
             reference,
             note: note || ''
           }),
-          redirect:'error',timeout:20000
+          timeout: 20000
         });
         extResponse = await r.json();
 
-        if(!r.ok||r.status===202||extResponse.success!==true||extResponse.reference!==reference||!['completed','success'].includes(String(extResponse.status).toLowerCase())||Number(extResponse.amount)!==amt)throw Error('Unconfirmed');
-        if(!(await client.query("UPDATE transactions SET status='success',message='Transfer confirmed' WHERE uid=$1 AND request_id=$2 AND status='processing'",[senderUid,reference])).rowCount)throw Error('Review');
-      }catch{return res.status(202).json({success:false,status:'processing',reference,msg:'Funds reserved. Check history or contact support before retrying.'});}
+        if (!extResponse.success) {
+          await client.query('ROLLBACK');
+          return res.status(422).json({
+            success: false,
+            msg: extResponse.msg || extResponse.message || `${site.name} rejected the transfer`
+          });
+        }
+      } catch (extErr) {
+        await client.query('ROLLBACK');
+        console.error(`[Transfer] External ${site.key} error:`, extErr.message);
+        return res.status(502).json({
+          success: false,
+          msg: `Could not connect to ${site.name}. Try again later.`
+        });
+      }
+
+      // Debit sender
+      await client.query('UPDATE users SET balance = $1 WHERE uid = $2', [balAfter, senderUid]);
+
+      // Log transaction
+      await client.query(
+        `INSERT INTO transactions
+         (request_id, uid, type, status, amount, fee,
+          balance_before, balance_after,
+          product, phone, transaction_ref, message, created_at)
+         VALUES ($1,$2,'transfer_external','success',$3,$4,$5,$6,$7,$8,$9,$10,NOW())`,
+        [
+          reference, senderUid, amt, fee, balBefore, balAfter,
+          `Transfer to ${site.name} (${account_id.trim()})`,
+          account_id.trim(), reference,
+          note ? `To ${site.name}: ${note}` : `Sent ₦${amt.toLocaleString()} to ${site.name}`
+        ]
+      );
+
+      await client.query('COMMIT');
+
       req.session.user.balance = balAfter;
 
       return res.json({

@@ -1,8 +1,211 @@
-<header class="workbar"><button class="a-icon" id="workOpen" aria-controls="workNav" aria-expanded="false" aria-label="Open tools">☰</button><a href="/admin/operations"><img width="32" height="32" src="/images/cafe.svg" alt=""> IA Café</a><span id="workTitle">Operations</span><button id="workTheme" class="ia-theme" type="button" aria-label="Change appearance">Appearance</button></header><aside id="workNav" class="worknav"><div class="a-row"><a href="/admin/operations"><img width="34" height="34" alt="" src="/images/cafe.svg"> IA Café</a><button type="button" id="workClose" class="a-icon" aria-label="Close tools">×</button></div><input class="a-input" type="search" id="workFind" aria-label="Filter admin tools" placeholder="Find a tool…"><nav aria-label="Admin tools"><section><h2>Overview</h2><a href="/admin/operations#overview">Overview</a><a href="/admin/operations#health">Checkout health</a><a href="/admin/dashboard">Provider balances</a><a href="/admin/analysis">Deposit analysis</a></section>
-<section><h2>Transactions</h2><a href="/admin/operations#orders">All transactions</a><a href="/admin/operations#review">Pending review</a><a href="/admin/operations#api">Developer orders</a><a href="/admin/operations#social">Social orders</a><a href="/admin/ck-transactions">CK payments</a></section>
-<section><h2>Services &amp; providers</h2><a href="/admin/operations#switches">Availability</a><a href="/admin/operations#rates">Service rates</a><a href="/admin/plan-centre">Data plan management</a><a href="/admin/smm-pricing">Social pricing</a><a href="/admin/vouchers">PIN deliveries</a></section>
-<section><h2>Users &amp; accounts</h2><a href="/admin/operations#customers">Customers</a><a href="/admin/user">Account controls</a><a href="/admin/api-keys">Developer access</a><a href="/admin/sessions">Sessions</a></section>
-<section><h2>Finance</h2><a href="/admin/operations#finance">Financial report</a><a href="/admin/manual-funding">Manual funding</a><a href="/admin/airtime-cash">Airtime sales</a></section>
-<section><h2>Marketing</h2><a href="/admin/operations#giveaways">Giveaways</a><a href="/admin/referrals">Referrals</a><a href="/admin/hub">Features &amp; campaigns</a><a href="/admin/spin-chance">Spin chances</a><a href="/admin/notifications">Announcements</a><a href="/admin/push-notifications">Push messages</a><a href="/admin/emails">Email centre</a><a href="/admin/bot-manager">WhatsApp</a></section>
-<section><h2>System</h2><a href="/admin/operations#business">Owner settings</a><a href="/admin/operations#team">Staff access</a><a href="/admin/operations#usage">API requests</a><a href="/admin/operations#deliveries">Webhook log</a><a href="/admin/operations#audit">Audit log</a><a href="/admin/maintenance">Maintenance</a><a href="/admin/logout">Sign out</a></section>
-</nav></aside><button id="workShade" aria-label="Dismiss tools" tabindex="-1"></button>
+<!-- IA-Café Admin • Universal Menu (Partial) -->
+<header class="nav">
+  <div class="nav-inner">
+    <div class="brand">
+      <div class="logo">A</div>
+      <div class="txt">IA-Café Admin</div>
+    </div>
+
+    <!-- Desktop group menus -->
+    <nav class="groupbar" aria-label="Primary">
+      <details class="dd" open>
+        <summary>Overview ▾</summary>
+        <div class="panel">
+          <a href="/admin/dashboard">Dashboard</a>
+          <a href="/admin/analysis">Analytics</a>
+        <a href="/admin/notifications">Send Notifications</a>
+          <a href="/admin/emails">Send emails</a>
+          <a href="/admin/manual-funding">Manual Fund User</a>
+        </div>
+      </details>
+
+      <details class="dd">
+        <summary>Users ▾</summary>
+        <div class="panel">
+          <a href="/admin/user">Users (All)</a>
+          <a href="/admin/users/verified">Verified Users</a>
+          <a href="/admin/users/locked">Locked Users</a>
+          <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+          <a href="/admin/virtual-accounts">Virtual Accounts</a>
+          <a href="/admin/terms">Terms Acceptance</a>
+          <a href="/admin/sessions">Sessions</a>
+           <a href="/admin/spin-chance">Give Spin Chance</a>
+        </div>
+      </details>
+
+      <details class="dd">
+        <summary>Transactions ▾</summary>
+        <div class="panel">
+          <a href="/admin/transactions">All Transactions</a>
+          <a href="/admin/transactions/pending">Pending</a>
+          <a href="/admin/transactions/success">Success</a>
+          <a href="/admin/transactions/failed">Failed</a>
+          <a href="/admin/api-transactions">API Transactions</a>
+          <a href="/admin/deposits">Deposits</a>
+          <a href="/admin/withdrawals">Withdrawals</a>
+          <a href="/admin/refunds">Refunds</a>
+          <a href="/admin/requery-queue">Requery Queue</a>
+          <a href="/admin/queue-monitor">Queue Monitor</a>
+          <a href="/admin/error-logs">Error Logs</a>
+        </div>
+      </details>
+
+      <details class="dd">
+        <summary>Catalog ▾</summary>
+        <div class="panel">
+       <a href="/admin/data-plans"> vtu Data Plans</a>
+           <a href="/admin/ck-data-plans"> ck Data Plans</a>
+          <a href="/admin/josseyfey-data">Jossyfey Data</a>
+          <a href="/admin/price-rules">Price Rules</a>
+          <a href="/admin/airtime">Airtime Rates</a>
+          <a href="/admin/electricity">Electricity Plans</a>
+          <a href="/admin/tv">TV Packages</a>
+          <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+          <a href="/admin/discounts">Discounts</a>
+          <a href="/admin/airtime-cash">Airtime-to-Cash</a>
+          <a href="/admin/smm-pannel">SMM Panel pricing</a>
+          <a href="/admin/247api-plans">247 Api pricing</a>
+
+      </details>
+
+      <details class="dd">
+        <summary>API & Dev ▾</summary>
+        <div class="panel">
+          <a href="/admin/api-keys">API Keys</a>
+          <a href="/admin/webhooks">Webhooks</a>
+          <a href="/admin/ip-allowlist">IP Allowlist</a>
+          <a href="/admin/providers">Providers</a>
+          <a href="/admin/provider-failover">Provider Failover</a>
+          <a href="/admin/api-metrics">API Metrics</a>
+          <a href="/admin/dev-docs">Developer Docs</a>
+        </div>
+      </details>
+
+      <details class="dd">
+        <summary>Reports ▾</summary>
+        <div class="panel">
+          <a href="/admin/exports">Exports</a>
+          <a href="/admin/reports/daily">Daily Report</a>
+          <a href="/admin/reports/monthly">Monthly Report</a>
+          <a href="/admin/reports/by-product">By Product</a>
+          <a href="/admin/reports/by-provider">By Provider</a>
+        </div>
+      </details>
+
+      <details class="dd">
+        <summary>Settings ▾</summary>
+        <div class="panel">
+          <a href="/admin/admins">Admins</a>
+          <a href="/admin/audit-logs">Audit Logs</a>
+          <a href="/admin/system-health">System Health</a>
+          <a href="/admin/notifications">Notifications</a>
+          <a href="/admin/settings">Settings: General</a>
+          <a href="/admin/settings/branding">Branding</a>
+          <a href="/admin/settings/pricing">Pricing</a>
+          <a href="/admin/settings/security">Security</a>
+          <a href="/admin/support">Support Tickets</a>
+          <a href="/admin/logout">Log out</a>
+        </div>
+      </details>
+    </nav>
+
+    <!-- Actions -->
+    <div class="actions">
+      <span class="live"><span class="dot"></span>Live</span>
+      <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+      <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+    </div>
+  </div>
+</header>
+    
+
+<!-- Mobile overlay menu -->
+<div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+  <div class="m-head">
+    <div style="font-weight:900">Menu</div>
+    <button id="closeMenu" class="btn">Close</button>
+  </div>
+  <div class="sheet">
+    <div class="m-groups">
+      <details open><summary>Overview</summary>
+        <a href="/admin/dashboard">Dashboard</a>
+        <a href="/admin/analysis">Analytics</a>
+          <a href="/admin/notifications">Send Notifications</a>
+         <a href="/admin/emails">Send emails</a>
+         <a href="/admin/manual-funding">Manual Fund User</a>
+      </details>
+
+      <details open><summary>Users</summary>
+        <a href="/admin/user">Users (All)</a>
+        <a href="/admin/users/verified">Verified Users</a>
+        <a href="/admin/users/locked">Locked Users</a>
+        <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+        <a href="/admin/virtual-accounts">Virtual Accounts</a>
+        <a href="/admin/terms">Terms Acceptance</a>
+        <a href="/admin/sessions">Sessions</a>
+        <a href="/admin/spin-chance">Give Spin Chance</a>
+      </details>
+
+      <details><summary>Transactions</summary>
+        <a href="/admin/transactions">All Transactions</a>
+        <a href="/admin/transactions/pending">Pending</a>
+        <a href="/admin/transactions/success">Success</a>
+        <a href="/admin/transactions/failed">Failed</a>
+        <a href="/admin/api-transactions">API Transactions</a>
+        <a href="/admin/deposits">Deposits</a>
+        <a href="/admin/withdrawals">Withdrawals</a>
+        <a href="/admin/refunds">Refunds</a>
+        <a href="/admin/requery-queue">Requery Queue</a>
+        <a href="/admin/queue-monitor">Queue Monitor</a>
+        <a href="/admin/error-logs">Error Logs</a>
+      </details>
+
+      <details><summary>Catalog</summary>
+             <a href="/admin/data-plans"> vtu Data Plans</a>
+           <a href="/admin/ck-data-plans"> ck Data Plans</a>
+          <a href="/admin/josseyfey-data">Jossyfey Data</a>
+          <a href="/admin/price-rules">Price Rules</a>
+          <a href="/admin/airtime">Airtime Rates</a>
+          <a href="/admin/electricity">Electricity Plans</a>
+          <a href="/admin/tv">TV Packages</a>
+          <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+          <a href="/admin/discounts">Discounts</a>
+          <a href="/admin/airtime-cash">Airtime-to-Cash</a>
+        <a href="/admin/smm-pannel">SMM Panel pricing</a>
+        <a href="/admin/247api-plans">247 Api pricing</a>
+        
+      </details>
+
+      <details><summary>API & Dev</summary>
+        <a href="/admin/api-keys">API Keys</a>
+        <a href="/admin/webhooks">Webhooks</a>
+        <a href="/admin/ip-allowlist">IP Allowlist</a>
+        <a href="/admin/providers">Providers</a>
+        <a href="/admin/provider-failover">Provider Failover</a>
+        <a href="/admin/api-metrics">API Metrics</a>
+        <a href="/admin/dev-docs">Developer Docs</a>
+      </details>
+
+      <details><summary>Reports</summary>
+        <a href="/admin/exports">Exports</a>
+        <a href="/admin/reports/daily">Daily Report</a>
+        <a href="/admin/reports/monthly">Monthly Report</a>
+        <a href="/admin/reports/by-product">By Product</a>
+        <a href="/admin/reports/by-provider">By Provider</a>
+      </details>
+
+      <details><summary>Settings</summary>
+        <a href="/admin/admins">Admins</a>
+        <a href="/admin/audit-logs">Audit Logs</a>
+        <a href="/admin/system-health">System Health</a>
+        <a href="/admin/notifications">Notifications</a>
+        <a href="/admin/settings">Settings: General</a>
+        <a href="/admin/settings/branding">Branding</a>
+        <a href="/admin/settings/pricing">Pricing</a>
+        <a href="/admin/settings/security">Security</a>
+        <a href="/admin/support">Support Tickets</a>
+        <a href="/admin/logout">Log out</a>
+      </details>
+    </div>
+  </div>
+</div>

@@ -37,13 +37,22 @@ router.post('/credit', async (req, res) => {
     if (!uid) return res.status(400).json({ success: false, msg: 'uid is required' });
     if (!amt || amt < 2000) return res.status(400).json({ success: false, msg: 'Minimum amount is ₦2,000' });
 
-    if(typeof ref!=='string'||!ref.trim()||ref.length>160||typeof note!=='string'||note.trim().length<6||note.length>300||!/^\d{1,10}(\.\d{1,2})?$/.test(String(amount)))return res.status(400).json({success:false,msg:'A unique payment reference, valid amount and reason are required.'});
-    const txRef=ref.trim();
+    // Use provided reference if available (best for idempotency), else generate one
+    const txRef = (ref || '').trim() || `MANUAL-${uid}-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+
+    // Prevent double-credit on same ref
+    const dup = await pool.query(
+      `SELECT 1 FROM transactions WHERE type='deposit' AND transaction_ref=$1 LIMIT 1`,
+      [txRef]
+    );
+    if (dup.rows.length) {
+      return res.status(409).json({ success: false, msg: 'Duplicate reference — already credited' });
+    }
+
     const c = await pool.connect();
     try {
       await c.query('BEGIN');
 
-      if(!await require('../lib/deposits').reserve(c,txRef,amt,amt)){await c.query('ROLLBACK');return res.status(409).json({success:false,msg:'Already processed'});}
       // Lock user row
       const u = await c.query('SELECT balance FROM users WHERE uid=$1 FOR UPDATE', [uid]);
       if (!u.rows.length) {
@@ -80,7 +89,6 @@ router.post('/credit', async (req, res) => {
       );
       const txId = ins.rows[0].id;
 
-      await require('./operations').writeLog(c,req.session.admin.email,'wallet.manual_funding',uid,note,{balance:before},{balance:after,request_id:reqId,reference:txRef});
       await c.query('COMMIT');
 
       return res.json({

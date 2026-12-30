@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html class="atlas public-social-boost bs ui-kit bay" lang="en-NG">
+<html data-ia="public-social-boost" data-space="customer" data-foundation="base" lang="en-NG">
 <!--
   ═══════════════════════════════════════════════════════════════
   SMM PANEL — Social Boost Page
@@ -42,8 +42,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Social boost · IA Café</title>
-  <meta name="theme-color" content="#00785f" />
+  <title>Social Boost – IA Café VTU</title>
+  <meta name="theme-color" content="#0ea5a0" />
   <meta name="description"
     content="Buy followers, likes, views and more. Instant delivery, best prices in Naira." />
 
@@ -52,26 +52,56 @@
     Bootstrap Icons — all the bi-* icons used throughout
     Poppins font — matches your brand style
   -->
+  
+  
+  
 
   <!-- Your main app styles (navbar, cards, brand colours etc.) -->
+  
 
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
-<body><ia-navigation data-page="social-boost"></ia-navigation><script src="/js/navigation.js"></script>
+<body>
 
   <!--
     Offcanvas sidebar is loaded dynamically by Common.loadOffcanvas()
     in /js/common.js — the slot below is where it gets injected
   -->
-
+  <div id="offcanvasSlot"></div>
 
   <!-- ═══════════════════════════════════════════════════════
        TOP HEADER BAR
        Loaded/updated by Common.loadDashboardPieces()
        Shows username, greeting and wallet balance
        ═══════════════════════════════════════════════════════ -->
-
+  <header class="header-bar">
+    <div class="header-left">
+      <!-- Opens the side menu offcanvas -->
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <!-- Username and greeting — filled by common.js -->
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <!-- Wallet balance badge — updated by common.js -->
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2">
+        <i class="bi bi-plus-circle"></i> Fund
+      </a>
+    </div>
+  </header>
 
   <!-- ═══════════════════════════════════════════════════════
        TOAST NOTIFICATION
@@ -90,15 +120,35 @@
     <div class="toast-progress"></div>
   </div>
 
-  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Social boost</h1><p>Choose a platform and compare services.</p></div></div>
+  <main class="container-fluid px-3 pt-3">
 
     <!-- ═════════════════════════════════════════════════════
          HERO BANNER
          Decorative top section with title and feature badges
          ═════════════════════════════════════════════════════ -->
-    <div class="bayextra"><a class="hero-orders-btn" href="/transactions">
-<i class="bi bi-clock-history"></i> My Orders
-          </a></div>
+    <section class="page-hero">
+      <div class="hero-content">
+        <div class="hero-top">
+          <div>
+            <div class="hero-icon"><i class="bi bi-rocket-takeoff-fill"></i></div>
+            <h1 class="hero-title">Social Boost 🚀</h1>
+            <p class="hero-subtitle">
+              Grow your presence with real followers, likes, views and more.
+              Instant delivery at the best prices — paid in Naira.
+            </p>
+            <div class="hero-badges">
+              <div class="hero-badge"><i class="bi bi-lightning-charge-fill"></i> Instant Delivery</div>
+              <div class="hero-badge"><i class="bi bi-shield-check"></i> Safe & Secure</div>
+              <div class="hero-badge"><i class="bi bi-cash-coin"></i> Pay in ₦ Naira</div>
+            </div>
+          </div>
+          <!-- Link to transaction history -->
+          <a href="/transactions" class="hero-orders-btn">
+            <i class="bi bi-clock-history"></i> My Orders
+          </a>
+        </div>
+      </div>
+    </section>
 
     <!-- ═════════════════════════════════════════════════════
          PLATFORM FILTER PILLS
@@ -224,13 +274,13 @@
           <div class="service-badges">
             <span class="svc-badge" id="svcType">Default</span>
             <!-- These badges only show if the service supports them -->
-            <span class="svc-badge green" id="svcCancelable" data-ui="s6b99de8b">
+            <span class="svc-badge green" id="svcCancelable" style="display:none">
               <i class="bi bi-x-circle"></i> Cancelable
             </span>
-            <span class="svc-badge blue" id="svcRefill" data-ui="s6b99de8b">
+            <span class="svc-badge blue" id="svcRefill" style="display:none">
               <i class="bi bi-arrow-repeat"></i> Refill
             </span>
-            <span class="svc-badge gold" id="svcDripfeed" data-ui="s6b99de8b">
+            <span class="svc-badge gold" id="svcDripfeed" style="display:none">
               <i class="bi bi-droplet"></i> Drip Feed
             </span>
           </div>
@@ -300,7 +350,7 @@
               Shown/hidden by showOrderForm() in social-boost.js.
               Quantity = number of non-empty lines entered here.
             -->
-            <div class="mb-4" id="commentsWrap" data-ui="s6b99de8b">
+            <div class="mb-4" id="commentsWrap" style="display:none">
               <label class="form-label-custom" for="commentsText">
                 <i class="bi bi-chat-text"></i> Custom Comments
               </label>
@@ -495,17 +545,17 @@
           -->
           <div class="services-grid" id="servicesList">
             <!-- Skeleton loading state -->
-            <div data-ui="s8ebc4372">
-              <div class="skeleton-line" data-ui="s69a0fd5a"></div>
-              <div class="skeleton-line" data-ui="sdc39b8f5"></div>
+            <div style="padding:14px">
+              <div class="skeleton-line" style="width:60%"></div>
+              <div class="skeleton-line" style="width:40%"></div>
             </div>
-            <div data-ui="s8ebc4372">
-              <div class="skeleton-line" data-ui="sfe6b4e4a"></div>
-              <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
+            <div style="padding:14px">
+              <div class="skeleton-line" style="width:75%"></div>
+              <div class="skeleton-line" style="width:45%"></div>
             </div>
-            <div data-ui="s8ebc4372">
-              <div class="skeleton-line" data-ui="saa550ac6"></div>
-              <div class="skeleton-line" data-ui="s67098520"></div>
+            <div style="padding:14px">
+              <div class="skeleton-line" style="width:55%"></div>
+              <div class="skeleton-line" style="width:35%"></div>
             </div>
           </div>
         </div>
@@ -530,14 +580,14 @@
           endpoint for any pending/processing orders and
           updates the badge in the UI without reload.
         -->
-        <div class="section-card" data-ui="sb5c9e88f">
+        <div class="section-card" style="margin-bottom:100px">
           <div class="section-header">
             <h3 class="section-title-text">
               <i class="bi bi-clock-history"></i> Recent Orders
             </h3>
             <!-- Manual refresh button -->
             <button class="hero-orders-btn" id="refreshOrders"
-              data-ui="sab51a276"
+              style="padding:8px 16px; font-size:0.82rem"
               aria-label="Refresh orders">
               <i class="bi bi-arrow-clockwise"></i> Refresh
             </button>
@@ -548,13 +598,13 @@
             Shows skeleton while loading.
           -->
           <div id="recentSocialOrders">
-            <div data-ui="s8ebc4372">
-              <div class="skeleton-line" data-ui="s50379a01"></div>
-              <div class="skeleton-line" data-ui="sfd386784"></div>
+            <div style="padding:14px">
+              <div class="skeleton-line" style="width:70%"></div>
+              <div class="skeleton-line" style="width:50%"></div>
             </div>
-            <div data-ui="s8ebc4372">
-              <div class="skeleton-line" data-ui="s8d750a56"></div>
-              <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
+            <div style="padding:14px">
+              <div class="skeleton-line" style="width:65%"></div>
+              <div class="skeleton-line" style="width:45%"></div>
             </div>
           </div>
         </div>
@@ -566,10 +616,17 @@
   <!-- ═══════════════════════════════════════════════════════
        BOTTOM NAVIGATION BAR
        ═══════════════════════════════════════════════════════ -->
-
+  <nav class="navbar-bottom">
+    <a href="/dashboard"    class="nav-link"><i class="bi bi-house-door"></i> Home</a>
+    <a href="/task"         class="nav-link"><i class="bi bi-list-task"></i> Task</a>
+    <a href="/transactions" class="nav-link"><i class="bi bi-clock-history"></i> History</a>
+    <a href="/profile"      class="nav-link"><i class="bi bi-person"></i> Profile</a>
+  </nav>
 
   <!-- Floating support chat button -->
-
+  <a href="/support" class="support-btn" aria-label="Support">
+    <i class="bi bi-chat-dots-fill"></i>
+  </a>
 
   <!-- ═══════════════════════════════════════════════════════
        CONFIRM ORDER MODAL
@@ -620,11 +677,11 @@
           If user has set a PIN on their account it is verified
           server-side. If not set, leaving this empty is fine.
         -->
-        <p>Delivery times vary and counts may drop. Refills and cancellation depend on the service.</p><div class="pin-input-wrapper">
+        <div class="pin-input-wrapper">
           <div class="pin-label">
             <i class="bi bi-shield-lock"></i>
             Transaction PIN
-            <small>(required)</small>
+            <small>(leave blank if you have not set one)</small>
           </div>
           <input
             type="password"
@@ -691,12 +748,12 @@
         </div>
       </div>
 
-      <div class="modal-body-section" data-ui="s91a87015">
-        <h4 class="modal-title" id="successModalTitle" data-ui="s72389269">
-          Order received
+      <div class="modal-body-section" style="text-align:center">
+        <h4 class="modal-title" id="successModalTitle" style="color:#16a34a">
+          Order Placed! 🎉
         </h4>
         <p class="modal-subtitle" id="successMessage">
-          Awaiting delivery.
+          Your order has been placed successfully!
         </p>
 
         <!-- Final order summary -->
@@ -715,16 +772,17 @@
           </div>
         </div>
 
-        <p data-ui="sb2446afa">
+        <p style="font-size:0.85rem; color:#64748b; margin:16px 0;">
           Your order is now being processed. Track progress in Recent Orders below.
           Status updates automatically every 30 seconds.
         </p>
 
-        <div class="modal-buttons" data-ui="s49fcd855">
+        <div class="modal-buttons" style="margin-top:24px">
           <button
             class="modal-btn primary"
             id="closeSuccessBtn"
-            data-ui="se9eaee66">
+            style="background:linear-gradient(135deg,#16a34a,#15803d);
+                   box-shadow:0 8px 24px rgba(22,163,74,0.35)">
             <i class="bi bi-check-lg"></i> Done
           </button>
         </div>
@@ -738,7 +796,7 @@
     pointer-events:none so it does not block clicks.
   -->
   <canvas id="confettiCanvas" aria-hidden="true"
-    data-ui="s501ab5bb"></canvas>
+    style="position:fixed;inset:0;z-index:9998;pointer-events:none"></canvas>
 
   <!-- ═══════════════════════════════════════════════════════
        SCRIPTS
@@ -747,7 +805,7 @@
        2. common.js (wallet, greeting, offcanvas loader)
        3. social-boost.js (all SMM page logic)
        ═══════════════════════════════════════════════════════ -->
-  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/studio/bootstrap.bundle.min.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/social-boost.js"></script>
 </body>

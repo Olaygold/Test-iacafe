@@ -11,11 +11,11 @@ const bcrypt = require("bcrypt");
 const rateLimit = require("express-rate-limit");
 
 // centralized email service
-const {escape:mailEscape}=require('../email/templates');
 const { sendEmail } = require("../email/email");
 
 /* =============== Config =============== */
 const APP_NAME = process.env.APP_NAME || "IA Café";
+const FROM_EMAIL = process.env.EMAIL_FROM || `${APP_NAME} <support@iacafe.com.ng>`;
 const PLUZZPAY_API_KEY = process.env.PLUZZPAY;
 const TOKEN_PEPPER = process.env.TOKEN_PEPPER || "change_me";
 
@@ -23,6 +23,7 @@ const TOKEN_PEPPER = process.env.TOKEN_PEPPER || "change_me";
 const WITHDRAW_COOLDOWN_MS = 2 * 60 * 1000;
 
 /* =============== Helpers =============== */
+const calcFee = (amount) => (amount > 1000 ? +(amount * 0.05).toFixed(2) : 55);
 const isDigits = (s, len) =>
   typeof s === "string" && /^\d+$/.test(s) && (!len || s.length === len);
 const nowPlusMin = (m) => new Date(Date.now() + m * 60 * 1000);
@@ -53,7 +54,46 @@ function auth(req, res, next) {
 }
 
 /* =============== Provider outcome normalization =============== */
-const withdrawals=require('../lib/withdrawals');
+// We’ll read multiple hints:
+// - top-level boolean: data.status
+// - nested string: data.data.status (docs show "success"; others like "processing/pending" can appear in real world)
+// - message: data.message (treat "proc..." as processing; "suc..." as success; avoid "unsuccessful")
+function isPendingMessage(msg) {
+  if (!msg) return false;
+  const m = String(msg).toLowerCase();
+  return /(pend|process|proc\b|queued|in[- ]?progress|await|initiat|verif|confirm|accept)/.test(m);
+}
+function isSuccessMessage(msg) {
+  if (!msg) return false;
+  const m = String(msg).toLowerCase();
+  // negatives first (to avoid "unsuccessful" matching)
+  if (/(unsuccess|not\s+success|n't\s+success|fail|declin|error|reject|invalid)/.test(m)) return false;
+  return /(success|succe|succ\b|suc\b|completed|paid|sent|done|ok\b)/.test(m);
+}
+function normalizePluzzOutcome(data) {
+  const topBool = !!data?.status; // boolean
+  const msg = String(data?.message || "").trim();
+  const nested = String(data?.data?.status || "").trim().toLowerCase();
+  const providerRef = data?.data?.reference || data?.reference || null;
+
+  const nestedSuccess = /(success|completed)/.test(nested);
+  const nestedPending = /(pending|processing|queued|initiated|in[- ]?progress)/.test(nested);
+  const msgSuccess = isSuccessMessage(msg);
+  const msgPending = isPendingMessage(msg);
+
+  if (nestedSuccess || msgSuccess) {
+    return { outcome: "success", providerRef, message: msg, raw: data };
+  }
+  if (nestedPending || msgPending) {
+    return { outcome: "pending", providerRef, message: msg, raw: data };
+  }
+  if (topBool) {
+    // Top-level OK but unclear text → treat as pending to be money-safe
+    return { outcome: "pending", providerRef, message: msg, raw: data };
+  }
+  return { outcome: "failed", providerRef, message: msg, raw: data };
+}
+
 /* =============== Banks =============== */
 router.get("/refresh-banks", async (_req, res) => {
   try {
@@ -93,11 +133,6 @@ router.get("/refresh-banks", async (_req, res) => {
   }
 });
 
-router.get('/config',auth,async(req,res)=>{
- const rates=await require('../lib/rates').withdrawal(pool).catch(()=>null);
- if(!rates)return require('../lib/unavailable')(req,res);
- res.set('Cache-Control','no-store').json(rates);
-});
 router.get("/banks", async (_req, res) => {
   try {
     const r = await pool.query(
@@ -192,26 +227,26 @@ router.post("/save-account-init", auth, limiter, async (req, res) => {
       const html = `
         <div style="font-family:Poppins,Arial; max-width:600px; margin:auto; padding:20px;">
           <h3>Verify Bank Account</h3>
-          <p>Hello ${mailEscape(req.session.user.full_name || "there")},</p>
+          <p>Hello ${req.session.user.full_name || "there"},</p>
           <p>Use this code within 15 minutes:</p>
           <div style="text-align:center;font-size:30px;font-weight:700;letter-spacing:4px;margin:16px 0;color:#ffd700;">
             ${code}
           </div>
           <ul>
-            <li><b>Account Name:</b> ${mailEscape(account_name)}</li>
-            <li><b>Account ending:</b> ${mailEscape(String(account_number).slice(-4))}</li>
-            <li><b>Bank:</b> ${mailEscape(b.rows[0].bank_name)}</li>
+            <li><b>Account Name:</b> ${account_name}</li>
+            <li><b>Account Number:</b> ${account_number}</li>
+            <li><b>Bank:</b> ${b.rows[0].bank_name}</li>
           </ul>
           <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
         </div>
       `;
       try {
         await sendEmail({
-          
+          from: FROM_EMAIL,
           to: req.session.user.email,
           subject: `Verify Bank Account – ${APP_NAME}`,
           html,
-          category:'bank-verification'
+          tags: ['withdrawal', 'verify-account']
         });
       } catch (e) {
         return res.status(500).json({ success: false, msg: "Failed to send verification email" });
@@ -275,18 +310,18 @@ router.post("/verify-account-token", auth, limiter, async (req, res) => {
     const html = `
       <div style="font-family:Poppins,Arial;max-width:600px;margin:auto;padding:20px;">
         <h3>Bank Account Verified</h3>
-        <p>Hello ${mailEscape(req.session.user.full_name || "there")}, your bank account is verified and ready.</p>
+        <p>Hello ${req.session.user.full_name || "there"}, your bank account is verified and ready.</p>
         <ul>
-          <li><b>Account Name:</b> ${mailEscape(acc.account_name)}</li>
-          <li><b>Account ending:</b> ${mailEscape(String(account_number).slice(-4))}</li>
-          <li><b>Bank:</b> ${mailEscape(bank.rows[0]?.bank_name || "Bank")}</li>
+          <li><b>Account Name:</b> ${acc.account_name}</li>
+          <li><b>Account Number:</b> ${account_number}</li>
+          <li><b>Bank:</b> ${bank.rows[0]?.bank_name || "Bank"}</li>
         </ul>
         <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
       </div>
     `;
     try {
       await sendEmail({
-        
+        from: FROM_EMAIL,
         to: req.session.user.email,
         subject: `Bank Account Verified – ${APP_NAME}`,
         html,
@@ -325,27 +360,20 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
   const { amount, pin, account_id } = req.body || {};
 
   const amt = Number(amount);
-  if(!PLUZZPAY_API_KEY)return require('../lib/unavailable')(req,res);
-  if(!/^\d{1,10}(\.\d{1,2})?$/.test(String(amount))||amt<100) {
+  if (!amt || amt < 100) {
     return res.status(400).json({ success: false, msg: "Minimum withdrawal: ₦100" });
   }
   if (!pin || !account_id) {
     return res.status(400).json({ success: false, msg: "PIN and account_id required" });
   }
 
-  const client=await pool.connect().catch(()=>null);
-  if(!client)return require('../lib/unavailable')(req,res);
+  const client = await pool.connect();
   let locked = false;
-  const reference=req.body.requestId;
-  if(typeof reference!=='string'||!/^[\da-f-]{36}$/i.test(reference)){client.release();return res.status(400).json({success:false,msg:'A request ID is required. Reload the page.'});}
-  const requestId='WD_'+crypto.createHash('sha256').update(uid+':'+reference).digest('hex').slice(0,32);
-  let reserved=false;
 
   try {
     // Per-user advisory lock
     await client.query(`SELECT pg_advisory_lock(hashtext($1))`, [uid]);
     locked = true;
-    if((await client.query('SELECT 1 FROM transactions WHERE request_id=$1',[requestId])).rowCount)return res.status(409).json({success:false,msg:'Already submitted. Check transaction history.',requestId});
 
     // Enforce 2-minute cooldown since last withdrawal attempt
     const lastTx = await client.query(
@@ -370,7 +398,8 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
       }
     }
 
-    // Block new request if one is still in-flight
+    /*
+    // Optional: block new request if one is still in-flight
     const open = await client.query(
       `SELECT 1 FROM transactions
        WHERE uid=$1 AND type='withdrawal' AND status IN ('pending','processing')
@@ -383,6 +412,7 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
         msg: "You already have a withdrawal in progress. Please wait for it to complete.",
       });
     }
+    */
 
     // Validate account
     const accQ = await client.query(
@@ -404,16 +434,15 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
     const pinOk = await bcrypt.compare(pin, uQ.rows[0].pin || "");
     if (!pinOk) return res.status(400).json({ success: false, msg: "Invalid PIN" });
 
-    const {percent,threshold,flat}=await require('../lib/rates').withdrawal(client);
-    const fee=amt>threshold?Number((amt*percent/100).toFixed(2)):flat;
-    if(req.body.quoted_fee!=null && req.body.quoted_fee!==fee)return res.status(409).json({success:false,msg:'Fee changed. Refresh to review the new total.'});
+    const fee = calcFee(amt);
     const total = +(amt + fee).toFixed(2);
 
     // Reserve funds first (atomic)
+    const requestId = `WD_${uid}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
     const trxRef = requestId;
 
     await client.query("BEGIN");
-    const balRow = await client.query(`SELECT balance FROM users WHERE uid=$1 AND NOT is_locked FOR UPDATE`, [uid]);
+    const balRow = await client.query(`SELECT balance FROM users WHERE uid=$1 FOR UPDATE`, [uid]);
     if (!balRow.rows.length) {
       await client.query("ROLLBACK");
       return res.status(404).json({ success: false, msg: "User not found" });
@@ -439,11 +468,11 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
 
     await client.query("COMMIT");
 
-    reserved=true;
-    let outcome={outcome:'pending'};
+    // Call provider: wait for full response (no artificial timeout)
+    let data;
     try {
       const pr = await fetch("https://pluzzpay.com/api/v1/bank-transfer.php", {
-        method: "POST",signal:AbortSignal.timeout(25000),
+        method: "POST",
         headers: { "Content-Type": "application/json", "X-API-KEY": PLUZZPAY_API_KEY },
         body: JSON.stringify({
           action: "transfer",
@@ -453,32 +482,135 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
           narration: `Withdrawal from ${APP_NAME} - UID: ${uid}`.slice(0, 50),
         }),
       });
-      outcome=withdrawals.outcome(pr.status,await pr.json());
-    } catch { /* Keep reservation until independently verified. */ }
-    const providerRef=outcome.providerRef||trxRef;
-    const providerMsg='Transfer failed. Your wallet was refunded.';
-    await client.query('BEGIN');
-    const state=await withdrawals.apply(client,requestId,outcome.outcome==='pending'?'processing':outcome.outcome,providerRef);
-    await client.query('COMMIT');
-    if(state==='processing')return res.status(202).json({success:false,status:'processing',processing:true,msg:'Awaiting bank confirmation. Do not resubmit.',requestId,fee,totalDeduction:total});
-    if(state==='success'){
-      try{await sendEmail({category:'withdrawal',to:req.session.user.email,subject:'Withdrawal completed',html:`<p>Your withdrawal of ${toNaira(amt)} is complete. Fee: ${toNaira(fee)}.</p><p>Reference: ${requestId}</p>`});}catch{console.warn('Withdrawal receipt unavailable');}
-      return res.json({success:true,status:'success',msg:'Transfer completed',requestId,fee,totalDeduction:total});
+      // Even for non-200, PluzzPay returns JSON in docs; still try to parse
+      data = await pr.json().catch(async () => {
+        const txt = await pr.text().catch(() => "");
+        return { status: false, message: txt || "Provider returned non-JSON" };
+      });
+    } catch (e) {
+      // Network error: be safe → keep as processing and let your webhook finalize
+      data = { status: false, message: e?.message || "Network error" };
     }
-    if(state!=='refunded')throw Error('Review status');
+
+    // Normalize outcome using nested status + message
+    const outcome = normalizePluzzOutcome(data);
+    const providerRef = outcome.providerRef || trxRef;
+    const providerMsg = outcome.message || "No message";
+
+    if (outcome.outcome === "success") {
+      // Provider success -> mark SUCCESS
+      await pool.query(
+        `UPDATE transactions
+         SET status='success', transaction_ref=$1, message='Transfer initiated (provider success)'
+         WHERE request_id=$2`,
+        [providerRef, requestId]
+      );
+
+      try {
+        await sendEmail({
+          from: FROM_EMAIL,
+          to: req.session.user.email,
+          subject: `Withdrawal Successful – ${APP_NAME}`,
+          html: `
+            <div style="font-family:Poppins,Arial;max-width:600px;margin:auto;padding:20px;">
+              <h3>Withdrawal Successful</h3>
+              <p>Amount: <b>${toNaira(amt)}</b></p>
+              <p>Fee: <b>${toNaira(fee)}</b></p>
+              <p>Total Deducted: <b>${toNaira(amt + fee)}</b></p>
+              <p>To: ${account.account_name} • ${account.account_number} • ${account.bank_name}</p>
+              <p>Ref: ${providerRef}</p>
+              <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
+            </div>
+          `,
+          tags: ['withdrawal', 'success']
+        });
+      } catch (_) {}
+
+      return res.json({
+        success: true,
+        msg: "Withdrawal successful.",
+        requestId,
+        fee,
+        totalDeduction: total,
+      });
+    }
+
+    if (outcome.outcome === "pending") {
+      // Provider is processing -> DO NOT REFUND; mark as processing
+      await pool.query(
+        `UPDATE transactions
+         SET status='processing',
+             transaction_ref=$1,
+             message=$2
+         WHERE request_id=$3`,
+        [providerRef, providerMsg || "Provider is processing", requestId]
+      );
+
+      // Optional mail
+      try {
+        await sendEmail({
+          from: FROM_EMAIL,
+          to: req.session.user.email,
+          subject: `Withdrawal Processing – ${APP_NAME}`,
+          html: `
+            <div style="font-family:Poppins,Arial;max-width:600px;margin:auto;padding:20px;">
+              <h3>Withdrawal Processing</h3>
+              <p>Your withdrawal is being processed by our payment partner.</p>
+              <p>Amount: <b>${toNaira(amt)}</b> • Fee: <b>${toNaira(fee)}</b></p>
+              <p>Ref: ${providerRef}</p>
+              <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
+            </div>
+          `,
+          tags: ['withdrawal', 'processing']
+        });
+      } catch (_) {}
+
+      // Your webhook (bank_transfer.completed/failed) will finalize it
+      return res.status(202).json({
+        success: true,
+        processing: true,
+        msg: "Withdrawal is processing with provider.",
+        requestId,
+        fee,
+        totalDeduction: total,
+      });
+    }
+
+    // Otherwise failed -> refund
+    const c2 = await pool.connect();
+    try {
+      await c2.query("BEGIN");
+      await c2.query(`UPDATE users SET balance = balance + $1 WHERE uid=$2`, [total, uid]);
+      await c2.query(
+        `UPDATE transactions
+         SET status='failed',
+             message=$1,
+             transaction_ref=$2,
+             balance_after = balance_after + $3
+         WHERE request_id=$4`,
+        [providerMsg, providerRef, total, requestId]
+      );
+      await c2.query("COMMIT");
+    } catch (e) {
+      await c2.query("ROLLBACK");
+      throw e;
+    } finally {
+      c2.release();
+    }
+
     // Email: failed + refunded
     try {
       await sendEmail({
-        
+        from: FROM_EMAIL,
         to: req.session.user.email,
         subject: `Withdrawal Failed – Refunded (${APP_NAME})`,
         html: `
           <div style="font-family:Poppins,Arial;max-width:600px;margin:auto;padding:20px;">
             <h3>Withdrawal Failed</h3>
             <p>Your withdrawal of <b>${toNaira(amt)}</b> could not be processed.</p>
-            <p>Reason: ${mailEscape(providerMsg)}</p>
+            <p>Reason: ${providerMsg}</p>
             <p>We refunded your total deduction of <b>${toNaira(amt + fee)}</b> back to your wallet.</p>
-            <p>Ref: ${mailEscape(providerRef)}</p>
+            <p>Ref: ${providerRef}</p>
             <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
           </div>
         `,
@@ -486,12 +618,11 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
       });
     } catch (_) {}
 
-    return res.status(400).json({ success: false, status:'refunded',requestId,msg: providerMsg });
+    return res.status(400).json({ success: false, msg: providerMsg });
   } catch (err) {
-    console.error('Withdrawal needs review',err.code||err.name);
-    try { await client.query('ROLLBACK'); } catch {}
-    if(reserved)return res.status(202).json({success:false,status:'processing',processing:true,msg:'Check transaction history. Do not resubmit.',requestId});
-    return res.status(500).json({ success: false, msg: "Check transaction history before trying again." });
+    console.error("withdrawal-request error:", err);
+    try { await client.query("ROLLBACK"); } catch {}
+    return res.status(500).json({ success: false, msg: "Server error" });
   } finally {
     if (locked) {
       try { await client.query(`SELECT pg_advisory_unlock(hashtext($1))`, [uid]); } catch {}

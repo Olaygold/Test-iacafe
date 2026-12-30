@@ -177,17 +177,7 @@
   }
 
   function showToast(msg, type = 'ok') {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.className = 'toast';
-    toastEl.classList.remove('hidden');
-    toastEl.style.borderColor =
-      type === 'ok'   ? 'rgba(34,197,94,.4)'  :
-      type === 'warn' ? 'rgba(245,158,11,.4)' :
-      type === 'info' ? 'rgba(59,130,246,.4)' :
-                        'rgba(239,68,68,.4)';
-    clearTimeout(toastEl._t);
-    toastEl._t = setTimeout(() => toastEl.classList.add('hidden'), 4000);
+    CafeUI.notify(msg ?? '', type);
   }
 
   function providerBadgeStyle(name) {
@@ -228,7 +218,7 @@
   function confirmAction(title, msg) {
     return new Promise(resolve => {
       if (!confirmModal) {
-        resolve(Atlas.confirm(`${title}\n\n${msg}`));
+        resolve(CafeUI.confirm(`${title}\n\n${msg}`));
         return;
       }
       if (confirmTitle) confirmTitle.textContent = title;
@@ -315,7 +305,7 @@
       <div class="stat-card">
         <div class="stat-label">Total Plans</div>
         <div class="stat-value">${total.toLocaleString()}</div>
-        <div class="small" data-ui="s7a21c6ac">
+        <div class="small" style="margin-top:2px;">
           <span class="badge green">${totalActive} active</span>
           <span class="badge red">${total - totalActive} off</span>
         </div>
@@ -323,13 +313,13 @@
     state.providers.forEach(p => {
       const c = providerBadgeStyle(p.provider);
       html += `
-        <div class="stat-card" data-tone="clickable"
+        <div class="stat-card" style="cursor:pointer;border-color:${c.border};"
              onclick="document.getElementById('providerFilter').value='${escapeHTML(p.provider)}';document.getElementById('providerFilter').dispatchEvent(new Event('change'));">
           <div class="stat-label">${escapeHTML(p.provider)}</div>
           <div class="stat-value">${p.total_plans}</div>
-          <div class="small" data-ui="s7a21c6ac">
-            <span data-ui="sacd97a46">${p.active_plans} on</span>
-            <span data-ui="sd9039240">${p.inactive_plans} off</span>
+          <div class="small" style="margin-top:2px;">
+            <span style="color:#10b981;">${p.active_plans} on</span>
+            <span style="color:#ef4444;margin-left:4px;">${p.inactive_plans} off</span>
           </div>
         </div>`;
     });
@@ -407,7 +397,7 @@
       <tbody>
         ${state.data.length
           ? state.data.map(row => rowHTML(row)).join('')
-          : `<tr><td colspan="17" data-ui="s82a4a74f">No plans found — adjust filters</td></tr>`}
+          : `<tr><td colspan="17" style="text-align:center;padding:2.5rem;opacity:.5;">No plans found — adjust filters</td></tr>`}
       </tbody>`;
 
     $$('.js-toggle-active', tableEl).forEach(chk =>
@@ -424,18 +414,18 @@
 
   function rowHTML(p) {
     const c = providerBadgeStyle(p.provider);
-    const provBadge = `<span data-tone="provider">${escapeHTML(p.provider || '—')}</span>`;
+    const provBadge = `<span style="padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:${c.bg};border:1px solid ${c.border};color:${c.color};">${escapeHTML(p.provider || '—')}</span>`;
     const margin = p.user_margin !== null && p.user_margin !== undefined ? Number(p.user_margin) : null;
     const marginColor = margin === null ? '#6b7280' : margin < 0 ? '#ef4444' : margin < 10 ? '#f97316' : '#10b981';
 
     return `
       <tr data-id="${p.id}">
-        <td class="small muted" data-ui="s86abdab9">${relTime(p.last_updated)}</td>
+        <td class="small muted" style="white-space:nowrap;">${relTime(p.last_updated)}</td>
         <td>
           <div><b>${escapeHTML(p.network_name || NET[p.network_id] || '')}</b></div>
           <div class="small muted">#${p.network_id}</div>
         </td>
-        <td data-ui="s532b4039"><b>${escapeHTML(p.name || '')}</b></td>
+        <td style="max-width:180px;"><b>${escapeHTML(p.name || '')}</b></td>
         <td class="small">
           <div>Code: <b>${escapeHTML(String(p.data_plan || ''))}</b></div>
           <div class="small muted">ID: ${escapeHTML(String(p.id))}</div>
@@ -446,19 +436,19 @@
         <td>${fmtMoney(p.telecom_price)}</td>
         <td>
           <div>${fmtMoney(p.provider_price)}</div>
-          <button class="btn ghost js-edit-prov" data-id="${p.id}" data-ui="sf8ddfc92">✏️ Edit</button>
+          <button class="btn ghost js-edit-prov" data-id="${p.id}" style="margin-top:4px;font-size:.7rem;">✏️ Edit</button>
         </td>
         <td>
-          <input class="input js-user-input" data-id="${p.id}" data-ui="s8573bae3" type="number" step="0.01" value="${p.user_price ?? ''}" placeholder="user"/>
+          <input class="input js-user-input" data-id="${p.id}" style="width:80px;" type="number" step="0.01" value="${p.user_price ?? ''}" placeholder="user"/>
         </td>
         <td>
-          <input class="input js-api-input" data-id="${p.id}" data-ui="s8573bae3" type="number" step="0.01" value="${p.api_user_price ?? ''}" placeholder="api"/>
+          <input class="input js-api-input" data-id="${p.id}" style="width:80px;" type="number" step="0.01" value="${p.api_user_price ?? ''}" placeholder="api"/>
         </td>
         <td>
-          <input class="input js-vtu-input" data-id="${p.id}" data-ui="s8573bae3" type="number" step="0.01" value="${p.vtu_owner_price ?? ''}" placeholder="vtu"/>
-          <button class="btn js-save-prices" data-id="${p.id}" data-ui="sac30fdd0">✓ Save</button>
+          <input class="input js-vtu-input" data-id="${p.id}" style="width:80px;" type="number" step="0.01" value="${p.vtu_owner_price ?? ''}" placeholder="vtu"/>
+          <button class="btn js-save-prices" data-id="${p.id}" style="font-size:.7rem;margin-top:2px;">✓ Save</button>
         </td>
-        <td class="small" data-tone="${margin<0?'negative':'value'}">${margin !== null ? fmtMoney(margin) : '—'}</td>
+        <td class="small" style="text-align:center;color:${marginColor};font-weight:600;">${margin !== null ? fmtMoney(margin) : '—'}</td>
         <td>${p.price_override ? '<span class="badge override">MANUAL</span>' : '<span class="badge active">RULE</span>'}</td>
         <td>${p.sync_protected ? '<span class="badge locked">🔒</span>' : '<span class="badge active">🔓</span>'}</td>
         <td>
@@ -468,9 +458,9 @@
           </label>
         </td>
         <td>
-          <div class="row" data-ui="sd7676839">
-            <button class="btn ghost js-edit-full" data-id="${p.id}" data-ui="sdbd68c10">✏️</button>
-            <button class="btn ghost js-delete" data-id="${p.id}" data-ui="sfcb39377">🗑</button>
+          <div class="row" style="gap:4px;">
+            <button class="btn ghost js-edit-full" data-id="${p.id}" style="font-size:.72rem;">✏️</button>
+            <button class="btn ghost js-delete" data-id="${p.id}" style="font-size:.72rem;border-color:rgba(239,68,68,.4);color:rgba(239,68,68,.9);">🗑</button>
           </div>
         </td>
       </tr>`;
@@ -674,26 +664,26 @@
   // ═══════════════════════════════════════════════════════
   async function loadRules() {
     if (!rulesTableBody) return;
-    rulesTableBody.innerHTML = '<tr><td colspan="9" class="muted" data-ui="s91a87015">Loading...</td></tr>';
+    rulesTableBody.innerHTML = '<tr><td colspan="9" class="muted" style="text-align:center;">Loading...</td></tr>';
     try {
       const r = await fetchJSON(`${API}/rules`);
       state.rules = r.data || [];
       if (!state.rules.length) {
-        rulesTableBody.innerHTML = '<tr><td colspan="9" class="muted" data-ui="s91a87015">No pricing rules configured yet.</td></tr>';
+        rulesTableBody.innerHTML = '<tr><td colspan="9" class="muted" style="text-align:center;">No pricing rules configured yet.</td></tr>';
         return;
       }
       rulesTableBody.innerHTML = state.rules.map(rule => `
         <tr>
           <td>${escapeHTML(rule.provider)}</td>
           <td>${rule.network_id ? `<span class="badge active">${NET[rule.network_id] || rule.network_id}</span>` : '<span class="badge gray">ALL</span>'}</td>
-          <td data-ui="se3ec02ac">${escapeHTML(rule.data_type || 'ALL')}</td>
-          <td data-ui="sacd97a46">${rule.user_price_pct}%</td>
+          <td style="font-weight:700;">${escapeHTML(rule.data_type || 'ALL')}</td>
+          <td style="color:#10b981;">${rule.user_price_pct}%</td>
           <td>${rule.api_price_pct}%</td>
           <td>${rule.vtu_price_pct ? rule.vtu_price_pct + '%' : '<span class="small muted">AUTO</span>'}</td>
           <td>${rule.priority}</td>
           <td>${rule.active ? '<span class="badge active">ACTIVE</span>' : '<span class="badge inactive">DISABLED</span>'}</td>
-          <td data-ui="s54c2afb7">
-            <button class="btn ghost js-delete-rule" data-id="${rule.id}" data-ui="sfcb39377">🗑</button>
+          <td style="text-align:right;">
+            <button class="btn ghost js-delete-rule" data-id="${rule.id}" style="font-size:.72rem;border-color:rgba(239,68,68,.4);color:rgba(239,68,68,.9);">🗑</button>
           </td>
         </tr>
       `).join('');
@@ -747,7 +737,7 @@
       state.merges = r.data || [];
 
       if (!state.merges.length) {
-        mergesList.innerHTML = `<div data-ui="s8bbe14d5">No merged plan groups yet.<br>Click <b>+ Create Merge Group</b> to start.</div>`;
+        mergesList.innerHTML = `<div style="text-align:center;padding:3rem;opacity:.5;">No merged plan groups yet.<br>Click <b>+ Create Merge Group</b> to start.</div>`;
         return;
       }
 
@@ -762,19 +752,19 @@
         return `
           <div class="merge-card" data-merge-id="${m.id}">
             <div class="merge-head">
-              <div data-ui="s97445a8d">
-                <div class="row" data-ui="sf78bd55b">
-                  <b data-ui="s96b67027">${escapeHTML(m.merge_name)}</b>
+              <div style="flex:1;">
+                <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+                  <b style="font-size:1.05rem;">${escapeHTML(m.merge_name)}</b>
                   <span class="badge ${m.active ? 'active' : 'inactive'}">${m.active ? 'ACTIVE' : 'INACTIVE'}</span>
                 </div>
-                <div class="small muted" data-ui="s7a21c6ac">
+                <div class="small muted" style="margin-top:2px;">
                   ${escapeHTML(m.description || '')}
                 </div>
-                <div class="small muted" data-ui="s7a21c6ac">
-                  Main Plan Code: <b data-ui="sa805525b">${escapeHTML(String(m.primary_plan_id || '—'))}</b>
+                <div class="small muted" style="margin-top:2px;">
+                  Main Plan Code: <b style="color:var(--accent);">${escapeHTML(String(m.primary_plan_id || '—'))}</b>
                 </div>
               </div>
-              <button class="btn ghost js-delete-merge" data-id="${m.id}" data-ui="s2eee7af4">🗑 Dissolve</button>
+              <button class="btn ghost js-delete-merge" data-id="${m.id}" style="font-size:.8rem;border-color:rgba(239,68,68,.4);color:rgba(239,68,68,.9);">🗑 Dissolve</button>
             </div>
             <div>${membersHtml}</div>
           </div>`;
@@ -808,7 +798,7 @@
   function renderMergeTempMembers() {
     if (!mergeMembersContainer) return;
     if (!state.mergeTempMembers.length) {
-      mergeMembersContainer.innerHTML = `<div class="small muted" data-ui="sb2036860">No members yet — add at least 2 plans below.</div>`;
+      mergeMembersContainer.innerHTML = `<div class="small muted" style="padding:10px;text-align:center;">No members yet — add at least 2 plans below.</div>`;
       return;
     }
     const sorted = [...state.mergeTempMembers].sort((a, b) => a.priority - b.priority);
@@ -817,7 +807,7 @@
         <div class="priority-badge ${m.priority === 1 ? 'p1' : m.priority === 2 ? 'p2' : 'p3'}">${m.priority}</div>
         <b>${escapeHTML(m.plan_id)}</b>
         <span class="small muted">${escapeHTML(m.label || '')}</span>
-        <span data-index="${i}" data-ui="sc01c7d6b">✕</span>
+        <span data-index="${i}" style="margin-left:auto;cursor:pointer;color:#ef4444;padding:0 6px;font-weight:700;">✕</span>
       </div>
     `).join('');
 
@@ -970,7 +960,7 @@
   function renderSnapshots() {
     if (!snapshotList) return;
     if (!state.snapshots.length) {
-      snapshotList.innerHTML = `<div class="small muted" data-ui="s4e00456d">No undo history yet.</div>`;
+      snapshotList.innerHTML = `<div class="small muted" style="opacity:.5;padding:8px;">No undo history yet.</div>`;
       return;
     }
     snapshotList.innerHTML = state.snapshots.map(snap => `
@@ -980,7 +970,7 @@
           <div class="small muted">${escapeHTML(snap.description || '')}</div>
           <div class="small muted">${relTime(snap.created_at)} • ${snap.affected} plans</div>
         </div>
-        <button class="btn ghost js-undo" data-id="${snap.id}" data-ui="s2d10c4c3">↩️ Undo</button>
+        <button class="btn ghost js-undo" data-id="${snap.id}" style="color:#f97316;border-color:rgba(249,115,22,.4);">↩️ Undo</button>
       </div>
     `).join('');
 
@@ -1015,23 +1005,23 @@
 
   runHealthBtn?.addEventListener('click', async () => {
     if (!warningsTableBody) return;
-    warningsTableBody.innerHTML = '<tr><td colspan="7" class="muted" data-ui="s395a512e">Running diagnostics...</td></tr>';
+    warningsTableBody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:2rem;">Running diagnostics...</td></tr>';
     try {
       const data = await fetchJSON(`${API}/diagnostics`);
       if (!data.all_warnings?.length) {
-        warningsTableBody.innerHTML = '<tr><td colspan="7" data-ui="sd0d36b46">✅ All plans check out. Zero warnings.</td></tr>';
+        warningsTableBody.innerHTML = '<tr><td colspan="7" style="color:#10b981;text-align:center;padding:2rem;font-weight:700;">✅ All plans check out. Zero warnings.</td></tr>';
         showToast('Pricing Health: All Solid ✅', 'ok');
         return;
       }
       warningsTableBody.innerHTML = data.all_warnings.map(w => `
         <tr class="has-warning">
-          <td data-ui="se3ec02ac">${escapeHTML(w.name)}</td>
+          <td style="font-weight:700;">${escapeHTML(w.name)}</td>
           <td>${escapeHTML(w.provider)}</td>
           <td>${fmtMoney(w.telecom_price)}</td>
           <td>${fmtMoney(w.provider_price)}</td>
-          <td data-ui="sbdb581f2">${fmtMoney(w.user_price)}</td>
+          <td style="color:#ef4444;font-weight:700;">${fmtMoney(w.user_price)}</td>
           <td>${fmtMoney(w.api_user_price)}</td>
-          <td>${(w.warnings || []).map(x => `<span class="badge locked" data-ui="sc6b76b85">${x}</span>`).join('')}</td>
+          <td>${(w.warnings || []).map(x => `<span class="badge locked" style="margin-right:4px;">${x}</span>`).join('')}</td>
         </tr>
       `).join('');
       showToast(`⚠️ ${data.total_plans_with_warnings} plans flagged with warnings`, 'warn');

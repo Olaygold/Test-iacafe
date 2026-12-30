@@ -1,3 +1,195 @@
-<!doctype html><html class="atlas public-betting bs ui-kit bay" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Betting · IA Café</title>  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head><body><ia-navigation data-page="betting"></ia-navigation><script src="/js/navigation.js"></script><main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Betting</h1><p>Service availability</p></div></div><section class="ia-closed"><strong>Not accepting orders</strong><h2>Already made a payment?</h2><p>We’re not accepting new orders. If you made a betting account payment, open your history and check its status. If it’s pending, don’t pay again. Share the reference with support, never your wallet PIN.</p><nav aria-label="Next steps"><a class="a-btn " href="/transactions">View history</a><a class="a-btn line" href="/more">Other services</a><a class="a-btn line" href="/support">Get help</a></nav></section></main></body></html>
+
+<!DOCTYPE html>
+<html data-ia="public-betting" data-space="customer" data-foundation="base" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café VTU – Betting</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#7f00ff" />
+  
+  
+  
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
+<body>
+
+  <!-- Offcanvas Menu (shared) -->
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3" role="main">
+    <div class="row g-3">
+
+      <!-- Fund Betting Account -->
+      <div class="col-12 col-lg-6">
+        <div class="form-card">
+          <h5 class="mb-2"><i class="bi bi-controller me-2 text-warning"></i> Fund Betting Account</h5>
+
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="provider" class="form-label">Select Provider</label>
+              <select id="provider" class="form-select">
+                <option value="">-- Select Provider --</option>
+                <option value="Bet9ja">Bet9ja</option>
+                <option value="BetKing">BetKing</option>
+                <option value="1xBet">1xBet</option>
+                <option value="BetWay">BetWay</option>
+                <option value="MerryBet">MerryBet</option>
+                <option value="NairaBet">NairaBet</option>
+                <option value="BangBet">BangBet</option>
+                <option value="BetLand">BetLand</option>
+                <option value="BetLion">BetLion</option>
+                <option value="CloudBet">CloudBet</option>
+                <option value="LiveScoreBet">LiveScoreBet</option>
+                <option value="NaijaBet">NaijaBet</option>
+                <option value="SupaBet">SupaBet</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label for="customerID" class="form-label">Customer ID</label>
+              <input type="text" id="customerID" class="form-control" placeholder="Enter customer ID" />
+              <div class="help-text mt-1">Tip: Check the betting app for your User ID or Account ID.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="amount" class="form-label">Amount (₦)</label>
+              <input type="number" id="amount" class="form-control" min="100" step="1" inputmode="numeric" placeholder="Enter amount" />
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between mt-2">
+            <small>Service Fee: ₦<span id="serviceFee">10</span></small>
+            <small>Total: ₦<span id="totalAmount">0</span></small>
+          </div>
+
+          <button id="verifyBtn" class="fund-btn w-100 mt-3">
+            <i class="bi bi-search me-1"></i> Verify Customer & Continue
+          </button>
+          <p id="formError" class="error mt-2"></p>
+        </div>
+
+        <!-- How it works -->
+        <div class="glass mt-3">
+          <h6 class="mb-2"><i class="bi bi-list-check me-2 text-warning"></i> How it works</h6>
+          <ol class="small-muted mb-0 step-list">
+            <li>Select your betting provider and enter your Customer ID.</li>
+            <li>Enter the amount and tap “Verify Customer & Continue”.</li>
+            <li>Confirm details in the animated dialog, then enter your 4‑digit PIN.</li>
+            <li>We’ll process your funding. If it’s pending, we keep checking and update your transactions.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Recent Betting Transactions -->
+      <div class="col-12 col-lg-6">
+        <div class="glass">
+          <h5 class="mb-2"><i class="bi bi-clock-history me-2 text-warning"></i> Recent Betting Transactions</h5>
+          <div id="recentTx" class="glass p-2">
+            <div class="text-center py-3">
+              <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+              <span class="ms-2">Loading transactions...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="navbar-bottom" aria-label="Primary">
+    <a href="/dashboard" class="nav-link" aria-label="Home"><i class="bi bi-house-door"></i>Home</a>
+    <a href="/task" class="nav-link" aria-label="Task"><i class="bi bi-list-task"></i>Task</a>
+    <a href="/transactions" class="nav-link" aria-label="Transactions"><i class="bi bi-clock-history"></i>Transactions</a>
+    <a href="/profile" class="nav-link" aria-label="Profile"><i class="bi bi-person"></i>Profile</a>
+  </nav>
+
+  <!-- Floating Support Button -->
+  <a href="/support" class="support-btn" title="Contact Support" aria-label="Contact Support">
+    <i class="bi bi-chat-dots-fill"></i>
+  </a>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player id="lottieConfirm" autoplay loop mode="normal"
+          src="https://assets3.lottiefiles.com/packages/lf20_qp1q7mct.json">
+        </lottie-player>
+      </div>
+      <h5 id="confirmTitle" class="mb-1">Confirm Transaction</h5>
+      <p class="small text-muted mb-2">You’re about to fund:</p>
+      <div class="glass p-2 mb-2 text-start">
+        <div><b>Customer:</b> <span id="confirmCustomer">—</span></div>
+        <div><b>Provider:</b> <span id="confirmProvider">—</span></div>
+        <div><b>Amount:</b> ₦<span id="confirmAmount">0</span></div>
+      </div>
+      <button id="proceedPinBtn" class="btn-brand w-100">Proceed</button>
+      <button id="cancelConfirmBtn" class="btn-neutral w-100 mt-2">Cancel</button>
+    </div>
+  </div>
+
+  <!-- PIN Modal -->
+  <div id="pinModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="pinTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player id="lottiePin" autoplay loop mode="normal"
+          src="https://assets10.lottiefiles.com/packages/lf20_rsa8ecmy.json">
+        </lottie-player>
+      </div>
+      <h5 id="pinTitle" class="mb-2">Enter Your 4‑Digit PIN</h5>
+      <input id="pinInput" type="password" maxlength="4" inputmode="numeric" class="form-control text-center"
+             placeholder="••••" style="letter-spacing:6px; font-weight:700;" />
+      <p id="pinError" class="error mt-2"></p>
+      <button id="setPinBtn" class="btn-brand w-100 mt-2">Submit</button>
+      <button id="cancelPinBtn" class="btn-neutral w-100 mt-2">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Processing Modal -->
+  <div id="processingModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-live="polite">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player id="lottieProcessing" autoplay loop mode="normal"
+          src="https://assets9.lottiefiles.com/packages/lf20_usmfx6bp.json">
+        </lottie-player>
+      </div>
+      <h5 class="mb-1">Processing...</h5>
+      <p class="small text-muted" id="processingNote">Do not close this page. We’re confirming with the provider.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="statusToast" class="toast-floating hidden">Done</div>
+
+  <script src="/studio/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/betting.js" defer></script>
+</body>
+</html>

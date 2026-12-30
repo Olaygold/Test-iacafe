@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html data-ia="public-data2" data-space="customer" data-foundation="base" lang="en-NG">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café VTU – Buy Data (Jossyfey)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#7f00ff" />
+  
+  
+  
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
+<body>
+
+  <!-- Offcanvas (shared) -->
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <!-- Header -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
+    </div>
+  </header>
+
+  <main class="container-fluid px-3 pt-3" role="main">
+    <div class="row g-3">
+      <div class="col-12 col-lg-7">
+        <div class="glass p-3">
+          <h5 class="mb-3 d-flex align-items-center"><i class="bi bi-wifi text-warning me-2"></i> Buy Data (Jossyfey)</h5>
+
+          <!-- 1) Network -->
+          <div class="mb-3">
+            <h6 class="mb-2">1) Select Network</h6>
+            <div class="row g-2" id="networkRow">
+              <div class="col-6 col-md-3">
+                <input type="radio" class="btn-check" name="network" id="net_mtn" value="MTN" autocomplete="off" />
+                <label class="card w-100" for="net_mtn"><i class="bi bi-sim text-warning"></i><h6>MTN</h6></label>
+              </div>
+              <div class="col-6 col-md-3">
+                <input type="radio" class="btn-check" name="network" id="net_airtel" value="AIRTEL" autocomplete="off" />
+                <label class="card w-100" for="net_airtel"><i class="bi bi-sim text-warning"></i><h6>Airtel</h6></label>
+              </div>
+              <div class="col-6 col-md-3">
+                <input type="radio" class="btn-check" name="network" id="net_glo" value="GLO" autocomplete="off" />
+                <label class="card w-100" for="net_glo"><i class="bi bi-sim text-warning"></i><h6>Glo</h6></label>
+              </div>
+              <div class="col-6 col-md-3">
+                <input type="radio" class="btn-check" name="network" id="net_9mobile" value="9MOBILE" autocomplete="off" />
+                <label class="card w-100" for="net_9mobile"><i class="bi bi-sim text-warning"></i><h6>9mobile</h6></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2) Data Type -->
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="mb-0">2) Select Data Type</h6>
+              <small class="opacity-75" id="typeHint">Choose a network first</small>
+            </div>
+            <div class="type-chips" id="typeChips"></div>
+          </div>
+
+          <!-- 3) Plans -->
+          <div class="mb-2 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">3) Choose a Plan</h6>
+            <div class="d-flex align-items-center gap-2">
+              <input id="planSearch" type="search" class="form-control form-control-sm" placeholder="Search plan or ID..." style="width:220px;" />
+              <button id="refreshPlans" class="btn btn-sm btn-outline-light" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+          </div>
+
+          <section>
+            <div id="plansGrid" class="data-grid">
+              <div class="center-note">Select a network and data type to load plans.</div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="glass p-3">
+          <h6 class="mb-2">Tips</h6>
+          <ul class="mb-0 small-muted">
+            <li>Pick network → data type → a plan, then enter recipient number.</li>
+            <li>We’ll confirm with your 4‑digit transaction PIN.</li>
+            <li>Plans/types are fetched live (active only).</li>
+          </ul>
+        </div>
+
+        <div class="glass p-3 mt-3">
+          <h6 class="mb-2">Recent Data Purchases</h6>
+          <div id="recentData" class="small">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="navbar-bottom" aria-label="Primary">
+    <a href="/dashboard" class="nav-link" aria-label="Dashboard"><i class="bi bi-house-door"></i>Dashboard</a>
+    <a href="/task" class="nav-link" aria-label="Task"><i class="bi bi-list-task"></i>Task</a>
+    <a href="/transactions" class="nav-link" aria-label="Transactions"><i class="bi bi-clock-history"></i>Transactions</a>
+    <a href="/profile" class="nav-link" aria-label="Profile"><i class="bi bi-person"></i>Profile</a>
+  </nav>
+
+  <!-- Floating Support Button -->
+  <a href="/support" class="support-btn" title="Contact Support" aria-label="Contact Support">
+    <i class="bi bi-chat-dots-fill"></i>
+  </a>
+
+  <!-- Plan Details Modal (no alerts) -->
+  <div id="planDetailsModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="planTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets10.lottiefiles.com/packages/lf20_tbrwjiv5.json"></lottie-player>
+      </div>
+      <h5 id="planTitle" class="mb-2">Plan Details</h5>
+      <div id="planBody" class="glass text-dark p-2 mb-2"></div>
+      <div class="d-flex gap-2 justify-content-end">
+        <button id="closePlanBtn" class="btn-neutral">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Animated Confirm Modal -->
+  <div id="dataConfirmModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets3.lottiefiles.com/packages/lf20_qp1q7mct.json"></lottie-player>
+      </div>
+      <h5 id="confirmTitle" class="mb-1">Confirm Purchase</h5>
+      <div id="confirmDetails" class="glass text-dark p-2 mb-2"></div>
+
+      <label class="form-label">Mobile Number</label>
+      <input id="buyPhone" class="form-control" placeholder="e.g. 08012345678 or +2348012345678" />
+
+      <div class="d-flex gap-2 mt-3">
+        <button id="proceedPinBtn" class="btn-brand w-100">Continue</button>
+        <button id="cancelConfirmBtn" class="btn-neutral w-100">Cancel</button>
+      </div>
+      <div id="buyError" class="text-danger mt-2 hidden"></div>
+    </div>
+  </div>
+
+  <!-- Animated PIN Modal -->
+  <div id="dataPinModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="pinTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets10.lottiefiles.com/packages/lf20_rsa8ecmy.json"></lottie-player>
+      </div>
+      <h5 id="pinTitle" class="mb-2">Enter Your 4‑Digit PIN</h5>
+      <input id="buyPin" class="form-control text-center" type="password" maxlength="4" inputmode="numeric"
+             placeholder="••••" style="letter-spacing:6px; font-weight:700;" />
+      <div class="d-flex gap-2 mt-3">
+        <button id="confirmBuyBtn" class="btn-brand w-100">Confirm & Pay</button>
+        <button id="cancelPinBtn" class="btn-neutral w-100">Cancel</button>
+      </div>
+      <div id="pinErr" class="text-danger mt-2 hidden"></div>
+    </div>
+  </div>
+
+  <!-- Processing Modal -->
+  <div id="processingModal" class="modal-overlay" aria-hidden="true" aria-live="polite">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <lottie-player autoplay loop mode="normal"
+          src="https://assets9.lottiefiles.com/packages/lf20_usmfx6bp.json"></lottie-player>
+      </div>
+      <h5 class="mb-1">Processing...</h5>
+      <p class="small text-muted" id="processingNote">Do not close this page. We’re confirming with the provider.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="statusToast" class="toast-floating hidden">Done</div>
+
+  <script src="/studio/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/data-jossyfey.js" defer></script>
+</body>
+</html>

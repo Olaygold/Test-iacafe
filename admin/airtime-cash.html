@@ -1,12 +1,14 @@
 <!doctype html>
-<html class="atlas workspace admin-airtime-cash admin-kit staff" lang="en" data-theme="light">
+<html data-ia="admin-airtime-cash" data-space="panel" data-foundation="panel" lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Airtime-to-Cash Admin</title>
 
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
 <body>
   <!-- Universal menu will be injected here -->
@@ -29,7 +31,7 @@
         </select>
         <input id="q" class="input" placeholder="Search request_id / sender / uid"/>
         <button id="loadSales" class="btn primary">Load Sales</button>
-
+        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
       </div>
     </div>
 
@@ -52,7 +54,7 @@
               <th>Recipient</th>
               <th>Status</th>
               <th>Message</th>
-              <th data-ui="s54c2afb7">Action</th>
+              <th style="text-align:right;">Action</th>
             </tr>
           </thead>
           <tbody id="salesBody">
@@ -81,7 +83,7 @@
               <th>Network</th>
               <th>Body</th>
               <th>Matched</th>
-              <th data-ui="s54c2afb7">Link</th>
+              <th style="text-align:right;">Link</th>
             </tr>
           </thead>
           <tbody id="smsBody">
@@ -106,7 +108,7 @@
       </div>
       <div class="modalBody">
         <div class="muted small">SMS ID: <span id="linkSmsId">—</span></div>
-        <div class="muted small" data-ui="s8a77e5a3">Paste Sale ID:</div>
+        <div class="muted small" style="margin-top:8px;">Paste Sale ID:</div>
         <input id="linkSaleId" class="input" placeholder="airtime_sales.id"/>
       </div>
       <div class="modalFoot">

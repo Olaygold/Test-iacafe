@@ -184,7 +184,7 @@ async function call247(method, path, body, timeoutMs = DEFAULT_TIMEOUT_MS) {
 
   if (!res.ok) {
     if (DEBUG) {
-      console.error(`[A247] ${method} ${url} -> ${res.status}`);
+      console.error(`[A247] ${method} ${url} -> ${res.status}`, String(text).slice(0, 300));
     }
 
     // 4xx errors with a body = provider rejected the request → safe to refund
@@ -205,7 +205,6 @@ async function call247(method, path, body, timeoutMs = DEFAULT_TIMEOUT_MS) {
     });
   }
 
-  if(json && typeof json==='object')Object.defineProperty(json,Symbol.for('ia.httpStatus'),{value:res.status});
   return json ?? {};
 }
 
@@ -242,7 +241,7 @@ exports.airtime = async ({ network, phone, amount, plan_type, 'request-id': requ
     network,
     phone,
     amount       : String(amount),
-    type         : plan_type || 'VTU',
+    plan_type    : plan_type || 'VTU',
     'request-id' : requestId,
     bypass       : Boolean(bypass),
   });

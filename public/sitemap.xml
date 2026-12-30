@@ -1,18 +1,74 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://iacafe.com.ng/</loc></url>
-<url><loc>https://iacafe.com.ng/about</loc></url>
-<url><loc>https://iacafe.com.ng/pricing</loc></url>
-<url><loc>https://iacafe.com.ng/developer</loc></url>
-<url><loc>https://iacafe.com.ng/terms</loc></url>
-<url><loc>https://iacafe.com.ng/docs/getting-started</loc></url>
-<url><loc>https://iacafe.com.ng/docs/airtime</loc></url>
-<url><loc>https://iacafe.com.ng/docs/budget-data</loc></url>
-<url><loc>https://iacafe.com.ng/docs/electricity</loc></url>
-<url><loc>https://iacafe.com.ng/docs/epins</loc></url>
-<url><loc>https://iacafe.com.ng/docs/smm</loc></url>
-<url><loc>https://iacafe.com.ng/docs/orders</loc></url>
-<url><loc>https://iacafe.com.ng/docs/a2c</loc></url>
-<url><loc>https://iacafe.com.ng/docs/webhooks</loc></url>
-<url><loc>https://iacafe.com.ng/docs/wallet</loc></url>
+
+  <!-- MAIN PAGES -->
+  <url>
+    <loc>https://iacafe.com.ng/</loc>
+    <priority>1.00</priority>
+  </url>
+
+  <url>
+    <loc>https://iacafe.com.ng/developer</loc>
+    <priority>0.95</priority>
+  </url>
+
+  <url>
+    <loc>https://iacafe.com.ng/pricings</loc>
+    <priority>0.90</priority>
+  </url>
+
+  <!-- CORE SERVICES -->
+  <url>
+    <loc>https://iacafe.com.ng/airtime</loc>
+    <priority>0.80</priority>
+  </url>
+
+  <url>
+    <loc>https://iacafe.com.ng/data</loc>
+    <priority>0.80</priority>
+  </url>
+
+  <url>
+    <loc>https://iacafe.com.ng/electricity</loc>
+    <priority>0.80</priority>
+  </url>
+
+  <url>
+    <loc>https://iacafe.com.ng/tv</loc>
+    <priority>0.80</priority>
+  </url>
+
+  <!-- INFO / SUPPORT -->
+  <url>
+    <loc>https://iacafe.com.ng/about</loc>
+    <priority>0.60</priority>
+  </url>
+
+  <url>
+    <loc>https://iacafe.com.ng/terms</loc>
+    <priority>0.40</priority>
+  </url>
+
+  <!-- BLOG (VERY IMPORTANT FOR SEO GROWTH) -->
+  <url>
+    <loc>https://blog.iacafe.com.ng/</loc>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ADD REAL BLOG POSTS BELOW (THIS IS WHERE TRAFFIC COMES FROM) -->
+  <url>
+    <loc>https://blog.iacafe.com.ng/vtu-api-nigeria</loc>
+    <priority>0.80</priority>
+  </url>
+
+  <url>
+    <loc>https://blog.iacafe.com.ng/cheap-data-nigeria</loc>
+    <priority>0.80</priority>
+  </url>
+
+  <url>
+    <loc>https://blog.iacafe.com.ng/how-to-build-vtu-website</loc>
+    <priority>0.80</priority>
+  </url>
+
 </urlset>

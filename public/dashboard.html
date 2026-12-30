@@ -1,661 +1,553 @@
-<!doctype html>
-<html class="atlas public-dashboard bs" lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>IA Café – Dashboard</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#00785f" />
 
-    <link rel="manifest" href="/manifest.json" />
 
-    <link rel="icon" href="/images/cafe.svg" />
-    <link rel="stylesheet" href="/style.css" />
-  <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+
+<!DOCTYPE html>
+<html data-ia="public-dashboard" data-space="customer" data-foundation="base" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IA Café – Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0ea5a0" />
+  
+  
+  
+  
+  <link rel="manifest" href="/manifest.json">
+
+  
+
+
+  
+
+  
+
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
-  <body class="harbour">
-    <div class="bay home-navigation"><ia-navigation data-page="dashboard"></ia-navigation></div>
-    <main class="desk">
-      <header class="welcome">
-        <div class="personal">
-          <h1 id="wSub">Welcome back</h1>
-          <div id="today"></div>
-        </div>
-        <div class="tools">
-          <button id="find" aria-label="Search services">
-            <svg
-              aria-hidden="true"
-              class="lucide lucide-search"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m21 21-4.34-4.34" />
-              <circle cx="11" cy="11" r="8" /></svg
-            ><span>Search services</span><kbd>/</kbd></button
-          ><button id="notifBtn" aria-label="Notifications" aria-expanded="false">
-            <svg
-              aria-hidden="true"
-              class="lucide lucide-bell"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M10.268 21a2 2 0 0 0 3.464 0" />
-              <path
-                d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
-              /></svg
-            ><span aria-live="polite" id="notifBadge" class="hidden"></span></button
-          ><a id="avatar" aria-label="Open profile" href="/profile"
-            ><svg
-              aria-hidden="true"
-              class="lucide lucide-user-round"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="8" r="5" />
-              <path d="M20 21a8 8 0 0 0-16 0" /></svg
-          ></a>
-        </div>
-      </header>
-      <section id="notifPanel" class="hidden" aria-label="Notifications">
-        <div class="block-title">
-          <h2>Notifications</h2>
-          <button id="markAllRead">Mark all read</button>
-        </div>
-        <div id="notifList"></div>
-      </section>
-      <!-- Priority Banner -->
-      <div id="priorityBanner" class="priority-banner hidden" role="region" aria-label="Announcement">
-        <div class="pb-inner">
-          <i class="bi bi-megaphone-fill"></i>
-          <div class="pb-marquee">
-            <div class="pb-track" id="pbTrack">
-              <span id="pbText"></span>
-              <span aria-hidden="true" class="pb-dup"></span>
-            </div>
+<body>
+
+
+
+
+
+
+  
+
+  
+  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+
+  <!-- ── HEADER ───────────────────────────────────── -->
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas"
+              data-bs-target="#userDrawer" aria-label="Menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    
+      <div class="header-center"><p class="username" id="userNameHeader">My wallet</p><p class="greeting" id="greetingText"></p></div><span id="walletHeader" hidden></span><button id="notifBtn" class="notif-bell ripple ms-2"
+              aria-label="Notifications" aria-expanded="false">
+        <i class="bi bi-bell-fill"></i>
+        <span id="notifBadge" class="notif-badge hidden">0</span>
+      </button>
+    </div>
+  </header>
+
+  
+
+  <!-- Notifications Panel -->
+  <div id="notifPanel" class="notif-panel hidden"
+       role="dialog" aria-label="Notifications">
+    <div class="notif-head">
+      <strong>Notifications</strong>
+      <button id="markAllRead" class="btn-ghost btn-sm">Mark all read</button>
+    </div>
+    <div id="notifList" class="notif-list"></div>
+  </div>
+
+  <!-- ── MAIN ─────────────────────────────────────── -->
+  <main class="container-fluid px-3 pt-2 pb-5">
+
+    <!-- WALLET HERO -->
+    <div class="wallet-hero slide-up" id="walletHero">
+      <div class="wh-circle1"></div>
+      <div class="wh-circle2"></div>
+      <div class="wh-circle3"></div>
+      <div class="wh-content">
+        <div class="wh-top">
+          <div class="wh-label">
+            <i class="bi bi-wallet2"></i> Available Balance
           </div>
-          <button id="pbDismiss" class="pb-dismiss btn-ghost btn-sm">Dismiss</button>
-        </div>
-      </div>
-      <div class="account-board"><section class="lagoon" aria-label="Wallet">
-        <div class="wallet-label">
-          Available balance<button id="toggleBal" aria-label="Show or hide balance">
-            <i class="bi bi-eye" id="eyeIco"></i>
+          <button class="wh-eye" id="toggleBal" title="Show/hide balance">
+            <i class="bi bi-eye-fill" id="eyeIco"></i>
           </button>
         </div>
-        <div id="wAmount">₦ —</div>
-        <div class="wallet-actions">
-          <a href="/fund"
-            ><svg
-              aria-hidden="true"
-              class="lucide lucide-plus"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M5 12h14" />
-              <path d="M12 5v14" /></svg
-            >Add money</a
-          ><a href="/transfer"
-            ><svg
-              aria-hidden="true"
-              class="lucide lucide-send"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"
-              />
-              <path d="M20.7 3.3 9.34 14.66" /></svg
-            >Transfer</a
-          ><a href="/withdraw"
-            ><svg
-              aria-hidden="true"
-              class="lucide lucide-arrow-up-from-line"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m18 9-6-6-6 6" />
-              <path d="M12 3v14" />
-              <path d="M5 21h14" /></svg
-            >Withdraw</a
-          >
+
+        <div class="wh-amount" id="wAmount">
+          <span class="spinner-border spinner-border-sm"></span>
         </div>
-      </section>
-      <section class="wallet-side a-card a-stack"><h2>My shortcuts</h2><a href="/exam#library"><i class="bi bi-ticket-perforated"></i><span>My PINs<small>Exam &amp; recharge</small></span><i class="bi bi-chevron-right"></i></a><a href="/refer"><i class="bi bi-people"></i><span>Referrals<small>Invites &amp; rewards</small></span><i class="bi bi-chevron-right"></i></a></section></div>
-<section class="home-panel service-panel">
-        <div class="block-title">
-          <h2>Pay for a service</h2>
-          <button id="expandServices" aria-expanded="false" aria-controls="grid">
-            <span>View all</span
-            ><svg
-              aria-hidden="true"
-              class="lucide lucide-chevron-right"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          </button>
+
+        <div class="wh-sub" id="wSub">
+          Welcome back!
         </div>
-        <div class="shortcuts" id="grid">
-          <a href="/airtime" class="shortcut"
-            ><b class="tile mint"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-smartphone"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="6" y="2" width="12" height="20" rx="2" ry="2" />
-                <path d="M12 18h.01" /></svg></b
-            ><span>Airtime</span></a
-          ><a href="/data" class="shortcut"
-            ><b class="tile blue"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-wifi"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M12 20h.01" />
-                <path d="M2 8.82a15 15 0 0 1 20 0" />
-                <path d="M5 12.859a10 10 0 0 1 14 0" />
-                <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg></b
-            ><span>Budget Data</span></a
-          ><a href="/tv" class="shortcut"
-            ><b class="tile blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="15" rx="3"/><path d="m8 2 4 4 4-4M7 12v3m10-3v3"/></svg></b><span>Cable TV</span></a><a href="/electricity" class="shortcut"
-            ><b class="tile honey"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-zap"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"
-                /></svg></b
-            ><span>Electricity</span></a
-          ><a href="/airtime-to-cash" class="shortcut"
-            ><b class="tile coral"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-hand-coins"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" />
-                <path
-                  d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"
-                />
-                <path d="m2 16 6 6" />
-                <circle cx="16" cy="9" r="2.9" />
-                <circle cx="6" cy="5" r="3" /></svg></b
-            ><span>Air to cash</span></a
-          ><a href="/bulk" class="shortcut"><b class="tile lilac"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h7"/></svg></b><span>Bulk transactions</span></a><a href="/schedules" class="shortcut"><b class="tile sky"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v6M12 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M8 2v4m8-4v4M3 9h18M22 17.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M17.5 15v2.5l1.5 1"/></svg></b><span>Scheduler</span></a><a href="/giveaways" class="shortcut"><b class="tile rose"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 4 2 7 2c3 0 5 6 5 6s2-6 5-6c3 0 5 6-5 6"/></svg></b><span>Giveaways</span></a><a href="/epins" class="shortcut"
-            ><b class="tile lilac"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-ticket"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"
-                />
-                <path d="M13 5v2" />
-                <path d="M13 17v2" />
-                <path d="M13 11v2" /></svg></b
-            ><span>ePINs</span></a
-          ><a href="/exam" class="shortcut"
-            ><b class="tile sky"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-graduation-cap"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"
-                />
-                <path d="M22 10v6" />
-                <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></svg></b
-            ><span>Exam PINs</span></a
-          ><a href="/social-boost" class="shortcut"
-            ><b class="tile peach"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-rocket"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
-                <path
-                  d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"
-                />
-                <path
-                  d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"
-                />
-                <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg></b
-            ><span>Social boost</span></a
-          ><a href="/tickets" class="shortcut"
-            ><b class="tile rose"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-ticket-check"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"
-                />
-                <path d="m9 12 2 2 4-4" /></svg></b
-            ><span>Tickets</span></a
-          ><a href="/refer" class="shortcut"
-            ><b class="tile honey"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-gift"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M12 7v14" />
-                <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
-                <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
-                <rect x="3" y="7" width="18" height="4" rx="1" /></svg></b
-            ><span>Refer & earn</span></a
-          ><a href="/developer" class="shortcut"
-            ><b class="tile mint"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-code-xml"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m18 16 4-4-4-4" />
-                <path d="m6 8-4 4 4 4" />
-                <path d="m14.5 4-5 16" /></svg></b
-            ><span>Developer</span></a
-          ><a href="/qr" class="shortcut"><b class="tile honey"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 1v3h3m4 0v-.1M21 14v-.1"/></svg></b><span>QR generator</span></a><a href="/more" class="shortcut"
-            ><b class="tile sky"
-              ><svg
-                aria-hidden="true"
-                class="lucide lucide-layout-grid"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect width="7" height="7" x="3" y="3" rx="1" />
-                <rect width="7" height="7" x="14" y="3" rx="1" />
-                <rect width="7" height="7" x="14" y="14" rx="1" />
-                <rect width="7" height="7" x="3" y="14" rx="1" /></svg></b
-            ><span>More</span></a
-          >
+
+        <div class="wh-actions">
+          <a href="/fund" class="wh-btn wh-btn-fund">
+            <div class="wh-btn-icon"><i class="bi bi-plus-circle-fill"></i></div>
+            <span class="wh-btn-label">Fund</span>
+          </a>
+          <a href="/withdraw" class="wh-btn wh-btn-withdraw">
+            <div class="wh-btn-icon"><i class="bi bi-arrow-down-circle-fill"></i></div>
+            <span class="wh-btn-label">Withdraw</span>
+          </a>
+          <a href="/transfer" class="wh-btn wh-btn-transfer">
+            <div class="wh-btn-icon"><i class="bi bi-arrow-left-right"></i></div>
+            <span class="wh-btn-label">Transfer</span>
+          </a>
+          <a href="/transactions" class="wh-btn wh-btn-history">
+            <div class="wh-btn-icon"><i class="bi bi-clock-history"></i></div>
+            <span class="wh-btn-label">History</span>
+          </a>
         </div>
-      </section>
-      <section class="home-panel recent">
-        <div class="block-title">
-          <h2>Recent transactions</h2>
-          <a href="/transactions"
-            >View all
-            <svg
-              aria-hidden="true"
-              class="lucide lucide-chevron-right"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m9 18 6-6-6-6" /></svg
-          ></a>
-        </div>
-        <div id="txWrap" aria-live="polite">Loading activity…</div>
-      </section>
-      <footer class="home-foot"><a href="/profile#developer">Developer tools</a>
-        <span>© <span id="yearNow"></span> IA Café</span
-        ><a href="/support"
-          ><svg
-            aria-hidden="true"
-            class="lucide lucide-headphones"
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.85"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"
-            /></svg
-          >Get help</a
-        >
-      </footer>
-    </main>
-    <script src="/js/navigation.js"></script>
-    <dialog id="finder">
-      <div class="block-title">
-        <h2>Find a service</h2>
-        <button aria-label="Close search">
-          <svg
-            aria-hidden="true"
-            class="lucide lucide-x"
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.85"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
-      </div>
-      <input
-        type="search"
-        id="query"
-        placeholder="Search services and tools"
-        aria-label="Search services and tools"
-      />
-      <div id="matches"></div>
-    </dialog>
-    <!-- PIN MODAL -->
-    <div id="pinModal" class="modal">
-      <div class="modal-content">
-        <h2>Create Your 4-Digit PIN</h2>
-        <input id="pinInput" type="password" maxlength="4" placeholder="Enter PIN" inputmode="numeric" />
-        <input
-          id="confirmPinInput"
-          type="password"
-          maxlength="4"
-          placeholder="Confirm PIN"
-          inputmode="numeric"
-        />
-        <button id="setPinBtn">Set PIN</button>
-        <p id="pinError" class="error"></p>
       </div>
     </div>
 
-    <div id="successMessage" class="success hidden">Your PIN is ready.</div>
+<!-- Priority Banner -->
+  <div id="priorityBanner" class="priority-banner hidden"
+       role="region" aria-label="Announcement">
+    <div class="pb-inner">
+      <i class="bi bi-megaphone-fill"></i>
+      <div class="pb-marquee">
+        <div class="pb-track" id="pbTrack">
+          <span id="pbText"></span>
+          <span aria-hidden="true" class="pb-dup"></span>
+        </div>
+      </div>
+      <button id="pbDismiss" class="pb-dismiss btn-ghost btn-sm">Dismiss</button>
+    </div>
+  </div>
+    
+    <!-- PROMO SLIDER -->
+    <div class="promo-wrap slide-up" style="transition-delay:0.08s;">
+      <div class="promo-scroll" id="promoScroll">
+        <div class="promo-slide ps-teal">
+          <h4>🔥 Airtime at Best Rates</h4>
+          <p>MTN, Airtel, Glo & 9mobile — instant delivery with up to 3% discount</p>
+          <a href="/airtime">Buy Now <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="promo-slide ps-amber">
+          <h4>💸 Airtime to Cash</h4>
+          <p>Convert excess airtime to wallet balance instantly. Only 8% charge!</p>
+          <a href="/airtime-to-cash">Convert Now <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="promo-slide ps-violet">
+          <h4>🚀 Social Media Boost</h4>
+          <p>Grow followers, likes & views at the best prices across all platforms</p>
+          <a href="/social-boost">Boost Now <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="promo-slide ps-blue">
+          <h4>⚡ Developer API</h4>
+          <p>Integrate VTU services into your app. Free API key — go live today!</p>
+          <a href="/developer">Get API Key <i class="bi bi-arrow-right"></i></a>
+        </div>
 
-    <!-- SCRIPTS -->
-    <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+        <div class="promo-slide ps-teal">
+          <h4>💼 Want Your Own VTU Website?</h4>
+          <p>Get a professional VTU website like this! Fully integrated with IA Café services, best pricing, and instant activation. Affordable & reliable!</p>
+          <a href="https://wa.me/2348156108288?text=Hi%20IA%20Caf%C3%A9%2C%20I%20want%20my%20own%20VTU%20website%20like%20yours.%20Please%20send%20me%20details%20and%20pricing." target="_blank" rel="noopener">
+            <i class="bi bi-whatsapp"></i> Get Started
+          </a>
+        </div>
+      </div>
+      <div class="promo-dots" id="promoDots">
+        <button class="p-dot on" data-i="0"></button>
+        <button class="p-dot" data-i="1"></button>
+        <button class="p-dot" data-i="2"></button>
+        <button class="p-dot" data-i="3"></button>
+        <button class="p-dot" data-i="4"></button>
+      </div>
+    </div>
 
-    <script src="/js/dashboard.js" defer></script>
+    <!-- SERVICES -->
+    <div class="slide-up" style="transition-delay:0.14s;">
+      <div class="sec-head">
+        <h5 class="sec-title">Services</h5>
+        <a href="/more" class="sec-link">
+          All <i class="bi bi-chevron-right"></i>
+        </a>
+      </div>
 
-    <script>
-      // Boot data handler
-      (function () {
-        try {
-          const el = document.getElementById('__BOOT__');
-          const boot = el ? JSON.parse(el.textContent) : null;
-          if (boot?.success) {
-            window.__BOOT_DATA__ = boot;
-          }
-        } catch (e) {
-          console.warn('Boot parse:', e);
-        }
-      })();
-    </script>
+      <div class="svc-grid">
 
-    <!-- NOTIFICATIONS -->
-    <script>
-      (() => {
-        const notifBtn = document.getElementById('notifBtn');
-        const notifBadge = document.getElementById('notifBadge');
-        const notifPanel = document.getElementById('notifPanel');
-        const notifList = document.getElementById('notifList');
-        const markAllBtn = document.getElementById('markAllRead');
-        const pb = document.getElementById('priorityBanner');
-        const pbText = document.getElementById('pbText');
-        const pbDismiss = document.getElementById('pbDismiss');
-        const pbTrack = document.getElementById('pbTrack');
+        <a href="/airtime" class="svc-item">
+          <div class="svc-icon si-green"><i class="bi bi-phone-fill"></i></div>
+          <span class="svc-name">Airtime</span>
+        </a>
 
-        if (!notifBtn) return;
+        <a href="/data3" class="svc-item">
+          <div class="svc-icon si-violet"><i class="bi bi-wifi"></i></div>
+          <span class="svc-name">Budget Data</span>
+        </a>
 
-        let panelOpen = false;
+        <a href="/data" class="svc-item">
+          <div class="svc-icon si-blue"><i class="bi bi-reception-4"></i></div>
+          <span class="svc-name">Std Data</span>
+        </a>
 
-        function setBadge(n) {
-          if (n > 0) {
-            notifBadge.textContent = n > 99 ? '99+' : n;
-            notifBadge.classList.remove('hidden');
-            if (!panelOpen) notifBtn.classList.add('alerting');
-          } else {
-            notifBadge.classList.add('hidden');
-            notifBtn.classList.remove('alerting');
-          }
-        }
+        <a href="/electricity" class="svc-item">
+          <div class="svc-icon si-amber"><i class="bi bi-lightning-fill"></i></div>
+          <span class="svc-name">Electricity</span>
+        </a>
 
-        function togglePanel(force) {
-          panelOpen = typeof force === 'boolean' ? force : !panelOpen;
-          notifPanel.classList.toggle('hidden', !panelOpen);
-          notifBtn.setAttribute('aria-expanded', String(panelOpen));
-          if (panelOpen) notifBtn.classList.remove('alerting');
-        }
+        <a href="/tv" class="svc-item">
+          <div class="svc-icon si-red"><i class="bi bi-tv-fill"></i></div>
+          <span class="svc-name">Cable TV</span>
+        </a>
 
-        async function loadNotifs() {
-          try {
-            const r = await fetch('/api/notifications', { credentials: 'include' });
-            const data = await r.json();
-            if (!r.ok || !Array.isArray(data)) throw Error();
-            notifList.replaceChildren();
-            if (!data.length) notifList.textContent = 'You’re all caught up.';
-            for (const n of data) {
-              const el = document.createElement('div');
-              el.className = 'notif-item' + (n.read_at ? '' : ' unread');
-              const content = document.createElement('div');
-              for (const [tag, value] of [
-                ['strong', n.title || 'Notification'],
-                ['div', n.body],
-                ['small', new Date(n.created_at).toLocaleString()],
-              ]) {
-                const child = document.createElement(tag);
-                child.textContent = value;
-                content.append(child);
-              }
-              el.append(content);
-              notifList.append(el);
-            }
-            setBadge(data.filter((n) => !n.read_at).length);
-          } catch {
-            notifList.textContent = 'Cannot load notifications.';
-          }
-        }
+        <a href="/airtime-to-cash" class="svc-item">
+          <span class="svc-badge">NEW</span>
+          <div class="svc-icon si-pink"><i class="bi bi-cash-stack"></i></div>
+          <span class="svc-name">Air to Cash</span>
+        </a>
 
-        notifBtn.addEventListener('click', () => togglePanel());
-        document.addEventListener('click', (e) => {
-          if (!notifPanel.contains(e.target) && !notifBtn.contains(e.target)) togglePanel(false);
-        });
-        markAllBtn?.addEventListener('click', async () => {
-          try {
-            await fetch('/api/notifications/mark-all-read', { method: 'POST', credentials: 'include' });
-            setBadge(0);
-            notifList.querySelectorAll('.notif-item').forEach((el) => el.classList.remove('unread'));
-          } catch {}
-        });
+        <a href="/betting" class="svc-item">
+          <div class="svc-icon si-emerald"><i class="bi bi-controller"></i></div>
+          <span class="svc-name">Betting</span>
+        </a>
 
-        // Priority banner
-        async function loadBanner() {
-          try {
-            const r = await fetch('/api/announcements', { credentials: 'include' });
-            if (!r.ok) return;
-            const a = await r.json();
-            if (!a?.message || !a?.id) return;
-            if (localStorage.getItem(`pb:${a.id}`)) return;
-            pbText.textContent = a.message;
-            const dup = pbTrack.querySelector('.pb-dup');
-            if (dup) dup.setAttribute('data-dup', ` • ${a.message} • ${a.message}`);
-            pb.classList.remove('hidden');
-            requestAnimationFrame(() => pb.classList.add('show'));
-            pbDismiss.onclick = async () => {
-              pb.classList.remove('show');
-              setTimeout(() => pb.classList.add('hidden'), 300);
-              localStorage.setItem(`pb:${a.id}`, '1');
-              try {
-                await fetch(`/api/announcements/${a.id}/dismiss`, { method: 'POST', credentials: 'include' });
-              } catch {}
-            };
-          } catch {}
-        }
+        <a href="/epins" class="svc-item">
+          <div class="svc-icon si-cyan"><i class="bi bi-ticket-perforated"></i></div>
+          <span class="svc-name">ePins</span>
+        </a>
 
-        // SSE
-        try {
-          const es = new EventSource('/api/notifications/stream', { withCredentials: true });
-          es.addEventListener('unread', (ev) => {
-            const p = JSON.parse(ev.data || '{}');
-            if (typeof p.count === 'number') setBadge(p.count);
-          });
-          es.addEventListener('refresh', loadNotifs);
-          es.addEventListener('announcement', loadBanner);
-        } catch {
-          setInterval(loadNotifs, 30000);
-        }
+        <a href="/exam" class="svc-item">
+          <div class="svc-icon si-lime"><i class="bi bi-card-text"></i></div>
+          <span class="svc-name">Exam PINs</span>
+        </a>
 
-        loadNotifs();
-        loadBanner();
-      })();
-    </script>
+        <a href="/social-boost" class="svc-item">
+          <span class="svc-badge hot">HOT</span>
+          <div class="svc-icon si-rose"><i class="bi bi-rocket-takeoff-fill"></i></div>
+          <span class="svc-name">Social Boost</span>
+        </a>
 
-    <!-- SERVICE WORKER -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/service-worker.js').catch(() => {});
-        });
+        <a href="/transfer" class="svc-item">
+          <div class="svc-icon si-teal"><i class="bi bi-arrow-left-right"></i></div>
+          <span class="svc-name">Transfer</span>
+        </a>
+
+        <a href="/tickets" class="svc-item">
+          <div class="svc-icon si-indigo"><i class="bi bi-ticket-perforated-fill"></i></div>
+          <span class="svc-name">Tickets</span>
+        </a>
+
+        <a href="/refer" class="svc-item">
+          <div class="svc-icon si-emerald"><i class="bi bi-people-fill"></i></div>
+          <span class="svc-name">Refer & Earn</span>
+        </a>
+
+        <a href="/withdraw" class="svc-item">
+          <div class="svc-icon si-orange"><i class="bi bi-arrow-down-circle-fill"></i></div>
+          <span class="svc-name">Withdraw</span>
+        </a>
+
+        <a href="/developer" class="svc-item">
+          <div class="svc-icon si-sky"><i class="bi bi-code-slash"></i></div>
+          <span class="svc-name">Developer</span>
+        </a>
+
+        <a href="/more" class="svc-item">
+          <div class="svc-icon si-glass"><i class="bi bi-grid-fill"></i></div>
+          <span class="svc-name">More</span>
+        </a>
+
+      </div>
+    </div>
+
+    <!-- COMING SOON -->
+    <div class="slide-up" style="transition-delay:0.2s;">
+      <div class="sec-head">
+        <h5 class="sec-title">Coming Soon</h5>
+      </div>
+      <div class="coming-grid">
+        <div class="coming-item">
+          <i class="bi bi-shield-check"></i>
+          <span>Insurance</span>
+          <span class="coming-tag">Soon</span>
+        </div>
+        <div class="coming-item">
+          <i class="bi bi-bag-check"></i>
+          <span>Food Order</span>
+          <span class="coming-tag">Soon</span>
+        </div>
+        <div class="coming-item">
+          <i class="bi bi-car-front-fill"></i>
+          <span>Ride Booking</span>
+          <span class="coming-tag">Soon</span>
+        </div>
+        <div class="coming-item">
+          <i class="bi bi-bus-front-fill"></i>
+          <span>Bus Ticket</span>
+          <span class="coming-tag">Soon</span>
+        </div>
+        <div class="coming-item">
+          <i class="bi bi-basket"></i>
+          <span>Shopping</span>
+          <span class="coming-tag">Soon</span>
+        </div>
+        <div class="coming-item">
+          <i class="bi bi-airplane-fill"></i>
+          <span>Flights</span>
+          <span class="coming-tag">Soon</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECENT TRANSACTIONS -->
+    <div class="slide-up" style="transition-delay:0.26s; margin-bottom: 30px;">
+      <div class="sec-head">
+        <h5 class="sec-title">Recent Transactions</h5>
+        <a href="/transactions" class="sec-link">
+          See all <i class="bi bi-chevron-right"></i>
+        </a>
+      </div>
+
+      <div class="tx-wrap" id="txWrap">
+        <!-- Skeleton loaders -->
+        <div class="sk-row">
+          <div class="sk-box sk-circle"></div>
+          <div class="sk-body">
+            <div class="sk-box sk-l1"></div>
+            <div class="sk-box sk-l2"></div>
+          </div>
+          <div class="sk-box sk-r"></div>
+        </div>
+        <div class="sk-row">
+          <div class="sk-box sk-circle"></div>
+          <div class="sk-body">
+            <div class="sk-box sk-l1"></div>
+            <div class="sk-box sk-l2"></div>
+          </div>
+          <div class="sk-box sk-r"></div>
+        </div>
+        <div class="sk-row">
+          <div class="sk-box sk-circle"></div>
+          <div class="sk-body">
+            <div class="sk-box sk-l1"></div>
+            <div class="sk-box sk-l2"></div>
+          </div>
+          <div class="sk-box sk-r"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="site-footer glass" role="contentinfo">
+      <div class="container-fluid px-2">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <h6 class="footer-title">About IA Café VTU</h6>
+            <p class="footer-text">Digital services for instant airtime, data, bills & more — fast, reliable, wallet-powered.</p>
+          </div>
+          <div class="col-md-3">
+            <h6 class="footer-title">Contact</h6>
+            <ul class="footer-list">
+              <li><i class="bi bi-envelope"></i> <a href="/support">Support centre</a></li>
+              <li><i class="bi bi-telephone"></i> <a href="tel:+2348156108288">+234 8156 108 288</a></li>
+              <li><i class="bi bi-geo-alt"></i> Fadikpe, Minna, Niger State</li>
+            </ul>
+          </div>
+          <div class="col-md-3">
+            <h6 class="footer-title">Security</h6>
+            <p class="footer-text mb-2"><i class="bi bi-shield-lock"></i> SSL encryption & secure wallet processing.</p>
+            <div class="d-flex gap-2 flex-wrap">
+              <span class="badge badge-soft"><i class="bi bi-lock-fill"></i> SSL</span>
+              <span class="badge badge-soft"><i class="bi bi-credit-card-2-front"></i> PluzzyPay</span>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <h6 class="footer-title">Follow Us</h6>
+            <div class="d-flex gap-3 fs-5">
+              <a href="https://www.facebook.com/profile.php?id=61580533113075" target="_blank" rel="noopener"><i class="bi bi-facebook"></i></a>
+              <a href="https://www.instagram.com/iacafevtu" target="_blank" rel="noopener"><i class="bi bi-instagram"></i></a>
+              <a href="https://whatsapp.com/channel/0029VbBYfxt3AzNKhrUdZV0h" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i></a>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 small opacity-75">
+          © <span id="yearNow"></span> IA Café VTU. All rights reserved.
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="navbar-bottom" aria-label="Primary">
+    <a href="/dashboard" class="nav-link active" aria-label="Home">
+      <i class="bi bi-house-door-fill"></i>Home
+    </a>
+    <a href="/task" class="nav-link" aria-label="Task">
+      <i class="bi bi-list-task"></i>Task
+    </a>
+    <a href="/transactions" class="nav-link" aria-label="History">
+      <i class="bi bi-clock-history"></i>History
+    </a>
+    <a href="/profile" class="nav-link" aria-label="Profile">
+      <i class="bi bi-person-fill"></i>Profile
+    </a>
+  </nav>
+
+  <!-- SUPPORT FAB -->
+  <a href="/support" class="support-btn" title="Support">
+    <i class="bi bi-chat-dots-fill"></i>
+  </a>
+
+  <!-- PIN MODAL -->
+  <div id="pinModal" class="modal">
+    <div class="modal-content">
+      <h2>Create Your 4-Digit PIN</h2>
+      <input id="pinInput" type="password" maxlength="4" placeholder="Enter PIN" inputmode="numeric" />
+      <input id="confirmPinInput" type="password" maxlength="4" placeholder="Confirm PIN" inputmode="numeric" />
+      <button id="setPinBtn">Set PIN</button>
+      <p id="pinError" class="error"></p>
+    </div>
+  </div>
+
+  <div id="successMessage" class="success hidden">✅ PIN Created Successfully!</div>
+
+  <!-- SCRIPTS -->
+  <script src="/studio/bootstrap.bundle.min.js"></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/dashboard.js" defer></script>
+
+  <script>
+  // Boot data handler
+  (function () {
+    try {
+      const el   = document.getElementById('__BOOT__');
+      const boot = el ? JSON.parse(el.textContent) : null;
+      if (boot?.success) {
+        window.__BOOT_DATA__ = boot;
       }
-    </script>
-  <script>if(location.hash==='#notifications')addEventListener('load',()=>document.getElementById('notifBtn').click())</script></body>
+    } catch (e) { console.warn('Boot parse:', e); }
+  })();
+  </script>
+
+  <!-- NOTIFICATIONS -->
+  <script>
+  (() => {
+    const notifBtn   = document.getElementById('notifBtn');
+    const notifBadge = document.getElementById('notifBadge');
+    const notifPanel = document.getElementById('notifPanel');
+    const notifList  = document.getElementById('notifList');
+    const markAllBtn = document.getElementById('markAllRead');
+    const pb         = document.getElementById('priorityBanner');
+    const pbText     = document.getElementById('pbText');
+    const pbDismiss  = document.getElementById('pbDismiss');
+    const pbTrack    = document.getElementById('pbTrack');
+
+    if (!notifBtn) return;
+
+    let panelOpen = false;
+
+    function setBadge(n) {
+      if (n > 0) {
+        notifBadge.textContent = n > 99 ? '99+' : n;
+        notifBadge.classList.remove('hidden');
+        if (!panelOpen) notifBtn.classList.add('alerting');
+      } else {
+        notifBadge.classList.add('hidden');
+        notifBtn.classList.remove('alerting');
+      }
+    }
+
+    function togglePanel(force) {
+      panelOpen = typeof force === 'boolean' ? force : !panelOpen;
+      notifPanel.classList.toggle('hidden', !panelOpen);
+      notifBtn.setAttribute('aria-expanded', String(panelOpen));
+      if (panelOpen) notifBtn.classList.remove('alerting');
+    }
+
+    async function loadNotifs() {
+      try {
+        const r    = await fetch('/api/notifications', { credentials: 'include' });
+        const data = await r.json();
+        notifList.innerHTML = data.map(n => `
+          <div class="notif-item ${n.read_at ? '' : 'unread'}" data-id="${n.id}">
+            <div><i class="bi bi-dot"></i></div>
+            <div>
+              <div style="font-weight:700;color:var(--text-strong)">${n.title || 'Notification'}</div>
+              <div style="color:var(--text)">${n.body || ''}</div>
+              <div class="time">${new Date(n.created_at || Date.now()).toLocaleString()}</div>
+            </div>
+          </div>`).join('');
+        setBadge(data.filter(n => !n.read_at).length);
+      } catch {}
+    }
+
+    notifBtn.addEventListener('click', () => togglePanel());
+    document.addEventListener('click', e => {
+      if (!notifPanel.contains(e.target) && !notifBtn.contains(e.target)) togglePanel(false);
+    });
+    markAllBtn?.addEventListener('click', async () => {
+      try {
+        await fetch('/api/notifications/mark-all-read', { method: 'POST', credentials: 'include' });
+        setBadge(0);
+        notifList.querySelectorAll('.notif-item').forEach(el => el.classList.remove('unread'));
+      } catch {}
+    });
+
+    // Priority banner
+    async function loadBanner() {
+      try {
+        const r = await fetch('/api/announcements', { credentials: 'include' });
+        if (!r.ok) return;
+        const a = await r.json();
+        if (!a?.message || !a?.id) return;
+        if (localStorage.getItem(`pb:${a.id}`)) return;
+        pbText.textContent = a.message;
+        const dup = pbTrack.querySelector('.pb-dup');
+        if (dup) dup.setAttribute('data-dup', ` • ${a.message} • ${a.message}`);
+        pb.classList.remove('hidden');
+        requestAnimationFrame(() => pb.classList.add('show'));
+        pbDismiss.onclick = async () => {
+          pb.classList.remove('show');
+          setTimeout(() => pb.classList.add('hidden'), 300);
+          localStorage.setItem(`pb:${a.id}`, '1');
+          try { await fetch(`/api/announcements/${a.id}/dismiss`, { method: 'POST', credentials: 'include' }); } catch {}
+        };
+      } catch {}
+    }
+
+    // SSE
+    try {
+      const es = new EventSource('/api/notifications/stream', { withCredentials: true });
+      es.addEventListener('unread', ev => {
+        const p = JSON.parse(ev.data || '{}');
+        if (typeof p.count === 'number') setBadge(p.count);
+      });
+      es.addEventListener('refresh', loadNotifs);
+      es.addEventListener('announcement', loadBanner);
+    } catch {
+      setInterval(loadNotifs, 30000);
+    }
+
+    loadNotifs();
+    loadBanner();
+  })();
+  </script>
+
+  <!-- SERVICE WORKER -->
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+    });
+  }
+  </script>
+
+</body>
 </html>

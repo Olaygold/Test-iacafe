@@ -19,7 +19,7 @@ const authMiddleware = (req, res, next) => {
 };
 
 const adminMiddleware = (req, res, next) => {
-  if (req.session?.admin?.role!=='admin') {
+  if (!req.session.user || !req.session.user.is_admin) {
     return res.status(403).json({ 
       success: false, 
       msg: 'Admin access only' 
@@ -78,6 +78,22 @@ const buildLeaderboard = async (campaignId) => {
       GROUP BY cp.uid, cp.is_dummy, u.full_name
     `, [campaignId]);
 
+    // Dummy participants
+    const { rows: dummyUsers } = await pool.query(`
+      SELECT 
+        cp.id,
+        cp.uid,
+        cp.is_dummy,
+        cp.display_name AS name,
+        cp.dummy_referral_count AS qualified_count,
+        cp.dummy_referral_count AS total_count
+      FROM campaign_participants cp
+      WHERE cp.campaign_id = $1
+        AND cp.is_dummy = TRUE
+        AND cp.is_active = TRUE
+    `, [campaignId]);
+
+    // Combine real and dummy users
     const combined = [
       ...realUsers.map(u => ({
         uid: u.uid,
@@ -86,6 +102,13 @@ const buildLeaderboard = async (campaignId) => {
         qualified_count: parseInt(u.qualified_count) || 0,
         total_count: parseInt(u.total_count) || 0
       })),
+      ...dummyUsers.map(u => ({
+        uid: u.uid,
+        name: u.name,
+        is_dummy: true,
+        qualified_count: parseInt(u.qualified_count) || 0,
+        total_count: parseInt(u.total_count) || 0
+      }))
     ];
 
     // Sort by qualified count descending
@@ -116,8 +139,8 @@ router.get('/overview', authMiddleware, async (req, res) => {
     const uid = req.session.user.uid;
     await updateLastActive(uid);
 
-    const origin=process.env.PUBLIC_ORIGIN||process.env.APP_BASE_URL;const baseUrl=origin?new URL(origin).origin:'';
-    const referralLink = `${baseUrl}/register?ref=${encodeURIComponent(uid)}`;
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const referralLink = `${baseUrl}/register?ref=${uid}`;
 
     // Get all referrals for this user
     const { rows: referrals } = await pool.query(`
@@ -151,7 +174,7 @@ router.get('/overview', authMiddleware, async (req, res) => {
 
     const totalEarned = parseFloat(ledger[0].total_earned) || 0;
     const totalWithdrawn = parseFloat(ledger[0].total_withdrawn) || 0;
-    const availableBalance = Number((totalEarned - totalWithdrawn).toFixed(2));
+    const availableBalance = totalEarned - totalWithdrawn;
 
     // Count referral statuses
     const stats = {
@@ -164,7 +187,6 @@ router.get('/overview', authMiddleware, async (req, res) => {
 
     res.json({
       success: true,
-      reward:await require('../lib/rates').get(pool,'incentives.web.referral'),
       referral_link: referralLink,
       referral_uid: uid,
       available_balance: availableBalance,
@@ -174,7 +196,7 @@ router.get('/overview', authMiddleware, async (req, res) => {
       referrals: referrals.map(r => ({
         id: r.id,
         full_name: r.full_name,
-        phone: r.phone?'••• '+String(r.phone).slice(-4):null,
+        phone: r.phone,
         status: r.status,
         transaction_count: r.transaction_count,
         total_spent: r.total_spent,
@@ -197,16 +219,208 @@ router.get('/overview', authMiddleware, async (req, res) => {
 // Call this inside your registration route
 // after successfully creating the new user
 // ─────────────────────────────────────────
-// Registration and purchase progress are internal server operations only.
-router.post('/withdraw', authMiddleware, async (req, res) => {
-  const client=await pool.connect().catch(()=>null);if(!client)return require('../lib/unavailable')(req,res);
+router.post('/register', async (req, res) => {
+  const client = await pool.connect();
   try {
-    const uid = req.session.user.uid;
+    const { referrer_uid, referred_uid } = req.body;
+
+    if (!referrer_uid || !referred_uid) {
+      return res.status(400).json({ 
+        success: false, 
+        msg: 'Missing referrer or referred user' 
+      });
+    }
+
+    // Cannot refer yourself
+    if (referrer_uid === referred_uid) {
+      return res.status(400).json({ 
+        success: false, 
+        msg: 'Cannot refer yourself' 
+      });
+    }
 
     await client.query('BEGIN');
 
-    const wallet=(await client.query('SELECT balance FROM users WHERE uid=$1 AND is_locked IS NOT TRUE FOR UPDATE',[uid])).rows[0];
-    if(!wallet)throw Error('Wallet unavailable');
+    // Check referrer exists and is not dummy
+    const { rows: referrer } = await client.query(
+      'SELECT uid FROM users WHERE uid = $1 AND is_dummy = FALSE',
+      [referrer_uid]
+    );
+
+    if (!referrer[0]) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ 
+        success: false, 
+        msg: 'Referrer not found' 
+      });
+    }
+
+    // Check if referral already exists
+    const { rows: existing } = await client.query(
+      'SELECT id FROM referrals WHERE referrer_uid=$1 AND referred_uid=$2',
+      [referrer_uid, referred_uid]
+    );
+
+    if (existing[0]) {
+      await client.query('ROLLBACK');
+      return res.json({ success: true, msg: 'Referral already recorded' });
+    }
+
+    // Set expiry to 30 days from now
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 30);
+
+    // Insert referral record
+    await client.query(`
+      INSERT INTO referrals 
+        (referrer_uid, referred_uid, status, expires_at)
+      VALUES ($1, $2, 'pending', $3)
+    `, [referrer_uid, referred_uid, expiresAt]);
+
+    // Save referred_by on the new user
+    await client.query(
+      'UPDATE users SET referred_by = $1 WHERE uid = $2',
+      [referrer_uid, referred_uid]
+    );
+
+    // Also check if there is an active campaign
+    // and referrer is a campaign participant
+    const { rows: activeCampaign } = await client.query(`
+      SELECT id FROM campaigns
+      WHERE status = 'active'
+        AND start_date <= NOW()
+        AND end_date >= NOW()
+      LIMIT 1
+    `);
+
+    if (activeCampaign[0]) {
+      const campaignId = activeCampaign[0].id;
+
+      // Check if referrer joined the campaign
+      const { rows: participant } = await client.query(
+        `SELECT id FROM campaign_participants 
+         WHERE campaign_id=$1 AND uid=$2 AND is_dummy=FALSE`,
+        [campaignId, referrer_uid]
+      );
+
+      if (participant[0]) {
+        // Check not already in campaign referrals
+        const { rows: existingCampRef } = await client.query(
+          `SELECT id FROM campaign_referrals 
+           WHERE campaign_id=$1 AND referred_uid=$2`,
+          [campaignId, referred_uid]
+        );
+
+        if (!existingCampRef[0]) {
+          // Record in campaign referrals too
+          await client.query(`
+            INSERT INTO campaign_referrals 
+              (campaign_id, referrer_uid, referred_uid)
+            VALUES ($1, $2, $3)
+          `, [campaignId, referrer_uid, referred_uid]);
+        }
+      }
+    }
+
+    await client.query('COMMIT');
+    res.json({ success: true, msg: 'Referral registered successfully' });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Register referral error:', err);
+    res.status(500).json({ success: false, msg: 'Server error' });
+  } finally {
+    client.release();
+  }
+});
+
+// ─────────────────────────────────────────
+// POST - Record a transaction for referred user
+// Call this inside your transaction/purchase route
+// every time a user buys data, airtime etc
+// ─────────────────────────────────────────
+router.post('/record-transaction', authMiddleware, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const { uid, amount } = req.body;
+    await updateLastActive(uid);
+
+    await client.query('BEGIN');
+
+    // Check if this user was referred and referral is still pending
+    const { rows: referral } = await client.query(`
+      SELECT * FROM referrals
+      WHERE referred_uid = $1
+        AND status = 'pending'
+        AND expires_at > NOW()
+    `, [uid]);
+
+    if (!referral[0]) {
+      await client.query('ROLLBACK');
+      return res.json({ 
+        success: true, 
+        msg: 'No pending referral found for this user' 
+      });
+    }
+
+    const ref = referral[0];
+
+    // Update transaction count and total spent
+    const newCount = ref.transaction_count + 1;
+    const newSpent = parseFloat(ref.total_spent) + parseFloat(amount);
+
+    await client.query(`
+      UPDATE referrals
+      SET 
+        transaction_count = $1,
+        total_spent = $2
+      WHERE id = $3
+    `, [newCount, newSpent, ref.id]);
+
+    // Check if qualification conditions are met
+    // Must have 10 transactions AND spent at least ₦1000
+    if (newCount >= 10 && newSpent >= 1000) {
+      await client.query(`
+        UPDATE referrals
+        SET 
+          status = 'qualified',
+          qualified_at = NOW()
+        WHERE id = $1
+      `, [ref.id]);
+
+      console.log(`Referral ${ref.id} qualified! Referrer: ${ref.referrer_uid}`);
+    }
+
+    await client.query('COMMIT');
+
+    res.json({ 
+      success: true,
+      transaction_count: newCount,
+      total_spent: newSpent,
+      qualified: newCount >= 10 && newSpent >= 1000
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Record transaction error:', err);
+    res.status(500).json({ success: false, msg: 'Server error' });
+  } finally {
+    client.release();
+  }
+});
+
+// ─────────────────────────────────────────
+// POST - Withdraw referral balance to main wallet
+// ─────────────────────────────────────────
+router.post('/withdraw', authMiddleware, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const uid = req.session.user.uid;
+    await updateLastActive(uid);
+
+    await client.query('BEGIN');
+
+    // Calculate available balance
     const { rows: ledger } = await client.query(`
       SELECT 
         COALESCE(SUM(amount) FILTER (WHERE type = 'credit'), 0) 
@@ -219,7 +433,7 @@ router.post('/withdraw', authMiddleware, async (req, res) => {
 
     const totalEarned = parseFloat(ledger[0].total_earned) || 0;
     const totalWithdrawn = parseFloat(ledger[0].total_withdrawn) || 0;
-    const availableBalance = Number((totalEarned - totalWithdrawn).toFixed(2));
+    const availableBalance = totalEarned - totalWithdrawn;
 
     if (availableBalance <= 0) {
       await client.query('ROLLBACK');
@@ -245,9 +459,9 @@ router.post('/withdraw', authMiddleware, async (req, res) => {
     const requestId = `ref_withdraw_${uid}_${Date.now()}`;
     await client.query(`
       INSERT INTO transactions 
-        (uid, amount, type, status, request_id, created_at,balance_before,balance_after)
-      VALUES ($1, $2, 'referral_withdrawal', 'completed', $3, NOW(),$4,$4::numeric+$2::numeric)
-    `, [uid, availableBalance, requestId,wallet.balance]);
+        (uid, amount, type, status, request_id, created_at)
+      VALUES ($1, $2, 'referral_withdrawal', 'completed', $3, NOW())
+    `, [uid, availableBalance, requestId]);
 
     await client.query('COMMIT');
 
@@ -276,7 +490,6 @@ router.post('/withdraw', authMiddleware, async (req, res) => {
 // ─────────────────────────────────────────
 router.get('/campaign/active', authMiddleware, async (req, res) => {
   try {
-    if(!(await pool.query("select to_regclass('public.campaigns') as ready")).rows[0].ready)return res.json({success:true,campaign:null});
     const uid = req.session.user.uid;
     await updateLastActive(uid);
 
@@ -486,8 +699,183 @@ router.get('/campaign/leaderboard/:campaignId', authMiddleware, async (req, res)
 // POST - Qualify campaign referral 
 // Call this when a referred user makes ₦1000 deposit
 // ─────────────────────────────────────────
-const processCreditedReferrals=()=>require('../lib/rewards').credit(pool);
-const processDisqualifiedReferrals=()=>require('../lib/rewards').expire(pool);
+router.post('/campaign/qualify', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const { uid, amount } = req.body;
+
+    if (!uid || !amount) {
+      return res.status(400).json({ 
+        success: false, 
+        msg: 'UID and amount required' 
+      });
+    }
+
+    if (parseFloat(amount) < 1000) {
+      return res.json({ 
+        success: false, 
+        msg: 'Amount below ₦1000 minimum for campaign qualification' 
+      });
+    }
+
+    await client.query('BEGIN');
+
+    // Get active campaign
+    const { rows: camp } = await client.query(`
+      SELECT id FROM campaigns
+      WHERE status='active'
+        AND start_date<=NOW()
+        AND end_date>=NOW()
+      LIMIT 1
+    `);
+
+    if (!camp[0]) {
+      await client.query('ROLLBACK');
+      return res.json({ success: false, msg: 'No active campaign' });
+    }
+
+    const campaignId = camp[0].id;
+
+    // Find unqualified campaign referral for this user
+    const { rows: campRef } = await client.query(`
+      SELECT cr.*
+      FROM campaign_referrals cr
+      JOIN campaign_participants cp
+        ON cp.uid = cr.referrer_uid
+        AND cp.campaign_id = cr.campaign_id
+        AND cp.is_dummy = FALSE
+      WHERE cr.referred_uid=$1
+        AND cr.campaign_id=$2
+        AND cr.qualified=FALSE
+    `, [uid, campaignId]);
+
+    if (!campRef[0]) {
+      await client.query('ROLLBACK');
+      return res.json({ 
+        success: false, 
+        msg: 'No unqualified campaign referral found for this user' 
+      });
+    }
+
+    // Mark as qualified
+    await client.query(`
+      UPDATE campaign_referrals
+      SET qualified=TRUE, qualified_at=NOW()
+      WHERE id=$1
+    `, [campRef[0].id]);
+
+    await client.query('COMMIT');
+
+    res.json({ 
+      success: true, 
+      msg: 'Campaign referral qualified successfully' 
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Campaign qualify error:', err);
+    res.status(500).json({ success: false, msg: 'Server error' });
+  } finally {
+    client.release();
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// ░░░░░░░░░░░ CRON JOBS (Auto Background Tasks) ░░░░░░░░
+// ═══════════════════════════════════════════════════════
+
+// ─────────────────────────────────────────
+// CRON JOB 1 - Auto credit ₦120 to referrers
+// whose referral has been qualified for 3+ days
+// Run this daily
+// ─────────────────────────────────────────
+const processCreditedReferrals = async () => {
+  const client = await pool.connect();
+  try {
+    console.log('Running referral credit cron job...');
+
+    await client.query('BEGIN');
+
+    // Find all qualified referrals where 3 days have passed
+    const { rows: qualifiedRefs } = await client.query(`
+      SELECT * FROM referrals
+      WHERE status = 'qualified'
+        AND qualified_at <= NOW() - INTERVAL '3 days'
+    `);
+
+    for (const ref of qualifiedRefs) {
+      // Mark as credited
+      await client.query(`
+        UPDATE referrals
+        SET status='credited', credited_at=NOW()
+        WHERE id=$1
+      `, [ref.id]);
+
+      // Add ₦120 to referral ledger
+      await client.query(`
+        INSERT INTO referral_ledger (uid, amount, type, referral_id)
+        VALUES ($1, 120, 'credit', $2)
+      `, [ref.referrer_uid, ref.id]);
+
+      console.log(
+        `Credited ₦120 to ${ref.referrer_uid} for referral ${ref.id}`
+      );
+    }
+
+    await client.query('COMMIT');
+    console.log(`Credited ${qualifiedRefs.length} referrals`);
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Credit referrals cron error:', err);
+  } finally {
+    client.release();
+  }
+};
+
+// ─────────────────────────────────────────
+// CRON JOB 2 - Auto disqualify expired referrals
+// Referrals that did not reach 10 transactions
+// within 30 days get disqualified
+// Run this daily
+// ─────────────────────────────────────────
+const processDisqualifiedReferrals = async () => {
+  const client = await pool.connect();
+  try {
+    console.log('Running referral disqualification cron job...');
+
+    await client.query('BEGIN');
+
+    // Find expired pending referrals
+    const { rows: expiredRefs } = await client.query(`
+      SELECT * FROM referrals
+      WHERE status = 'pending'
+        AND expires_at < NOW()
+    `);
+
+    for (const ref of expiredRefs) {
+      await client.query(`
+        UPDATE referrals
+        SET status='disqualified', disqualified_at=NOW()
+        WHERE id=$1
+      `, [ref.id]);
+
+      console.log(
+        `Disqualified referral ${ref.id} - 
+         ${ref.transaction_count}/10 transactions completed`
+      );
+    }
+
+    await client.query('COMMIT');
+    console.log(`Disqualified ${expiredRefs.length} referrals`);
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Disqualify referrals cron error:', err);
+  } finally {
+    client.release();
+  }
+};
 
 // Export cron jobs so you can schedule them in server.js
 router.cronJobs = {
@@ -596,6 +984,132 @@ router.put('/admin/campaign/end/:campaignId', adminMiddleware, async (req, res) 
 // ─────────────────────────────────────────
 // ADMIN - Add dummy user to campaign
 // ─────────────────────────────────────────
+router.post('/admin/campaign/add-dummy', adminMiddleware, async (req, res) => {
+  try {
+    const { campaign_id, display_name, referral_count } = req.body;
+
+    if (!campaign_id || !display_name || referral_count === undefined) {
+      return res.status(400).json({
+        success: false,
+        msg: 'Campaign ID, display name and referral count are required'
+      });
+    }
+
+    // Generate unique dummy uid
+    const dummyUid = `dummy_${Date.now()}_${crypto
+      .randomBytes(4)
+      .toString('hex')}`;
+
+    const { rows } = await pool.query(`
+      INSERT INTO campaign_participants
+        (campaign_id, uid, is_dummy, is_active, 
+         display_name, dummy_referral_count)
+      VALUES ($1, $2, TRUE, TRUE, $3, $4)
+      RETURNING *
+    `, [campaign_id, dummyUid, display_name, referral_count]);
+
+    res.json({ 
+      success: true, 
+      msg: `Dummy user "${display_name}" added successfully`,
+      dummy_user: rows[0] 
+    });
+
+  } catch (err) {
+    console.error('Admin add dummy error:', err);
+    res.status(500).json({ success: false, msg: 'Server error' });
+  }
+});
+
+// ─────────────────────────────────────────
+// ADMIN - Update dummy user
+// ─────────────────────────────────────────
+router.put('/admin/campaign/update-dummy/:id', adminMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { display_name, referral_count, is_active } = req.body;
+
+    const { rows } = await pool.query(`
+      UPDATE campaign_participants
+      SET
+        display_name = COALESCE($1, display_name),
+        dummy_referral_count = COALESCE($2, dummy_referral_count),
+        is_active = COALESCE($3, is_active)
+      WHERE id=$4 AND is_dummy=TRUE
+      RETURNING *
+    `, [display_name, referral_count, is_active, id]);
+
+    if (!rows[0]) {
+      return res.json({ 
+        success: false, 
+        msg: 'Dummy user not found' 
+      });
+    }
+
+    res.json({ 
+      success: true, 
+      msg: 'Dummy user updated successfully',
+      dummy_user: rows[0] 
+    });
+
+  } catch (err) {
+    console.error('Admin update dummy error:', err);
+    res.status(500).json({ success: false, msg: 'Server error' });
+  }
+});
+
+// ─────────────────────────────────────────
+// ADMIN - Delete dummy user
+// ─────────────────────────────────────────
+router.delete('/admin/campaign/delete-dummy/:id', adminMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const { rows } = await pool.query(
+      `DELETE FROM campaign_participants 
+       WHERE id=$1 AND is_dummy=TRUE 
+       RETURNING *`,
+      [id]
+    );
+
+    if (!rows[0]) {
+      return res.json({ success: false, msg: 'Dummy user not found' });
+    }
+
+    res.json({ 
+      success: true, 
+      msg: 'Dummy user removed successfully' 
+    });
+
+  } catch (err) {
+    console.error('Admin delete dummy error:', err);
+    res.status(500).json({ success: false, msg: 'Server error' });
+  }
+});
+
+// ─────────────────────────────────────────
+// ADMIN - Get all dummy users for a campaign
+// ─────────────────────────────────────────
+router.get('/admin/campaign/dummies/:campaignId', adminMiddleware, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+
+    const { rows } = await pool.query(`
+      SELECT * FROM campaign_participants
+      WHERE campaign_id=$1 AND is_dummy=TRUE
+      ORDER BY dummy_referral_count DESC
+    `, [campaignId]);
+
+    res.json({ success: true, dummies: rows });
+
+  } catch (err) {
+    console.error('Admin get dummies error:', err);
+    res.status(500).json({ success: false, msg: 'Server error' });
+  }
+});
+
+// ─────────────────────────────────────────
+// ADMIN - Full leaderboard with dummy flags visible
+// ─────────────────────────────────────────
 router.get('/admin/campaign/leaderboard/:campaignId', adminMiddleware, async (req, res) => {
   try {
     const { campaignId } = req.params;
@@ -638,7 +1152,9 @@ router.get('/admin/referrals', adminMiddleware, async (req, res) => {
       qualified: rows.filter(r => r.status === 'qualified').length,
       credited: rows.filter(r => r.status === 'credited').length,
       disqualified: rows.filter(r => r.status === 'disqualified').length,
-      total_paid:Number((await pool.query("SELECT coalesce(sum(amount),0) AS paid FROM referral_ledger WHERE type='credit'")).rows[0].paid)
+      total_paid: rows
+        .filter(r => r.status === 'credited')
+        .length * 120
     };
 
     res.json({ success: true, stats, referrals: rows });
@@ -654,7 +1170,6 @@ router.get('/admin/referrals', adminMiddleware, async (req, res) => {
 // ─────────────────────────────────────────
 router.post('/admin/run-cron', adminMiddleware, async (req, res) => {
   try {
-    await require('../server/operations').writeLog(pool,req.session.admin.email,'referrals.run','referrals','Manual scheduled settlement requested',null,null);
     await processCreditedReferrals();
     await processDisqualifiedReferrals();
 

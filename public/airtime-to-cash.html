@@ -1,21 +1,47 @@
 <!DOCTYPE html>
-<html class="atlas public-airtime-to-cash bs ui-kit bay" lang="en">
+<html data-ia="public-airtime-to-cash" data-space="customer" data-foundation="base" lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Airtime to cash · IA Café</title>
+  <title>IA Café – Airtime to Cash</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#00785f" />
+  <meta name="theme-color" content="#0ea5a0" />
   <meta name="description" content="Convert your airtime to cash instantly. MTN, Airtel, Glo, 9mobile supported." />
 
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+  
+  
+  
+  
+
+  
+  <link rel="stylesheet" href="/studio/bootstrap.min.css">
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
-<body><ia-navigation data-page="airtime-to-cash"></ia-navigation><script src="/js/navigation.js"></script>
+<body>
 
-
+  <div id="offcanvasSlot"></div>
 
   <!-- Header -->
-
+  <header class="header-bar">
+    <div class="header-left">
+      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+    <div class="header-center">
+      <p class="username" id="userNameHeader">
+        <span class="spinner-border spinner-border-sm"></span> Loading...
+      </p>
+      <p class="greeting" id="greetingText">Good day!</p>
+    </div>
+    <div class="header-right">
+      <span id="walletHeader" class="balance-badge">
+        <span class="spinner-border spinner-border-sm"></span>
+      </span>
+      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
+    </div>
+  </header>
 
   <!-- Toast -->
   <div id="toastNotification" class="toast-notification" role="alert">
@@ -27,14 +53,26 @@
     <button class="toast-close" onclick="hideToast()"><i class="bi bi-x-lg"></i></button>
   </div>
 
-  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Airtime to cash</h1><p>Convert airtime to wallet funds.</p></div></div>
+  <main class="container-fluid px-3 pt-3">
 
     <!-- Hero -->
-    <div class="bayextra"><div class="info-badge" id="badgeCharge">
-<i class="bi bi-percent"></i> <span id="badgeChargeText">Loading...</span>
-</div><div class="info-badge" id="badgeFee">
-<i class="bi bi-cash"></i> <span id="badgeFeeText">Loading...</span>
-</div></div>
+    <div class="page-hero">
+      <div class="page-hero-content">
+        <h2><i class="bi bi-arrow-left-right"></i> Airtime to Cash</h2>
+        <p>Convert excess airtime to cash in your wallet instantly</p>
+        <div class="info-badges">
+          <div class="info-badge" id="badgeCharge">
+            <i class="bi bi-percent"></i> <span id="badgeChargeText">Loading...</span>
+          </div>
+          <div class="info-badge" id="badgeFee">
+            <i class="bi bi-cash"></i> <span id="badgeFeeText">Loading...</span>
+          </div>
+          <div class="info-badge">
+            <i class="bi bi-lightning-charge-fill"></i> Instant
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Steps Indicator -->
     <div class="steps-indicator" id="stepsIndicator">
@@ -84,8 +122,8 @@
       <!-- ═══ STEP 2: OTP Verification ═══ -->
       <div class="step-panel" id="panel-step2">
         <div class="section-title"><i class="bi bi-shield-lock"></i> Verify OTP</div>
-        <p data-ui="s62502b3d">
-          Enter the OTP sent to <strong id="otpPhoneDisplay" data-ui="sb68d4967">---</strong>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+          Enter the OTP sent to <strong id="otpPhoneDisplay" style="color: var(--accent);">---</strong>
         </p>
 
         <div class="otp-container" id="otpContainer">
@@ -102,7 +140,7 @@
           <div class="resend-timer" id="resendTimer">Resend in 60s</div>
         </div>
 
-        <button type="button" class="action-btn primary" id="btnVerifyOtp" disabled data-ui="s784e5919">
+        <button type="button" class="action-btn primary" id="btnVerifyOtp" disabled style="margin-top: 24px;">
           <i class="bi bi-check-circle"></i> <span>Verify OTP</span>
         </button>
 
@@ -162,12 +200,12 @@
             <span class="summary-value" id="sumAmount">₦0</span>
           </div>
           <div class="summary-row">
-            <span class="summary-label charge-line" id="sumChargeLabel">Charge</span>
+            <span class="summary-label charge-line" id="sumChargeLabel">Charge (10%)</span>
             <span class="summary-value charge-line" id="sumCharge">-₦0</span>
           </div>
-          <div class="summary-row" id="sumFeeRow" data-ui="s5790ffba">
+          <div class="summary-row" id="sumFeeRow" style="display: none;">
             <span class="summary-label charge-line">Flat Fee</span>
-            <span class="summary-value charge-line" id="sumFlatFee">—</span>
+            <span class="summary-value charge-line" id="sumFlatFee">-₦50</span>
           </div>
           <div class="summary-row total">
             <span class="summary-label">You Receive</span>
@@ -200,9 +238,16 @@
   </main>
 
   <!-- Bottom Nav -->
+  <nav class="navbar-bottom">
+    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
+    <a href="/task" class="nav-link"><i class="bi bi-list-task"></i>Task</a>
+    <a href="/transactions" class="nav-link"><i class="bi bi-clock-history"></i>History</a>
+    <a href="/profile" class="nav-link"><i class="bi bi-person"></i>Profile</a>
+  </nav>
 
+  <a href="/support" class="support-btn" title="Support"><i class="bi bi-chat-dots-fill"></i></a>
 
-  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/studio/bootstrap.bundle.min.js"></script>
   <script src="/js/common.js" defer></script>
   <script src="/js/airtime-to-cash.js" defer></script>
 </body>

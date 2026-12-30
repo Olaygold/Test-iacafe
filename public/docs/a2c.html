@@ -1,13 +1,16 @@
 
 <!DOCTYPE html>
-<html class="atlas public-docs-a2c ui-docs" lang="en">
+<html data-ia="public-docs-a2c" data-space="docs" data-foundation="docs" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Airtime to Cash API - IA-Café Documentation</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+    
+    
+    
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
 <body data-page="airtime-to-cash">
 
@@ -27,10 +30,11 @@
 
         <!-- Header -->
         <header class="page-header">
-            <h1 class="page-title">Airtime to Cash (A2C) API</h1>
+            <h1 class="page-title">💸 Airtime to Cash (A2C) API</h1>
             <p class="page-subtitle">
-                Confirm an eligible conversion by OTP. Each verified session authorizes at most one transfer. Check the current network list and charges in the configuration endpoint.
-                HTTP 202 means confirmation is outstanding, not that cash was credited. Do not repeat the transfer. Check /devapi/v1/a2c/recent or contact support with your reference.
+                Convert airtime to wallet cash instantly. Supports MTN, Airtel, Glo and 9mobile.
+                Uses a secure 3-step OTP flow with smart session caching —
+                verified users skip re-verification for up to 2 hours.
             </p>
         </header>
 
@@ -38,7 +42,7 @@
         <!-- QUICK OVERVIEW                                  -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Quick Overview</h2>
+            <h2 class="section-title">📊 Quick Overview</h2>
 
             <div class="cards-grid">
                 <div class="info-card">
@@ -68,7 +72,7 @@
         <!-- PRICING                                         -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Pricing & Charges</h2>
+            <h2 class="section-title">💰 Pricing & Charges</h2>
 
             <div class="table-wrapper">
                 <table>
@@ -87,15 +91,15 @@
                             <td><code class="inline-code">8%</code></td>
                             <td>
                                 ₦0 if amount ≥ ₦500<br>
-                                <small data-ui="s5872de20">Configured via env</small>
+                                <small style="color:var(--text-muted);">Configured via env</small>
                             </td>
                             <td>
                                 Charge: ₦80<br>
-                                <strong data-ui="sf918b2a5">You get: ₦920</strong>
+                                <strong style="color:#22c55e;">You get: ₦920</strong>
                             </td>
                             <td>
                                 Charge: ₦16<br>
-                                <strong data-ui="sf918b2a5">You get: ₦184</strong>
+                                <strong style="color:#22c55e;">You get: ₦184</strong>
                             </td>
                         </tr>
                         <tr>
@@ -103,27 +107,27 @@
                             <td><code class="inline-code">10%</code></td>
                             <td>
                                 ₦0 if amount ≥ ₦500<br>
-                                <small data-ui="s5872de20">Configured via env</small>
+                                <small style="color:var(--text-muted);">Configured via env</small>
                             </td>
                             <td>
                                 Charge: ₦100<br>
-                                <strong data-ui="sf918b2a5">You get: ₦900</strong>
+                                <strong style="color:#22c55e;">You get: ₦900</strong>
                             </td>
                             <td>
                                 Charge: ₦20<br>
-                                <strong data-ui="sf918b2a5">You get: ₦180</strong>
+                                <strong style="color:#22c55e;">You get: ₦180</strong>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div class="alert alert-info" data-ui="s1b0f4999">
+            <div class="alert alert-info" style="margin-top:16px;">
                 <i class="bi bi-info-circle-fill"></i>
                 <div>
                     <strong>Limits:</strong>
                     Minimum <strong>₦100</strong> · Maximum <strong>₦50,000</strong> per transaction.
-                    Flat fee (if any) is set server-side via environment config —
+                    Flat fee (if any) is set server-side via environment config — 
                     always call <code class="inline-code">GET /a2c/config</code> to get current rates.
                 </div>
             </div>
@@ -133,7 +137,7 @@
         <!-- HOW IT WORKS                                    -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">How It Works</h2>
+            <h2 class="section-title">🔄 How It Works</h2>
 
             <div class="flow-steps">
 
@@ -195,7 +199,7 @@
 
             </div>
 
-            <div class="alert alert-success" data-ui="sa26bda7d">
+            <div class="alert alert-success" style="margin-top:20px;">
                 <i class="bi bi-lightning-charge-fill"></i>
                 <div>
                     <strong>Session Caching (2 Hours):</strong>
@@ -212,7 +216,7 @@
         <!-- NETWORK IDS                                     -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Network IDs & Aliases</h2>
+            <h2 class="section-title">📡 Network IDs & Aliases</h2>
 
             <div class="table-wrapper">
                 <table>
@@ -258,7 +262,7 @@
         <!-- ALL ENDPOINTS TABLE                             -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">All Endpoints</h2>
+            <h2 class="section-title">🗂️ All Endpoints</h2>
 
             <div class="table-wrapper">
                 <table>
@@ -316,8 +320,8 @@
         <!-- ENDPOINT 1: CONFIG                              -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">GET /a2c/config</h2>
-            <p data-ui="sd73cbb44">
+            <h2 class="section-title">⚙️ GET /a2c/config</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
                 Returns the current A2C pricing configuration — charge percent,
                 flat fee, limits and supported networks.
                 <strong>No authentication required.</strong>
@@ -370,8 +374,8 @@
         <!-- ENDPOINT 2: CHECK SESSION                       -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">POST /a2c/check-session</h2>
-            <p data-ui="sd73cbb44">
+            <h2 class="section-title">🔍 POST /a2c/check-session</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
                 Check if a valid verified session already exists for a phone + network.
                 Call this <strong>before step 1</strong> to avoid unnecessary OTP requests.
                 Returns the current step the user is on.
@@ -382,7 +386,7 @@
                 <span class="endpoint-url">/devapi/v1/a2c/check-session</span>
             </div>
 
-            <h3 data-ui="sbf720c4b">Request Body</h3>
+            <h3 style="margin:20px 0 12px;">Request Body</h3>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -466,8 +470,8 @@
         <!-- ENDPOINT 3: STEP 1                             -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Step 1 — POST /a2c/request-otp</h2>
-            <p data-ui="sd73cbb44">
+            <h2 class="section-title">📱 Step 1 — POST /a2c/request-otp</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
                 Initiates the A2C flow by sending an OTP to the SIM card.
                 If a valid session already exists for the same phone + network,
                 it is returned immediately — <strong>no new OTP is sent.</strong>
@@ -480,7 +484,7 @@
                 <span class="endpoint-url">/devapi/v1/a2c/request-otp</span>
             </div>
 
-            <h3 data-ui="sbf720c4b">Request Body</h3>
+            <h3 style="margin:20px 0 12px;">Request Body</h3>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -592,8 +596,8 @@
         <!-- ENDPOINT 4: STEP 2                             -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Step 2 — POST /a2c/verify-otp</h2>
-            <p data-ui="sd73cbb44">
+            <h2 class="section-title">✅ Step 2 — POST /a2c/verify-otp</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
                 Submit the OTP received on the phone to verify the session.
                 Once verified, the session is cached for 2 hours.
                 If you already verified before, calling this again returns success immediately.
@@ -604,7 +608,7 @@
                 <span class="endpoint-url">/devapi/v1/a2c/verify-otp</span>
             </div>
 
-            <h3 data-ui="sbf720c4b">Request Body</h3>
+            <h3 style="margin:20px 0 12px;">Request Body</h3>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -679,8 +683,8 @@
         <!-- ENDPOINT 5: STEP 3 — TRANSFER                  -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Step 3 — POST /a2c/transfer</h2>
-            <p data-ui="sd73cbb44">
+            <h2 class="section-title">💸 Step 3 — POST /a2c/transfer</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
                 The final step. Submit the airtime amount and the SIM's
                 Share &amp; Sell PIN to complete the conversion.
                 On success your wallet is credited immediately.
@@ -691,7 +695,7 @@
                 <span class="endpoint-url">/devapi/v1/a2c/transfer</span>
             </div>
 
-            <h3 data-ui="sbf720c4b">Request Body</h3>
+            <h3 style="margin:20px 0 12px;">Request Body</h3>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -832,8 +836,8 @@
         <!-- ENDPOINT 6: RECENT                             -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">GET /a2c/recent</h2>
-            <p data-ui="sd73cbb44">
+            <h2 class="section-title">🕐 GET /a2c/recent</h2>
+            <p style="color:var(--text-muted);margin-bottom:16px;">
                 Returns your most recent A2C transactions.
                 Use the optional <code class="inline-code">limit</code> query
                 parameter to control how many records to return (max 50).
@@ -844,7 +848,7 @@
                 <span class="endpoint-url">/devapi/v1/a2c/recent?limit=10</span>
             </div>
 
-            <h3 data-ui="sbf720c4b">Query Parameters</h3>
+            <h3 style="margin:20px 0 12px;">Query Parameters</h3>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -932,9 +936,9 @@
         <!-- ERROR CODES                                     -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Error Codes & What They Mean</h2>
+            <h2 class="section-title">⚠️ Error Codes & What They Mean</h2>
 
-            <div class="alert alert-warning" data-ui="s8677744d">
+            <div class="alert alert-warning" style="margin-bottom:24px;">
                 <i class="bi bi-exclamation-triangle-fill"></i>
                 <div>
                     <strong>Important:</strong>
@@ -949,10 +953,10 @@
             </div>
 
             <!-- Validation Errors -->
-            <h3 data-ui="scfb0cd1d">
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">
                 🔴 Validation Errors (Your Request)
             </h3>
-            <div class="table-wrapper" data-ui="sc071b4ab">
+            <div class="table-wrapper" style="margin-bottom:28px;">
                 <table>
                     <thead>
                         <tr>
@@ -1015,23 +1019,23 @@
                             <td><code class="inline-code">409</code></td>
                             <td><code class="inline-code">duplicate_request</code></td>
                             <td>request_id already used</td>
-                            <td>Check conversion history and contact support before sending again.</td>
+                            <td>Use a new unique request_id</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
             <!-- Provider Errors -->
-            <h3 data-ui="scfb0cd1d">
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">
                 🟠 Provider / Network Errors (Not Your Fault)
             </h3>
-            <p data-ui="sd73cbb44">
+            <p style="color:var(--text-muted);margin-bottom:16px;">
                 These errors return as <code class="inline-code">422</code> or
                 <code class="inline-code">502</code>.
                 Your request was valid but the <strong>network or provider rejected it.</strong>
                 The user needs to fix something on their SIM.
             </p>
-            <div class="table-wrapper" data-ui="sc071b4ab">
+            <div class="table-wrapper" style="margin-bottom:28px;">
                 <table>
                     <thead>
                         <tr>
@@ -1066,7 +1070,7 @@
                             <td>Provider rejected the airtime transfer</td>
                             <td>
                                 Common causes:
-                                <ul data-ui="sbba44073">
+                                <ul style="margin:8px 0 0 18px;line-height:2;">
                                     <li>
                                         <strong>Wrong PIN</strong> —
                                         SIM Share &amp; Sell PIN is incorrect.
@@ -1083,7 +1087,7 @@
                                     <li>
                                         <strong>Daily/monthly limit reached</strong> —
                                         Networks impose caps on airtime sharing.
-                                        Check conversion history and contact support before sending again.
+                                        Try again the next day.
                                     </li>
                                     <li>
                                         <strong>Wrong amount</strong> —
@@ -1097,7 +1101,7 @@
                             <td><code class="inline-code">provider_error</code></td>
                             <td>Provider API returned an unexpected error</td>
                             <td>
-                                Check conversion history and contact support before sending again.
+                                Retry after a few seconds.
                                 If it persists, contact IA Café support.
                             </td>
                         </tr>
@@ -1105,17 +1109,17 @@
                             <td><code class="inline-code">503</code></td>
                             <td><code class="inline-code">provider_unavailable</code></td>
                             <td>A2C service is temporarily unavailable</td>
-                            <td>Check conversion history and contact support before sending again.</td>
+                            <td>Try again later or contact support</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
             <!-- Auth Errors -->
-            <h3 data-ui="scfb0cd1d">
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">
                 🔑 Authentication & Server Errors
             </h3>
-            <div class="table-wrapper" data-ui="sc071b4ab">
+            <div class="table-wrapper" style="margin-bottom:28px;">
                 <table>
                     <thead>
                         <tr>
@@ -1145,14 +1149,14 @@
                             <td><code class="inline-code">500</code></td>
                             <td><code class="inline-code">server_error</code></td>
                             <td>Something broke on our server</td>
-                            <td>Check conversion history and contact support before sending again.</td>
+                            <td>Retry once. If it persists contact support immediately</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
             <!-- Error response format -->
-            <h3 data-ui="scfb0cd1d">
+            <h3 style="margin:0 0 14px;color:var(--text-strong);">
                 Error Response Format
             </h3>
             <div class="code-block">
@@ -1176,9 +1180,9 @@
         <!-- IMPORTANT NOTES                                 -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Important Notes</h2>
+            <h2 class="section-title">📌 Important Notes</h2>
 
-            <div class="alert alert-danger" data-ui="s87c136df">
+            <div class="alert alert-danger" style="margin-bottom:16px;">
                 <i class="bi bi-shield-exclamation"></i>
                 <div>
                     <strong>Share &amp; Sell PIN is Required:</strong>
@@ -1190,24 +1194,30 @@
                 </div>
             </div>
 
-            <div class="alert alert-warning" data-ui="s87c136df">
+            <div class="alert alert-warning" style="margin-bottom:16px;">
                 <i class="bi bi-clock-fill"></i>
                 <div>
-                    <strong>Single-use transfer session:</strong> an unused session can be cached until expires_at. Start at step 1 for a new transfer. A pending result must be reconciled first.
+                    <strong>Session Expires in 2 Hours:</strong>
+                    After OTP is verified, the
+                    <code class="inline-code">session_id</code> is active for 2 hours.
+                    Within that window the same phone + network goes straight to step 3.
+                    After 2 hours start from step 1 again.
                 </div>
             </div>
 
-            <div class="alert alert-info" data-ui="s87c136df">
+            <div class="alert alert-info" style="margin-bottom:16px;">
                 <i class="bi bi-fingerprint"></i>
                 <div>
                     <strong>Use request_id for Idempotency:</strong>
                     Always send your own unique
                     <code class="inline-code">request_id</code>.
-                    Use 1–64 letters, digits or . _ : - and no personal information. After a timeout, 202, 404 or 409, check recent conversions before any further action. A consumed session may appear expired.
+                    If you send the same ID twice, the second request returns
+                    <code class="inline-code">409 duplicate_request</code> —
+                    protecting you from accidental double transfers.
                 </div>
             </div>
 
-            <div class="alert alert-info" data-ui="s87c136df">
+            <div class="alert alert-info" style="margin-bottom:16px;">
                 <i class="bi bi-wallet2"></i>
                 <div>
                     <strong>Wallet Credited Instantly:</strong>
@@ -1221,7 +1231,7 @@
                 </div>
             </div>
 
-            <div class="alert alert-info" data-ui="s87c136df">
+            <div class="alert alert-info" style="margin-bottom:16px;">
                 <i class="bi bi-sliders"></i>
                 <div>
                     <strong>Rates Come From Config:</strong>
@@ -1241,7 +1251,7 @@
                     caps on airtime sharing. If a transfer fails with
                     <code class="inline-code">transfer_failed</code>
                     and the PIN is correct, the SIM may have hit its daily limit.
-                    Check conversion history and contact support before sending again.
+                    Try a different SIM or retry the next day.
                 </div>
             </div>
         </section>
@@ -1250,7 +1260,7 @@
         <!-- COMPLETE FLOW EXAMPLE — PYTHON                  -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Complete Flow Example (Python)</h2>
+            <h2 class="section-title">🐍 Complete Flow Example (Python)</h2>
 
             <div class="code-block">
                 <div class="code-header">
@@ -1321,7 +1331,7 @@ else:
         <!-- COMPLETE FLOW EXAMPLE — JAVASCRIPT              -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Complete Flow Example (JavaScript)</h2>
+            <h2 class="section-title">🟨 Complete Flow Example (JavaScript)</h2>
 
             <div class="code-block">
                 <div class="code-header">
@@ -1397,7 +1407,7 @@ if (r3.success) {
         <!-- PHP EXAMPLE                                     -->
         <!-- ═══════════════════════════════════════════════ -->
         <section class="section">
-            <h2 class="section-title">Complete Flow Example (PHP)</h2>
+            <h2 class="section-title">🐘 Complete Flow Example (PHP)</h2>
 
             <div class="code-block">
                 <div class="code-header">

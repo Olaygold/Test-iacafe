@@ -222,7 +222,7 @@ async function runSync() {
 // ─────────────────────────────────────────────
 // DAILY CRON — runs every day at 3:00 AM
 // ─────────────────────────────────────────────
-if(require('../lib/jobs'))cron.schedule('0 3 * * *', async () => {
+cron.schedule('0 3 * * *', async () => {
   console.log('[CRON] Daily sync triggered');
   try {
     await runSync();
@@ -231,7 +231,7 @@ if(require('../lib/jobs'))cron.schedule('0 3 * * *', async () => {
   }
 });
 
-if(require('../lib/jobs'))console.log('[CRON] Daily sync scheduled — runs every day at 3:00 AM');
+console.log('[CRON] Daily sync scheduled — runs every day at 3:00 AM');
 
 // ─────────────────────────────────────────────
 // ALL ROUTES BELOW REQUIRE ADMIN

@@ -16,19 +16,20 @@ module.exports = function limiter({ windowMs = 60_000, limit = 60 } = {}) {
         buckets.delete(key);
       }
     }
-  }, 300000).unref();
+  }, 300000);
 
   return (req, res, next) => {
     // Get identifier - try multiple sources
     let identifier = req.api?.keyId || // After auth ran
-                     req.headers.authorization ||
+                     req.input?.api_key || // From universalParser
+                     req.query?.api_key ||
+                     req.body?.api_key ||
                      req.headers['x-api-key'] ||
                      req.headers['api-key'] ||
                      req.ip ||
                      'anonymous';
 
     const now = Date.now();
-    identifier=require('crypto').createHash('sha256').update(String(identifier)).digest('hex');
     let bucket = buckets.get(identifier);
 
     if (!bucket || now > bucket.reset) {

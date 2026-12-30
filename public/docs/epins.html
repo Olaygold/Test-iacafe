@@ -1,13 +1,16 @@
 
 <!DOCTYPE html>
-<html class="atlas public-docs-epins ui-docs" lang="en">
+<html data-ia="public-docs-epins" data-space="docs" data-foundation="docs" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ePINs API - IA-Café Documentation</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+    
+    
+    
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
 <body data-page="epins">
     <!-- Sidebar Container -->
@@ -26,19 +29,17 @@
 
         <!-- Header -->
         <header class="page-header">
-            <h1 class="page-title">ePINs API (Recharge Cards)</h1>
+            <h1 class="page-title">🎫 ePINs API (Recharge Cards)</h1>
             <p class="page-subtitle">
-                Generate recharge card PINs in bulk for all Nigerian networks.
+                Generate recharge card PINs in bulk for all Nigerian networks. 
                 Perfect for resellers, vendors, and businesses that sell recharge cards.
             </p>
         </header>
 
-        <section><h2>Delivery and recovery</h2><p>Send a POST request with the epins scope. Use a unique request ID of 1–100 letters, digits, underscores or hyphens. Use that ID to check an order rather than submitting again. HTTP 202 means the funds remain reserved and delivery needs confirmation, not success or refund.</p><p>For an issued API order, retrieve the saved cards with a key that has both read and epins scopes. The key must belong to the same account. Keep the returned PINs out of logs and browser storage.</p><pre>curl 'https://iacafe.com.ng/devapi/v1/epins/delivery/your-request-id' \
-  -H "Authorization: Bearer $IA_API_KEY"</pre><p>This endpoint returns 404 when no completed delivery is available to the caller. Check <a href="/docs/orders">order status</a> separately.</p></section>
         <!-- Quick Overview -->
         <section class="section">
-            <h2 class="section-title">Quick Overview</h2>
-
+            <h2 class="section-title">🎟️ Quick Overview</h2>
+            
             <div class="endpoint-box">
                 <span class="method method-post">POST</span>
                 <span class="endpoint-url">/devapi/v1/epins</span>
@@ -65,8 +66,8 @@
 
         <!-- Request Parameters -->
         <section class="section">
-            <h2 class="section-title">Request Parameters</h2>
-
+            <h2 class="section-title">📋 Request Parameters</h2>
+            
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -109,7 +110,7 @@
 
         <!-- Code Example -->
         <section class="section">
-            <h2 class="section-title">Code Example</h2>
+            <h2 class="section-title">💻 Code Example</h2>
 
             <div class="code-block">
                 <div class="code-header">
@@ -132,7 +133,7 @@
 
         <!-- Response Example -->
         <section class="section">
-            <h2 class="section-title">Response Example</h2>
+            <h2 class="section-title">📤 Response Example</h2>
 
             <div class="code-block">
                 <div class="code-header">
@@ -154,7 +155,7 @@
     <span class="key">"discount"</span>: <span class="string">"62.50"</span>,
     <span class="key">"amount_charged"</span>: <span class="string">"2437.50"</span>,
     <span class="key">"request_id"</span>: <span class="string">"epins_mtn_1704067200_abc"</span>,
-
+    
     <span class="comment">// 🎫 THE PINS!</span>
     <span class="key">"pins"</span>: [
       { <span class="key">"pin"</span>: <span class="string">"1234-5678-9012-345"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-001"</span> },
@@ -163,7 +164,7 @@
       { <span class="key">"pin"</span>: <span class="string">"4567-8901-2345-678"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-004"</span> },
       { <span class="key">"pin"</span>: <span class="string">"5678-9012-3456-789"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-005"</span> }
     ],
-
+    
     <span class="key">"load_pin"</span>: <span class="string">"*555*PIN#"</span>,
     <span class="key">"check_balance"</span>: <span class="string">"*556#"</span>
   }
@@ -174,8 +175,8 @@
 
         <!-- How to Load -->
         <section class="section">
-            <h2 class="section-title">How to Load PINs</h2>
-
+            <h2 class="section-title">📱 How to Load PINs</h2>
+            
             <div class="table-wrapper">
                 <table>
                     <thead>

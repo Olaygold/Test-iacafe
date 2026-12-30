@@ -1,6 +1,5 @@
 (() => {
-  const safeText=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const createBtn = document.getElementById('createBtn');
+  const createBtn = document.getElementById('createBtn');
   const createMsg = document.getElementById('createMsg');
   const myEvents = document.getElementById('myEvents');
   const selInfo = document.getElementById('selInfo');
@@ -32,17 +31,16 @@ const createBtn = document.getElementById('createBtn');
   const inviteBtn = document.getElementById('inviteBtn');
 
   let selectedEventId = null;
-  function selectLink(){const url=location.origin+'/tickets/event?id='+selectedEventId;selInfo.replaceChildren(Atlas.link('Event #'+selectedEventId+' ↗ ',url),Atlas.link(' Share QR →','/qr#'+encodeURIComponent(url)));}
 
   async function loadMyEvents(){
     const r = await fetch('/api/tickets/events', { credentials:'include' });
     const j = await r.json();
-    const mine = (j.events||[]).filter(e => e.can_manage); // already includes your owned+staff+public
+    const mine = (j.events||[]).filter(e => true); // already includes your owned+staff+public
     myEvents.innerHTML = mine.length ? mine.map(e => `
       <div class="tx-item mb-2 d-flex justify-content-between align-items-center">
         <div>
-          <div class="fw-bold">${safeText(e.name)}</div>
-          <div class="small-muted">${safeText(e.venue||'TBA')} • ${new Date(e.starts_at).toLocaleString()}</div>
+          <div class="fw-bold">${e.name}</div>
+          <div class="small-muted">${e.venue||'TBA'} • ${new Date(e.starts_at).toLocaleString()}</div>
         </div>
         <button class="btn-brand btn-sm" data-eid="${e.id}">Select</button>
       </div>`).join('') : '<div class="small-muted">No events yet</div>';
@@ -52,7 +50,7 @@ const createBtn = document.getElementById('createBtn');
     const btn = e.target.closest('button[data-eid]');
     if (!btn) return;
     selectedEventId = Number(btn.getAttribute('data-eid'));
-    selectLink();
+    selInfo.textContent = `Event ID: ${selectedEventId}`;
     await refreshSelected();
   });
 
@@ -64,7 +62,7 @@ const createBtn = document.getElementById('createBtn');
     typesList.innerHTML = (tj.ticket_types||[]).map(t => {
       const rem = t.quantity_total - t.quantity_sold;
       return `<div class="d-flex justify-content-between">
-        <div>${safeText(t.name)} • ₦${Number(t.price).toFixed(2)} • Qty ${t.quantity_total} • Rem ${rem}</div>
+        <div>${t.name} • ₦${Number(t.price).toFixed(2)} • Qty ${t.quantity_total} • Rem ${rem}</div>
       </div>`;
     }).join('') || '<div class="small-muted">No ticket types yet</div>';
 
@@ -73,8 +71,8 @@ const createBtn = document.getElementById('createBtn');
     const sj = await sr.json();
     staffList.innerHTML = (sj.staff||[]).map(s => `
       <div class="d-flex justify-content-between tx-item mb-1">
-        <div>${safeText(s.full_name || s.email || s.uid)} • <span class="badge bg-info">${s.role}</span></div>
-        <button class="btn btn-sm btn-danger" data-rm="${safeText(s.uid)}">Remove</button>
+        <div>${s.full_name || s.email || s.uid} • <span class="badge bg-info">${s.role}</span></div>
+        <button class="btn btn-sm btn-danger" data-rm="${s.uid}">Remove</button>
       </div>`).join('') || '<div class="small-muted">No staff yet</div>';
 
     // stats
@@ -85,7 +83,7 @@ const createBtn = document.getElementById('createBtn');
       const pt = xj.per_type || [];
       statsBox.innerHTML = `
         <div>Tickets total: <b>${t.tickets_total}</b> • Inside now: <b>${t.inside_now}</b> • Exited: <b>${t.exited_total}</b></div>
-        <div class="mt-2">${pt.map(p => `<div>${safeText(p.name)}: issued ${p.issued_tickets} / ${p.quantity_total}, inside ${p.inside_now}</div>`).join('')}</div>
+        <div class="mt-2">${pt.map(p => `<div>${p.name}: issued ${p.issued_tickets} / ${p.quantity_total}, inside ${p.inside_now}</div>`).join('')}</div>
       `;
     }
   }
@@ -93,7 +91,7 @@ const createBtn = document.getElementById('createBtn');
   staffList.addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-rm]');
     if (!btn || !selectedEventId) return;
-    const uid = encodeURIComponent(btn.getAttribute('data-rm'));
+    const uid = Number(btn.getAttribute('data-rm'));
     await fetch(`/api/tickets/events/${selectedEventId}/staff/${uid}`, { method:'DELETE', credentials:'include' });
     refreshSelected();
   });
@@ -117,7 +115,7 @@ const createBtn = document.getElementById('createBtn');
       });
       const j = await r.json();
       if (!j.success) throw new Error(j.msg || 'Failed');
-      createMsg.textContent = 'Event created! Add a ticket type below.';selectedEventId=Number(j.event.id);selectLink();await refreshSelected();
+      createMsg.textContent = 'Event created!';
       createMsg.style.color = '#22c55e';
       await loadMyEvents();
     } catch (e) {
@@ -160,7 +158,7 @@ const createBtn = document.getElementById('createBtn');
     });
     const j = await r.json();
     if (j.success) {
-      const input=document.createElement('input');input.className='form-control';input.readOnly=true;input.value=j.invite.url;input.setAttribute('aria-label','Staff invitation link');input.onclick=()=>input.select();inviteOut.replaceChildren('Staff invitation · select to copy',input);
+      inviteOut.innerHTML = `Invite link: <span class="code-chip">${j.invite.url}</span>`;
     } else {
       inviteOut.textContent = j.msg || 'Failed';
     }

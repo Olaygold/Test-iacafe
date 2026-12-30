@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* ─────────────────────────────────────────────
      STATE (your exact original)
      ───────────────────────────────────────────── */
-  let segments     = [10, 20, 50, 100, 200, 500];
+  let segments     = [10, 20, 50, 100, 200, 500, 1500];
   let rot          = 0;
   let spinning     = false;
   let lastRotForTick = 0;
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* ─────────────────────────────────────────────
      PRIZE EMOJI HELPER (new)
      ───────────────────────────────────────────── */
-  const PRIZE_EMOJIS = { 500:'💎', 200:'⭐', 100:'🥈', 50:'🎯', 20:'🎲', 10:'🍀' };
+  const PRIZE_EMOJIS = { 1500:'🏆', 500:'💎', 200:'⭐', 100:'🥈', 50:'🎯', 20:'🎲', 10:'🍀' };
 
   function getEmoji(amount) {
     const keys = Object.keys(PRIZE_EMOJIS).map(Number).sort((a,b) => b-a);
@@ -246,35 +246,7 @@ document.addEventListener('DOMContentLoaded', async () => {
      TOAST SYSTEM (new casino style)
      ───────────────────────────────────────────── */
   function showToast(type, title, message) {
-    if (!toastEl) {
-      // Fallback to Common.toast
-      if (typeof Common !== 'undefined' && Common.toast) {
-        Common.toast(`${title}: ${message}`);
-      }
-      return;
-    }
-
-    if (toastTimer) clearTimeout(toastTimer);
-
-    const icons = {
-      success: 'bi-check-circle-fill',
-      error:   'bi-exclamation-circle-fill',
-      warning: 'bi-exclamation-triangle-fill',
-      info:    'bi-info-circle-fill'
-    };
-
-    toastEl.className = `toast-notification ${type}`;
-
-    const iconEl  = toastEl.querySelector('.toast-icon i');
-    const titleEl = toastEl.querySelector('.toast-title');
-    const msgEl   = toastEl.querySelector('.toast-message');
-
-    if (iconEl)  iconEl.className    = `bi ${icons[type] || icons.info}`;
-    if (titleEl) titleEl.textContent = title;
-    if (msgEl)   msgEl.textContent   = message;
-
-    setTimeout(() => toastEl.classList.add('show'), 50);
-    toastTimer = setTimeout(() => hideToast(), 5000);
+    CafeUI.notify(message ?? '', type, title);
   }
 
   function hideToast() {
@@ -425,13 +397,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (data.wheel?.segments?.length) {
         segments = data.wheel.segments.map(Number);
-        const weights=data.wheel.weights||[],total=weights.reduce((n,w)=>n+Number(w),0),odds=document.querySelector('#prizeOdds');
-        if(odds&&total>0&&weights.length===segments.length){odds.replaceChildren();segments.forEach((amount,i)=>{
-          const card=document.createElement('div'),label=document.createElement('div'),pct=document.createElement('div');card.className='prize-tier';label.className='prize-amount';pct.className='prize-label';label.textContent='₦'+amount;pct.textContent=(weights[i]*100/total).toFixed(2)+'%';card.append(label,pct);odds.prepend(card);
-        });}
       }
 
-      document.dispatchEvent(new CustomEvent('spinquote',{detail:data.unitPrice}));
       // Update chances
       const cnt = data.chances ?? 0;
       chancesEl.textContent = cnt;
@@ -585,7 +552,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     spinBtn.disabled = true;
 
     try {
-      const res  = await fetch('/spin/spin', {headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:crypto.randomUUID()}),
+      const res  = await fetch('/spin/spin', {
         method:      'POST',
         credentials: 'include'
       });
@@ -641,16 +608,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (!buyBtn) return;
 
-  let rate,requestId;
-  buyBtn.disabled=true;
-  document.addEventListener('spinquote',e=>{rate=Number(e.detail);buyBtn.disabled=!(rate>0);updateBuyText();});
   /* Update button text */
   function updateBuyText() {
     const qty = parseInt(buyQtyInput?.value || 1);
     const valid = Math.max(1, Math.min(10, qty));
-    if(rate>0)document.getElementById('spinCost').textContent=`₦${rate} per spin · ₦${(rate*valid).toFixed(2)} total `;
-    if (document.getElementById('buyBtnText')) {
-      document.getElementById('buyBtnText').textContent = `Buy ${valid} Spin${valid !== 1 ? 's' : ''}`;
+    if (buyBtnText) {
+      buyBtnText.textContent = `Buy ${valid} Spin${valid !== 1 ? 's' : ''}`;
     }
   }
 
@@ -687,16 +650,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     try {
-      const res  = await Atlas.checkout('/spin/buy', {
+      const res  = await fetch('/spin/buy', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({quantity,pin:document.getElementById('purchasePin').value,unitPrice:rate,requestId:(requestId ||= crypto.randomUUID())})
+        body:    JSON.stringify({ quantity })
       });
       const data = await res.json();
 
-      if(res.status===202||res.status>=500){document.getElementById('purchasePin').value='';Atlas.payment(res,data);return;}
-      if (res.ok&&data.success===true) {
-        requestId=null;document.getElementById('purchasePin').value='';
+      if (data.success) {
         const newChances = data.chances;
 
         // Update chances display
@@ -707,10 +668,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Success message
         if (buyMsg) {
-          buyMsg.classList.add('spin-message');
+          buyMsg.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:10px;font-size:0.85rem';
           buyMsg.innerHTML = `
-            <i class="bi bi-check-circle-fill" data-ui="sf918b2a5"></i>
-            <span data-ui="sf918b2a5">
+            <i class="bi bi-check-circle-fill" style="color:#22c55e"></i>
+            <span style="color:#22c55e">
               Purchased ${quantity} spin${quantity > 1 ? 's' : ''} successfully!
               You now have ${newChances} spin${newChances !== 1 ? 's' : ''}.
             </span>
@@ -724,10 +685,10 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         // Error message
         if (buyMsg) {
-          buyMsg.classList.add('spin-message');
+          buyMsg.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:10px;font-size:0.85rem';
           buyMsg.innerHTML = `
-            <i class="bi bi-exclamation-circle-fill" data-ui="s48f44ffa"></i>
-            <span data-ui="s48f44ffa">${data.msg || 'Purchase failed'}</span>
+            <i class="bi bi-exclamation-circle-fill" style="color:#fca5a5"></i>
+            <span style="color:#fca5a5">${data.msg || 'Purchase failed'}</span>
           `;
         }
       }
@@ -735,10 +696,10 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       console.error('Buy spin error:', err);
       if (buyMsg) {
-        buyMsg.classList.add('spin-message');
+        buyMsg.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:10px;font-size:0.85rem';
         buyMsg.innerHTML = `
-          <i class="bi bi-exclamation-circle-fill" data-ui="s48f44ffa"></i>
-          <span data-ui="s48f44ffa">Error purchasing spins. Please try again.</span>
+          <i class="bi bi-exclamation-circle-fill" style="color:#fca5a5"></i>
+          <span style="color:#fca5a5">Error purchasing spins. Please try again.</span>
         `;
       }
     } finally {

@@ -207,7 +207,7 @@ async function triggerManualSync(options = {}) {
 
 // ─── Auto-Start Scheduler ───────────────────────────────
 const autoStart = String(process.env.SYNC_AUTO_START || 'true').toLowerCase() !== 'false';
-if (autoStart && require('../../../lib/jobs')) {
+if (autoStart) {
   setImmediate(() => {
     try {
       start();

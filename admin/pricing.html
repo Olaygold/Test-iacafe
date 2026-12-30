@@ -1,12 +1,14 @@
 <!doctype html>
-<html class="atlas workspace admin-pricing admin-kit staff" lang="en" data-theme="light">
+<html data-ia="admin-pricing" data-space="panel" data-foundation="panel" lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Pricing Manager</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+  
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
 </head>
 <body>
   <div id="adminMenu"></div>
@@ -19,12 +21,12 @@
         <div class="title">Pricing Manager</div>
         <span class="live"><span class="dot"></span>Live</span>
       </div>
-      <div class="row" data-ui="s4725bb71">
+      <div class="row" style="gap:8px;flex-wrap:wrap;">
         <button id="refreshBtn" class="btn">↻ Refresh</button>
         <button id="exportBtn" class="btn ghost">⬇️ Export CSV</button>
         <a href="/admin/247api-plans" class="btn ghost">📋 Plans</a>
         <a href="/admin/provider-sync" class="btn ghost">🔄 Sync</a>
-
+        <button id="themeBtn" class="btn" title="Toggle theme">🌙</button>
       </div>
     </div>
 
@@ -32,14 +34,14 @@
     <div id="warningBanner" class="warning-banner hidden">
       <div>
         <span class="warn-count" id="warnCount">0</span>
-        <span data-ui="s391ef124">plans have pricing problems</span>
-        <div id="warnPills" data-ui="s0b5754c8"></div>
+        <span style="margin-left:6px;">plans have pricing problems</span>
+        <div id="warnPills" style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap;"></div>
       </div>
-      <div class="row" data-ui="sf0abc1db">
-        <button id="showWarningsBtn" class="btn ghost" data-ui="sa726b01e">
+      <div class="row" style="gap:6px;">
+        <button id="showWarningsBtn" class="btn ghost" style="font-size:.8rem;">
           View All Warnings
         </button>
-        <button id="autoCalcVtuBtn" class="btn ghost" data-ui="sa726b01e">
+        <button id="autoCalcVtuBtn" class="btn ghost" style="font-size:.8rem;">
           🔧 Auto-Fix VTU Prices
         </button>
       </div>
@@ -55,16 +57,17 @@
       <div class="tab" data-tab="bulk">🔧 Bulk Price Tools</div>
     </div>
 
+
     <!-- ══════════ TAB: Plans Pricing ══════════ -->
     <div id="tab-plans" class="tab-content">
 
       <!-- Filter bar -->
-      <div class="card" data-ui="s1b2410eb">
-        <div class="row" data-ui="s0577ddf0">
+      <div class="card" style="margin-bottom:12px;padding:10px 16px;">
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;">
           <div>
             <input id="q" class="input"
                    placeholder="Search plan name, network, type…"
-                   data-ui="s5af557a5"/>
+                   style="min-width:220px;"/>
           </div>
           <div>
             <select id="networkFilter" class="select">
@@ -96,7 +99,7 @@
             </select>
           </div>
           <div>
-            <label class="row" data-ui="s3176d184">
+            <label class="row" style="gap:6px;cursor:pointer;align-items:center;">
               <input type="checkbox" id="warningsOnly"/>
               <span class="small">Warnings only</span>
             </label>
@@ -128,24 +131,24 @@
         <div class="hd">
           <div>
             <b>Plan Pricing</b>
-            <span class="small muted" id="tableStats" data-ui="s5dd2a678"></span>
+            <span class="small muted" id="tableStats" style="margin-left:8px;"></span>
           </div>
           <div class="small muted">
             💡 Click any price to edit inline → press Enter to save
           </div>
         </div>
         <div class="bd">
-          <div id="tableLoading" class="skeleton" data-ui="s231645ac"></div>
+          <div id="tableLoading" class="skeleton" style="height:120px;"></div>
           <div id="tableWrap" class="table-wrap hidden">
             <table id="priceTable"></table>
           </div>
           <!-- Pager -->
-          <div class="row" data-ui="s3508f51f">
+          <div class="row" style="justify-content:space-between;margin-top:10px;">
             <div class="small muted" id="pagerStats"></div>
-            <div class="row" data-ui="sd7676839">
+            <div class="row" style="gap:4px;">
               <button id="prevPage" class="btn">← Prev</button>
               <input id="pageInput" class="input"
-                     data-ui="s4a6a2fdf" value="1"/>
+                     style="width:60px;text-align:center;" value="1"/>
               <button id="nextPage" class="btn">Next →</button>
             </div>
           </div>
@@ -153,12 +156,13 @@
       </div>
     </div>
 
+
     <!-- ══════════ TAB: Warnings ══════════ -->
     <div id="tab-warnings" class="tab-content hidden">
       <div class="card">
         <div class="hd">
           <div><b>⚠️ Pricing Warnings</b></div>
-          <div class="row" data-ui="sf0abc1db">
+          <div class="row" style="gap:6px;">
             <select id="warnNetworkFilter" class="select">
               <option value="">All networks</option>
               <option value="1">MTN</option>
@@ -176,11 +180,12 @@
           </div>
         </div>
         <div class="bd">
-          <div id="warningsLoading" class="skeleton hidden" data-ui="s66beb193"></div>
+          <div id="warningsLoading" class="skeleton hidden" style="height:80px;"></div>
           <div id="warningsList"></div>
         </div>
       </div>
     </div>
+
 
     <!-- ══════════ TAB: Bulk Tools ══════════ -->
     <div id="tab-bulk" class="tab-content hidden">
@@ -188,13 +193,13 @@
       <!-- Set margin / markup -->
       <div class="bulk-tools">
         <div class="tool-title">📊 Set Price Markup</div>
-        <p class="small muted" data-ui="sda12f285">
+        <p class="small muted" style="margin-bottom:12px;">
           Set user or API prices using a percentage or flat Naira markup
           on top of the provider (cost) price.
         </p>
-        <div class="grid" data-ui="s1a42931a">
+        <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;">
           <div>
-            <label for="bm_network" class="small muted">Target Network</label>
+            <label class="small muted">Target Network</label>
             <select id="bm_network" class="select">
               <option value="">All networks</option>
               <option value="1">MTN</option>
@@ -204,7 +209,7 @@
             </select>
           </div>
           <div>
-            <label for="bm_provider" class="small muted">Target Provider</label>
+            <label class="small muted">Target Provider</label>
             <select id="bm_provider" class="select">
               <option value="">All providers</option>
               <option value="VTU 2">VTU 2</option>
@@ -213,11 +218,11 @@
             </select>
           </div>
           <div>
-            <label for="bm_type" class="small muted">Data Type</label>
+            <label class="small muted">Data Type</label>
             <input id="bm_type" class="input" placeholder="SME / CG …"/>
           </div>
           <div>
-            <label for="bm_method" class="small muted">Markup Method</label>
+            <label class="small muted">Markup Method</label>
             <select id="bm_method" class="select">
               <option value="percent">% Percentage markup</option>
               <option value="flat">₦ Flat Naira markup</option>
@@ -225,15 +230,15 @@
             </select>
           </div>
           <div>
-            <label for="bm_amount" class="small muted" id="bm_amount_label">Markup Amount</label>
+            <label class="small muted" id="bm_amount_label">Markup Amount</label>
             <input id="bm_amount" class="input" type="number"
                    step="0.01" placeholder="e.g. 20"/>
-            <div class="small muted" id="bm_amount_hint" data-ui="s7a21c6ac">
+            <div class="small muted" id="bm_amount_hint" style="margin-top:2px;">
               Add 20% to provider price
             </div>
           </div>
           <div>
-            <label for="bm_field" class="small muted">Price Field to Update</label>
+            <label class="small muted">Price Field to Update</label>
             <select id="bm_field" class="select">
               <option value="user_price">User Price only</option>
               <option value="api_user_price">API Price only</option>
@@ -241,11 +246,11 @@
             </select>
           </div>
         </div>
-        <div class="row" data-ui="s1bdfc386">
+        <div class="row" style="gap:8px;margin-top:12px;align-items:center;">
           <button id="applyMarginBtn" class="btn primary">
             ✅ Apply Markup
           </button>
-          <label class="row" data-ui="s53dbe355">
+          <label class="row" style="gap:4px;cursor:pointer;align-items:center;">
             <input type="checkbox" id="bm_auto_vtu" checked/>
             <span class="small">Auto-recalculate VTU owner price</span>
           </label>
@@ -256,17 +261,17 @@
       <!-- Auto-calculate VTU owner price -->
       <div class="bulk-tools">
         <div class="tool-title">🔧 Auto-Calculate VTU Owner Price</div>
-        <p class="small muted" data-ui="sda12f285">
+        <p class="small muted" style="margin-bottom:12px;">
           Recalculates VTU owner price for all plans using the formula:
           <br>
-          <code data-ui="s29f5cfe2">
+          <code style="background:var(--bg);padding:2px 6px;border-radius:4px;">
             VTU Owner Price = Provider Cost + (API Price − Provider Cost) ÷ 2
           </code>
         </p>
         <div class="grid"
-             data-ui="sa8774fc6">
+             style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px;">
           <div>
-            <label for="vtu_network" class="small muted">Network (optional)</label>
+            <label class="small muted">Network (optional)</label>
             <select id="vtu_network" class="select">
               <option value="">All networks</option>
               <option value="1">MTN</option>
@@ -276,7 +281,7 @@
             </select>
           </div>
           <div>
-            <label for="vtu_provider" class="small muted">Provider (optional)</label>
+            <label class="small muted">Provider (optional)</label>
             <select id="vtu_provider" class="select">
               <option value="">All providers</option>
               <option value="VTU 2">VTU 2</option>
@@ -288,20 +293,20 @@
         <button id="autoCalcBtn" class="btn primary">
           🔧 Recalculate VTU Owner Prices
         </button>
-        <span id="vtuCalcResult" class="small muted" data-ui="s78fa54ea"></span>
+        <span id="vtuCalcResult" class="small muted" style="margin-left:10px;"></span>
       </div>
 
       <!-- Copy prices between providers -->
       <div class="bulk-tools">
         <div class="tool-title">📋 Copy Prices Between Providers</div>
-        <p class="small muted" data-ui="sda12f285">
+        <p class="small muted" style="margin-bottom:12px;">
           Copy user/API prices from one provider to another for matching plans
           (same network + volume + type).
         </p>
         <div class="grid"
-             data-ui="sd5fd2218">
+             style="grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;">
           <div>
-            <label for="cp_from" class="small muted">Copy FROM Provider *</label>
+            <label class="small muted">Copy FROM Provider *</label>
             <select id="cp_from" class="select">
               <option value="">— Select —</option>
               <option value="VTU 2">VTU 2</option>
@@ -310,7 +315,7 @@
             </select>
           </div>
           <div>
-            <label for="cp_to" class="small muted">Copy TO Provider *</label>
+            <label class="small muted">Copy TO Provider *</label>
             <select id="cp_to" class="select">
               <option value="">— Select —</option>
               <option value="VTU 2">VTU 2</option>
@@ -319,7 +324,7 @@
             </select>
           </div>
           <div>
-            <label for="cp_network" class="small muted">Network (optional)</label>
+            <label class="small muted">Network (optional)</label>
             <select id="cp_network" class="select">
               <option value="">All networks</option>
               <option value="1">MTN</option>
@@ -329,7 +334,7 @@
             </select>
           </div>
           <div>
-            <label for="cp_fields" class="small muted">Fields to Copy</label>
+            <label class="small muted">Fields to Copy</label>
             <select id="cp_fields" class="select">
               <option value="user">User Price only</option>
               <option value="api">API Price only</option>
@@ -341,7 +346,7 @@
         <button id="copyPricesBtn" class="btn primary">
           📋 Copy Prices
         </button>
-        <span id="copyResult" class="small muted" data-ui="s78fa54ea"></span>
+        <span id="copyResult" class="small muted" style="margin-left:10px;"></span>
       </div>
     </div>
 
@@ -351,16 +356,17 @@
     </div>
   </main>
 
+
   <!-- ═══════════════════════════════════════════════════
        MODAL: Warning Details
   ════════════════════════════════════════════════════ -->
   <div id="warningModal" class="modalMask">
-    <div class="modalCard" data-ui="sf98945b9">
+    <div class="modalCard" style="max-width:580px;">
       <div class="modalHead">
         <div><b id="warningModalTitle">Warning Details</b></div>
         <button class="btn ghost" data-close="#warningModal">✕</button>
       </div>
-      <div class="modalBody" data-ui="sa3f95238">
+      <div class="modalBody" style="max-height:60vh;overflow-y:auto;">
         <div id="warningModalContent"></div>
       </div>
       <div class="modalFoot">
@@ -369,17 +375,18 @@
     </div>
   </div>
 
+
   <!-- ═══════════════════════════════════════════════════
        MODAL: Confirm
   ════════════════════════════════════════════════════ -->
   <div id="confirmModal" class="modalMask">
-    <div class="modalCard" data-ui="s0fd8744d">
+    <div class="modalCard" style="max-width:420px;">
       <div class="modalHead">
         <div><b id="confirmTitle">Confirm</b></div>
         <button class="btn ghost" data-close="#confirmModal">✕</button>
       </div>
       <div class="modalBody">
-        <p id="confirmMsg" data-ui="sda25a2e5"></p>
+        <p id="confirmMsg" style="font-size:.95rem;"></p>
       </div>
       <div class="modalFoot">
         <button class="btn ghost" data-close="#confirmModal">Cancel</button>
@@ -387,6 +394,7 @@
       </div>
     </div>
   </div>
+
 
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>

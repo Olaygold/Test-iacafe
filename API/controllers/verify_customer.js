@@ -1,5 +1,6 @@
 
 // /API/controllers/verify_customer.js
+const vtu = require('../utils/provider_vtu');
 const autosync = require('../utils/provider_autosync');
 
 const ELECTRICITY_MAP = new Map(Object.entries({
@@ -160,8 +161,7 @@ exports.verify = async (req, res) => {
     const sid = normalizeServiceId(serviceValue);
     const serviceType = getServiceType(sid);
     const isElectricity = serviceType === 'electricity';
-    if(serviceType==='cable')return require('./cable').verify(res,sid,custId);
-    if (!isElectricity) return require('../../lib/unavailable')(req,res);
+
     if (isElectricity && !varId) {
       return res.status(400).json({
         success: false,
@@ -216,7 +216,9 @@ exports.verify = async (req, res) => {
 
     try {
       // The AutoSync adapter translates the payload and rejects invalid meters.
-      const result = await autosync.verifyElectricity(verifyPayload);
+      const result = isElectricity
+        ? await autosync.verifyElectricity(verifyPayload)
+        : await vtu.verifyCustomer(verifyPayload);
 
       const customerData = result?.data || result?.customer || result || {};
       const serviceName = formatServiceName(sid);
@@ -249,7 +251,7 @@ exports.verify = async (req, res) => {
 
       // Don't log customer identifiers, request bodies, or upstream bodies.
       console.error('[Verify] Provider error:', {
-        provider: 'autosync',
+        provider: isElectricity ? 'autosync' : 'vtu',
         status: status ?? null,
       });
 
@@ -260,6 +262,9 @@ exports.verify = async (req, res) => {
             code: 'upstream_unauthorized',
             message: 'Provider authentication failed',
           },
+          hint: isElectricity
+            ? 'Contact admin - check the server AUTOSYNC_TOKEN'
+            : 'Contact admin - check the server VTU_TOKEN or IP whitelist',
           service_id: sid,
         });
       }

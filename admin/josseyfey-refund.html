@@ -1,0 +1,547 @@
+<!doctype html>
+<html data-ia="admin-jossyfey-refund" data-space="panel" data-foundation="" lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>IA-Café • Admin Refunds (Jossyfey)</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net"/>
+  
+  <link rel="stylesheet" href="/studio/icons.css">
+  <link rel="stylesheet" href="/CSS/style.css">
+  <script src="/studio/interface.js"></script>
+</head>
+<body>
+  <!-- Top navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div class="txt">IA-Café Admin</div>
+      </div>
+
+      <!-- Desktop group menus -->
+      <nav class="groupbar" aria-label="Primary">
+        <details class="dd">
+          <summary>Overview ▾</summary>
+          <div class="panel">
+            <a href="/admin/dashboard">Dashboard</a>
+            <a href="/admin/analysis">Analytics</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Users ▾</summary>
+          <div class="panel">
+            <a href="/admin/user">Users (All)</a>
+            <a href="/admin/users/verified">Verified Users</a>
+            <a href="/admin/users/locked">Locked Users</a>
+            <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+            <a href="/admin/virtual-accounts">Virtual Accounts</a>
+            <a href="/admin/terms">Terms Acceptance</a>
+            <a href="/admin/sessions">Sessions</a>
+          </div>
+        </details>
+
+        <details class="dd" open>
+          <summary>Transactions ▾</summary>
+          <div class="panel">
+            <a href="/admin/transactions">All Transactions</a>
+            <a href="/admin/transactions/pending">Pending</a>
+            <a href="/admin/transactions/success">Success</a>
+            <a href="/admin/transactions/failed">Failed</a>
+            <a href="/admin/api-transactions">API Transactions</a>
+            <a href="/admin/deposits">Deposits</a>
+            <a href="/admin/withdrawals">Withdrawals</a>
+            <a class="active" href="/admin/refunds">Refunds</a>
+            <a href="/admin/requery-queue">Requery Queue</a>
+            <a href="/admin/queue-monitor">Queue Monitor</a>
+            <a href="/admin/error-logs">Error Logs</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Catalog ▾</summary>
+          <div class="panel">
+            <a href="/admin/data-plans">Data Plans</a>
+            <a href="/admin/price-rules">Price Rules</a>
+            <a href="/admin/airtime">Airtime Rates</a>
+            <a href="/admin/electricity">Electricity Plans</a>
+            <a href="/admin/tv">TV Packages</a>
+            <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+            <a href="/admin/discounts">Discounts</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>API & Dev ▾</summary>
+          <div class="panel">
+            <a href="/admin/api-keys">API Keys</a>
+            <a href="/admin/webhooks">Webhooks</a>
+            <a href="/admin/ip-allowlist">IP Allowlist</a>
+            <a href="/admin/providers">Providers</a>
+            <a href="/admin/provider-failover">Provider Failover</a>
+            <a href="/admin/api-metrics">API Metrics</a>
+            <a href="/admin/dev-docs">Developer Docs</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Reports ▾</summary>
+          <div class="panel">
+            <a href="/admin/exports">Exports</a>
+            <a href="/admin/reports/daily">Daily Report</a>
+            <a href="/admin/reports/monthly">Monthly Report</a>
+            <a href="/admin/reports/by-product">By Product</a>
+            <a href="/admin/reports/by-provider">By Provider</a>
+          </div>
+        </details>
+
+        <details class="dd">
+          <summary>Settings ▾</summary>
+          <div class="panel">
+            <a href="/admin/admins">Admins</a>
+            <a href="/admin/audit-logs">Audit Logs</a>
+            <a href="/admin/system-health">System Health</a>
+            <a href="/admin/notifications">Notifications</a>
+            <a href="/admin/settings">Settings: General</a>
+            <a href="/admin/settings/branding">Branding</a>
+            <a href="/admin/settings/pricing">Pricing</a>
+            <a href="/admin/settings/security">Security</a>
+            <a href="/admin/support">Support Tickets</a>
+            <a href="/admin/logout">Log out</a>
+          </div>
+        </details>
+      </nav>
+
+      <!-- Actions -->
+      <div class="actions">
+        <span class="live"><span class="dot"></span>Live</span>
+        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
+        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile overlay menu -->
+  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
+    <div class="m-head">
+      <div style="font-weight:900">Menu</div>
+      <button id="closeMenu" class="btn">Close</button>
+    </div>
+    <div class="sheet">
+      <div class="m-groups">
+        <details open><summary>Overview</summary>
+          <a href="/admin/dashboard">Dashboard</a>
+          <a href="/admin/analysis">Analytics</a>
+        </details>
+        <details open><summary>Users</summary>
+          <a href="/admin/user">Users (All)</a>
+          <a href="/admin/users/verified">Verified Users</a>
+          <a href="/admin/users/locked">Locked Users</a>
+          <a href="/admin/users/balance-adjust">Balance Adjustments</a>
+          <a href="/admin/virtual-accounts">Virtual Accounts</a>
+          <a href="/admin/terms">Terms Acceptance</a>
+          <a href="/admin/sessions">Sessions</a>
+        </details>
+        <details open><summary>Transactions</summary>
+          <a href="/admin/transactions">All Transactions</a>
+          <a href="/admin/transactions/pending">Pending</a>
+          <a href="/admin/transactions/success">Success</a>
+          <a href="/admin/transactions/failed">Failed</a>
+          <a href="/admin/api-transactions">API Transactions</a>
+          <a href="/admin/deposits">Deposits</a>
+          <a href="/admin/withdrawals">Withdrawals</a>
+          <a class="active" href="/admin/refunds">Refunds</a>
+          <a href="/admin/requery-queue">Requery Queue</a>
+          <a href="/admin/queue-monitor">Queue Monitor</a>
+          <a href="/admin/error-logs">Error Logs</a>
+        </details>
+        <details><summary>Catalog</summary>
+          <a href="/admin/data-plans">Data Plans</a>
+          <a href="/admin/price-rules">Price Rules</a>
+          <a href="/admin/airtime">Airtime Rates</a>
+          <a href="/admin/electricity">Electricity Plans</a>
+          <a href="/admin/tv">TV Packages</a>
+          <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
+          <a href="/admin/discounts">Discounts</a>
+        </details>
+        <details><summary>API & Dev</summary>
+          <a href="/admin/api-keys">API Keys</a>
+          <a href="/admin/webhooks">Webhooks</a>
+          <a href="/admin/ip-allowlist">IP Allowlist</a>
+          <a href="/admin/providers">Providers</a>
+          <a href="/admin/provider-failover">Provider Failover</a>
+          <a href="/admin/api-metrics">API Metrics</a>
+          <a href="/admin/dev-docs">Developer Docs</a>
+        </details>
+        <details><summary>Reports</summary>
+          <a href="/admin/exports">Exports</a>
+          <a href="/admin/reports/daily">Daily Report</a>
+          <a href="/admin/reports/monthly">Monthly Report</a>
+          <a href="/admin/reports/by-product">By Product</a>
+          <a href="/admin/reports/by-provider">By Provider</a>
+        </details>
+        <details><summary>Settings</summary>
+          <a href="/admin/admins">Admins</a>
+          <a href="/admin/audit-logs">Audit Logs</a>
+          <a href="/admin/system-health">System Health</a>
+          <a href="/admin/notifications">Notifications</a>
+          <a href="/admin/settings">Settings: General</a>
+          <a href="/admin/settings/branding">Branding</a>
+          <a href="/admin/settings/pricing">Pricing</a>
+          <a href="/admin/settings/security">Security</a>
+          <a href="/admin/support">Support Tickets</a>
+          <a href="/admin/logout">Log out</a>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main class="main">
+    <div class="topbar">
+      <div class="title">Jossyfey Manual Refund</div>
+      <div class="filters">
+        <input id="requestId" class="input" placeholder="Enter request ID (original)"/>
+        <button id="loadBtn" class="btn">Load</button>
+        <button id="refundTop" class="btn primary" disabled>Refund</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd">
+        <div>Lookup & Refund</div>
+        <div class="subtle">POST /api/admin/jossyfey/refund/:request_id</div>
+      </div>
+      <div class="bd">
+        <div id="notice" class="alert warn" style="display:none;"></div>
+
+        <div class="grid2">
+          <div>
+            <div style="font-weight:800; margin-bottom:8px;">Transaction details</div>
+            <div id="txDetails" class="muted">Enter a request ID and click Load to preview the transaction.</div>
+          </div>
+
+          <div>
+            <div class="field"><label>Reason (optional)</label>
+              <textarea id="reason" rows="3" placeholder="Manual refund reason (max 250 chars)"></textarea>
+            </div>
+            <div style="height:10px"></div>
+            <div style="display:flex; gap:8px; align-items:center; justify-content:flex-start;">
+              <button id="refundBtn" class="btn primary" disabled>Refund now</button>
+              <button id="clearBtn" class="btn">Clear</button>
+            </div>
+            <div id="result" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:12px"></div>
+
+    <div class="card">
+      <div class="hd">
+        <div>Eligibility rules (client-side hints)</div>
+      </div>
+      <div class="bd">
+        <ul class="muted" style="margin:0 0 6px 18px;">
+          <li>Type must be DATA</li>
+          <li>Provider must be JOSSYFEY</li>
+          <li>Status must not be SUCCESS</li>
+          <li>Not previously refunded (extra.refunded or extra.manual_refund)</li>
+          <li>Amount > 0</li>
+        </ul>
+        <div class="subtle">Server is the final authority — client hints are for guidance only.</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="mask" id="mask"></div>
+
+  <script>
+    // Mobile menu
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('openMenu')?.addEventListener('click', () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); });
+    document.getElementById('closeMenu')?.addEventListener('click', () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); });
+    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); } });
+
+    // Theme toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    let theme = localStorage.getItem('theme') || 'dark';
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    themeBtn.onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    };
+
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+    const fmtMoney = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const badge = (text, kind) => `<span class="badge ${kind}">${text}</span>`;
+
+    const S = { tx: null, loading: false };
+
+    const els = {
+      requestId: $('requestId'),
+      loadBtn: $('loadBtn'),
+      refundTop: $('refundTop'),
+      refundBtn: $('refundBtn'),
+      clearBtn: $('clearBtn'),
+      notice: $('notice'),
+      txDetails: $('txDetails'),
+      reason: $('reason'),
+      result: $('result')
+    };
+
+    function setNotice(msg, kind='warn') {
+      if (!msg) { els.notice.style.display = 'none'; els.notice.textContent=''; return; }
+      els.notice.className = 'alert ' + kind;
+      els.notice.textContent = msg;
+      els.notice.style.display = 'block';
+    }
+
+    function renderTx(tx, source = '') {
+      if (!tx) {
+        els.txDetails.innerHTML = `<div class="muted">No transaction loaded.</div>`;
+        return;
+      }
+      const created = tx.created_at ? new Date(tx.created_at).toLocaleString() : '—';
+      const amount = fmtMoney(tx.amount);
+      const extra = tx.extra || {};
+      const flags = [
+        tx.type ? `Type: ${tx.type}` : '',
+        tx.provider ? `Provider: ${tx.provider}` : '',
+      ].filter(Boolean).join(' • ');
+
+      const eligibleInfo = checkEligibility(tx);
+      const eligBadge = eligibleInfo.ok ? badge('Eligible', 'ok') : badge('Not eligible', 'danger');
+
+      els.txDetails.innerHTML = `
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          <div style="font-weight:800;">${tx.product || '—'}</div>
+          <div>${eligBadge}</div>
+        </div>
+        <div class="subtle" style="margin-bottom:8px;">Loaded ${source ? '('+source+')' : ''}</div>
+        <div class="grid2">
+          <div class="field"><label>Created</label><div>${created}</div></div>
+          <div class="field"><label>Request ID</label><div>${tx.request_id || '—'}</div></div>
+          <div class="field"><label>UID</label><div>${tx.uid || '—'}</div></div>
+          <div class="field"><label>Phone</label><div>${tx.phone || '—'}</div></div>
+          <div class="field"><label>Status</label><div>${tx.status || '—'}</div></div>
+          <div class="field"><label>Amount (NGN)</label><div style="font-weight:800;">${amount}</div></div>
+          <div class="field"><label>Service ID</label><div>${tx.service_id || '—'}</div></div>
+          <div class="field"><label>Provider / Type</label><div>${flags || '—'}</div></div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Message</label><div class="muted">${tx.message || '—'}</div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Extra</label><div class="muted" style="word-break:break-word;">${extra ? escapeHtml(JSON.stringify(extra)) : '—'}</div>
+        </div>
+        ${eligibleInfo.reasons.length ? `<div class="alert warn" style="margin-top:10px;">${eligibleInfo.reasons.map(r => `• ${escapeHtml(r)}`).join('<br/>')}</div>` : ''}
+      `;
+      els.refundBtn.disabled = !eligibleInfo.ok;
+      els.refundTop.disabled = !eligibleInfo.ok;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function checkEligibility(tx) {
+      const reasons = [];
+      if (!tx) return { ok: false, reasons: ['No transaction loaded'] };
+      const status = String(tx.status || '').toUpperCase();
+      const type = String(tx.type || '');
+      const provider = String(tx.provider || '');
+      const amount = Number(tx.amount || 0);
+      const extra = tx.extra || {};
+
+      if (type !== 'DATA') reasons.push('Type must be DATA');
+      if (provider !== 'JO') reasons.push('Provider must be JOSSYFEY');
+      if (status === 'SUCCESS') reasons.push('Status is SUCCESS; cannot refund');
+      if (extra && (extra.refunded === true || extra.manual_refund === true)) reasons.push('Already refunded');
+      if (!(amount > 0)) reasons.push('Amount must be > 0');
+
+      return { ok: reasons.length === 0, reasons };
+    }
+
+    async function secureFetch(url, opts={}) {
+      const r = await fetch(url, opts);
+      if (r.status === 401) {
+        location.href = '/admin?error=' + encodeURIComponent('Please login first');
+        return Promise.reject(new Error('Unauthorized'));
+      }
+      return r;
+    }
+
+    // Try common admin transactions endpoints to fetch by request_id
+    async function fetchTxByRequestId(requestId) {
+      // Try pattern 1: query param request_id
+      const attempts = [
+        { url: `/api/admin/transactions?request_id=${encodeURIComponent(requestId)}&page=1&pageSize=1`, parse: async r => (await r.json()), field: 'data', label: 'transactions?request_id' },
+        { url: `/api/admin/transactions?q=${encodeURIComponent(requestId)}&page=1&pageSize=1`, parse: async r => (await r.json()), field: 'data', label: 'transactions?q' },
+        { url: `/api/admin/transactions/${encodeURIComponent(requestId)}`, parse: async r => (await r.json()), field: 'tx', label: 'transactions/:id' }
+      ];
+      for (const att of attempts) {
+        try {
+          const r = await secureFetch(att.url);
+          if (!r.ok) continue;
+          const j = await att.parse(r);
+          if (!j || j.success === false) continue;
+
+          // data-based list
+            // Handle array data
+          if (att.field === 'data' && Array.isArray(j.data) && j.data.length) {
+            const tx = j.data.find(x => x.request_id === requestId) || j.data[0];
+            return { tx, source: att.label };
+          }
+          // single object
+          if (att.field === 'tx' && j.tx) {
+            return { tx: j.tx, source: att.label };
+          }
+          // Some APIs may return { success, transaction }
+          if (j.transaction && j.transaction.request_id) {
+            return { tx: j.transaction, source: att.label };
+          }
+        } catch (e) {
+          // ignore and continue
+        }
+      }
+      return { tx: null, source: '' };
+    }
+
+    async function loadTx() {
+      const id = els.requestId.value.trim();
+      if (!id) { setNotice('Enter a request ID to continue.', 'warn'); return; }
+      setNotice('');
+      els.txDetails.innerHTML = `<div class="muted">Loading…</div>`;
+      els.result.innerHTML = '';
+      els.refundBtn.disabled = true;
+      els.refundTop.disabled = true;
+
+      try {
+        const { tx, source } = await fetchTxByRequestId(id);
+        if (!tx) {
+          renderTx(null);
+          setNotice('Could not fetch transaction details. You can still attempt the refund below (server will validate).', 'warn');
+          // Enable top refund for direct attempt
+          els.refundTop.disabled = false;
+          return;
+        }
+        S.tx = tx;
+        renderTx(tx, source);
+      } catch (err) {
+        renderTx(null);
+        setNotice('Error loading transaction.', 'error');
+      }
+    }
+
+    async function doRefund(requestId, reasonText) {
+      const url = `/api/admin/jossyfey/refund/${encodeURIComponent(requestId)}`;
+      const body = reasonText ? { reason: reasonText.slice(0, 250) } : {};
+      const r = await secureFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const j = await r.json().catch(() => ({}));
+      return { ok: r.ok && j.success, data: j };
+    }
+
+    function confirmRefundText(tx, reason) {
+      const lines = [];
+      if (tx) {
+        lines.push(`Refund NGN ${fmtMoney(tx.amount)} to UID ${tx.uid}?`);
+        lines.push(`Request: ${tx.request_id} | Status: ${tx.status}`);
+      } else {
+        lines.push(`Refund original request: ${els.requestId.value.trim()}`);
+      }
+      if (reason) lines.push(`Reason: ${reason}`);
+      lines.push('');
+      lines.push('This will mark the original transaction as FAILED and credit the user.');
+      return lines.join('\n');
+    }
+
+    function showResult(ok, msg, extraHtml='') {
+      els.result.innerHTML = `<div class="alert ${ok ? 'success' : 'error'}">${escapeHtml(msg)}${extraHtml}</div>`;
+    }
+
+    function clearAll() {
+      S.tx = null;
+      els.requestId.value = '';
+      els.reason.value = '';
+      els.txDetails.innerHTML = `<div class="muted">Enter a request ID and click Load to preview the transaction.</div>`;
+      els.result.innerHTML = '';
+      setNotice('');
+      els.refundBtn.disabled = true;
+      els.refundTop.disabled = true;
+    }
+
+    // Bindings
+    els.loadBtn.onclick = loadTx;
+    els.requestId.addEventListener('keyup', (e) => { if (e.key === 'Enter') loadTx(); });
+
+    els.clearBtn.onclick = clearAll;
+
+    els.refundBtn.onclick = async () => {
+      const id = (S.tx?.request_id) || els.requestId.value.trim();
+      if (!id) return setNotice('Enter a request ID.', 'warn');
+
+      const reason = els.reason.value.trim();
+      const confirmMsg = confirmRefundText(S.tx, reason);
+      if (!await CafeUI.confirm(confirmMsg)) return;
+
+      els.result.innerHTML = '';
+      const { ok, data } = await doRefund(id, reason);
+      if (!ok) {
+        const msg = data?.msg || 'Refund failed';
+        showResult(false, msg);
+        return;
+      }
+      const rid = data.refund_request_id || '—';
+      showResult(true, 'Refund completed', `<div class="subtle" style="margin-top:6px;">Refund request ID: ${escapeHtml(rid)}</div>`);
+      // Soft refresh details
+      if (S.tx) {
+        // After refund, the original tx should be FAILED and extra.manual_refund = true
+        // Try to reload to reflect new state
+        setTimeout(loadTx, 600);
+      }
+    };
+
+    // Top quick refund (direct)
+    els.refundTop.onclick = async () => {
+      const id = els.requestId.value.trim();
+      if (!id) return setNotice('Enter a request ID.', 'warn');
+
+      const reason = els.reason.value.trim();
+      const confirmMsg = confirmRefundText(S.tx, reason);
+      if (!await CafeUI.confirm(confirmMsg)) return;
+
+      els.result.innerHTML = '';
+      const { ok, data } = await doRefund(id, reason);
+      if (!ok) {
+        const msg = data?.msg || 'Refund failed';
+        showResult(false, msg);
+        return;
+      }
+      const rid = data.refund_request_id || '—';
+      showResult(true, 'Refund completed', `<div class="subtle" style="margin-top:6px;">Refund request ID: ${escapeHtml(rid)}</div>`);
+      // Try to load details now
+      setTimeout(loadTx, 600);
+    };
+
+    // Deep link: ?request_id=...
+    const params = new URLSearchParams(location.search);
+    const qId = params.get('request_id');
+    if (qId) {
+      els.requestId.value = qId;
+      loadTx();
+    }
+  </script>
+</body>
+</html>

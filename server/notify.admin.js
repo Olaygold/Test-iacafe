@@ -20,7 +20,40 @@ function ensureAdmin(req, res, next) {
 }
 
 // Create tables if missing (safe)
-// Provisioned by migrations/002_platform.sql.
+async function ensureTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id BIGSERIAL PRIMARY KEY,
+      uid TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT DEFAULT '',
+      type TEXT DEFAULT 'info',
+      priority INT DEFAULT 0,
+      expires_at TIMESTAMPTZ NULL,
+      created_by TEXT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_notifications_uid ON notifications(uid);
+    CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(created_at);
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS announcements (
+      id BIGSERIAL PRIMARY KEY,
+      message TEXT NOT NULL,
+      audience TEXT DEFAULT 'all',    -- 'all' | 'uids'
+      target_uids TEXT[] NULL,        -- only if audience='uids'
+      priority INT DEFAULT 0,
+      starts_at TIMESTAMPTZ DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NULL,
+      active BOOLEAN DEFAULT TRUE,
+      created_by TEXT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_announcements_active ON announcements(active);
+    CREATE INDEX IF NOT EXISTS idx_announcements_created_at ON announcements(created_at);
+  `);
+}
+ensureTables().catch(e => console.error('[notify] ensureTables error:', e.message));
 
 function computeExpiry({ expiresAt, duration } = {}) {
   if (expiresAt) {

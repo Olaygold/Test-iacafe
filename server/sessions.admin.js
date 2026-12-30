@@ -1,85 +1,38 @@
-'use strict';
-const router = require('express').Router();
+// server/sessions.admin.js — list/delete sessions (connect-pg-simple table "session")
+const express = require('express');
 const { pool } = require('../db');
-const { atomic } = require('../lib/settle');
-const { writeLog } = require('./operations');
-const handle = "encode(sha256(convert_to(sid,'UTF8')),'hex')";
-router.use((req, res, next) => (req.actor?.owner ? next() : res.sendStatus(403)));
-router.get('/', async (req, res) => {
-  const page = Number(req.query.page || 1),
-    pageSize = Number(req.query.pageSize || 20);
-  if (
-    !Number.isInteger(page) ||
-    page < 1 ||
-    page > 10000 ||
-    !Number.isInteger(pageSize) ||
-    pageSize < 1 ||
-    pageSize > 200
-  )
-    return res.sendStatus(400);
-  const [column, dir] = String(req.query.sort || '').split(':');
+const router = express.Router();
+
+function requireAdmin(req,_res,next){ if(!req.session?.admin||req.session.admin.role!=='admin') return next({code:401}); next(); }
+function paged(q){ const page=Math.max(1,parseInt(q.page||'1',10)); const pageSize=Math.min(200,Math.max(1,parseInt(q.pageSize||'20',10))); const offset=(page-1)*pageSize; return {page,pageSize,offset}; }
+function allowSort(sort,allowed){ const [c,d]=String(sort||'').split(':'); const column=allowed.includes(c)?c:allowed[0]; const dir=(d||'desc').toLowerCase()==='asc'?'asc':'desc'; return {column,dir}; }
+
+router.get('/', requireAdmin, async (req,res)=>{
+  const { q } = req.query;
+  const { page, pageSize, offset } = paged(req.query);
+  const { column, dir } = allowSort(req.query.sort, ['expire','sid']);
+  let rows = [];
   try {
-    const { rows } = await pool.query(
-      `SELECT ${handle} AS handle, expire,sid=$4 AS current,
- sess->'user'->>'uid' AS uid,coalesce(sess->'user'->>'email',sess->'admin'->>'email') AS email,
- sess->'user'->>'fullName' AS name,count(*) OVER() AS total
- FROM public.session WHERE expire>now() AND ($1='' OR sess->'user'->>'uid'=$1 OR (sess->'user'->>'email') ILIKE $1||'%' OR (sess->'admin'->>'email') ILIKE $1||'%' OR ${handle} LIKE $1||'%')
- ORDER BY ${column === 'sid' ? 'handle' : 'expire'} ${dir === 'asc' ? 'ASC' : 'DESC'},sid LIMIT $2 OFFSET $3`,
-      [
-        String(req.query.q || '')
-          .trim()
-          .slice(0, 254),
-        pageSize,
-        (page - 1) * pageSize,
-        req.sessionID,
-      ],
-    );
-    res.json({
-      success: true,
-      page,
-      pageSize,
-      total: Number(rows[0]?.total || 0),
-      data: rows.map((r) => ({
-        handle: r.handle,
-        current: r.current,
-        expire: r.expire,
-        user: { uid: r.uid, email: r.email, fullName: r.name },
-      })),
+    const r = await pool.query(`SELECT sid, sess, expire FROM public.session ORDER BY ${column} ${dir} LIMIT $1 OFFSET $2`, [pageSize, offset]);
+    rows = r.rows.map(x => {
+      let info = {};
+      try { info = typeof x.sess === 'string' ? JSON.parse(x.sess) : x.sess; } catch {}
+      const user = info.user || null;
+      return { sid: x.sid, expire: x.expire, user: user ? { uid: user.uid, email: user.email, fullName: user.fullName } : null, raw: info };
     });
-  } catch {
-    res.status(503).json({ success: false, msg: 'Sessions unavailable' });
-  }
+    if (q) {
+      const Q = q.toLowerCase();
+      rows = rows.filter(r => (r.user?.uid||'').toLowerCase().includes(Q) || (r.user?.email||'').toLowerCase().includes(Q) || r.sid.toLowerCase().includes(Q));
+    }
+    res.json({ success:true, data: rows, page, pageSize, total: rows.length });
+  } catch(e){ console.error('sessions list',e); res.status(500).json({ success:false, msg:'Failed' }); }
 });
-router.delete('/:handle', async (req, res) => {
-  const reason = req.body?.reason;
-  if (
-    typeof reason !== 'string' ||
-    reason.trim().length < 6 ||
-    reason.length > 300 ||
-    !/^\w{64}$/.test(req.params.handle)
-  )
-    return res.status(400).json({ success: false, msg: 'Reason and session reference required' });
+
+router.delete('/:sid', requireAdmin, async (req,res)=>{
   try {
-    const applied = await atomic(pool, async (c) => {
-      const r = await c.query(
-        `UPDATE public.session SET expire=now() WHERE ${handle}=$1 AND sid<>$2 AND expire>now() RETURNING sess->'user'->>'uid' AS uid`,
-        [req.params.handle, req.sessionID],
-      );
-      if (!r.rowCount) return false;
-      await writeLog(
-        c,
-        req.actor.email,
-        'session.revoked',
-        r.rows[0].uid || req.params.handle.slice(0, 12),
-        reason,
-        null,
-        null,
-      );
-      return true;
-    });
-    res.status(applied ? 200 : 409).json({ success: applied });
-  } catch {
-    res.status(503).json({ success: false, msg: 'Could not revoke session' });
-  }
+    const r = await pool.query(`DELETE FROM public.session WHERE sid=$1`, [req.params.sid]);
+    res.json({ success:true, deleted: r.rowCount });
+  } catch(e){ res.status(500).json({ success:false, msg:'Failed' }); }
 });
+
 module.exports = router;
