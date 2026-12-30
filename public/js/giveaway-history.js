@@ -500,17 +500,32 @@
                 ))
               )
                 return;
+              const pending = make(
+                'p',
+                '',
+                g.automatic
+                  ? 'Sending your prize. Waiting for the provider response…'
+                  : 'Sending your request…',
+              );
+              pending.setAttribute('role', 'status');
+              options.replaceChildren(pending);
+              const token = serial;
               try {
-                await api('join/' + code, { index });
+                const receipt = await api('join/' + code, { index });
+                if (token !== serial) return;
+                pending.textContent = receipt?.status || 'Request sent to host';
                 await show(code);
-                toast(
-                  g.automatic
-                    ? 'Claim recorded. Check delivery status.'
-                    : 'Request sent to host',
-                  'success',
-                );
+                if (!g.automatic) toast('Request sent to host', 'success');
+                else if (receipt?.status)
+                  toast(receipt.status, receipt.delivered ? 'success' : 'info');
               } catch (e) {
-                explain(e.message);
+                if (token === serial) {
+                  await show(code);
+                  explain(
+                    e.message +
+                      ' Check the saved status before submitting again.',
+                  );
+                }
               }
             }),
           );
@@ -549,7 +564,14 @@
             'Sending airtime',
             'Retry scheduled',
             'Checking delivery',
-            'Awaiting confirmation',
+            'Provider pending',
+            'Provider timed out',
+            'Connection interrupted',
+            'No final provider result',
+            'Unreadable provider reply',
+            'Receipt mismatch',
+            'Delivery paused',
+            'Conflicting provider reply',
           ].includes(r.status)
         )
           item.append(

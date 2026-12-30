@@ -122,8 +122,9 @@ function mapStatusForProvider(provider, event) {
 }
 
 // ─── Provider callers ─────────────────────────────────────────────────────────
-async function callVtu1Api(request_id, phone, service_id, amount) {
+async function callVtu1Api(request_id, phone, service_id, amount, funded) {
   const response = await fetch('https://vtu.ng/wp-json/api/v2/airtime', {
+    ...(funded ? {redirect:'error',timeout:45000} : {}),
     method : 'POST',
     headers: {
       'Authorization': `Bearer ${process.env.VTU_TOKEN}`,
@@ -135,6 +136,7 @@ async function callVtu1Api(request_id, phone, service_id, amount) {
   const data = await response.json().catch(() => ({}));
   return {
     provider : PROVIDERS.VTU1,
+    ...(funded ? {http:response.status} : {}),
     raw      : data,
     code     : data?.code || 'error',
     message  : data?.message || 'VTU 1 error',
@@ -144,9 +146,10 @@ async function callVtu1Api(request_id, phone, service_id, amount) {
   };
 }
 
-async function callVtu2Api(request_id, phone, service_id, amount) {
+async function callVtu2Api(request_id, phone, service_id, amount, funded) {
   const networkId = NETWORK_IDS_247[service_id];
   const response  = await fetch('https://247api.com.ng/api/airtime', {
+    ...(funded ? {redirect:'error',timeout:45000} : {}),
     method : 'POST',
     headers: {
       'Authorization': `Bearer ${process.env.A247_API_KEY}`,
@@ -167,6 +170,7 @@ async function callVtu2Api(request_id, phone, service_id, amount) {
 
   return {
     provider : PROVIDERS.VTU2,
+    ...(funded ? {http:response.status} : {}),
     raw      : data,
     code     : isSuccess ? 'success' : 'error',
     message  : data?.message || data?.response || 'VTU 2 error',
@@ -185,7 +189,7 @@ async function callVtu2Api(request_id, phone, service_id, amount) {
   };
 }
 
-async function callAmaksubApi(request_id, phone, service_id, amount) {
+async function callAmaksubApi(request_id, phone, service_id, amount, funded) {
   const AMAKSUB_BASE        = (process.env.AMAKSUB_BASE || '').replace(/\/+$/, '');
   const AMAKSUB_CONTRACT_ID = (process.env.AMAKSUB_CONTRACT_ID || '').trim();
   if (!AMAKSUB_CONTRACT_ID) throw new Error('AMAKSUB_CONTRACT_ID not set');
@@ -193,6 +197,7 @@ async function callAmaksubApi(request_id, phone, service_id, amount) {
   const networkId = NETWORK_IDS_AMAKSUB[service_id];
 
   const response = await fetch(`${AMAKSUB_BASE}/functions/v1/vend-airtime`, {
+    ...(funded ? {redirect:'error',timeout:45000} : {}),
     method : 'POST',
     headers: {
       'x-contract-id': AMAKSUB_CONTRACT_ID,
@@ -225,6 +230,7 @@ async function callAmaksubApi(request_id, phone, service_id, amount) {
 
   return {
     provider : PROVIDERS.AMAKSUB,
+    ...(funded ? {http:response.status} : {}),
     raw      : data,
     code     : mappedStatus === 'success' ? 'success' : 'error',
     message  : data?.message || 'Amaksub response',
@@ -270,25 +276,28 @@ async function alreadySucceeded(request_id) {
 }
 
 // ─── Fallback chain ───────────────────────────────────────────────────────────
-async function callWithFallback(request_id, phone, service_id, amount) {
-  const chain = [
+function purchaseChain(request_id, phone, service_id, amount, funded) {
+  return [
     {
       name   : PROVIDERS.AMAKSUB,
-      call   : () => callAmaksubApi(request_id, phone, service_id, amount),
+      call   : () => callAmaksubApi(request_id, phone, service_id, amount, funded),
       credKey: 'AMAKSUB_CONTRACT_ID'
     },
     {
       name   : PROVIDERS.VTU2,
-      call   : () => callVtu2Api(request_id, phone, service_id, amount),
+      call   : () => callVtu2Api(request_id, phone, service_id, amount, funded),
       credKey: 'A247_API_KEY'
     },
     {
       name   : PROVIDERS.VTU1,
-      call   : () => callVtu1Api(request_id, phone, service_id, amount),
+      call   : () => callVtu1Api(request_id, phone, service_id, amount, funded),
       credKey: 'VTU_TOKEN'
     }
   ];
 
+ }
+async function callWithFallback(request_id, phone, service_id, amount) {
+  const chain = purchaseChain(request_id, phone, service_id, amount);
   const errors         = [];
   const triedProviders = [];
 
@@ -868,17 +877,22 @@ router.post('/webhook', express.json(), async (req, res) => {
 //   attempted_at TIMESTAMPTZ DEFAULT NOW()
 // );
 
-// Prepaid giveaway adapter: provider only. Never debit again or fall back on ambiguity.
-router.fundedProvider = amount => {
-  const name = selectProvider(amount);
-  const key = name === PROVIDERS.AMAKSUB ? 'AMAKSUB_CONTRACT_ID' : name === PROVIDERS.VTU1 ? 'VTU_TOKEN' : 'A247_API_KEY';
-  if (!String(process.env[key] || '').trim()) throw Object.assign(Error('Airtime provider is not configured.'), { safe: 503 });
-  return name;
-};
-router.sendFunded = async (provider, ref, phone, network, amount) => {
-  const call = provider === PROVIDERS.AMAKSUB ? callAmaksubApi : provider === PROVIDERS.VTU1 ? callVtu1Api : callVtu2Api;
-  const outcome = await call(ref, phone, network, amount);
-  return outcome.raw;
+// Provider-only phase: never run the ordinary customer debit/refund a second time.
+function fundedChain(amount,ref,phone,network) {
+  return purchaseChain(ref,phone,network,amount,true).filter(({name,credKey})=>{
+    if(DEFAULT_PROVIDER!=='amaksub' && name!==selectProvider(amount)) return false;
+    if(!String(process.env[credKey]||'').trim()) return false;
+    if(name===PROVIDERS.AMAKSUB){
+      try {const u=new URL(process.env.AMAKSUB_BASE);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash;}catch{return false;}
+    }
+    return true;
+  });
+}
+router.fundedRoutes = amount => fundedChain(amount).map(row=>row.name);
+router.sendFunded = async (provider,ref,phone,network,amount)=>{
+  const route=fundedChain(amount,ref,phone,network).find(row=>row.name===provider);
+  if(!route)throw Object.assign(Error('Airtime not configured'),{code:'NOT_CONFIGURED'});
+  return route.call();
 };
 router.giftGuardV2 = true;
 module.exports = router;

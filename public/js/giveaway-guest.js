@@ -111,8 +111,16 @@
             'Your slot is locked. We will retry automatically. Do not submit again.',
           'Checking delivery':
             'Your prize is reserved. Checking provider confirmation.',
-          'Awaiting confirmation':
-            'Your slot is locked. Delivery has not been confirmed. Do not send another request.',
+          'Provider pending':
+            'The provider says this transaction is pending. Do not claim again.',
+          'Provider timed out':
+            'The provider did not reply in time. Your slot is held. Do not claim again.',
+          'Connection interrupted':
+            'The connection ended without a final receipt. Do not claim again.',
+          'No final provider result':
+            'The reply did not confirm success or failure. Do not claim again.',
+          'Delivery paused':
+            'Automatic delivery is paused. Your place is saved.',
           'Under review':
             'The provider has not confirmed delivery. Do not claim again.',
           'Returned to host':
@@ -198,11 +206,31 @@
         ))
       )
         return;
-      $('submitRequest').textContent = 'Sending request…';
-      await api({ phone, index, consent: true });
+      $('submitRequest').textContent = gift.automatic
+        ? 'Waiting for provider…'
+        : 'Sending request…';
+      if (gift.automatic)
+        state(
+          'Sending your prize…',
+          'Please keep this page open for the provider result.',
+        );
+      let receipt;
+      try {
+        receipt = await api({ phone, index, consent: true });
+      } catch (e) {
+        await refresh();
+        if (gift?.request) return;
+        throw e;
+      }
+      if (receipt?.status)
+        state(receipt.status, 'Checking your saved receipt…');
       polls = 0;
       $('entry').reset();
       await refresh();
+      if (receipt?.status && !gift?.request) {
+        state(receipt.status, 'Refresh to check your saved receipt.');
+        $('entry').hidden = true;
+      }
       $('detail').scrollIntoView({ block: 'center' });
     } catch (err) {
       error(

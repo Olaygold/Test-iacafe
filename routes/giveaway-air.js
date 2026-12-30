@@ -22,29 +22,18 @@ function base(key) {
 function fastBase() {
   return base('TWOFAST_BASE') || 'https://2fast.com.ng/api';
 }
+const air = require('./airtime');
 function routes(amount) {
-  const configured = (
-    env('AIRTIME_DEFAULT_PROVIDER') || 'amaksub'
-  ).toLowerCase();
-  const first =
-    configured === 'amaksub'
-      ? env('TWOFAST_API_KEY')
-        ? ['fast', 'legacy', 'vtu2', 'vtu1']
-        : ['legacy', 'fast', 'vtu2', 'vtu1']
-      : configured === 'vtu1' || (configured !== 'vtu2' && amount < 100)
-        ? ['vtu1', 'vtu2']
-        : ['vtu2', 'vtu1'];
-  const legacy = base('AMAKSUB_BASE');
-  const ok = {
-    legacy:
-      legacy && !/2fast\.com\.ng/i.test(legacy) && env('AMAKSUB_CONTRACT_ID'),
-    fast:
-      (!env('TWOFAST_BASE') || base('TWOFAST_BASE')) &&
-      (env('TWOFAST_API_KEY') || env('AMAKSUB_API_KEY')),
-    vtu2: env('A247_API_KEY') || env('API_247_API_KEY'),
-    vtu1: env('VTU_TOKEN'),
-  };
-  return first.filter((k) => ok[k]);
+  return air
+    .fundedRoutes(amount)
+    .map((name) => Object.keys(names).find((k) => names[k] === name))
+    .filter(Boolean);
+}
+function canCheckFast() {
+  return (
+    (!env('TWOFAST_BASE') || base('TWOFAST_BASE')) &&
+    (env('TWOFAST_API_KEY') || env('AMAKSUB_API_KEY'))
+  );
 }
 function channelFor(list, previous) {
   return previous && list.includes(previous)
@@ -55,7 +44,7 @@ const lower = (x) =>
   String(x ?? '')
     .trim()
     .toLowerCase();
-function classify(job, http, b, history = false) {
+function classify(job, http, b, history = false, mapped) {
   const waiting = (reason) => ({ kind: 'pending', reason });
   const fail = (reason) => ({ kind: 'retry', reason });
   if (!b || typeof b !== 'object' || Array.isArray(b))
@@ -136,40 +125,36 @@ function classify(job, http, b, history = false) {
       return fail('history_refunded');
     return waiting('history_inconclusive');
   }
-  const success = ['success', 'successful', 'delivered', 'completed'];
   const positive =
-    statuses.some((x) => success.includes(x)) ||
+    statuses.some((s) =>
+      ['successful', 'success', 'delivered', 'completed'].includes(s),
+    ) ||
     b.success === true ||
     /\b(delivered|completed|successful|success|gifted)\b/.test(text);
   const negative =
     b.success === false ||
-    !!b.error ||
-    !!d.error ||
     d.success === false ||
-    statuses.some((x) =>
-      ['failed', 'fail', 'error', 'rejected', 'refunded'].includes(x),
+    b.error ||
+    d.error ||
+    statuses.some((s) =>
+      ['failed', 'fail', 'error', 'declined', 'rejected', 'refunded'].includes(
+        s,
+      ),
     ) ||
-    /\b(not|unsuccessful|invalid|failed|fail|error|rejected|refunded|insufficient)\b/.test(
+    /\b(not|unsuccessful|invalid|failed|fail|error|declined|rejected|refunded|insufficient|reversed)\b/.test(
       text,
     );
   if (positive && negative) return waiting('conflicting_response');
   if (
+    mapped === 'success' &&
     http >= 200 &&
     http < 300 &&
     !negative &&
-    !(code >= 400) &&
-    (!Number.isFinite(code) || code === 0 || code === 200 || code === 201)
-  ) {
-    if (
-      (statuses.length && statuses.every((s) => success.includes(s))) ||
-      (job.channel === 'vtu1' &&
-        !statuses.length &&
-        (b.code == null || lower(b.code) === 'success') &&
-        /\bcompleted\b/.test(text))
-    )
-      return { kind: 'delivered', reason: 'provider_success' };
-  }
-  if (!positive && !history && !b.error?.pending && !d.pending && !b.pending) {
+    positive &&
+    !(code >= 400)
+  )
+    return { kind: 'delivered', reason: 'provider_success' };
+  if (!positive) {
     if ([401, 403].includes(http)) return fail('authentication_rejected');
     if (
       [400, 422].includes(http) &&
@@ -179,92 +164,74 @@ function classify(job, http, b, history = false) {
     )
       return fail('provider_rejected');
     if (
-      refs.length &&
-      statuses.length &&
-      statuses.every((s) => ['failed', 'refunded', 'rejected'].includes(s))
+      (mapped === 'refunded' ||
+        (statuses.length &&
+          statuses.every((s) =>
+            ['failed', 'refunded', 'rejected', 'declined'].includes(s),
+          ))) &&
+      (http === 200 || http === 400 || http === 422)
     )
       return fail('confirmed_not_delivered');
   }
   return waiting('unrecognised_result');
 }
-async function send(job, history = false) {
-  const { network, face_value: amount, phone, request_id: ref, channel } = job;
-  let url,
-    body,
-    headers = {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    };
-  if (channel === 'fast') {
-    url = fastBase() + (history ? '/transaction-history' : '/airtime');
-    headers.Authorization =
-      'Bearer ' + (env('TWOFAST_API_KEY') || env('AMAKSUB_API_KEY'));
-    body = history
-      ? { reference: ref }
-      : {
-          networkId: atFast[network],
-          phoneNumber: phone,
-          amount,
-          reference: ref,
-          type:
-            network === 'mtn' ? env('AMAKSUB_AIRTIME_TYPE') || 'VTU' : 'VTU',
-        };
-  } else if (history) return { kind: 'pending', reason: 'no_status_adapter' };
-  else if (channel === 'legacy') {
-    url = base('AMAKSUB_BASE') + '/functions/v1/vend-airtime';
-    headers['x-contract-id'] = env('AMAKSUB_CONTRACT_ID');
-    headers['User-Agent'] = 'devapi/amaksub/1.0';
-    body = {
-      networkId: String(atFast[network]),
-      amount: String(amount),
-      phoneNumber: phone,
-      reference: ref,
-    };
-  } else if (channel === 'vtu2') {
-    url = 'https://247api.com.ng/api/airtime';
-    const scheme =
-      env('A247_AIRTIME_AUTH') === 'Token' ||
-      (!env('A247_API_KEY') && env('API_247_API_KEY'))
-        ? 'Token'
-        : 'Bearer';
-    headers.Authorization =
-      scheme + ' ' + (env('A247_API_KEY') || env('API_247_API_KEY'));
-    body = {
-      network: at247[network],
-      phone,
-      amount: String(amount),
-      plan_type: 'VTU',
-      'request-id': ref,
-      bypass: false,
-    };
-  } else if (channel === 'vtu1') {
-    url = 'https://vtu.ng/wp-json/api/v2/airtime';
-    headers.Authorization = 'Bearer ' + env('VTU_TOKEN');
-    body = { request_id: ref, phone, service_id: network, amount };
-  } else return { kind: 'pending', reason: 'unknown_adapter' };
+async function send(job, history) {
   try {
-    const res = await fetch(url, {
-      method: 'POST',
-      redirect: 'error',
-      timeout: 45000,
-      size: 262144,
-      headers,
-      body: JSON.stringify(body),
-    });
-    const raw = await res.text();
-    let b;
-    try {
-      b = JSON.parse(raw);
-    } catch {
-      b = null;
+    if (history) {
+      // Only for outstanding version 05 lookups. Never issue a new fast purchase.
+      const res = await fetch(fastBase() + '/transaction-history', {
+        method: 'POST',
+        redirect: 'error',
+        timeout: 45000,
+        size: 262144,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization:
+            'Bearer ' + (env('TWOFAST_API_KEY') || env('AMAKSUB_API_KEY')),
+        },
+        body: JSON.stringify({ reference: job.request_id }),
+      });
+      const b = await res.json().catch(() => null);
+      return { ...classify(job, res.status, b, true), http: res.status };
     }
-    const outcome = classify(job, res.status, b, history);
-    return { ...outcome, http: res.status };
+    const result = await air.sendFunded(
+      names[job.channel],
+      job.request_id,
+      job.phone,
+      job.network,
+      job.face_value,
+    );
+    const outcome = classify(
+      job,
+      result.http,
+      result.raw,
+      false,
+      result.status,
+    );
+    if (
+      outcome.reason === 'provider_unconfirmed' &&
+      result.status === 'pending' &&
+      result.http < 400
+    )
+      outcome.reason = 'provider_processing';
+    return { ...outcome, http: result.http };
   } catch (e) {
-    const before = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED'].includes(e.code);
+    if (!history && e.httpStatus)
+      return { ...classify(job, e.httpStatus, e.body), http: e.httpStatus };
+    const before = [
+      'ENOTFOUND',
+      'EAI_AGAIN',
+      'ECONNREFUSED',
+      'NOT_CONFIGURED',
+    ].includes(e.code);
     return {
       kind: !history && before ? 'retry' : 'pending',
-      reason: before ? 'connection_not_established' : 'connection_unconfirmed',
+      reason: before
+        ? 'connection_not_established'
+        : e.type === 'request-timeout' || e.code === 'ETIMEDOUT'
+          ? 'provider_timeout'
+          : 'connection_unconfirmed',
     };
   }
 }
@@ -298,7 +265,7 @@ module.exports = function ({ pool, transaction, one, must, move }) {
       const list = routes(row.face_value);
       if (
         check &&
-        (row.channel !== 'fast' || row.checks >= 6 || !list.includes('fast'))
+        (row.channel !== 'fast' || row.checks >= 6 || !canCheckFast())
       ) {
         await c.query(
           `UPDATE cafe_ops.gift_air_queue_v5 SET state='held',changed=now(),reason=CASE WHEN state='sending' THEN 'interrupted_after_dispatch' ELSE reason END WHERE entry_id=$1`,
@@ -347,7 +314,7 @@ module.exports = function ({ pool, transaction, one, must, move }) {
       at: new Date().toISOString(),
       ...outcome,
     };
-    await transaction(pool, async (c) => {
+    const saved = await transaction(pool, async (c) => {
       const current = await one(
         c,
         `SELECT q.entry_id FROM cafe_ops.gift_air_queue_v5 q JOIN cafe_ops.gift_claims_v4 j USING(entry_id) WHERE q.entry_id=$1 AND q.state=$2 AND attempts=$3 AND checks=$4 AND j.stage='sending' FOR UPDATE OF q,j`,
@@ -383,7 +350,11 @@ module.exports = function ({ pool, transaction, one, must, move }) {
         );
         next = 'returned';
       } else if (next === 'retry') {
-        delay = attempts === 1 ? 5 : 30;
+        delay = routes(job.face_value).some((k) => k !== channel)
+          ? 0
+          : attempts === 1
+            ? 5
+            : 30;
       } else if (channel === 'fast' && checks < 6) {
         next = 'pending';
         delay = [15, 30, 60, 120, 300, 600][checks];
@@ -392,6 +363,11 @@ module.exports = function ({ pool, transaction, one, must, move }) {
         `UPDATE cafe_ops.gift_air_queue_v5 SET state=$2,reason=$3,events=events||$4::jsonb,changed=now(),due=now()+$5::int*interval '1 second' WHERE entry_id=$1`,
         [id, next, outcome.reason, JSON.stringify([event]), delay],
       );
+      return {
+        air_state: next,
+        reason: outcome.reason,
+        again: next === 'retry' && !delay,
+      };
     });
     console.log(
       '[Gift airtime]',
@@ -403,14 +379,19 @@ module.exports = function ({ pool, transaction, one, must, move }) {
       outcome.reason,
       outcome.http || '',
     );
+    return saved;
   }
   const active = new Set();
   async function run(id) {
     if (active.has(id) || active.size >= 6) return;
     active.add(id);
     try {
-      const job = await take(id);
-      if (job) await finish(job, await send(job, job.check));
+      for (let i = 0; i < 3; i++) {
+        const job = await take(id);
+        if (!job) return;
+        const saved = await finish(job, await send(job, job.check));
+        if (!saved?.again) return saved;
+      }
     } catch (e) {
       console.error(
         '[Gift airtime] Queue operation failed',
@@ -418,6 +399,27 @@ module.exports = function ({ pool, transaction, one, must, move }) {
       );
     } finally {
       active.delete(id);
+    }
+  }
+  async function submit(id) {
+    const deadline = Date.now() + 50000;
+    const saved = await run(id);
+    if (saved) return saved;
+    // A recovery scanner or another instance may already own this row. Read only.
+    for (;;) {
+      const row = await one(
+        pool,
+        'SELECT state AS air_state,reason FROM cafe_ops.gift_air_queue_v5 WHERE entry_id=$1',
+        [id],
+      );
+      if (
+        !row ||
+        !['queued', 'sending'].includes(row.air_state) ||
+        row.reason === 'delivery_suspended' ||
+        Date.now() >= deadline
+      )
+        return row;
+      await new Promise((resolve) => setTimeout(resolve, 750));
     }
   }
   let scanning = false;
@@ -436,5 +438,5 @@ module.exports = function ({ pool, transaction, one, must, move }) {
     }
   }
   setInterval(sweep, 5000).unref();
-  return { provider, enqueue, run, channels: () => routes(100), sweep };
+  return { provider, enqueue, run, submit, channels: () => routes(100), sweep };
 };

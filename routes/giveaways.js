@@ -140,7 +140,43 @@ const phoneOf = (u) =>
     .replace(/\s/g, '')
     .replace(/^\+?234/, '0');
 const mask = (phone) => '•••• ' + phone.slice(-4);
+function providerLabel(reason) {
+  return (
+    {
+      provider_processing: 'Provider pending',
+      provider_timeout: 'Provider timed out',
+      connection_unconfirmed: 'Connection interrupted',
+      interrupted_after_dispatch: 'Connection interrupted',
+      unreadable_response: 'Unreadable provider reply',
+      conflicting_response: 'Conflicting provider reply',
+      different_reference: 'Receipt mismatch',
+      different_phone: 'Receipt mismatch',
+      different_amount: 'Receipt mismatch',
+      different_network: 'Receipt mismatch',
+      delivery_suspended: 'Delivery paused',
+    }[reason] || 'No final provider result'
+  );
+}
+async function claimResult(funds, job) {
+  if (!job) return { requested: true };
+  const row = await funds.start(job);
+  const status = !row
+    ? 'Status unavailable'
+    : entryStatus({ ...row, state: 'checking' }, {});
+  return { requested: true, status, delivered: status === 'Delivered' };
+}
 function entryStatus(e, g) {
+  if (e.air_state === 'delivered' || e.stage === 'delivered')
+    return 'Delivered';
+  if (e.air_state === 'returned' || e.stage === 'returned')
+    return 'Returned to host';
+  if (
+    e.air_state === 'held' ||
+    (e.stage === 'sending' && !e.air_state && e.reason)
+  )
+    return providerLabel(e.reason);
+  if (e.air_state === 'queued' && e.reason === 'delivery_suspended')
+    return 'Delivery paused';
   if (e.state === 'delivered') return 'Delivered';
   if (e.state === 'failed') return 'Returned to host';
   if (e.air_state)
@@ -151,7 +187,6 @@ function entryStatus(e, g) {
         sending: 'Sending airtime',
         pending: 'Checking delivery',
         checking: 'Checking delivery',
-        held: 'Awaiting confirmation',
       }[e.air_state] || 'Processing'
     );
   if (e.stage === 'review') return 'Under review';
@@ -185,6 +220,7 @@ module.exports = function (
     app,
     pool,
     air,
+    data,
     nets,
     one,
     must,
@@ -300,8 +336,7 @@ module.exports = function (
           );
           return funds.claim(c, req, g, receipt, phone, index);
         });
-        funds.start(job);
-        return res.json({ success: true });
+        return res.json({ success: true, data: await claimResult(funds, job) });
       }
       const g = await readGift(pool, code);
       must(
@@ -324,7 +359,7 @@ module.exports = function (
       const mine = receipt
         ? await one(
             pool,
-            `SELECT e.phone,e.evidence,e.state,j.stage,q.state AS air_state,
+            `SELECT e.phone,e.evidence,e.state,j.stage,q.state AS air_state,coalesce(q.reason,j.evidence) AS reason,
         CASE WHEN e.state='checking' AND (j.stage IS NULL OR j.stage='manual') THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$3 AND t.request_id=coalesce(j.request_id,e.id) ORDER BY t.id DESC LIMIT 1) END AS ledger
         FROM cafe_ops.entries e LEFT JOIN cafe_ops.gift_claims_v4 j ON j.entry_id=e.id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=e.id WHERE e.code=$1 AND e.id=$2 AND e.participant_uid IS NULL`,
             [code, receipt, g.uid],
@@ -527,7 +562,7 @@ module.exports = function (
     const owner = g.uid === uid;
     const u = await account(pool, uid);
     const { rows } = await pool.query(
-      `SELECT e.id,e.phone,e.participant_uid,e.evidence,e.state,e.updated_at,j.stage,j.request_id,q.state AS air_state,
+      `SELECT e.id,e.phone,e.participant_uid,e.evidence,e.state,e.updated_at,j.stage,j.request_id,q.state AS air_state,coalesce(q.reason,j.evidence) AS reason,
     CASE WHEN e.state='checking' AND (j.stage IS NULL OR j.stage='manual') THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$2 AND t.request_id=coalesce(j.request_id,e.id) ORDER BY t.id DESC LIMIT 1) END AS ledger
     FROM cafe_ops.entries e LEFT JOIN cafe_ops.gift_claims_v4 j ON j.entry_id=e.id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=e.id WHERE e.code=$1 ORDER BY e.updated_at DESC`,
       [code, g.uid],
@@ -623,8 +658,7 @@ module.exports = function (
       );
       return funds.claim(c, req, g, entryId, phone, i);
     });
-    funds.start(job);
-    return { requested: true };
+    return claimResult(funds, job);
   });
   route('post', '/manage/:code', async ({ uid, b, code }) => {
     await account(pool, uid);

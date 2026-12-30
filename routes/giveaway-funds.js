@@ -47,24 +47,11 @@ function tag(req, code) {
     : null;
 }
 const auto = (g) => g?.item?.delivery === 'automatic';
-function confirmed(raw) {
-  const values = [raw?.status, raw?.data?.status]
-    .filter((x) => x != null)
-    .map((x) => String(x).toLowerCase().trim());
-  return (
-    raw?.success !== false &&
-    ![102, 202].includes(Number(raw?.code)) &&
-    !(Number(raw?.code) >= 400) &&
-    values.length > 0 &&
-    values.every((s) =>
-      ['success', 'successful', 'completed', 'delivered'].includes(s),
-    )
-  );
-}
 module.exports = function ({
   app,
   pool,
   air,
+  data,
   nets,
   one,
   must,
@@ -206,47 +193,124 @@ module.exports = function ({
     return auto(g) ? { id, ref, provider, p, phone } : null;
   }
   // Transaction already committed. Never repeat an uncertain provider call.
-  async function dispatch(job) {
-    if (!job) return;
-    const { id, ref, provider, p, phone } = job;
-    let timer,
-      ok = false;
-    try {
-      const result = await Promise.race([
-        getProvider(provider).buyData({
-          network: mapNetwork(provider, nets[p.network]),
-          phone,
-          data_plan: p.providerCode,
-          request_id: ref,
-          bypass: false,
-        }),
-        new Promise((_, reject) => {
-          timer = setTimeout(() => reject(Error('timeout')), 30000);
-        }),
-      ]);
-      ok = confirmed(result);
-    } catch {
-    } finally {
-      clearTimeout(timer);
-    }
-    await transaction(pool, async (c) => {
-      const r = await c.query(
-        `UPDATE cafe_ops.gift_claims_v4 SET stage=$2,resolved_at=CASE WHEN $2='delivered' THEN now() END WHERE entry_id=$1 AND stage='sending'`,
-        [id, ok ? 'delivered' : 'review'],
+  async function dispatchData({ id, ref, provider, p, phone }) {
+    const result = await data.sendFunded({
+      providerName: provider,
+      netId: nets[p.network],
+      phone,
+      providerPlanCode: p.providerCode,
+      request_id: ref,
+    });
+    const { finalStatus, timedOut, providerJson: raw, httpStatus } = result;
+    const states = [raw?.status, raw?.data?.status]
+      .filter((x) => x != null)
+      .map((x) => String(x).trim().toLowerCase());
+    const text = [raw?.message, raw?.msg, raw?.data?.message]
+      .join(' ')
+      .toLowerCase();
+    const matches = [
+      raw?.request_id,
+      raw?.['request-id'],
+      raw?.data?.request_id,
+      raw?.data?.['request-id'],
+    ].every((x) => x == null || x === ref);
+    const ambiguous =
+      !matches ||
+      timedOut ||
+      [102, 202, 408, 409, 429].includes(Number(raw?.code)) ||
+      /pending|processing|queued|in progress|duplicate|already|timeout|timed out|unknown/.test(
+        [...states, text].join(' '),
       );
-      if (ok && r.rowCount)
-        await c.query(
-          `UPDATE cafe_ops.entries SET state='delivered',updated_at=now() WHERE id=$1 AND state='checking'`,
-          [id],
+    const success =
+      finalStatus === 'SUCCESS' &&
+      !ambiguous &&
+      raw?.success !== false &&
+      raw?.data?.success !== false &&
+      !raw?.error &&
+      !raw?.data?.error &&
+      states.every((x) =>
+        [
+          'success',
+          'successful',
+          'completed',
+          'approved',
+          'delivered',
+          'done',
+          'ok',
+        ].includes(x),
+      ) &&
+      !/\b(not|unsuccessful|invalid|failed|error|rejected|refunded|insufficient)\b/.test(
+        text,
+      );
+    const failed =
+      finalStatus === 'FAILED' &&
+      !ambiguous &&
+      states.length > 0 &&
+      states.every((x) =>
+        ['failed', 'rejected', 'declined', 'refunded'].includes(x),
+      ) &&
+      raw?.success !== true &&
+      raw?.data?.success !== true &&
+      !/success|delivered|completed/.test(text);
+    const reason = success
+      ? 'provider_success'
+      : failed
+        ? 'confirmed_not_delivered'
+        : timedOut
+          ? 'provider_timeout'
+          : matches &&
+              (states.some((x) =>
+                ['processing', 'pending', 'queued'].includes(x),
+              ) ||
+                Number(raw?.code) === 202)
+            ? 'provider_processing'
+            : !raw
+              ? 'connection_unconfirmed'
+              : 'unrecognised_result';
+    console.log('[Gift data]', reason, httpStatus || '');
+    return transaction(pool, async (c) => {
+      const locked = await one(
+        c,
+        `SELECT code,kobo FROM cafe_ops.gift_claims_v4 WHERE entry_id=$1 AND stage='sending' FOR UPDATE`,
+        [id],
+      );
+      if (!locked) return null;
+      let back = null;
+      if (failed) {
+        const r = await one(
+          c,
+          'UPDATE cafe_ops.gift_reserves_v4 SET allocated=allocated-$2,returned=returned+$2 WHERE code=$1 AND allocated>=$2 RETURNING host_uid',
+          [locked.code, locked.kobo],
         );
+        must(r, 'Reserve mismatch.');
+        back = await move(c, r.host_uid, locked.kobo);
+      }
+      const stage = success ? 'delivered' : failed ? 'returned' : 'sending';
+      await c.query(
+        `UPDATE cafe_ops.gift_claims_v4 SET stage=$2,return_ref=$3,evidence=$4,resolved_at=CASE WHEN $2<>'sending' THEN now() END WHERE entry_id=$1`,
+        [id, stage, back, reason],
+      );
+      if (success || failed)
+        await c.query(
+          `UPDATE cafe_ops.entries SET state=$2,updated_at=now() WHERE id=$1`,
+          [id, success ? 'delivered' : 'failed'],
+        );
+      return { stage, reason };
     });
   }
-  function start(job) {
-    if (job?.p?.kind === 'airtime') return void airtimeQueue.run(job.id);
-    if (job)
-      dispatch(job).catch(() =>
-        console.error('[Giveaway] Unconfirmed dispatch; review required.'),
+  async function start(job) {
+    if (!job) return null;
+    try {
+      return job.p.kind === 'airtime'
+        ? await airtimeQueue.submit(job.id)
+        : await dispatchData(job);
+    } catch (e) {
+      console.error(
+        '[Gift result] Could not persist status',
+        e.code || 'unknown',
       );
+      return null;
+    }
   }
   // Call only with gift row locked. Allocated amounts include pending provider work.
   async function close(c, g) {
@@ -322,11 +386,9 @@ module.exports = function ({
         /^[A-Z0-9_]{3,30}$/.test(code) ? code : 'UNKNOWN',
         hint,
       );
-      res
-        .status(503)
-        .json({
-          message: `Giveaway settings unavailable. Support reference: ${trace}`,
-        });
+      res.status(503).json({
+        message: `Giveaway settings unavailable. Support reference: ${trace}`,
+      });
     }
   });
   // Same server pool as the failing route. No writes and no customer data.
@@ -347,7 +409,7 @@ module.exports = function ({
         'SELECT id,code,phone,state,participant_uid,evidence,updated_at FROM cafe_ops.entries LIMIT 0',
     };
     const report = {
-      version: '05',
+      version: '06',
       airtimeRoutes: airtimeQueue.channels(),
       tables: {},
     };
@@ -384,7 +446,7 @@ module.exports = function ({
   app.get(admin, requireAdmin, async (_, res) => {
     try {
       const list = await pool.query(
-        `SELECT j.request_id,j.provider,j.kobo,coalesce(q.state,j.stage) AS stage,j.created_at,q.reason,q.attempts,q.channel,
+        `SELECT j.request_id,j.provider,j.kobo,coalesce(q.state,j.stage) AS stage,j.created_at,coalesce(q.reason,CASE WHEN j.evidence IN ('provider_timeout','provider_processing','connection_unconfirmed','unrecognised_result') THEN j.evidence END) AS reason,q.attempts,q.channel,
         ((q.state IS NULL OR q.state='held') AND coalesce(q.changed,j.created_at)<now()-interval '10 minutes') AS ready
         FROM cafe_ops.gift_claims_v4 j LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id
         WHERE j.stage IN ('sending','review') ORDER BY j.created_at LIMIT 100`,

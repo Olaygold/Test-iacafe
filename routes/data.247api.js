@@ -306,85 +306,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     // ══════════════════════════════════════════════════════
     //  PHASE 2: Call Provider with Timeout Protection
     // ══════════════════════════════════════════════════════
-    let providerJson = null;
-    let httpStatus   = 0;
-    let providerMsg  = 'OK';
-    let finalStatus  = 'PROCESSING';
-
-    try {
-      const provider = getProvider(providerName);
-
-      if (!provider) {
-        throw new Error(`Provider "${providerName}" not in registry`);
-      }
-      if (!isProviderConfigured(providerName)) {
-        throw new Error(`Provider "${providerName}" API key not configured`);
-      }
-
-      const providerNetworkId = mapNetwork(providerName, netId);
-
-      // Race provider call against timeout
-      let timer;
-      const timeoutPromise = new Promise((_, reject) => {
-        timer = setTimeout(() => {
-          const err        = new Error(
-            `Provider took longer than ${Math.round(DATA_TIMEOUT_MS / 1000)}s to respond. ` +
-            `Order will be verified manually.`
-          );
-          err.isTimeout    = true;
-          err.isUpstream   = true;
-          err.shouldRefund = false;
-          err.code         = 'ETIMEDOUT';
-          reject(err);
-        }, DATA_TIMEOUT_MS);
-      });
-
-      try {
-        providerJson = await Promise.race([
-          provider.buyData({
-            network   : providerNetworkId,
-            phone     : phone,
-            data_plan : providerPlanCode,
-            request_id: request_id,
-            bypass    : bypass
-          }),
-          timeoutPromise
-        ]);
-      } finally {
-        clearTimeout(timer);
-      }
-
-      httpStatus  = 200;
-      providerMsg =
-        providerJson?.message ||
-        providerJson?.msg     ||
-        providerJson?.status  ||
-        'OK';
-      finalStatus = classifyResponse(providerJson, httpStatus);
-
-    } catch (e) {
-      httpStatus  = Number(e?.status || e?.statusCode || 0);
-      providerMsg = e?.message || 'Provider error';
-
-      // Timeout — NEVER fail or refund on timeout
-      if (isTimeoutError(e, providerMsg)) {
-        console.warn(
-          `[Data 247] TIMEOUT | request_id=${request_id} | ` +
-          `provider=${providerName} | txId=${txId}`
-        );
-        finalStatus = 'PROCESSING';
-        providerMsg =
-          `Provider took longer than ${Math.round(DATA_TIMEOUT_MS / 1000)}s to respond. ` +
-          `Order will be verified manually.`;
-      } else {
-        // Normal error — 4xx = FAILED, everything else = PROCESSING
-        finalStatus = (httpStatus >= 400 && httpStatus < 500) ? 'FAILED' : 'PROCESSING';
-        console.error(
-          `[Data 247] Provider error | request_id=${request_id} | ` +
-          `provider=${providerName} | http=${httpStatus} | msg="${providerMsg}"`
-        );
-      }
-    }
+    const {providerJson,httpStatus,providerMsg,finalStatus} = await purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId});
 
     // ══════════════════════════════════════════════════════
     //  PHASE 3: Finalize Transaction
@@ -645,5 +567,93 @@ console.log(
   `[Data 247] Watchdog started — checking every ${DATA_MIN_RETRY_GAP_MS / 1000}s`
 );
 
+// Share the exact provider call, mapping, timeout and classifier. No wallet work here.
+async function purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId,funded=false}){
+    let timedOut=false;
+    let providerJson = null;
+    let httpStatus   = 0;
+    let providerMsg  = 'OK';
+    let finalStatus  = 'PROCESSING';
+
+    try {
+      const provider = getProvider(providerName);
+
+      if (!provider) {
+        throw new Error(`Provider "${providerName}" not in registry`);
+      }
+      if (!isProviderConfigured(providerName)) {
+        throw new Error(`Provider "${providerName}" API key not configured`);
+      }
+
+      const providerNetworkId = mapNetwork(providerName, netId);
+
+      // Race provider call against timeout
+      let timer;
+      const timeoutPromise = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const err        = new Error(
+            `Provider took longer than ${Math.round(DATA_TIMEOUT_MS / 1000)}s to respond. ` +
+            `Order will be verified manually.`
+          );
+          err.isTimeout    = true;
+          err.isUpstream   = true;
+          err.shouldRefund = false;
+          err.code         = 'ETIMEDOUT';
+          reject(err);
+        }, DATA_TIMEOUT_MS);
+      });
+
+      try {
+        providerJson = await Promise.race([
+          provider.buyData({
+            network   : providerNetworkId,
+            phone     : phone,
+            data_plan : providerPlanCode,
+            request_id: request_id,
+            bypass    : bypass
+          }),
+          timeoutPromise
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+
+      httpStatus  = 200;
+      providerMsg =
+        providerJson?.message ||
+        providerJson?.msg     ||
+        providerJson?.status  ||
+        'OK';
+      finalStatus = classifyResponse(providerJson, httpStatus);
+
+    } catch (e) {
+      httpStatus  = Number(e?.status || e?.statusCode || 0);
+      providerMsg = e?.message || 'Provider error';
+
+      // Timeout — NEVER fail or refund on timeout
+      if (isTimeoutError(e, providerMsg)) {
+        timedOut=true;
+        if(!funded)console.warn(
+          `[Data 247] TIMEOUT | request_id=${request_id} | ` +
+          `provider=${providerName} | txId=${txId}`
+        );
+        finalStatus = 'PROCESSING';
+        providerMsg =
+          `Provider took longer than ${Math.round(DATA_TIMEOUT_MS / 1000)}s to respond. ` +
+          `Order will be verified manually.`;
+      } else {
+        // Normal error — 4xx = FAILED, everything else = PROCESSING
+        finalStatus = (httpStatus >= 400 && httpStatus < 500) ? 'FAILED' : 'PROCESSING';
+        if(!funded)console.error(
+          `[Data 247] Provider error | request_id=${request_id} | ` +
+          `provider=${providerName} | http=${httpStatus} | msg="${providerMsg}"`
+        );
+      }
+    }
+
+  return {providerJson,httpStatus,providerMsg,finalStatus,timedOut};
+}
+router.sendFunded = ({providerName,netId,phone,providerPlanCode,request_id})=>
+  purchaseDataPhase({providerName,netId,phone:toProviderPhone(phone),providerPlanCode,request_id,bypass:false,funded:true});
 router.giftGuardV2 = true;
 module.exports = router;
