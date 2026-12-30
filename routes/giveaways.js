@@ -88,22 +88,18 @@ async function prices(db, raw) {
         [row.name, row.data_type, row.validity].filter(Boolean).join(' · ');
       p.price = Math.round(Number(row.user_price) * 100);
     } else {
-      const amak =
-        (process.env.AIRTIME_DEFAULT_PROVIDER || 'amaksub')
-          .trim()
-          .toLowerCase() === 'amaksub';
+      const airtime = require('./airtime');
       must(
         r.kind === 'airtime' &&
           Number.isSafeInteger(r.amount) &&
-          r.amount >= (!amak && r.network === 'mtn' ? 10 : 50) &&
+          r.amount >= airtime.minAmountFor(r.network) &&
           r.amount <= 50000,
         'Invalid airtime amount.',
       );
       p.amount = r.amount;
       p.title = prefix + '₦' + p.amount + ' airtime';
       p.price = Math.round(
-        (p.amount - Number((p.amount * (amak ? 0.025 : 0.02)).toFixed(2))) *
-          100,
+        airtime.purchasePrice(p.amount).amount_charged * 100,
       );
     }
     must(
@@ -151,7 +147,8 @@ function providerLabel(reason) {
       conflicting_response: 'Conflicting provider reply',
       different_reference: 'Receipt mismatch',
       different_phone: 'Receipt mismatch',
-      different_amount: 'Receipt mismatch',
+      different_amount: 'Amount mismatch',
+      http_404_unresolved: 'Provider returned HTTP 404',
       different_network: 'Receipt mismatch',
       delivery_suspended: 'Delivery paused',
     }[reason] || 'No final provider result'

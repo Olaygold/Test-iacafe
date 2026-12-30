@@ -4,7 +4,6 @@ const path = require('node:path');
 const {
   getProvider,
   isProviderConfigured,
-  mapNetwork,
 } = require('../API/utils/provider_registry');
 const key = 'ia_gift_browser';
 function reference(uid) {
@@ -194,7 +193,9 @@ module.exports = function ({
   }
   // Transaction already committed. Never repeat an uncertain provider call.
   async function dispatchData({ id, ref, provider, p, phone }) {
-    const result = await data.sendFunded({
+    const result = await data.purchaseDataPhase({
+      funded: true,
+      bypass: false,
       providerName: provider,
       netId: nets[p.network],
       phone,
@@ -409,8 +410,9 @@ module.exports = function ({
         'SELECT id,code,phone,state,participant_uid,evidence,updated_at FROM cafe_ops.entries LIMIT 0',
     };
     const report = {
-      version: '06',
+      version: '08',
       airtimeRoutes: airtimeQueue.channels(),
+      airtimeRoutes50: airtimeQueue.channels(50),
       tables: {},
     };
     for (const [key, sql] of Object.entries(tests)) {
@@ -446,7 +448,7 @@ module.exports = function ({
   app.get(admin, requireAdmin, async (_, res) => {
     try {
       const list = await pool.query(
-        `SELECT j.request_id,j.provider,j.kobo,coalesce(q.state,j.stage) AS stage,j.created_at,coalesce(q.reason,CASE WHEN j.evidence IN ('provider_timeout','provider_processing','connection_unconfirmed','unrecognised_result') THEN j.evidence END) AS reason,q.attempts,q.channel,
+        `SELECT j.request_id,j.provider,j.kobo,coalesce(q.state,j.stage) AS stage,j.created_at,coalesce(q.reason,CASE WHEN j.evidence IN ('provider_timeout','provider_processing','connection_unconfirmed','unrecognised_result') THEN j.evidence END) AS reason,q.attempts,q.channel,q.face_value,q.events -> (-1) ->>'http' AS http,q.events -> (-1) ->'signals' AS signals,q.events -> (-1) ->'amountKobo' AS amount_kobo,q.events -> (-1) ->'faceKobo' AS face_kobo,
         ((q.state IS NULL OR q.state='held') AND coalesce(q.changed,j.created_at)<now()-interval '10 minutes') AS ready
         FROM cafe_ops.gift_claims_v4 j LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id
         WHERE j.stage IN ('sending','review') ORDER BY j.created_at LIMIT 100`,
@@ -455,6 +457,7 @@ module.exports = function ({
         ...cfg(await policy(pool)),
         list: list.rows,
         airtimeRoutes: airtimeQueue.channels(),
+        airtimeRoutes50: airtimeQueue.channels(50),
       });
     } catch {
       res

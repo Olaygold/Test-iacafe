@@ -55,7 +55,9 @@
     try {
       const s = await request();
       $('airConfig').textContent =
-        'Configured airtime routes (₦100): ' +
+        '₦50 routes: ' +
+        (s.airtimeRoutes50?.join(' → ') || 'None') +
+        ' · ₦100 routes: ' +
         (s.airtimeRoutes?.join(' → ') || 'None — verify server settings') +
         '. Configuration is not a live provider check.';
       $('forceDevice').value = String(+s.forceDevice);
@@ -75,7 +77,30 @@
           group('a-field', make('label', '', 'Request ID'), ref),
           summary([
             ['Provider', j.provider],
-            ['Amount', money(j.kobo / 100)],
+            ['Reserved cost', money(j.kobo / 100)],
+            ...(j.face_value
+              ? [
+                  ['Airtime requested', money(j.face_value)],
+                  ['HTTP', j.http || 'Not recorded'],
+                  ['Reply status', j.signals?.join(' / ') || 'Not recorded'],
+                  [
+                    'Reply amount',
+                    j.amount_kobo
+                      ?.map((k) =>
+                        k == null ? 'Unrecognised' : money(k / 100),
+                      )
+                      .join(' / ') || 'Not recorded',
+                  ],
+                  [
+                    'Reply face value',
+                    j.face_kobo
+                      ?.map((k) =>
+                        k == null ? 'Unrecognised' : money(k / 100),
+                      )
+                      .join(' / ') || 'Not recorded',
+                  ],
+                ]
+              : []),
             ['State', j.stage],
             ['Route', j.channel],
             ['Attempts', j.attempts],

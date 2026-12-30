@@ -586,6 +586,7 @@ async function purchaseDataPhase({providerName,netId,phone,providerPlanCode,requ
       }
 
       const providerNetworkId = mapNetwork(providerName, netId);
+      phone = toProviderPhone(phone);
 
       // Race provider call against timeout
       let timer;
@@ -653,7 +654,6 @@ async function purchaseDataPhase({providerName,netId,phone,providerPlanCode,requ
 
   return {providerJson,httpStatus,providerMsg,finalStatus,timedOut};
 }
-router.sendFunded = ({providerName,netId,phone,providerPlanCode,request_id})=>
-  purchaseDataPhase({providerName,netId,phone:toProviderPhone(phone),providerPlanCode,request_id,bypass:false,funded:true});
+router.purchaseDataPhase = purchaseDataPhase;
 router.giftGuardV2 = true;
 module.exports = router;

@@ -296,92 +296,56 @@ function purchaseChain(request_id, phone, service_id, amount, funded) {
   ];
 
  }
-async function callWithFallback(request_id, phone, service_id, amount) {
-  const chain = purchaseChain(request_id, phone, service_id, amount);
-  const errors         = [];
-  const triedProviders = [];
-
-  for (let i = 0; i < chain.length; i++) {
-    const { name, call, credKey } = chain[i];
-
-    if (!String(process.env[credKey] || '').trim()) {
-      console.warn(`[Fallback] Skipping ${name} — credentials not configured`);
-      errors.push({ provider: name, reason: 'credentials not configured', safe: true });
-      continue;
+// Shared purchase phase for customer checkout and prepaid giveaways. Only a
+// server-side caller can supply the journal. Never derive it from req.body.
+function configuredChain(request_id,phone,service_id,amount,funded){
+  return purchaseChain(request_id,phone,service_id,amount,funded).filter(({name,credKey})=>{
+    if(DEFAULT_PROVIDER!=='amaksub' && name!==selectProvider(amount)) return false;
+    if(!String(process.env[credKey]||'').trim())return false;
+    if(funded && name===PROVIDERS.AMAKSUB){
+      try {const u=new URL(process.env.AMAKSUB_BASE);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash;}catch{return false;}
     }
-
+    return true;
+  });
+}
+function purchasePrice(amount){
+  const discount=Number((amount*getDiscountFactor()).toFixed(2));
+  return {discount,amount_charged:Number((amount-discount).toFixed(2))};
+}
+async function purchaseAirtimePhase(request_id, phone, service_id, amount, journal) {
+  const chain=configuredChain(request_id,normalizePhone(phone),service_id,amount,!!journal);
+  const errors=[],triedProviders=[];
+  const reply=(result,stoppedReason)=>({result,triedProviders,errors,stoppedReason});
+  const single=DEFAULT_PROVIDER!=='amaksub';
+  if(!chain.length){if(single||journal)throw Object.assign(Error('Provider unavailable'),{code:'NOT_CONFIGURED'});return reply(null,'all_failed');}
+  // A recovered attempt resumes at its committed provider, not the first one.
+  const start=journal?chain.findIndex(r=>r.name===journal.provider):0;
+  if(start<0)throw Object.assign(Error('Provider unavailable'),{code:'NOT_CONFIGURED'});
+  for(let i=start;i<chain.length;i++){
+    const {name,call}=chain[i];
+    if(journal && i>start && !await journal.reserveNext(name))return reply(null,'owner_changed');
     triedProviders.push(name);
-    console.log(`[Fallback] Trying ${i + 1}/${chain.length}: ${name}`);
-
-    if (i > 0 && await alreadySucceeded(request_id)) {
-      console.log(`[Fallback] ✅ Transaction already succeeded via webhook — stopping chain`);
-      return {
-        result: {
-          status  : 'success',
-          provider: name,
-          message : 'Resolved via webhook',
-          order_id: request_id,
-          data    : {}
-        },
-        triedProviders,
-        errors,
-        stoppedReason: 'webhook_resolved'
-      };
+    if(!journal&&!single&&i>0&&await alreadySucceeded(request_id)){
+      return reply({status:'success',provider:name,message:'Resolved via webhook',order_id:request_id,data:{}},'webhook_resolved');
     }
-
-    try {
-      const result = await call();
-
-      await logProviderAttempt(request_id, name, result.status, result.message, result.raw);
-
-      if (result.status === 'success') {
-        console.log(`[Fallback] ✅ Success: ${name}`);
-        return { result, triedProviders, errors, stoppedReason: 'success' };
-      }
-
-      if (result.status === 'pending') {
-        console.log(`[Fallback] ⏳ Pending: ${name} — stopping, waiting for webhook`);
-        return { result, triedProviders, errors, stoppedReason: 'pending' };
-      }
-
-      console.warn(`[Fallback] ❌ Clear fail: ${name} — ${result.message}`);
-      errors.push({ provider: name, reason: result.message, safe: true });
-
-    } catch (e) {
-      await logProviderAttempt(request_id, name, 'error', e.message, e.body || null);
-
-      if (e.isSafe === true || SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus)) {
-        console.warn(`[Fallback] ❌ Safe error ${name} (HTTP ${e.httpStatus}) — trying next`);
-        errors.push({ provider: name, reason: e.message, httpStatus: e.httpStatus, safe: true });
-        continue;
-      }
-
-      console.error(`[Fallback] ⚠️  AMBIGUOUS error: ${name} (${e.message}) — STOPPING chain`);
-      errors.push({
-        provider  : name,
-        reason    : e.message,
-        httpStatus: e.httpStatus,
-        safe      : false,
-        ambiguous : true
-      });
-
-      return {
-        result: {
-          status   : 'pending',
-          provider : name,
-          message  : `${name} returned ambiguous response — awaiting confirmation`,
-          order_id : request_id,
-          data     : {},
-          ambiguous: true
-        },
-        triedProviders,
-        errors,
-        stoppedReason: 'ambiguous'
-      };
+    let result,error;
+    try{result=await call();}catch(e){error=e;}
+    if(!journal && single){if(error)throw error;return reply(result,result.status);}
+    if(!journal)await logProviderAttempt(request_id,name,error?'error':result.status,error?error.message:result.message,error?error.body||null:result.raw);
+    // A failure to persist a result must never be mistaken for a failed purchase.
+    const disposition=journal?await journal.record(name,result,error):null;
+    if(journal && !disposition)return reply(null,'owner_changed');
+    if(error){
+      const safe=error.isSafe===true||SAFE_FALLBACK_HTTP_CODES.has(error.httpStatus)||['ENOTFOUND','EAI_AGAIN','ECONNREFUSED'].includes(error.code)&&!!journal;
+      errors.push({provider:name,reason:error.message,httpStatus:error.httpStatus,safe,ambiguous:!safe});
+      if(safe&&(!journal||disposition.again))continue;
+      return reply({status:'pending',provider:name,message:'Provider did not confirm delivery',order_id:request_id,data:{},ambiguous:true},'ambiguous');
     }
+    if(result.status==='success'||result.status==='pending')return reply(result,result.status);
+    errors.push({provider:name,reason:result.message,safe:true});
+    if(journal&&!disposition.again)return reply(result,'recorded');
   }
-
-  return { result: null, triedProviders, errors, stoppedReason: 'all_failed' };
+  return reply(null,'all_failed');
 }
 
 // ─── Config endpoint ──────────────────────────────────────────────────────────
@@ -462,9 +426,7 @@ router.post('/', auth, async (req, res) => {
 
     // ── Pricing ───────────────────────────────────────────────────────────
     const primaryProvider = selectProvider(amount);
-    const discountFactor  = getDiscountFactor();
-    const discount        = Number((amount * discountFactor).toFixed(2));
-    const amount_charged  = Number((amount - discount).toFixed(2));
+    const {discount,amount_charged}=purchasePrice(amount);
 
     if (DEFAULT_PROVIDER !== 'amaksub') {
       if (!String(process.env[primaryProvider === PROVIDERS.VTU1 ? 'VTU_TOKEN' : 'A247_API_KEY'] || '').trim()) {
@@ -564,7 +526,7 @@ router.post('/', auth, async (req, res) => {
     // ══════════════════════════════════════════════════════════════════════
     if (DEFAULT_PROVIDER === 'amaksub') {
       const { result, triedProviders, errors, stoppedReason } =
-        await callWithFallback(request_id, phone, service_id, amount);
+        await purchaseAirtimePhase(request_id, phone, service_id, amount);
 
       const actualProvider =
         result?.provider ||
@@ -681,11 +643,7 @@ router.post('/', auth, async (req, res) => {
     // ══════════════════════════════════════════════════════════════════════
     let apiResult;
     try {
-      if (primaryProvider === PROVIDERS.VTU1) {
-        apiResult = await callVtu1Api(request_id, phone, service_id, amount);
-      } else {
-        apiResult = await callVtu2Api(request_id, phone, service_id, amount);
-      }
+      apiResult=(await purchaseAirtimePhase(request_id,phone,service_id,amount)).result;
     } catch (err) {
       console.error(`[${primaryProvider}] Failed:`, err.message);
       await safeRefund(`Provider error: ${err.message}`, { error: err.message });
@@ -877,22 +835,10 @@ router.post('/webhook', express.json(), async (req, res) => {
 //   attempted_at TIMESTAMPTZ DEFAULT NOW()
 // );
 
-// Provider-only phase: never run the ordinary customer debit/refund a second time.
-function fundedChain(amount,ref,phone,network) {
-  return purchaseChain(ref,phone,network,amount,true).filter(({name,credKey})=>{
-    if(DEFAULT_PROVIDER!=='amaksub' && name!==selectProvider(amount)) return false;
-    if(!String(process.env[credKey]||'').trim()) return false;
-    if(name===PROVIDERS.AMAKSUB){
-      try {const u=new URL(process.env.AMAKSUB_BASE);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash;}catch{return false;}
-    }
-    return true;
-  });
-}
-router.fundedRoutes = amount => fundedChain(amount).map(row=>row.name);
-router.sendFunded = async (provider,ref,phone,network,amount)=>{
-  const route=fundedChain(amount,ref,phone,network).find(row=>row.name===provider);
-  if(!route)throw Object.assign(Error('Airtime not configured'),{code:'NOT_CONFIGURED'});
-  return route.call();
-};
-router.giftGuardV2 = true;
-module.exports = router;
+// Internal exports only. No new public API and no second wallet debit.
+router.fundedRoutes = amount => configuredChain(null,null,null,amount,true).map(r=>r.name);
+router.purchaseAirtimePhase=purchaseAirtimePhase;
+router.purchasePrice=purchasePrice;
+router.minAmountFor=minAmountFor;
+router.giftGuardV2=true;
+module.exports=router;

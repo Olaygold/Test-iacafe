@@ -570,6 +570,8 @@
             'No final provider result',
             'Unreadable provider reply',
             'Receipt mismatch',
+            'Amount mismatch',
+            'Provider returned HTTP 404',
             'Delivery paused',
             'Conflicting provider reply',
           ].includes(r.status)

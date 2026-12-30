@@ -105,6 +105,10 @@
         )
           timer = setTimeout(refresh, polls < 6 ? 4000 : 12000);
         const messages = {
+          'Amount mismatch':
+            'The receipt amount differs from the prize. Your slot is held. Check your airtime balance and contact the host. Do not claim again.',
+          'Provider returned HTTP 404':
+            'The provider returned a lookup error. Your slot is held. Do not claim again.',
           'Slot locked': 'Your slot is locked. Preparing your airtime.',
           'Sending airtime': 'Your slot is locked. Sending airtime now.',
           'Retry scheduled':

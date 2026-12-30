@@ -44,16 +44,95 @@ const lower = (x) =>
   String(x ?? '')
     .trim()
     .toLowerCase();
+// Only identify an absent gateway function, not a missing transaction or uncertain downstream result.
+function missingFunction(job, http, b) {
+  if (
+    job.channel !== 'legacy' ||
+    http !== 404 ||
+    !b ||
+    typeof b !== 'object' ||
+    Array.isArray(b)
+  )
+    return false;
+  if (
+    Object.keys(b).some(
+      (k) => !['code', 'message', 'error', 'statusCode'].includes(k),
+    )
+  )
+    return false;
+  if (
+    b.code != null &&
+    !['NOT_FOUND', '404', 'FUNCTION_NOT_FOUND'].includes(String(b.code))
+  )
+    return false;
+  if (b.statusCode != null && Number(b.statusCode) !== 404) return false;
+  const messages = [b.message, b.error].filter((x) => x != null);
+  return (
+    messages.length > 0 &&
+    messages.every(
+      (m) =>
+        typeof m === 'string' &&
+        /^(?:(?:requested |edge )?function (?:was )?not found|cannot post \/functions\/v1\/vend-airtime|route not found)\.?$/i.test(
+          m.trim(),
+        ),
+    )
+  );
+}
+function kobo(value) {
+  if (!['string', 'number'].includes(typeof value)) return null;
+  const m =
+    /^(?:(?:₦|NGN|N)\s*)?(\d{1,6}|\d{1,3},\d{3})(?:\.(\d{1,2})0*)?$/i.exec(
+      String(value).trim(),
+    );
+  return m
+    ? Number(m[1].replace(',', '')) * 100 + Number((m[2] || '').padEnd(2, '0'))
+    : null;
+}
+function numberOf(v) {
+  const t = String(v).trim();
+  if (!/^\+?[0-9 ()-]+$/.test(t)) return '';
+  return t.replace(/[ ()-]/g, '').replace(/^\+?234/, '0');
+}
+function facts(b) {
+  const d = b?.data || {};
+  const status = [b?.status, b?.Status, d.status, d.Status]
+    .filter((v) => v != null)
+    .map(lower)
+    .map((v) =>
+      /^(success|successful|completed|delivered|pending|processing|queued|failed|fail|error|rejected|declined|refunded)$/.test(
+        v,
+      )
+        ? v
+        : 'other',
+    );
+  return {
+    signals: status,
+    amountKobo: [b?.amount, d.amount].filter((v) => v != null).map(kobo),
+    faceKobo: [b?.volume, d.volume, b?.face_value, d.face_value]
+      .filter((v) => v != null)
+      .map(kobo),
+  };
+}
 function classify(job, http, b, history = false, mapped) {
   const waiting = (reason) => ({ kind: 'pending', reason });
   const fail = (reason) => ({ kind: 'retry', reason });
+  if (!history && missingFunction(job, http, b))
+    return fail('gateway_function_missing');
+  if (!history && http === 404) return waiting('http_404_unresolved');
   if (!b || typeof b !== 'object' || Array.isArray(b))
     return waiting('unreadable_response');
   const d = b.data || {},
     statuses = [b.status, b.Status, d.status, d.Status]
       .filter((x) => x != null)
       .map(lower);
-  const text = [b.message, b.msg, d.message, b.error, d.error]
+  const text = [
+      b.message,
+      b.msg,
+      d.message,
+      b.error,
+      d.error,
+      typeof b.response === 'string' ? b.response : '',
+    ]
       .map(lower)
       .join(' '),
     code = Number(b.code);
@@ -77,18 +156,70 @@ function classify(job, http, b, history = false, mapped) {
     return waiting('different_reference');
   const phones = [
     b.phone,
+    b.phone_number,
+    d.phone_number,
+    b.beneficiary,
     d.phone,
     d.beneficiary,
     b.phoneNumber,
     d.phoneNumber,
   ].filter((v) => v != null);
-  if (phones.some((x) => String(x).replace(/^\+?234/, '0') !== job.phone))
+  if (phones.some((x) => numberOf(x) !== job.phone))
     return waiting('different_phone');
+  const vtu2 = !history && job.channel === 'vtu2';
+  const networks = [b.network, d.network].filter((x) => x != null);
   if (
-    [b.amount, d.amount].some((v) => v != null && Number(v) !== job.face_value)
+    vtu2 &&
+    networks.some(
+      (x) =>
+        lower(x) !== job.network && String(x) !== String(at247[job.network]),
+    )
   )
+    return waiting('different_network');
+  const meta = facts(b),
+    face = job.face_value * 100;
+  if (vtu2 && meta.faceKobo.some((x) => x !== face))
     return waiting('different_amount');
+  if (meta.amountKobo.some((x) => x !== face)) {
+    // A distinct cost can only be accepted if the receipt separately confirms
+    // the denomination, order, beneficiary, network, and the actual price paid.
+    const costs = [
+      b.amount_charged,
+      d.amount_charged,
+      b.charged_amount,
+      d.charged_amount,
+    ]
+      .filter((x) => x != null)
+      .map(kobo);
+    // When the response provides separate wallet totals, their exact change
+    // can identify a cost only alongside an explicit matching face value.
+    for (const obj of [b, d]) {
+      const before = kobo(obj.old_wallet),
+        after = kobo(obj.new_wallet);
+      if (before != null && after != null) costs.push(before - after);
+    }
+    const cost = meta.amountKobo[0];
+    const matchedCost =
+      vtu2 &&
+      meta.faceKobo.length > 0 &&
+      costs.length > 0 &&
+      cost > 0 &&
+      cost < face &&
+      costs.every((x) => x === cost) &&
+      meta.amountKobo.every((x) => x === cost) &&
+      phones.length &&
+      networks.length &&
+      [b['request-id'], b.request_id, d['request-id'], d.request_id].includes(
+        job.request_id,
+      ) &&
+      mapped === 'success' &&
+      http === 200;
+    if (!matchedCost) return waiting('different_amount');
+  }
   if (
+    /duplicate|already|pending|processing|timeout|unknown|revers/.test(
+      lower(b.code),
+    ) ||
     b.pending ||
     d.pending ||
     http >= 500 ||
@@ -144,6 +275,7 @@ function classify(job, http, b, history = false, mapped) {
     /\b(not|unsuccessful|invalid|failed|fail|error|declined|rejected|refunded|insufficient|reversed)\b/.test(
       text,
     );
+  if (mapped === 'pending') return waiting('provider_processing');
   if (positive && negative) return waiting('conflicting_response');
   if (
     mapped === 'success' &&
@@ -175,33 +307,30 @@ function classify(job, http, b, history = false, mapped) {
   }
   return waiting('unrecognised_result');
 }
-async function send(job, history) {
+async function oldHistory(job) {
   try {
-    if (history) {
-      // Only for outstanding version 05 lookups. Never issue a new fast purchase.
-      const res = await fetch(fastBase() + '/transaction-history', {
-        method: 'POST',
-        redirect: 'error',
-        timeout: 45000,
-        size: 262144,
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization:
-            'Bearer ' + (env('TWOFAST_API_KEY') || env('AMAKSUB_API_KEY')),
-        },
-        body: JSON.stringify({ reference: job.request_id }),
-      });
-      const b = await res.json().catch(() => null);
-      return { ...classify(job, res.status, b, true), http: res.status };
-    }
-    const result = await air.sendFunded(
-      names[job.channel],
-      job.request_id,
-      job.phone,
-      job.network,
-      job.face_value,
-    );
+    // Only for outstanding version 05 lookups. Never issue a new fast purchase.
+    const res = await fetch(fastBase() + '/transaction-history', {
+      method: 'POST',
+      redirect: 'error',
+      timeout: 45000,
+      size: 262144,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization:
+          'Bearer ' + (env('TWOFAST_API_KEY') || env('AMAKSUB_API_KEY')),
+      },
+      body: JSON.stringify({ reference: job.request_id }),
+    });
+    const b = await res.json().catch(() => null);
+    return { ...classify(job, res.status, b, true), http: res.status };
+  } catch {
+    return { kind: 'pending', reason: 'history_unavailable' };
+  }
+}
+function outcomeFor(job, result, e) {
+  if (!e) {
     const outcome = classify(
       job,
       result.http,
@@ -215,10 +344,14 @@ async function send(job, history) {
       result.http < 400
     )
       outcome.reason = 'provider_processing';
-    return { ...outcome, http: result.http };
-  } catch (e) {
-    if (!history && e.httpStatus)
-      return { ...classify(job, e.httpStatus, e.body), http: e.httpStatus };
+    return { ...outcome, http: result.http, ...facts(result.raw) };
+  } else {
+    if (e.httpStatus)
+      return {
+        ...classify(job, e.httpStatus, e.body),
+        http: e.httpStatus,
+        ...facts(e.body),
+      };
     const before = [
       'ENOTFOUND',
       'EAI_AGAIN',
@@ -226,7 +359,7 @@ async function send(job, history) {
       'NOT_CONFIGURED',
     ].includes(e.code);
     return {
-      kind: !history && before ? 'retry' : 'pending',
+      kind: before ? 'retry' : 'pending',
       reason: before
         ? 'connection_not_established'
         : e.type === 'request-timeout' || e.code === 'ETIMEDOUT'
@@ -253,7 +386,7 @@ module.exports = function ({ pool, transaction, one, must, move }) {
   }
   // Lock and commit the dispatch marker before any network call. A crash after
   // that point may require confirmation; an expired lease is NOT proof of failure.
-  async function take(id) {
+  async function take(id, requiredProvider) {
     return transaction(pool, async (c) => {
       const row = await one(
         c,
@@ -262,7 +395,12 @@ module.exports = function ({ pool, transaction, one, must, move }) {
       );
       if (!row) return;
       const check = ['sending', 'checking', 'pending'].includes(row.state);
-      const list = routes(row.face_value);
+      const noLegacy =
+        Array.isArray(row.events) &&
+        row.events.some((x) => x.reason === 'gateway_function_missing');
+      const list = routes(row.face_value).filter(
+        (k) => !noLegacy || k !== 'legacy',
+      );
       if (
         check &&
         (row.channel !== 'fast' || row.checks >= 6 || !canCheckFast())
@@ -288,6 +426,7 @@ module.exports = function ({ pool, transaction, one, must, move }) {
         return;
       }
       if (!check) row.channel = channelFor(list, row.channel);
+      if (requiredProvider && names[row.channel] !== requiredProvider) return;
       const state = check ? 'checking' : 'sending';
       await c.query(
         `UPDATE cafe_ops.gift_air_queue_v5 SET state=$2,channel=$3,attempts=attempts+$4,checks=checks+$5,changed=now(),due=now()+interval '2 minutes' WHERE entry_id=$1`,
@@ -332,7 +471,12 @@ module.exports = function ({ pool, transaction, one, must, move }) {
           `UPDATE cafe_ops.entries SET state='delivered',updated_at=now() WHERE id=$1`,
           [id],
         );
-      } else if (next === 'retry' && attempts >= 3) {
+      } else if (
+        next === 'retry' &&
+        (attempts >= 3 ||
+          (outcome.reason === 'gateway_function_missing' &&
+            !routes(job.face_value).some((k) => k !== 'legacy')))
+      ) {
         const r = await one(
           c,
           'UPDATE cafe_ops.gift_reserves_v4 SET allocated=allocated-$2,returned=returned+$2 WHERE code=$1 AND allocated>=$2 RETURNING host_uid',
@@ -350,7 +494,14 @@ module.exports = function ({ pool, transaction, one, must, move }) {
         );
         next = 'returned';
       } else if (next === 'retry') {
-        delay = routes(job.face_value).some((k) => k !== channel)
+        delay = routes(job.face_value).some(
+          (k) =>
+            k !== channel &&
+            !(
+              k === 'legacy' &&
+              job.events?.some((x) => x.reason === 'gateway_function_missing')
+            ),
+        )
           ? 0
           : attempts === 1
             ? 5
@@ -389,7 +540,28 @@ module.exports = function ({ pool, transaction, one, must, move }) {
       for (let i = 0; i < 3; i++) {
         const job = await take(id);
         if (!job) return;
-        const saved = await finish(job, await send(job, job.check));
+        if (job.check) return await finish(job, await oldHistory(job));
+        let current = job,
+          saved;
+        await air.purchaseAirtimePhase(
+          job.request_id,
+          job.phone,
+          job.network,
+          job.face_value,
+          {
+            provider: names[job.channel],
+            async reserveNext(provider) {
+              current = await take(id, provider);
+              return Boolean(current);
+            },
+            async record(provider, result, error) {
+              if (!current || names[current.channel] !== provider)
+                throw Error('Attempt mismatch');
+              saved = await finish(current, outcomeFor(current, result, error));
+              return saved;
+            },
+          },
+        );
         if (!saved?.again) return saved;
       }
     } catch (e) {
@@ -438,5 +610,12 @@ module.exports = function ({ pool, transaction, one, must, move }) {
     }
   }
   setInterval(sweep, 5000).unref();
-  return { provider, enqueue, run, submit, channels: () => routes(100), sweep };
+  return {
+    provider,
+    enqueue,
+    run,
+    submit,
+    channels: (amount = 100) => routes(amount),
+    sweep,
+  };
 };
