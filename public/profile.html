@@ -1,47 +1,21 @@
 
 <!DOCTYPE html>
-<html data-ia="public-profile" data-space="customer" data-foundation="base" lang="en-NG">
+<html class="atlas public-profile bs ui-kit bay" lang="en-NG">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>IA Café VTU – Profile</title>
-  <meta name="theme-color" content="#0ea5a0" />
+  <title>My profile · IA Café</title>
+  <meta name="theme-color" content="#00785f" />
 
-  
-  
-  
-  
-
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body>
+<body><ia-navigation data-page="profile"></ia-navigation><script src="/js/navigation.js"></script>
 
-  <div id="offcanvasSlot"></div>
+
 
   <!-- Header -->
-  <header class="header-bar">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      </span>
-      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
-    </div>
-  </header>
+
 
   <!-- Toast -->
   <div id="toastNotification" class="toast-notification" role="alert" aria-live="assertive">
@@ -54,430 +28,197 @@
     <div class="toast-progress"></div>
   </div>
 
-  <main class="container-fluid px-3 pt-3">
-
-    <!-- Profile Hero -->
-    <section class="profile-hero">
-      <div class="hero-content">
-        <div class="hero-top">
-          <div class="profile-avatar-section">
-            <div class="avatar-wrapper">
-              <div class="profile-avatar" id="userAvatar">
-                <span id="avatarInitials">...</span>
-              </div>
-              <div class="avatar-badge"><i class="bi bi-patch-check-fill"></i></div>
-            </div>
-            <div class="profile-info">
-              <h2 id="profileName">Loading...</h2>
-              <p class="email"><i class="bi bi-envelope-fill"></i> <span id="profileEmail">...</span></p>
-              <div class="user-level">
-                <i class="bi bi-star-fill"></i>
-                <span id="userLevel">Premium Member</span>
-              </div>
-            </div>
-          </div>
-          <div class="hero-actions">
-            <button class="hero-btn" id="editProfileBtn" title="Edit Profile">
-              <i class="bi bi-pencil"></i>
-            </button>
-            <button class="hero-btn" id="settingsBtn" title="Settings">
-              <i class="bi bi-gear"></i>
-            </button>
-            <a href="/signout" class="hero-btn danger" title="Sign Out">
-              <i class="bi bi-box-arrow-right"></i>
-            </a>
-          </div>
-        </div>
-        <div class="stats-grid">
-          <div class="stat-item">
-            <div class="stat-value" id="statBalance">₦0</div>
-            <div class="stat-label">Wallet Balance</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value" id="statDeposits">₦0</div>
-            <div class="stat-label">Total Deposits</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value" id="statTransactions">0</div>
-            <div class="stat-label">Transactions</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value" id="statReferrals">0</div>
-            <div class="stat-label">Referrals</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Quick Actions -->
-    <div class="quick-actions">
-      <a href="/fund" class="quick-action-btn">
-        <div class="icon"><i class="bi bi-wallet-fill"></i></div>
-        Fund Wallet
-      </a>
-      <a href="/transactions" class="quick-action-btn">
-        <div class="icon"><i class="bi bi-clock-history"></i></div>
-        History
-      </a>
-      <a href="/airtime" class="quick-action-btn">
-        <div class="icon"><i class="bi bi-phone-fill"></i></div>
-        Buy Airtime
-      </a>
-      <a href="/data" class="quick-action-btn">
-        <div class="icon"><i class="bi bi-wifi"></i></div>
-        Buy Data
-      </a>
-      <a href="/support" class="quick-action-btn">
-        <div class="icon"><i class="bi bi-headset"></i></div>
-        Support
-      </a>
-    </div>
-
-    <!-- Push Notifications -->
-    <section class="notification-card">
-      <div class="notification-content">
-        <div class="notification-header">
-          <div class="notification-icon">
-            <i class="bi bi-bell-fill"></i>
-          </div>
-          <div class="notification-title">
-            <h4>Push Notifications</h4>
-            <p>Get alerts for orders, deposits & promotions</p>
-          </div>
-        </div>
-        <div class="notification-status disabled" id="notification-status-badge">
-          <i class="bi bi-bell-slash-fill"></i>
-          <span id="notification-status-text">Notifications disabled</span>
-        </div>
-        <div class="notification-actions">
-          <button id="btn-enable-notifications" class="notification-btn enable" onclick="subscribeToPush()">
-            <i class="bi bi-bell"></i> Enable Notifications
+  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>My profile</h1><p>Manage your personal details and security.</p></div></div><section class="identity"><div class="idtop"><div id="avatarInitials">…</div><div><h2 id="profileName">Your profile</h2><span id="profileEmail"></span></div></div><div class="idbase"><span id="userLevel">Member</span><button id="copyUIDBtn" title="Copy ID"><span id="infoUID"></span> <svg aria-hidden="true" class="lucide lucide-copy" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /> </svg></button></div></section><div class="baymetrics"><a href="/fund"><small>Balance</small><strong id="statBalance">—</strong></a><a href="/transactions"><small>Transactions</small><strong id="statTransactions">—</strong></a><a href="/refer"><small>Referrals</small><strong id="statReferrals">—</strong></a></div><div class="a-row account-links"><a href="/fund">Add money</a><a href="/transactions?type=fund">Funding history</a><a href="/transactions">Payments</a><a href="/exam#library">My PINs</a></div><nav aria-label="Settings categories" class="a-tabs" id="profileTabs"></nav><div class="settings-list baypanel"><h2>Account</h2><details class="setting"><summary><span class="seticon"><svg aria-hidden="true" class="lucide lucide-user-round" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /> </svg></span><span>Personal details<small>Name, email and phone</small></span><svg aria-hidden="true" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg></summary><div class="fold"><dl><dt>Full name</dt><dd id="infoName">—</dd><dt>Email</dt><dd id="infoEmail">—</dd><dt>Phone</dt><dd id="infoPhone"><span>—</span> <button id="editPhoneBtn">Update</button></dd><dt>Joined</dt><dd id="infoJoined">—</dd><dt>Total deposits</dt><dd id="statDeposits">—</dd></dl></div></details><details class="setting"><summary><span class="seticon"><svg aria-hidden="true" class="lucide lucide-shield-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /> </svg></span><span>Security<small>Password and transaction PIN</small></span><svg aria-hidden="true" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg></summary><div class="fold"><button class="setting-action" id="changePasswordBtn">Change password<span id="pwdHint"></span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></button><button class="setting-action" id="changePinBtn">Transaction PIN<span id="pinStatus"></span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></button><button class="setting-action" id="updatePhoneBtn">Update phone<span id="phoneStatus"></span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></button></div></details><details class="setting"><summary><span class="seticon"><svg aria-hidden="true" class="lucide lucide-bell" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /> </svg></span><span>Notifications<small>Manage push alerts</small></span><svg aria-hidden="true" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg></summary><div class="fold"><section class="notification-card">
+<div class="notification-content">
+<div class="notification-header">
+<div class="notification-icon">
+<i class="bi bi-bell-fill"></i>
+</div>
+<div class="notification-title">
+<h4>Push Notifications</h4>
+<p>Get alerts for orders, deposits &amp; promotions</p>
+</div>
+</div>
+<div class="notification-status disabled" id="notification-status-badge">
+<i class="bi bi-bell-slash-fill"></i>
+<span id="notification-status-text">Notifications disabled</span>
+</div>
+<div class="notification-actions">
+<button class="notification-btn enable" id="btn-enable-notifications" onclick="subscribeToPush()">
+<i class="bi bi-bell"></i> Enable Notifications
           </button>
-          <button id="btn-disable-notifications" class="notification-btn disable d-none" onclick="unsubscribeFromPush()">
-            <i class="bi bi-bell-slash"></i> Disable
+<button class="notification-btn disable d-none" id="btn-disable-notifications" onclick="unsubscribeFromPush()">
+<i class="bi bi-bell-slash"></i> Disable
           </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ══════════════════════════════════════════ -->
-    <!-- WHATSAPP BOT SECTION — NEW               -->
-    <!-- ══════════════════════════════════════════ -->
-    <section class="whatsapp-bot-card">
-      <div class="wa-bot-content">
-
-        <!-- Header -->
-        <div class="wa-bot-header">
-          <div class="wa-bot-icon">🤖</div>
-          <div class="wa-bot-title">
-            <h4>WhatsApp Support Bot</h4>
-            <p>24/7 instant support & account access</p>
-          </div>
-          <div class="wa-status-badge not-linked" id="waBotStatusBadge">
+</div>
+</div>
+</section></div></details><details class="setting"><summary><span class="seticon"><svg aria-hidden="true" class="lucide lucide-message-circle" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /> </svg></span><span>WhatsApp<small>Link or disconnect your account</small></span><svg aria-hidden="true" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg></summary><div class="fold"><section class="whatsapp-bot-card">
+<div class="wa-bot-content">
+<!-- Header -->
+<div class="wa-bot-header">
+<div class="wa-bot-icon">🤖</div>
+<div class="wa-bot-title">
+<h4>WhatsApp Support Bot</h4>
+<p>24/7 instant support &amp; account access</p>
+</div>
+<div class="wa-status-badge not-linked" id="waBotStatusBadge">
             Checking...
           </div>
-        </div>
-
-        <!-- LINKED STATE -->
-        <div id="waLinkedState" style="display:none;">
-          <div class="wa-linked-box">
-            <div class="icon">✅</div>
-            <div>
-              <div class="wa-linked-number">WhatsApp Linked!</div>
-              <div class="wa-linked-sub" id="waLinkedNumberText">Your account is connected</div>
-            </div>
-          </div>
-          <button class="wa-unlink-btn" onclick="waUnlink()">
-            <i class="bi bi-link-45deg"></i> Unlink WhatsApp
+</div>
+<!-- LINKED STATE -->
+<div data-ui="s6b99de8b" id="waLinkedState">
+<div class="wa-linked-box">
+<div class="icon">✅</div>
+<div>
+<div class="wa-linked-number">WhatsApp Linked!</div>
+<div class="wa-linked-sub" id="waLinkedNumberText">Your account is connected</div>
+</div>
+</div>
+<button class="wa-unlink-btn" onclick="waUnlink()">
+<i class="bi bi-link-45deg"></i> Unlink WhatsApp
           </button>
-        </div>
-
-        <!-- NOT LINKED STATE -->
-        <div id="waNotLinkedState">
-
-          <!-- Features -->
-          <div class="wa-features">
-            <div class="wa-feature-item">
-              <i class="bi bi-check-circle-fill"></i> 24/7 instant support
+</div>
+<!-- NOT LINKED STATE -->
+<div id="waNotLinkedState">
+<!-- Features -->
+<div class="wa-features">
+<div class="wa-feature-item">
+<i class="bi bi-check-circle-fill"></i> 24/7 instant support
             </div>
-            <div class="wa-feature-item">
-              <i class="bi bi-check-circle-fill"></i> Balance checks
+<div class="wa-feature-item">
+<i class="bi bi-check-circle-fill"></i> Balance checks
             </div>
-            <div class="wa-feature-item">
-              <i class="bi bi-check-circle-fill"></i> Transaction alerts
+<div class="wa-feature-item">
+<i class="bi bi-check-circle-fill"></i> Transaction alerts
             </div>
-            <div class="wa-feature-item">
-              <i class="bi bi-check-circle-fill"></i> Auto complaint fix
+<div class="wa-feature-item">
+<i class="bi bi-check-circle-fill"></i> Auto complaint fix
             </div>
-          </div>
-
-          <!-- STEP 1 — Generate Button -->
-          <div id="waStep1">
-            <button class="wa-generate-btn" id="waGenerateBtn" onclick="waGenerateCode()">
-              <i class="bi bi-whatsapp"></i> Generate Link Code
+</div>
+<!-- STEP 1 — Generate Button -->
+<div id="waStep1">
+<button class="wa-generate-btn" id="waGenerateBtn" onclick="waGenerateCode()">
+<i class="bi bi-whatsapp"></i> Generate Link Code
             </button>
-          </div>
-
-          <!-- STEP 2 — Code + Instructions -->
-          <div id="waStep2" style="display:none;">
-
-            <!-- Code Display -->
-            <div class="wa-code-display">
-              <div class="wa-code-label">Your 6-digit link code</div>
-              <div class="wa-code-number" id="waCodeNumber">——————</div>
-              <div class="wa-code-timer" id="waCodeTimer">Expires in 5:00</div>
-            </div>
-
-            <!-- Instructions -->
-            <div class="wa-instructions">
-              <strong style="color:#25D366;">How to link in 3 steps:</strong><br>
+</div>
+<!-- STEP 2 — Code + Instructions -->
+<div data-ui="s6b99de8b" id="waStep2">
+<!-- Code Display -->
+<div class="wa-code-display">
+<div class="wa-code-label">Your 6-digit link code</div>
+<div class="wa-code-number" id="waCodeNumber">——————</div>
+<div class="wa-code-timer" id="waCodeTimer">Expires in 5:00</div>
+</div>
+<!-- Instructions -->
+<div class="wa-instructions">
+<strong data-ui="s7d66cf8e">How to link in 3 steps:</strong><br/>
               1. Open WhatsApp and message
               <a href="https://wa.me/2348156108288?text=Hi" target="_blank">
                 +234 815 610 8288
-              </a><br>
-              2. Send <strong>Hi</strong> — bot will ask for linking method<br>
+              </a><br/>
+              2. Send <strong>Hi</strong> — bot will ask for linking method<br/>
               3. Choose option 3 and send your code:
-              <strong id="waCodeInline" style="color:#25D366;font-size:1rem;letter-spacing:4px;">——</strong>
-            </div>
-
-            <!-- Buttons -->
-            <div class="wa-step2-btns">
-              <button class="wa-new-code-btn" onclick="waGenerateCode()">
-                <i class="bi bi-arrow-clockwise"></i> New Code
+              <strong data-ui="sf92014e8" id="waCodeInline">——</strong>
+</div>
+<!-- Buttons -->
+<div class="wa-step2-btns">
+<button class="wa-new-code-btn" onclick="waGenerateCode()">
+<i class="bi bi-arrow-clockwise"></i> New Code
               </button>
-              <a href="https://wa.me/2348156108288?text=Hi"
-                 target="_blank"
-                 class="wa-open-btn">
-                <i class="bi bi-whatsapp"></i> Open WhatsApp
+<a class="wa-open-btn" href="https://wa.me/2348156108288?text=Hi" target="_blank">
+<i class="bi bi-whatsapp"></i> Open WhatsApp
               </a>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Account Information -->
-    <section>
-      <div class="section-header">
-        <h3 class="section-title"><i class="bi bi-person-badge"></i> Account Information</h3>
-      </div>
-      <div class="info-grid">
-        <div class="info-card">
-          <div class="info-card-header">
-            <div class="info-card-icon"><i class="bi bi-person"></i></div>
-            <div class="info-card-label">Full Name</div>
-          </div>
-          <div class="info-card-value" id="infoName">...</div>
-        </div>
-        <div class="info-card">
-          <div class="info-card-header">
-            <div class="info-card-icon"><i class="bi bi-envelope"></i></div>
-            <div class="info-card-label">Email Address</div>
-          </div>
-          <div class="info-card-value" id="infoEmail">...</div>
-        </div>
-        <div class="info-card">
-          <div class="info-card-header">
-            <div class="info-card-icon"><i class="bi bi-telephone"></i></div>
-            <div class="info-card-label">Phone Number</div>
-          </div>
-          <div class="info-card-value" id="infoPhone">
-            <span>...</span>
-            <button class="copy-btn" id="editPhoneBtn" title="Edit Phone"><i class="bi bi-pencil"></i></button>
-          </div>
-        </div>
-        <div class="info-card">
-          <div class="info-card-header">
-            <div class="info-card-icon"><i class="bi bi-calendar3"></i></div>
-            <div class="info-card-label">Member Since</div>
-          </div>
-          <div class="info-card-value" id="infoJoined">...</div>
-        </div>
-        <div class="info-card">
-          <div class="info-card-header">
-            <div class="info-card-icon"><i class="bi bi-hash"></i></div>
-            <div class="info-card-label">Account Status</div>
-          </div>
-          <div class="info-card-value">
-            <span style="color:#22c55e;"><i class="bi bi-check-circle-fill me-1"></i> Active</span>
-          </div>
-        </div>
-        <div class="info-card">
-          <div class="info-card-header">
-            <div class="info-card-icon"><i class="bi bi-fingerprint"></i></div>
-            <div class="info-card-label">User ID (UID)</div>
-          </div>
-          <div class="info-card-value">
-            <span id="infoUID">...</span>
-            <button class="copy-btn" id="copyUIDBtn" title="Copy UID"><i class="bi bi-clipboard"></i></button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Security Center -->
-    <section>
-      <div class="section-header">
-        <h3 class="section-title"><i class="bi bi-shield-lock"></i> Security Center</h3>
-      </div>
-      <div class="security-grid">
-        <div class="security-card">
-          <div class="security-card-header">
-            <div class="security-icon"><i class="bi bi-key-fill"></i></div>
-            <div>
-              <div class="security-title">Password</div>
-              <div class="security-status active"><i class="bi bi-check-circle-fill"></i> Set</div>
-            </div>
-          </div>
-          <p class="security-desc">Change your account password to keep your account secure.</p>
-          <button class="security-btn" id="changePasswordBtn">
-            <i class="bi bi-pencil-square"></i> Change Password
-          </button>
-        </div>
-        <div class="security-card">
-          <div class="security-card-header">
-            <div class="security-icon"><i class="bi bi-shield-check"></i></div>
-            <div>
-              <div class="security-title">Transaction PIN</div>
-              <div class="security-status" id="pinStatus"><i class="bi bi-check-circle-fill"></i> Set</div>
-            </div>
-          </div>
-          <p class="security-desc">Your 4-digit PIN is required for all transactions.</p>
-          <button class="security-btn" id="changePinBtn">
-            <i class="bi bi-pencil-square"></i> Change PIN
-          </button>
-        </div>
-        <div class="security-card">
-          <div class="security-card-header">
-            <div class="security-icon"><i class="bi bi-telephone-fill"></i></div>
-            <div>
-              <div class="security-title">Phone Number</div>
-              <div class="security-status" id="phoneStatus"><i class="bi bi-check-circle-fill"></i> Verified</div>
-            </div>
-          </div>
-          <p class="security-desc">Update your phone number (one-time change allowed).</p>
-          <button class="security-btn" id="updatePhoneBtn">
-            <i class="bi bi-pencil-square"></i> Update Phone
-          </button>
-        </div>
-        <div class="security-card">
-          <div class="security-card-header">
-            <div class="security-icon"><i class="bi bi-clock-history"></i></div>
-            <div>
-              <div class="security-title">Login History</div>
-              <div class="security-status active"><i class="bi bi-check-circle-fill"></i> Monitored</div>
-            </div>
-          </div>
-          <p class="security-desc">View recent login activity and active sessions.</p>
-          <button class="security-btn" id="viewHistoryBtn">
-            <i class="bi bi-eye"></i> View History
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Developer Section -->
-    <section class="developer-section">
-      <div class="developer-header">
-        <div class="developer-title">
-          <h4><i class="bi bi-code-slash me-2"></i> Developer Tools</h4>
-          <span class="badge">API Access</span>
-        </div>
-        <a href="/api/docs" class="ref-action-btn" target="_blank">
-          <i class="bi bi-book"></i> API Docs
+</div>
+</div>
+</div>
+</div>
+</section></div></details><details class="setting"><summary><span class="seticon"><svg aria-hidden="true" class="lucide lucide-code-xml" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m18 16 4-4-4-4" /> <path d="m6 8-4 4 4 4" /> <path d="m14.5 4-5 16" /> </svg></span><span>Developer tools<small>API keys, webhooks and IP access</small></span><svg aria-hidden="true" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg></summary><div class="fold"><section class="developer-section">
+<div class="developer-header">
+<div class="developer-title">
+<h4><i class="bi bi-code-slash me-2"></i> Developer Tools</h4>
+<span class="badge">API Access</span>
+</div>
+<a class="ref-action-btn" href="/developer" target="_blank">
+<i class="bi bi-book"></i> API Docs
         </a>
-      </div>
-      <div class="dev-cards-grid">
-        <div class="dev-card" id="apiKeysCard">
-          <div class="dev-card-icon"><i class="bi bi-key-fill"></i></div>
-          <div class="dev-card-title">API Keys</div>
-          <div class="dev-card-desc">Manage your API keys for integration</div>
-          <div class="dev-card-count"><i class="bi bi-key"></i> <span id="apiKeysCount">0</span> Keys</div>
-        </div>
-        <div class="dev-card" id="ipAllowlistCard">
-          <div class="dev-card-icon"><i class="bi bi-shield-check"></i></div>
-          <div class="dev-card-title">IP Allowlist</div>
-          <div class="dev-card-desc">Restrict API access to specific IPs</div>
-          <div class="dev-card-count"><i class="bi bi-globe"></i> <span id="ipCount">0</span> IPs</div>
-        </div>
-        <div class="dev-card" id="webhooksCard">
-          <div class="dev-card-icon"><i class="bi bi-broadcast"></i></div>
-          <div class="dev-card-title">Webhooks</div>
-          <div class="dev-card-desc">Receive real-time event notifications</div>
-          <div class="dev-card-count"><i class="bi bi-lightning"></i> <span id="webhooksCount">0</span> Active</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Referral Section -->
-    <section class="referral-section">
-      <div class="referral-content">
-        <div class="referral-header">
-          <div class="referral-icon">🎁</div>
-          <div class="referral-title">
-            <h4>Refer & Earn Rewards</h4>
-            <p>Invite friends and earn bonus for each successful referral</p>
-          </div>
-        </div>
-        <div class="referral-stats">
-          <div class="ref-stat">
-            <div class="ref-stat-value" id="refCount">0</div>
-            <div class="ref-stat-label">Total Referrals</div>
-          </div>
-          <div class="ref-stat">
-            <div class="ref-stat-value" id="refEarnings">₦0</div>
-            <div class="ref-stat-label">Total Earnings</div>
-          </div>
-          <div class="ref-stat">
-            <div class="ref-stat-value">₦100</div>
-            <div class="ref-stat-label">Per Referral</div>
-          </div>
-        </div>
-        <div class="referral-code-box">
-          <div class="referral-code" id="refCode">LOADING...</div>
-          <div class="referral-actions">
-            <button class="ref-action-btn" id="copyRefCodeBtn">
-              <i class="bi bi-clipboard"></i> Copy
+</div>
+<div class="dev-cards-grid">
+<div class="dev-card" id="apiKeysCard">
+<div class="dev-card-icon"><i class="bi bi-key-fill"></i></div>
+<div class="dev-card-title">API Keys</div>
+<div class="dev-card-desc">Manage your API keys for integration</div>
+<div class="dev-card-count"><i class="bi bi-key"></i> <span id="apiKeysCount">0</span> Keys</div>
+</div>
+<div class="dev-card" id="ipAllowlistCard">
+<div class="dev-card-icon"><i class="bi bi-shield-check"></i></div>
+<div class="dev-card-title">IP Allowlist</div>
+<div class="dev-card-desc">Restrict API access to specific IPs</div>
+<div class="dev-card-count"><i class="bi bi-globe"></i> <span id="ipCount">0</span> IPs</div>
+</div>
+<div class="dev-card" id="webhooksCard">
+<div class="dev-card-icon"><i class="bi bi-broadcast"></i></div>
+<div class="dev-card-title">Webhooks</div>
+<div class="dev-card-desc">Receive real-time event notifications</div>
+<div class="dev-card-count"><i class="bi bi-lightning"></i> <span id="webhooksCount">0</span> Active</div>
+</div>
+</div>
+</section></div></details><details class="setting"><summary><span class="seticon"><svg aria-hidden="true" class="lucide lucide-users" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /> </svg></span><span>Referrals<small>Your link and earnings</small></span><svg aria-hidden="true" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg></summary><div class="fold"><section class="referral-section">
+<div class="referral-content">
+<div class="referral-header">
+<div class="referral-icon">🎁</div>
+<div class="referral-title">
+<h4>Refer &amp; Earn Rewards</h4>
+<p>Invite friends and earn bonus for each successful referral</p>
+</div>
+</div>
+<div class="referral-stats">
+<div class="ref-stat">
+<div class="ref-stat-value" id="refCount">0</div>
+<div class="ref-stat-label">Total Referrals</div>
+</div>
+<div class="ref-stat">
+<div class="ref-stat-value" id="refEarnings">₦0</div>
+<div class="ref-stat-label">Total Earnings</div>
+</div>
+<div class="ref-stat">
+<div class="ref-stat-value">₦100</div>
+<div class="ref-stat-label">Per Referral</div>
+</div>
+</div>
+<div class="referral-code-box">
+<div class="referral-code" id="refCode">LOADING...</div>
+<div class="referral-actions">
+<button class="ref-action-btn" id="copyRefCodeBtn">
+<i class="bi bi-clipboard"></i> Copy
             </button>
-            <button class="ref-action-btn primary" id="shareRefBtn">
-              <i class="bi bi-share"></i> Share
+<button class="ref-action-btn primary" id="shareRefBtn">
+<i class="bi bi-share"></i> Share
             </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Recent Activity -->
-    <section class="activity-section">
-      <div class="section-header">
-        <h3 class="section-title"><i class="bi bi-activity"></i> Recent Activity</h3>
-        <a href="/transactions" class="view-all-link">View All <i class="bi bi-arrow-right"></i></a>
-      </div>
-      <div class="activity-list" id="activityList">
-        <div class="activity-item">
-          <div class="activity-icon login"><i class="bi bi-box-arrow-in-right"></i></div>
-          <div class="activity-details">
-            <div class="activity-title">Loading activity...</div>
-            <div class="activity-meta">Please wait</div>
-          </div>
-          <div class="activity-time">...</div>
-        </div>
-      </div>
-    </section>
-
-  </main>
+</div>
+</div>
+</div>
+</section></div></details><details class="setting"><summary><span class="seticon"><svg aria-hidden="true" class="lucide lucide-history" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /> </svg></span><span>Recent activity<small>Review your account activity</small></span><svg aria-hidden="true" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg></summary><div class="fold"><section class="activity-section">
+<div class="section-header">
+<h3 class="section-title"><i class="bi bi-activity"></i> Recent Activity</h3>
+<a class="view-all-link" href="/transactions">View All <i class="bi bi-arrow-right"></i></a>
+</div>
+<div class="activity-list" id="activityList">
+<div class="activity-item">
+<div class="activity-icon login"><i class="bi bi-box-arrow-in-right"></i></div>
+<div class="activity-details">
+<div class="activity-title">Loading activity...</div>
+<div class="activity-meta">Please wait</div>
+</div>
+<div class="activity-time">...</div>
+</div>
+</div>
+</section></div></details></div><div class="baypanel utility"><a href="/support" class="baylink"><svg aria-hidden="true" class="lucide lucide-headphones" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> </svg><span>Help & support</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/terms" class="baylink"><svg aria-hidden="true" class="lucide lucide-file-text" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /> </svg><span>Terms & privacy</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a><a href="/logout" class="baylink"><svg aria-hidden="true" class="lucide lucide-log-out" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /> </svg><span>Sign out</span><svg aria-hidden="true" class="lucide lucide-chevron-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m9 18 6-6-6-6" /> </svg></a></div></main>
 
   <!-- Bottom Navbar -->
-  <nav class="navbar-bottom">
-    <a href="/dashboard" class="nav-link" aria-label="Home"><i class="bi bi-house-door"></i>Home</a>
-    <a href="/task" class="nav-link" aria-label="Task"><i class="bi bi-list-task"></i>Task</a>
-    <a href="/transactions" class="nav-link" aria-label="Transactions"><i class="bi bi-clock-history"></i>History</a>
-    <a href="/profile" class="nav-link active" aria-label="Profile"><i class="bi bi-person"></i>Profile</a>
-  </nav>
+
 
   <!-- Support FAB -->
-  <a href="/support" class="support-btn" aria-label="Support"><i class="bi bi-chat-dots-fill"></i></a>
+
 
   <!-- ============================================ -->
   <!-- MODALS -->
@@ -499,7 +240,7 @@
         </div>
         <div class="modal-input-group">
           <label class="modal-input-label"><i class="bi bi-lock-fill"></i> New Password</label>
-          <input type="password" id="newPwd" class="modal-input" placeholder="Enter new password (min 6 chars)" />
+          <input type="password" id="newPwd" class="modal-input" placeholder="Enter new password (min 10 chars)" />
         </div>
         <div class="modal-input-group">
           <label class="modal-input-label"><i class="bi bi-check-circle"></i> Confirm Password</label>
@@ -584,14 +325,14 @@
       </div>
       <div class="modal-body">
         <h4 class="modal-title">Manage API Keys</h4>
-        <p class="modal-subtitle">Create and manage API keys for your integrations. The complete API key is automatically copied to your device clipboard upon creation.</p>
-        <div class="modal-input-group" style="display:flex;gap:12px;">
-          <input type="text" id="newKeyName" class="modal-input" placeholder="Key name (e.g., My Server)" style="flex:1;" />
-          <button class="modal-btn primary" id="btnCreateKey" style="flex:0;white-space:nowrap;"><i class="bi bi-plus-circle"></i> Create</button>
+        <p class="modal-subtitle">Create and manage API keys for your integrations. Save the key when it appears; it cannot be retrieved later.</p>
+        <div class="modal-input-group" data-ui="sabc9d35c">
+          <input type="text" id="newKeyName" class="modal-input" placeholder="Key name (e.g., My Server)" data-ui="s97445a8d" />
+          <button class="modal-btn primary" id="btnCreateKey" data-ui="sf9e3b638"><i class="bi bi-plus-circle"></i> Create</button>
         </div>
         <div class="modal-error" id="keyError"><i class="bi bi-exclamation-circle-fill"></i><span id="keyErrorText"></span></div>
-        <div class="modal-success" id="keySuccess"><i class="bi bi-check-circle-fill"></i><span id="keySuccessText"></span></div>
-        <div style="overflow-x:auto;">
+        <div class="modal-success" id="keySuccess"><i class="bi bi-check-circle-fill"></i><span id="keySuccessText" data-ui="s18464784"></span></div>
+        <div data-ui="s0ddf068b">
           <table class="api-keys-table">
             <thead>
               <tr>
@@ -602,11 +343,11 @@
               </tr>
             </thead>
             <tbody id="keysTbody">
-              <tr><td colspan="4" style="text-align:center;padding:30px;">Loading...</td></tr>
+              <tr><td colspan="4" data-ui="sfd379f9a">Loading...</td></tr>
             </tbody>
           </table>
         </div>
-        <p style="font-size:0.82rem;color:#64748b;margin-top:16px;"><i class="bi bi-info-circle me-1"></i> Keys are shown only once on creation. Store them securely.</p>
+        <p data-ui="sae1c2d9d"><i class="bi bi-info-circle me-1"></i> Keys are shown only once on creation. Store them securely.</p>
       </div>
     </div>
   </div>
@@ -622,9 +363,9 @@
         <h4 class="modal-title">IP Allowlist</h4>
         <p class="modal-subtitle">Only requests from these IPs/CIDRs will be allowed</p>
         <div class="ip-list" id="ipList"></div>
-        <div class="modal-input-group" style="display:flex;gap:12px;">
-          <input type="text" id="newIP" class="modal-input" placeholder="Enter IP or CIDR (e.g., 192.168.1.1)" style="flex:1;" />
-          <button class="modal-btn secondary" id="btnAddIP" style="flex:0;white-space:nowrap;"><i class="bi bi-plus"></i> Add</button>
+        <div class="modal-input-group" data-ui="sabc9d35c">
+          <input type="text" id="newIP" class="modal-input" placeholder="Enter IP or CIDR (e.g., 192.168.1.1)" data-ui="s97445a8d" />
+          <button class="modal-btn secondary" id="btnAddIP" data-ui="sf9e3b638"><i class="bi bi-plus"></i> Add</button>
         </div>
         <div class="modal-error" id="ipError"><i class="bi bi-exclamation-circle-fill"></i><span id="ipErrorText"></span></div>
         <div class="modal-success" id="ipSuccess"><i class="bi bi-check-circle-fill"></i><span id="ipSuccessText"></span></div>
@@ -645,46 +386,40 @@
       </div>
       <div class="modal-body">
         <h4 class="modal-title">Manage Webhooks</h4>
-        <p class="modal-subtitle">Receive real-time notifications for events</p>
+        <p class="modal-subtitle">Choose API order events for your HTTPS endpoint.</p>
         <div class="modal-input-group">
           <label class="modal-input-label"><i class="bi bi-link-45deg"></i> Webhook URL</label>
           <input type="url" id="whUrl" class="modal-input" placeholder="https://example.com/webhooks/vtu" />
         </div>
         <div class="modal-input-group">
           <label class="modal-input-label"><i class="bi bi-lightning"></i> Events</label>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" value="wallet.funded" class="wh-event" style="width:18px;height:18px;accent-color:var(--brand);">
-              <span style="font-size:0.88rem;">wallet.funded</span>
+          <div data-ui="s18a15274">
+
+            <label data-ui="s896e5ae5">
+              <label><input class="wh-event" type="checkbox" value="batch.accepted"> batch.accepted</label><label><input class="wh-event" type="checkbox" value="batch.item"> batch.item</label><label><input class="wh-event" type="checkbox" value="schedule.changed"> schedule.changed</label><label><input class="wh-event" type="checkbox" value="schedule.executed"> schedule.executed</label><input type="checkbox" value="transaction.created" class="wh-event" data-ui="saac94e0e">
+              <span data-ui="s29f5c0b7">transaction.created</span>
             </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" value="transaction.created" class="wh-event" style="width:18px;height:18px;accent-color:var(--brand);">
-              <span style="font-size:0.88rem;">transaction.created</span>
+            <label data-ui="s896e5ae5">
+              <input type="checkbox" value="transaction.status_changed" class="wh-event" data-ui="saac94e0e">
+              <span data-ui="s29f5c0b7">transaction.status_changed</span>
             </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" value="transaction.status_changed" class="wh-event" style="width:18px;height:18px;accent-color:var(--brand);">
-              <span style="font-size:0.88rem;">transaction.status_changed</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" value="profile.updated" class="wh-event" style="width:18px;height:18px;accent-color:var(--brand);">
-              <span style="font-size:0.88rem;">profile.updated</span>
-            </label>
+
           </div>
         </div>
         <div class="modal-input-group">
           <label class="modal-input-label"><i class="bi bi-key"></i> Secret (optional)</label>
           <input type="text" id="whSecret" class="modal-input" placeholder="Auto-generated if empty" />
         </div>
-        <button class="modal-btn primary" id="btnCreateWebhook" style="width:100%;margin-bottom:20px;">
+        <button class="modal-btn primary" id="btnCreateWebhook" data-ui="s1ebc7f0a">
           <i class="bi bi-plus-circle"></i> Create Webhook
         </button>
         <div class="modal-error" id="whError"><i class="bi bi-exclamation-circle-fill"></i><span id="whErrorText"></span></div>
         <div class="modal-success" id="whSuccess"><i class="bi bi-check-circle-fill"></i><span id="whSuccessText"></span></div>
-        <h5 style="font-size:0.95rem;font-weight:700;color:#1e293b;margin:20px 0 12px;">Active Webhooks</h5>
+        <h5 data-ui="sbc74b5a5">Active Webhooks</h5>
         <div class="webhooks-list" id="webhooksList">
-          <div class="webhook-item" style="text-align:center;color:#64748b;">Loading...</div>
+          <div class="webhook-item" data-ui="s5ec96cd1">Loading...</div>
         </div>
-        <p style="font-size:0.82rem;color:#64748b;margin-top:16px;">
+        <p data-ui="sae1c2d9d">
           <i class="bi bi-info-circle me-1"></i> Payloads are signed with HMAC SHA-256.
         </p>
       </div>
@@ -911,7 +646,7 @@
 
     // Unlink WhatsApp
     async function waUnlink() {
-      if (!await CafeUI.confirm('Are you sure you want to unlink your WhatsApp from this account?')) return;
+      if (!await Atlas.confirm('Are you sure you want to unlink your WhatsApp from this account?')) return;
 
       try {
         const res = await fetch('/api/profile/unlink-whatsapp', {
@@ -935,8 +670,22 @@
        TOAST
     ══════════════════════════════════════════════ */
     function showToast(message, type = 'info') {
-    CafeUI.notify(message ?? '', type);
-  }
+      const toast = document.getElementById('toastNotification');
+      const icon = toast.querySelector('.toast-icon i');
+      const title = toast.querySelector('.toast-title');
+      const msg = toast.querySelector('.toast-message');
+
+      toast.className = 'toast-notification ' + type;
+      icon.className = type === 'success' ? 'bi bi-check-circle-fill' :
+                       type === 'error' ? 'bi bi-exclamation-circle-fill' :
+                       type === 'warning' ? 'bi bi-exclamation-triangle-fill' :
+                       'bi bi-info-circle-fill';
+      title.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+      msg.textContent = message;
+
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 5000);
+    }
 
     function hideToast() {
       document.getElementById('toastNotification').classList.remove('show');
@@ -951,8 +700,8 @@
     });
   </script>
 
-  <script defer src="/studio/bootstrap.bundle.min.js"></script>
+  <script defer src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script defer src="/js/common.js"></script>
   <script defer src="/js/profile.js"></script>
-</body>
+<script defer src="/js/account-sections.js"></script></body>
 </html>

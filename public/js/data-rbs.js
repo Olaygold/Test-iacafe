@@ -283,7 +283,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Init
   const hour = new Date().getHours();
-  $('#greetingText').textContent = (hour<12?'Good morning':hour<17?'Good afternoon':'Good evening')+'!';
+  if($('#greetingText'))$('#greetingText').textContent = (hour<12?'Good morning':hour<17?'Good afternoon':'Good evening')+'!';
   await loadPlans(currentNetworkId); // default MTN
   await loadRecentTx();
 });

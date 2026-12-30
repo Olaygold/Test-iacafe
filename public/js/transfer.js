@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ════════════════════════════════════════════════
 
   let CFG = {
-    fee_percent:    0,
+    fee_percent:    null,
     min_amount:     50,
     max_amount:     100000,
     external_sites: []
@@ -54,6 +54,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // HELPERS
   // ════════════════════════════════════════════════
 
+  function safeText(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
   function money(n) {
     return '₦' + Number(n || 0).toLocaleString(undefined, {
       minimumFractionDigits: 2,
@@ -115,7 +116,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   let toastTimer;
 
   function showToast(type, title, msg) {
-    CafeUI.notify(msg ?? '', type, title);
+    const toast = document.getElementById('tfToast');
+    const ico   = document.getElementById('toastIco');
+    const tit   = document.getElementById('toastTitle');
+    const m     = document.getElementById('toastMsg');
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    const icons = {
+      success: 'bi-check-circle-fill',
+      error:   'bi-exclamation-circle-fill',
+      info:    'bi-info-circle-fill'
+    };
+    toast.className = `tf-toast ${type}`;
+    if (ico) ico.className = `bi ${icons[type] || icons.info}`;
+    if (tit) tit.textContent = title;
+    if (m)   m.textContent   = msg;
+    setTimeout(() => toast.classList.add('show'), 20);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 4500);
   }
 
   // ════════════════════════════════════════════════
@@ -225,17 +242,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (!data.success || !data.data?.length) {
         scroll.innerHTML = `
-          <div style="color:var(--text-muted);font-size:0.78rem;padding:6px 2px;">
+          <div data-ui="s6f1cb86d">
             No saved recipients yet
           </div>`;
         return;
       }
 
       scroll.innerHTML = data.data.map(s => `
-        <div class="saved-item" data-uid="${s.recipient_uid}"
-             data-name="${s.full_name}" data-id="${s.id}">
-          <div class="sv-av">${initials(s.full_name)}</div>
-          <div class="sv-name">${(s.label || s.full_name).split(' ')[0]}</div>
+        <div class="saved-item" data-uid="${safeText(s.recipient_uid)}"
+             data-name="${safeText(s.full_name)}" data-id="${s.id}">
+          <div class="sv-av">${safeText(initials(s.full_name))}</div>
+          <div class="sv-name">${safeText((s.label || s.full_name).split(' ')[0])}</div>
           <button class="sv-del" data-id="${s.id}"
                   title="Remove">✕</button>
         </div>`).join('');
@@ -269,7 +286,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     } catch {
       scroll.innerHTML = `
-        <div style="color:var(--text-muted);font-size:0.78rem;padding:6px;">
+        <div data-ui="sb5c8a04b">
           Could not load saved recipients
         </div>`;
     }
@@ -430,7 +447,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('p3Total').textContent = money(total);
     document.getElementById('sendText').textContent = `Send ${money(amt)}`;
 
-    intTransfer = {
+    intTransfer = {request_id:crypto.randomUUID(),
       recipient_uid: recipientData.uid,
       amount: amt, fee, total,
       note: document.getElementById('noteInput')?.value?.trim() || ''
@@ -525,11 +542,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('pinErr').textContent = '';
 
     try {
-      const r = await fetch('/api/transfer/send', {
+      const r = await Atlas.checkout('/api/transfer/send', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
+          
           recipient_uid: intTransfer.recipient_uid,
           amount:        intTransfer.amount,
           pin,
@@ -538,7 +556,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const data = await r.json();
 
-      if (!data.success) {
+      if(r.status===202||r.status>=500||IAState.open(data.status||data.data?.status)&&r.ok){Atlas.payment(r,data);return}
+      if (!r.ok || data.success!==true || data.data?.status!=='success') {
         // Wrong PIN — clear & refocus
         clearPIN('pinRow');
         document.querySelectorAll('#pinRow .pin-d')[0]?.focus();
@@ -572,7 +591,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({
-            recipient_uid: intTransfer.recipient_uid,
+            
+          recipient_uid: intTransfer.recipient_uid,
             label: recipientData?.full_name
           })
         });
@@ -586,7 +606,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (window.App?.loadHeader) window.App.loadHeader();
 
     } catch {
-      showToast('error', 'Network Error', 'Check connection and try again.');
+      showToast('error', 'Network Error', 'Check transaction history before retrying.');
       document.getElementById('pinErr').textContent = 'Network error. Try again.';
     } finally {
       setLoading(iBtn3Send, false);
@@ -659,18 +679,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (!CFG.external_sites?.length) {
       container.innerHTML = `
-        <div style="text-align:center;padding:24px;color:var(--text-muted);">
-          <i class="bi bi-globe2" style="font-size:2rem;opacity:0.3;display:block;margin-bottom:8px;"></i>
-          <p style="margin:0;font-size:0.85rem;">No external platforms configured yet</p>
+        <div data-ui="s3936d22c">
+          <i class="bi bi-globe2" data-ui="sf03ccf0c"></i>
+          <p data-ui="s5e0300a5">No external platforms configured yet</p>
         </div>`;
       return;
     }
 
     container.innerHTML = CFG.external_sites.map(site => `
       <div class="ext-site-card" data-key="${site.key}">
-        <div class="ext-site-ico"
-          style="background:linear-gradient(135deg,${site.color}44,${site.color}22);">
-          <i class="bi ${site.icon}" style="color:${site.color};"></i>
+        <div class="ext-site-ico">
+          <i class="bi ${site.icon}"></i>
         </div>
         <div class="ext-site-info">
           <div class="ext-site-name">${site.name}</div>
@@ -733,7 +752,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (!filtered.length) {
         list.innerHTML = `
-          <div style="color:var(--text-muted);font-size:0.78rem;padding:4px 0;">
+          <div data-ui="s52111178">
             No saved accounts for this platform yet
           </div>`;
         return;
@@ -742,7 +761,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       list.innerHTML = filtered.map(a => `
         <div class="conn-item" data-id="${a.account_id}" data-conn-id="${a.id}">
           <div class="conn-av si-green">
-            <i class="bi bi-person-fill" style="color:#22c55e;"></i>
+            <i class="bi bi-person-fill" data-ui="sf918b2a5"></i>
           </div>
           <div class="conn-info">
             <div class="conn-id">${a.account_id}</div>
@@ -787,7 +806,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     } catch {
       list.innerHTML = `
-        <div style="color:var(--text-muted);font-size:0.78rem;">
+        <div data-ui="s69d4101b">
           Could not load saved accounts
         </div>`;
     }
@@ -814,7 +833,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('extRecapSub').textContent  = `Account: ${accId}`;
     document.getElementById('extSumAccount').textContent = accId;
 
-    extTransfer = { site_key: selectedSite.key, account_id: accId };
+    extTransfer = {request_id:crypto.randomUUID(), site_key: selectedSite.key, account_id: accId };
 
     // Clear ext PIN
     clearPIN('extPinRow');
@@ -906,7 +925,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({
-            site_key:   extTransfer.site_key,
+            
+          site_key:   extTransfer.site_key,
             account_id: extTransfer.account_id
           })
         });
@@ -917,11 +937,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('extPinErr').textContent = '';
 
     try {
-      const r = await fetch('/api/transfer/send-external', {
+      const r = await Atlas.checkout('/api/transfer/send-external', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
+          
           site_key:   extTransfer.site_key,
           account_id: extTransfer.account_id,
           amount:     amt,
@@ -930,7 +951,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       const data = await r.json();
 
-      if (!data.success) {
+      if(r.status===202||r.status>=500||IAState.open(data.status||data.data?.status)&&r.ok){Atlas.payment(r,data);return}
+      if (!r.ok || data.success!==true || data.data?.status!=='success') {
         clearPIN('extPinRow');
         document.querySelectorAll('#extPinRow .pin-d')[0]?.focus();
         eBtn3Send.disabled = true;
@@ -958,7 +980,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (window.App?.loadHeader) window.App.loadHeader();
 
     } catch {
-      showToast('error', 'Network Error', 'Check connection and try again.');
+      showToast('error', 'Network Error', 'Check transaction history before retrying.');
       document.getElementById('extPinErr').textContent = 'Network error.';
     } finally {
       setLoading(eBtn3Send, false);
@@ -1159,9 +1181,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (!data.success) {
         box.innerHTML = `
-          <div style="color:#ef4444;text-align:center;">
-            <i class="bi bi-exclamation-circle" style="font-size:2rem;"></i>
-            <p style="margin-top:8px;font-size:0.85rem;">Failed to load QR</p>
+          <div data-ui="s4b34f532">
+            <i class="bi bi-exclamation-circle" data-ui="sba1aab40"></i>
+            <p data-ui="s23d3f3aa">Failed to load QR</p>
           </div>`;
         return;
       }
@@ -1177,9 +1199,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     } catch {
       box.innerHTML = `
-        <div style="color:var(--text-muted);text-align:center;padding:20px;">
-          <i class="bi bi-wifi-off" style="font-size:2rem;"></i>
-          <p style="margin-top:8px;font-size:0.85rem;">Network error</p>
+        <div data-ui="sec62245f">
+          <i class="bi bi-wifi-off" data-ui="sba1aab40"></i>
+          <p data-ui="s23d3f3aa">Network error</p>
         </div>`;
     }
   }
@@ -1239,9 +1261,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (!data.success || !data.data?.length) {
         wrap.innerHTML = `
-          <div style="text-align:center;padding:28px 16px;color:var(--text-muted);">
-            <i class="bi bi-inbox" style="font-size:2.4rem;opacity:0.3;display:block;margin-bottom:8px;"></i>
-            <p style="margin:0;font-size:0.85rem;">No transfers yet</p>
+          <div data-ui="sb258a5e1">
+            <i class="bi bi-inbox" data-ui="sbaeb0ffe"></i>
+            <p data-ui="s5e0300a5">No transfers yet</p>
           </div>`;
         return;
       }
@@ -1262,22 +1284,19 @@ document.addEventListener('DOMContentLoaded', async () => {
           .replace('Transfer from ', '');
 
         return `
-          <div class="trf-row"
-            style="opacity:0;transform:translateY(12px);
-              transition:opacity 0.35s ease ${i*0.06}s,
-                         transform 0.35s ease ${i*0.06}s;">
+          <div class="trf-row">
             <div class="trf-ico ${icoCls}">
               <i class="bi ${ico}"></i>
             </div>
             <div class="trf-info">
               <div class="trf-name">
-                ${isOut ? 'To' : isExt ? 'External' : 'From'}: ${label || '—'}
+                ${isOut ? 'To' : isExt ? 'External' : 'From'}: ${safeText(label || '—')}
               </div>
               <div class="trf-time">${relTime(tx.created_at)}</div>
             </div>
             <div class="trf-right">
               <div class="trf-amt ${amtCls}">${sign}${money(tx.amount)}</div>
-              <div class="trf-status">✓ Success</div>
+              <div class="trf-status">${safeText(tx.status||'')}</div>
             </div>
           </div>`;
       }).join('');
@@ -1292,8 +1311,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     } catch {
       wrap.innerHTML = `
-        <div style="text-align:center;padding:20px;color:var(--text-muted);">
-          <p style="margin:0;font-size:0.85rem;">Could not load transfers</p>
+        <div data-ui="s79243b0c">
+          <p data-ui="s5e0300a5">Could not load transfers</p>
         </div>`;
     }
   }
@@ -1303,6 +1322,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ════════════════════════════════════════════════
 
   await loadConfig();
+  if(CFG.fee_percent==null){document.getElementById('amountHint').textContent='Rates unavailable. Please reload.';document.querySelectorAll('input').forEach(el=>el.disabled=true);return;}
   loadBalance();
   loadSaved();
   loadRecent();

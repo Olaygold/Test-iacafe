@@ -1,25 +1,17 @@
 
 
 <!DOCTYPE html>
-<html data-ia="public-spin" data-space="customer" data-foundation="base" lang="en-NG">
+<html class="atlas public-spin bs ui-kit bay" lang="en-NG">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Spin & Win 🎰 – IA Café VTU</title>
-  <meta name="theme-color" content="#0ea5a0" />
+  <title>Spin & win · IA Café</title>
+  <meta name="theme-color" content="#00785f" />
 
-  
-  
-  
-  
-
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body>
+<body><ia-navigation data-page="spin"></ia-navigation><script src="/js/navigation.js"></script>
 
   <!-- Casino BG -->
   <div class="casino-bg" aria-hidden="true">
@@ -30,36 +22,14 @@
 
   <!-- Confetti Canvas -->
   <canvas id="confettiCanvas" aria-hidden="true"
-    style="position:fixed;inset:0;z-index:3999;pointer-events:none;width:100%;height:100%">
+    data-ui="sa34d8566">
   </canvas>
 
   <!-- Offcanvas -->
-  <div id="offcanvasSlot"></div>
+
 
   <!-- Header -->
-  <header class="header-bar" style="position:relative;z-index:10">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas"
-        data-bs-target="#userDrawer" aria-label="Open menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-        Loading...
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      </span>
-      <a href="/fund" class="fund-btn ms-2">
-        <i class="bi bi-plus-circle"></i> Fund
-      </a>
-    </div>
-  </header>
+
 
   <!-- Toast Notification -->
   <div id="toastNotification" class="toast-notification"
@@ -80,29 +50,10 @@
   <!-- ═══════════════════════════════════════════
        MAIN CONTENT
        ═══════════════════════════════════════════ -->
-  <main class="container-fluid px-3 pt-3">
+  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Spin & win</h1><p>View your chances and reward history.</p></div></div>
 
     <!-- Casino Banner -->
-    <section class="casino-banner">
-      <div class="banner-content">
-        <div class="casino-logo-text">🎰 Spin &amp; Win</div>
-        <div class="casino-subtitle">IA Café VTU • Lucky Wheel</div>
-        <div class="casino-banner-badges">
-          <div class="casino-badge">
-            <i class="bi bi-lightning-charge-fill"></i>
-            Instant Payout
-          </div>
-          <div class="casino-badge teal">
-            <i class="bi bi-shield-check"></i>
-            Fair &amp; Secure
-          </div>
-          <div class="casino-badge">
-            <i class="bi bi-cash-coin"></i>
-            Real Cash
-          </div>
-        </div>
-      </div>
-    </section>
+
 
     <!-- Grid -->
     <div class="row g-4">
@@ -179,7 +130,7 @@
                 <button class="qty-btn" id="qtyMinus" type="button">−</button>
                 <!-- ID must be "buyQuantity" -->
                 <input type="number" id="buyQuantity" class="qty-input"
-                  value="1" min="1" max="10" />
+                  value="1" min="1" max="1" />
                 <!-- ID must be "qtyPlus" -->
                 <button class="qty-btn" id="qtyPlus" type="button">+</button>
               </div>
@@ -193,11 +144,11 @@
 
             <div class="buy-price-note">
               <i class="bi bi-info-circle"></i>
-              ₦50 per spin • Deducted from wallet instantly
+              <span id="spinCost">Loading price…</span>
             </div>
 
             <!-- ID must be "buySpinMessage" -->
-            <div id="buySpinMessage" style="margin-top:8px"></div>
+            <div id="buySpinMessage" data-ui="s8a77e5a3"></div>
           </div>
 
         </div>
@@ -213,32 +164,8 @@
             Prize Tiers
           </div>
 
-          <div class="prize-tiers">
-            <div class="prize-tier">
-              <div class="prize-amount">₦1,500</div>
-              <div class="prize-label">🏆 Grand</div>
-            </div>
-            <div class="prize-tier">
-              <div class="prize-amount">₦500</div>
-              <div class="prize-label">💎 Diamond</div>
-            </div>
-            <div class="prize-tier">
-              <div class="prize-amount">₦200</div>
-              <div class="prize-label">⭐ Gold</div>
-            </div>
-            <div class="prize-tier">
-              <div class="prize-amount">₦100</div>
-              <div class="prize-label">🥈 Silver</div>
-            </div>
-            <div class="prize-tier">
-              <div class="prize-amount">₦50</div>
-              <div class="prize-label">🎯 Bronze</div>
-            </div>
-            <div class="prize-tier">
-              <div class="prize-amount">₦10</div>
-              <div class="prize-label">🍀 Lucky</div>
-            </div>
-          </div>
+          <p>Prizes have different odds. Your prize may be less than the cost of a spin. Percentages are rounded.</p>
+          <div class="prize-tiers" id="prizeOdds">Loading prize odds…</div>
 
           <div class="card-title">
             <i class="bi bi-question-circle-fill"></i>
@@ -249,7 +176,7 @@
             <li class="step-item">
               <div class="step-num">1</div>
               <div class="step-text">
-                Prizes from <strong>₦10</strong> to <strong>₦1,500</strong>
+                Review the prize amounts and odds before buying.
                 — spin to win! 🎉
               </div>
             </li>
@@ -262,9 +189,7 @@
             <li class="step-item">
               <div class="step-num">3</div>
               <div class="step-text">
-                Refer <strong>10 friends</strong> with code <strong>Wizia</strong>
-                → DM <a href="https://t.me/iacafevtu1" target="_blank" rel="noopener">@iacafevtu1</a>
-                for free spins
+                Review your <a href="/transactions">transaction history</a> before repeating a purchase.
               </div>
             </li>
             <li class="step-item">
@@ -275,12 +200,12 @@
             </li>
           </ul>
 
-          <div style="margin-top:16px;padding:12px 16px;background:rgba(0,0,0,0.2);border-radius:12px;font-size:0.8rem;color:rgba(255,255,255,0.55)">
-            <i class="bi bi-envelope" style="color:var(--accent,#f59e0b);margin-right:6px"></i>
-            <a href="mailto:iaworld.ng@gmail.com" style="color:var(--accent,#f59e0b)">iaworld.ng@gmail.com</a>
+          <div data-ui="se2c8d4c0">
+            <i class="bi bi-envelope" data-ui="s6b908083"></i>
+            <a href="mailto:iaworld.ng@gmail.com" data-ui="s3a0dca6b">iaworld.ng@gmail.com</a>
             &nbsp;•&nbsp;
-            <i class="bi bi-telegram" style="color:#229ED9;margin-right:4px"></i>
-            <a href="https://t.me/iacafevtu1" target="_blank" rel="noopener" style="color:#229ED9">@iacafevtu1</a>
+            <i class="bi bi-telegram" data-ui="se4bddd77"></i>
+            <a href="https://t.me/iacafevtu1" target="_blank" rel="noopener" data-ui="sf1489e6b">@iacafevtu1</a>
           </div>
         </div>
 
@@ -294,17 +219,17 @@
           <!-- ID must be "recentWins" -->
           <div id="recentWins">
             <!-- Skeleton -->
-            <div style="padding:10px 0">
-              <div class="skeleton-line" style="width:60%"></div>
-              <div class="skeleton-line" style="width:40%"></div>
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="s69a0fd5a"></div>
+              <div class="skeleton-line" data-ui="sdc39b8f5"></div>
             </div>
-            <div style="padding:10px 0">
-              <div class="skeleton-line" style="width:75%"></div>
-              <div class="skeleton-line" style="width:45%"></div>
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="sfe6b4e4a"></div>
+              <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
             </div>
-            <div style="padding:10px 0">
-              <div class="skeleton-line" style="width:55%"></div>
-              <div class="skeleton-line" style="width:35%"></div>
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="saa550ac6"></div>
+              <div class="skeleton-line" data-ui="s67098520"></div>
             </div>
           </div>
         </div>
@@ -315,27 +240,10 @@
   </main>
 
   <!-- Bottom Navbar -->
-  <nav class="navbar-bottom" aria-label="Primary"
-    style="position:relative;z-index:10">
-    <a href="/dashboard" class="nav-link">
-      <i class="bi bi-house-door"></i>Home
-    </a>
-    <a href="/task" class="nav-link">
-      <i class="bi bi-list-task"></i>Task
-    </a>
-    <a href="/transactions" class="nav-link">
-      <i class="bi bi-clock-history"></i>History
-    </a>
-    <a href="/profile" class="nav-link">
-      <i class="bi bi-person"></i>Profile
-    </a>
-  </nav>
+
 
   <!-- Support FAB -->
-  <a href="/support" class="support-btn" title="Support"
-    aria-label="Support" style="z-index:10">
-    <i class="bi bi-chat-dots-fill"></i>
-  </a>
+
 
   <!-- ═══════════════════════════════════════════
        WIN OVERLAY - ID must be "winOverlay"
@@ -380,7 +288,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="/studio/bootstrap.bundle.min.js"></script>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/spin.js"></script>
 </body>

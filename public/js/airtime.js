@@ -1,10 +1,10 @@
 
 document.addEventListener('DOMContentLoaded', async () => {
-  
+
   // ========================================
   // INITIALIZATION
   // ========================================
-  
+
   if (typeof Common !== 'undefined') {
     Common.greet();
     await Common.loadOffcanvas();
@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // ELEMENT REFERENCES
   // ========================================
-  
+
   const alertBox = document.getElementById('alertBox');
   const networkGrid = document.getElementById('networkGrid');
   const phoneInput = document.getElementById('phone');
@@ -60,9 +60,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // CONFIG — fetched from server
   // ========================================
-  
-  let DISCOUNT = 0.02;            // fallback
-  let DISCOUNT_LABEL = '2%';     // fallback
+
+  let quotedRate=null, DISCOUNT=0, DISCOUNT_LABEL='—';
   let MAX_AMOUNT = 50000;
   let MIN_BY_NETWORK = {
     mtn: 10,
@@ -90,7 +89,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (json.code === 'success' && json.data) {
         const cfg = json.data;
 
-        // Update discount
+        if(cfg.available===false){if(heroBadgeText)heroBadgeText.textContent='Airtime purchases are unavailable. You can still check History.';if(buyBtn)buyBtn.disabled=true;return;}
+        quotedRate=cfg.discount_percent;
         DISCOUNT = cfg.discount_percent / 100;         // e.g. 2.5 -> 0.025
         DISCOUNT_LABEL = cfg.discount_label || `${cfg.discount_percent}%`;
         MAX_AMOUNT = cfg.max_amount || 50000;
@@ -103,10 +103,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.log(`[Config] Provider: ${cfg.active_provider} | Discount: ${DISCOUNT_LABEL}`);
       }
     } catch (err) {
-      console.warn('[Config] Failed to load, using defaults:', err.message);
     }
 
-    // Apply config to UI
+    if(quotedRate===null){if(heroBadgeText)heroBadgeText.textContent='Pricing unavailable. Please reload.';if(buyBtn)buyBtn.disabled=true;return;}
     applyConfigToUI();
   }
 
@@ -151,14 +150,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // STATE
   // ========================================
-  
+
   let selectedNetwork = '';
   let purchaseData = {};
 
   // ========================================
   // UTILITY FUNCTIONS
   // ========================================
-  
+
   function money(n) {
     return '₦' + Number(n || 0).toLocaleString(undefined, {
       minimumFractionDigits: 2,
@@ -167,14 +166,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function generateRequestId(uid) {
-    const ts = Date.now();
-    const rand = Math.floor(Math.random() * 1000000);
-    return `req_${uid}_${ts}_${rand}`;
+    return 'req_'+crypto.randomUUID();
   }
 
   function normalizePhone(raw) {
     let digits = String(raw || '').replace(/\D+/g, '');
-    
+
     if (digits.startsWith('+234')) {
       digits = '0' + digits.slice(4);
     } else if (digits.startsWith('234') && digits.length > 10) {
@@ -182,7 +179,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else if (digits.length === 10 && !digits.startsWith('0')) {
       digits = '0' + digits;
     }
-    
+
     return digits.slice(0, 11);
   }
 
@@ -202,14 +199,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
-  function getStatusClass(status) {
-    const s = (status || '').toLowerCase();
-    if (s.includes('success') || s.includes('completed')) return 'success';
-    if (s.includes('pending') || s.includes('processing')) return 'pending';
-    if (s.includes('refund')) return 'refunded';
-    return 'failed';
-  }
-
+  const getStatusClass=IAState.tone;
   function getNetworkIconClass(network) {
     const n = (network || '').toLowerCase();
     if (n.includes('mtn')) return 'mtn';
@@ -222,11 +212,33 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // TOAST NOTIFICATION SYSTEM
   // ========================================
-  
+
   let toastTimeout;
 
   function showToast(type, title, message) {
-    CafeUI.notify(message ?? '', type, title);
+    if (!toast) return;
+
+    if (toastTimeout) clearTimeout(toastTimeout);
+
+    const icons = {
+      success: 'bi-check-circle-fill',
+      error: 'bi-exclamation-circle-fill',
+      warning: 'bi-exclamation-triangle-fill',
+      info: 'bi-info-circle-fill'
+    };
+
+    const toastIcon = toast.querySelector('.toast-icon i');
+    const toastTitle = toast.querySelector('.toast-title');
+    const toastMessage = toast.querySelector('.toast-message');
+
+    toast.className = `toast-notification ${type}`;
+    if (toastIcon) toastIcon.className = `bi ${icons[type] || icons.info}`;
+    if (toastTitle) toastTitle.textContent = title;
+    if (toastMessage) toastMessage.textContent = message;
+
+    setTimeout(() => toast.classList.add('show'), 50);
+
+    toastTimeout = setTimeout(() => hideToast(), 5000);
   }
 
   function hideToast() {
@@ -240,7 +252,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // MODAL FUNCTIONS
   // ========================================
-  
+
   function openModal(modal) {
     if (!modal) {
       console.error('Modal not found!');
@@ -276,15 +288,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // SUMMARY UPDATE
   // ========================================
-  
+
   function updateSummary() {
     if (summaryNetwork) summaryNetwork.textContent = NETWORK_NAMES[selectedNetwork] || '--';
-    
+
     const phone = phoneInput ? phoneInput.value.trim() : '';
     if (summaryPhone) summaryPhone.textContent = phone || '--';
-    
+
     const amount = parseFloat(amountInput?.value) || 0;
-    const discount = amount * DISCOUNT;
+    const discount = Math.round(amount * quotedRate)/100;
     const total = Math.max(0, amount - discount);
 
     if (summaryAmount) summaryAmount.textContent = money(amount);
@@ -304,20 +316,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     const amount = parseFloat(amountInput?.value) || 0;
     const minAmount = MIN_BY_NETWORK[selectedNetwork] || Math.min(...Object.values(MIN_BY_NETWORK));
 
-    const isValid = 
+    const isValid =
       selectedNetwork !== '' &&
       phone.length === 11 &&
       amount >= minAmount &&
       amount <= MAX_AMOUNT;
 
-    if (buyBtn) buyBtn.disabled = !isValid;
+    if (buyBtn) buyBtn.disabled = quotedRate===null || !isValid;
     return isValid;
   }
 
   // ========================================
   // NETWORK SELECTION
   // ========================================
-  
+
   if (networkGrid) {
     networkGrid.addEventListener('click', (e) => {
       const card = e.target.closest('.network-card');
@@ -345,7 +357,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // PHONE INPUT
   // ========================================
-  
+
   if (phoneInput) {
     phoneInput.addEventListener('input', (e) => {
       let value = e.target.value.replace(/\D/g, '');
@@ -366,18 +378,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // AMOUNT INPUT
   // ========================================
-  
+
   if (amountInput) {
     amountInput.addEventListener('input', () => {
       document.querySelectorAll('.quick-amount-btn').forEach(b => b.classList.remove('active'));
-      
+
       const val = parseInt(amountInput.value);
       document.querySelectorAll('.quick-amount-btn').forEach(b => {
         if (parseInt(b.dataset.amount) === val) {
           b.classList.add('active');
         }
       });
-      
+
       updateSummary();
     });
   }
@@ -385,7 +397,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // QUICK AMOUNT BUTTONS
   // ========================================
-  
+
   if (quickAmountsContainer) {
     quickAmountsContainer.addEventListener('click', (e) => {
       const btn = e.target.closest('.quick-amount-btn');
@@ -401,13 +413,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // CONTACT PICKER
   // ========================================
-  
+
   if (contactBtn) {
     contactBtn.addEventListener('click', async () => {
       if ('contacts' in navigator && 'ContactsManager' in window) {
         try {
           const contacts = await navigator.contacts.select(['tel'], { multiple: false });
-          
+
           if (contacts.length > 0 && contacts[0].tel && contacts[0].tel.length > 0) {
             const phone = normalizePhone(contacts[0].tel[0]);
             if (phoneInput) phoneInput.value = phone;
@@ -428,7 +440,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // BUY BUTTON - OPEN CONFIRM MODAL
   // ========================================
-  
+
   if (buyBtn) {
     buyBtn.addEventListener('click', () => {
       console.log('Buy button clicked!');
@@ -447,7 +459,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const amount = parseFloat(amountInput?.value) || 0;
         const minAmount = MIN_BY_NETWORK[selectedNetwork] || 50;
-        
+
         if (amount < minAmount) {
           showToast('error', 'Amount Too Low', `Minimum is ₦${minAmount}.`);
           return;
@@ -463,9 +475,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Prepare purchase data
       const phone = normalizePhone(phoneInput.value);
       const amount = Math.round(parseFloat(amountInput.value) * 100) / 100;
-      const discount = amount * DISCOUNT;
+      const discount = Math.round(amount * quotedRate)/100;
       const total = amount - discount;
 
+      if(!Number.isSafeInteger(amount))return showToast('error','Amount','Use a whole naira amount.');
       purchaseData = { network: selectedNetwork, phone, amount, discount, total };
 
       // Populate confirm modal
@@ -492,7 +505,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // CONFIRM MODAL - CANCEL BUTTON
   // ========================================
-  
+
   const cancelBtn = document.getElementById('cancelConfirmBtn');
   if (cancelBtn) {
     cancelBtn.addEventListener('click', () => {
@@ -512,11 +525,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // CONFIRM MODAL - CONFIRM & PAY BUTTON
   // ========================================
-  
+
   const confirmPayBtn = document.getElementById('confirmPayBtn');
   if (confirmPayBtn) {
     confirmPayBtn.addEventListener('click', async () => {
-      console.log('Confirm & Pay clicked!');
+      
 
       confirmPayBtn.disabled = true;
       const originalHTML = confirmPayBtn.innerHTML;
@@ -524,15 +537,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       closeModal(confirmModal);
 
-      const processingDelay = setTimeout(() => {
-        openModal(processingModal);
-      }, 350);
+      openModal(processingModal);
 
       try {
         const uid = (document.getElementById('userUIDDrawer')?.textContent || 'anon').slice(0, 12);
-        const request_id = generateRequestId(uid);
+        const request_id = purchaseData.reference ||= generateRequestId(uid);
 
-        const response = await fetch('/api/v2/airtime', {
+        const response = await Atlas.checkout('/api/v2/airtime', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -546,12 +557,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const data = await response.json();
 
-        clearTimeout(processingDelay);
         closeModal(processingModal);
 
-        if (response.status === 202 || ['pending','processing'].includes(String(data.data?.status || data.code).toLowerCase())) {
-          CafeUI.report('pending', data.data?.request_id || request_id);
-        } else if (response.ok && (data.code === 'success' || data.success)) {
+        if(data.code==='refunded'){Atlas.payment(response,data);resetForm();await loadRecentTransactions();return;}
+        if(data.code==='provider_unavailable'||data.error?.code==='service_unavailable'){showToast('error','Unavailable',data.message);return;}
+        if(response.status===202||response.status>=500||data.code==='pending'||data.code==='duplicate_request_id'){Atlas.payment(response,{...data,request_id:data.data?.request_id||request_id});resetForm();await loadRecentTransactions();return;}
+        if(response.ok && data.code==='success'){
           const successMessage = document.getElementById('successMessage');
           const successNetwork = document.getElementById('successNetwork');
           const successPhone = document.getElementById('successPhone');
@@ -581,7 +592,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         } else {
           showToast('error', 'Failed', data.message || 'Purchase failed.');
-          
+
           setTimeout(() => {
             const confirmError = document.getElementById('confirmError');
             const confirmErrorText = document.getElementById('confirmErrorText');
@@ -593,17 +604,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       } catch (err) {
         console.error('Purchase error:', err);
-        clearTimeout(processingDelay);
         closeModal(processingModal);
-        showToast('error', 'Network Error', 'Check your connection.');
-        
-        setTimeout(() => {
-          const confirmError = document.getElementById('confirmError');
-          const confirmErrorText = document.getElementById('confirmErrorText');
-          if (confirmErrorText) confirmErrorText.textContent = 'Network error. Try again.';
-          if (confirmError) confirmError.classList.add('show');
-          openModal(confirmModal);
-        }, 350);
+        showToast('error','Outcome unknown','Check Transactions before trying again.'); resetForm();
 
       } finally {
         confirmPayBtn.disabled = false;
@@ -615,7 +617,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // SUCCESS MODAL - DONE BUTTON
   // ========================================
-  
+
   const closeSuccessBtn = document.getElementById('closeSuccessBtn');
   if (closeSuccessBtn) {
     closeSuccessBtn.addEventListener('click', () => {
@@ -634,7 +636,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // RESET FORM
   // ========================================
-  
+
   function resetForm() {
     if (phoneInput) phoneInput.value = '';
     if (amountInput) amountInput.value = '';
@@ -647,7 +649,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // RECENT TRANSACTIONS
   // ========================================
-  
+
   async function loadRecentTransactions() {
     if (!recentBox) return;
 
@@ -690,7 +692,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               <div class="tx-charged">Paid: ${money(tx.amount_charged)}</div>
               <div class="tx-status ${statusClass}">
                 <i class="bi bi-${statusIcon}"></i>
-                ${tx.status || 'Unknown'}
+                ${IAState.label(tx.status)}
               </div>
             </div>
           </div>
@@ -712,7 +714,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // GREETING
   // ========================================
-  
+
   function setGreeting() {
     const hour = new Date().getHours();
     let greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -723,7 +725,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // ESC KEY TO CLOSE MODALS
   // ========================================
-  
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeAllModals();
@@ -733,7 +735,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // INITIALIZE
   // ========================================
-  
+
   setGreeting();
 
   // Load config FIRST, then everything else

@@ -104,6 +104,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* ─────────────────────────────────────────────
      STATE
      ───────────────────────────────────────────── */
+  let requestId;
   let lookupState  = null;
   let toastTimer   = null;
   let accountsList = [];
@@ -117,15 +118,44 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const onlyDigits = s => String(s || '').replace(/\D+/g, '');
 
-  const calcFee = a => a > 1000
-    ? parseFloat((a * 0.05).toFixed(2))
-    : 55;
+  let rates;
+  rates={flat:55,threshold:1000,percent:5};
+  if(!rates || ![rates.flat,rates.threshold,rates.percent].every(x=>x!=null && x!=='' && Number.isFinite(Number(x)) && Number(x)>=0)){rates=null;document.getElementById('feeSchedule').textContent='Rates unavailable. Reload before withdrawing.';if(amountInput)amountInput.disabled=true;}
+  else document.getElementById('feeSchedule').textContent=`Fee: ${ngn(rates.flat)} up to ${ngn(rates.threshold)}, then ${rates.percent}% above that threshold.`;
+  const calcFee = a=> !rates?NaN:a>rates.threshold ? Number((a*rates.percent/100).toFixed(2)):Number(rates.flat);
 
   /* ─────────────────────────────────────────────
      TOAST SYSTEM (SS Fashion)
      ───────────────────────────────────────────── */
   function showToast(type, title, message) {
-    CafeUI.notify(message ?? '', type, title);
+    if (!toastEl) {
+      if (typeof Common !== 'undefined' && Common.toast) {
+        Common.toast(message || title);
+      }
+      return;
+    }
+
+    if (toastTimer) clearTimeout(toastTimer);
+
+    const icons = {
+      success: 'bi-check-circle-fill',
+      error:   'bi-exclamation-circle-fill',
+      warning: 'bi-exclamation-triangle-fill',
+      info:    'bi-info-circle-fill'
+    };
+
+    toastEl.className = `toast-notification ${type}`;
+
+    const iconEl  = toastEl.querySelector('.toast-icon i');
+    const titleEl = toastEl.querySelector('.toast-title');
+    const msgEl   = toastEl.querySelector('.toast-message');
+
+    if (iconEl)  iconEl.className    = `bi ${icons[type] || icons.info}`;
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl)   msgEl.textContent   = message;
+
+    setTimeout(() => toastEl.classList.add('show'), 50);
+    toastTimer = setTimeout(() => hideToast(), 5000);
   }
 
   function hideToast() {
@@ -190,13 +220,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const apiBase = '/api/withdrawal';
 
   async function api(path, opts = {}) {
-    const r = await fetch(apiBase + path, {
+    const r = await (path==='/request'?Atlas.checkout:window.fetch.bind(window))(apiBase + path, {
       method:      opts.method || 'GET',
       headers:     { 'Content-Type': 'application/json', ...(opts.headers || {}) },
       body:        opts.body ? JSON.stringify(opts.body) : undefined,
       credentials: 'include'
     });
     const data = await r.json().catch(() => ({}));
+    if(path==='/request'&&data.error?.code==='service_unavailable')throw Error(data.message);
+    if(path==='/request'&&r.status===400&&data.status==='refunded')return data;
+    if(path==='/request' && (r.status===202 || r.status>=500 || data.success==null || (r.ok&&data.status!=='success')))return {processing:true,msg:'Not confirmed. Check history before trying again.'};
     if (!r.ok || data.success === false) {
       throw new Error(data.msg || data.message || 'Request failed');
     }
@@ -295,13 +328,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       recentList.innerHTML = items.map(tx => {
-        const sc = (() => {
-          const s = (tx.status || '').toLowerCase();
-          if (s === 'success' || s === 'completed') return 'success';
-          if (s === 'pending' || s === 'processing') return 'pending';
-          return 'failed';
-        })();
-
+        const sc=IAState.tone(tx.status);
         const si = sc === 'success' ? 'check' : sc === 'pending' ? 'clock' : 'x';
 
         const timeAgo = (() => {
@@ -332,10 +359,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="tx-right">
               <div class="tx-amount">
                 ${ngn(tx.amount)}
-                ${tx.fee ? `<span style="font-size:0.72rem;color:var(--text-muted);font-weight:400"> + ${ngn(tx.fee)} fee</span>` : ''}
+                ${tx.fee ? `<span data-ui="s36bcd919"> + ${ngn(tx.fee)} fee</span>` : ''}
               </div>
               <span class="tx-status ${sc}">
-                <i class="bi bi-${si}"></i> ${tx.status || '-'}
+                <i class="bi bi-${si}"></i> ${IAState.label(tx.status)}
               </span>
             </div>
           </div>
@@ -359,12 +386,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updateFee() {
     const a = Number(amountInput?.value || 0);
 
-    if (a >= 100) {
+    if (rates && a >= 100) {
       const fee     = calcFee(a);
-      const receive = Math.max(0, a - fee);
+      const receive = a + fee;
 
       if (feeInfo)  feeInfo.textContent  = `Fee: ${ngn(fee)}`;
-      if (feeTotal) feeTotal.textContent = `You receive: ${ngn(receive)}`;
+      if (feeTotal) feeTotal.textContent = `Total debit: ${ngn(receive)}`;
 
       if (sumFee)     sumFee.textContent     = ngn(fee);
       if (sumReceive) sumReceive.textContent = ngn(receive);
@@ -460,8 +487,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!amount || amount < 100) { showError('Minimum withdrawal is ₦100.'); return; }
     if (!/^\d{4}$/.test(pin)) { showError('Enter your 4-digit wallet PIN.'); return; }
 
+    if(!rates)return showError('Pricing unavailable');
     const fee     = calcFee(amount);
-    const receive = Math.max(0, amount - fee);
+    const receive = amount + fee;
 
     // Populate confirm modal
     if (cBank)    cBank.textContent    = selected?.dataset?.bank || '-';
@@ -506,7 +534,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     confirmWithdrawBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
 
     closeModal(confirmModal);
-    setTimeout(() => showProcessing(), 150);
+    showProcessing();
 
     try {
       // YOUR EXACT API CALL
@@ -517,7 +545,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       hideProcessing();
 
-      showToast('success', 'Withdrawal Submitted!', r.msg || `Request submitted • Ref: ${r.requestId || '-'}`);
+      requestId=null;
+      if(r.status==='refunded')Atlas.result('Wallet credited',r.msg,'info');else showToast(r.processing?'info':'success',r.processing?'Awaiting bank confirmation':'Withdrawal completed', r.msg || `Request submitted • Ref: ${r.requestId || '-'}`);
 
       // Reset form
       if (amountInput) amountInput.value = '';
@@ -537,16 +566,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) {
       hideProcessing();
 
-      showToast('error', 'Withdrawal Failed', e.message || 'Please try again.');
-
-      // Re-open confirm with error
-      setTimeout(() => {
-        if (confirmModalErrorText) confirmModalErrorText.textContent = e.message || 'Request failed';
-        if (confirmModalError) confirmModalError.classList.add('show');
-        openModal(confirmModal);
-      }, 150);
-
-      console.error('Withdraw error:', e);
+      showToast('error','Withdrawal not confirmed',e.message||'Check transaction history before trying again.');
+      if(pinInput)pinInput.value='';
     } finally {
       confirmWithdrawBtn.disabled = false;
       confirmWithdrawBtn.innerHTML = origHTML;
@@ -604,15 +625,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Step dots
     if (step1Dot) {
       step1Dot.className = `step-dot ${step === 1 ? 'active' : 'done'}`;
-      step1Dot.innerHTML = step > 1 ? '<i class="bi bi-check" style="font-size:0.75rem"></i>' : '1';
+      step1Dot.innerHTML = step > 1 ? '<i class="bi bi-check" data-ui="s8113a013"></i>' : '1';
     }
     if (step2Dot) {
       step2Dot.className = `step-dot ${step === 2 ? 'active' : step > 2 ? 'done' : ''}`;
-      step2Dot.innerHTML = step > 2 ? '<i class="bi bi-check" style="font-size:0.75rem"></i>' : '2';
+      step2Dot.innerHTML = step > 2 ? '<i class="bi bi-check" data-ui="s8113a013"></i>' : '2';
     }
     if (step3Dot) {
       step3Dot.className = `step-dot ${step === 3 ? 'done' : ''}`;
-      step3Dot.innerHTML = step === 3 ? '<i class="bi bi-check" style="font-size:0.75rem"></i>' : '3';
+      step3Dot.innerHTML = step === 3 ? '<i class="bi bi-check" data-ui="s8113a013"></i>' : '3';
     }
 
     // Step lines
@@ -648,7 +669,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!el) return;
     if (!message) { el.className = 'bank-msg'; el.innerHTML = ''; return; }
 
-    const icons = { success: 'bi-check-circle-fill', error: 'bi-exclamation-circle-fill' };
+    const icons = { info:'bi-clock',success: 'bi-check-circle-fill', error: 'bi-exclamation-circle-fill' };
     el.className = `bank-msg show ${type}`;
     el.innerHTML = `<i class="bi ${icons[type] || 'bi-info-circle-fill'}"></i> ${message}`;
   }

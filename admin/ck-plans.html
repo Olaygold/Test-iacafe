@@ -1,74 +1,4 @@
-<!doctype html>
-<html data-ia="admin-ck-plans" data-space="panel" data-foundation="" lang="en" data-theme="dark">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>IA-Café • CK Data Plans</title>
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
-<body>
-  <header class="nav">
-    <div class="nav-inner">
-      <div class="brand" style="display:flex;gap:10px;align-items:center">
-        <div class="logo" style="width:36px;height:36px;border-radius:12px;background:conic-gradient(from 120deg,#22d3ee,#7c3aed,#22d3ee)"></div>
-        <b>IA-Café Admin</b>
-      </div>
-      <div></div>
-      <div class="actions" style="display:flex;gap:8px;align-items:center">
-        <button id="openFullMenu" class="btn">Menu</button>
-        <a class="btn" href="/admin/logout">Logout</a>
-      </div>
-    </div>
-  </header>
-
-  <!-- Fullscreen Menu -->
-  <div class="menuModal" id="menuModal" aria-hidden="true">
-    <div class="menu-head">
-      <div style="font-weight:900">Admin Menu</div>
-      <button id="closeFullMenu" class="btn">Close</button>
-    </div>
-    <div class="menu-sheet">
-      <div class="menu-grid">
-        <div class="menu-card">
-          <h4>Overview</h4>
-          <a href="/admin/dashboard">Dashboard</a>
-          <a href="/admin/analysis">Analytics</a>
-        </div>
-        <div class="menu-card">
-          <h4>Users</h4>
-          <a href="/admin/user">Users (All)</a>
-          <a href="/admin/virtual-accounts">Virtual Accounts</a>
-          <a href="/admin/sessions">Sessions</a>
-        </div>
-        <div class="menu-card">
-          <h4>Transactions</h4>
-          <a href="/admin/transactions">All Transactions</a>
-          <a href="/admin/ck-transactions" style="font-weight:900;color:#22d3ee;">CK Transactions</a>
-        </div>
-        <div class="menu-card">
-          <h4>Catalog</h4>
-          <a href="/admin/data-plans">Data Plans</a>
-          <a href="/admin/ck-plans" style="font-weight:900;color:#22d3ee;">CK Plans</a>
-          <a href="/admin/price-rules">Price Rules</a>
-        </div>
-        <div class="menu-card">
-          <h4>API & Dev</h4>
-          <a href="/admin/api-keys">API Keys</a>
-          <a href="/admin/webhooks">Webhooks</a>
-        </div>
-        <div class="menu-card">
-          <h4>Settings</h4>
-          <a href="/admin/system-health">System Health</a>
-          <a href="/admin/logout">Log out</a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <main class="main">
+<!doctype html><html lang="en" class="atlas workspace admin-ck-plans admin-kit staff" data-ia="admin-ck-plans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IA-Café • CK Data Plans</title><link rel="stylesheet" href="/legacy-layout.css"><link rel="stylesheet" href="/style.css"><script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script><script src="/js/compat.js"></script></head><body><div id="adminMenu"></div><script defer src="/admin/assets/js/admin.js"></script><main class="main">
     <div class="card">
       <div class="hd">
         <div><b>CK Data Plans</b></div>
@@ -130,10 +60,7 @@
 
   <script>
     const $ = (id)=>document.getElementById(id);
-    const menuModal = $('menuModal');
-    $('openFullMenu').onclick = ()=>{ menuModal.classList.add('show'); menuModal.setAttribute('aria-hidden','false'); };
-    $('closeFullMenu').onclick = ()=>{ menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden','true'); };
-    menuModal.addEventListener('click', (e)=>{ if (e.target===menuModal){menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden','true');} });
+
 
     const tblBody = $('tblBody');
     $('loadBtn').onclick = loadPlans;

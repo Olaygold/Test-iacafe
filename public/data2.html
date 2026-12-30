@@ -1,47 +1,4 @@
-
-<!DOCTYPE html>
-<html data-ia="public-data2" data-space="customer" data-foundation="base" lang="en-NG">
-<head>
-  <meta charset="UTF-8" />
-  <title>IA Café VTU – Buy Data (Jossyfey)</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#7f00ff" />
-  
-  
-  
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
-<body>
-
-  <!-- Offcanvas (shared) -->
-  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
-
-  <!-- Header -->
-  <header class="header-bar">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      </span>
-      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund Wallet</a>
-    </div>
-  </header>
-
-  <main class="container-fluid px-3 pt-3" role="main">
+<!doctype html><html lang="en" class="atlas public-data2 ui-kit bs bay" data-ia="public-data2"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IA Café VTU – Buy Data (Jossyfey)</title><link rel="stylesheet" href="/legacy-layout.css"><link rel="stylesheet" href="/style.css"><script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script><script src="/js/compat.js"></script></head><body><ia-navigation data-page="data2"></ia-navigation><script src="/js/navigation.js"></script><main class="baymain" role="main">
     <div class="row g-3">
       <div class="col-12 col-lg-7">
         <div class="glass p-3">
@@ -115,12 +72,7 @@
   </main>
 
   <!-- Bottom Navbar -->
-  <nav class="navbar-bottom" aria-label="Primary">
-    <a href="/dashboard" class="nav-link" aria-label="Dashboard"><i class="bi bi-house-door"></i>Dashboard</a>
-    <a href="/task" class="nav-link" aria-label="Task"><i class="bi bi-list-task"></i>Task</a>
-    <a href="/transactions" class="nav-link" aria-label="Transactions"><i class="bi bi-clock-history"></i>Transactions</a>
-    <a href="/profile" class="nav-link" aria-label="Profile"><i class="bi bi-person"></i>Profile</a>
-  </nav>
+  
 
   <!-- Floating Support Button -->
   <a href="/support" class="support-btn" title="Contact Support" aria-label="Contact Support">
@@ -196,8 +148,8 @@
   <!-- Toast -->
   <div id="statusToast" class="toast-floating hidden">Done</div>
 
-  <script src="/studio/bootstrap.bundle.min.js"></script>
-  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  
   <script src="/js/app.js" defer></script>
   <script src="/js/data-jossyfey.js" defer></script>
 </body>

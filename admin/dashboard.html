@@ -1,253 +1,47 @@
-
 <!doctype html>
-<html data-ia="admin-dashboard" data-space="panel" data-foundation="panel" lang="en" data-theme="dark">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>IA-Café • Admin Dashboard</title>
+<html class="atlas workspace staff admin-operations studio-kit" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Operations · IA CAFÉ</title>
+    <link rel="icon" href="/icons/icon-192x192.png" />
 
-  <link rel="preconnect" href="https://cdn.jsdelivr.net"/>
-  
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+    <script defer src="/admin/assets/js/admin.js"></script>
+    <script src="/admin/assets/js/operations.js" defer></script>
+    <link rel="stylesheet" href="/style.css" />
+  <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body>
-  <!-- Menu injection point -->
-  <div id="adminMenu"></div>
-
-  <main class="main">
-    <!-- ── Topbar ─────────────────────────────────────────────────────────── -->
-    <div class="topbar">
-      <div class="top-left">
-        <div class="title">Dashboard</div>
-        <span class="live"><span class="dot"></span>Live</span>
+  <body class="studio console">
+    <div id="adminMenu"></div>
+    <main class="main desk"><span id="account" hidden></span>
+      <div class="bar op-title">
+        <h1 id="title">Opening console…</h1>
+        <div id="actions"></div>
       </div>
-      <div class="top-actions">
-        <input id="quickText" class="input" placeholder="Search uid / request_id / email"/>
-        <button id="quickGo" class="btn">Search</button>
-        <button id="refreshBtn" class="btn primary">⟳ Refresh</button>
-        <label class="live" style="cursor:pointer;">
-          <input id="autoRefresh" type="checkbox" style="vertical-align:middle; margin-right:4px;">
-          Auto
-        </label>
-        <button id="themeBtn2" class="btn" title="Toggle theme">🌙</button>
+      <p id="notice" role="status"></p>
+      <section id="view"></section>
+
+    </main>
+    <dialog id="inspect" aria-labelledby="detailHeading">
+      <div class="bar">
+        <h2 id="detailHeading">Details</h2>
+        <form method="dialog"><button>Close</button></form>
       </div>
-    </div>
-
-    <!-- ── Low Balance Alert Banner ───────────────────────────────────────── -->
-    <div id="alertBanner" class="alert-banner">
-      <span class="alert-icon">⚠️</span>
-      <div>
-        <strong>Low Balance Alert!</strong>
-        <div id="alertList" class="alert-list"></div>
-      </div>
-    </div>
-
-    <!-- ── Provider Balances ──────────────────────────────────────────────── -->
-    <div class="section-title">Provider Balances</div>
-    <div class="grid kpis">
-
-      <div class="kpi">
-        <div class="kpi-accent green"></div>
-        <div class="label"><span id="vtuDot" class="status-dot ok"></span> VTU.ng</div>
-        <div class="value">₦<span id="vtuBalance" class="skeleton" style="display:inline-block; min-width:100px; height:22px;"></span></div>
-        <div class="sub">Provider balance</div>
-      </div>
-
-      <div class="kpi">
-        <div class="kpi-accent blue"></div>
-        <div class="label"><span id="josseyDot" class="status-dot ok"></span> Jossey VTU</div>
-        <div class="value">₦<span id="josseyBalance" class="skeleton" style="display:inline-block; min-width:100px; height:22px;"></span></div>
-        <div class="sub">Provider balance</div>
-      </div>
-
-      <div class="kpi">
-        <div class="kpi-accent yellow"></div>
-        <div class="label"><span id="exoDot" class="status-dot ok"></span> EXO Supplier</div>
-        <div class="value"><span id="exoBalance" class="skeleton" style="display:inline-block; min-width:100px; height:22px;"></span> <span id="exoCurrency" class="sub">NGN</span></div>
-        <div class="sub">Provider balance</div>
-      </div>
-
-      <div class="kpi">
-        <div class="kpi-accent purple"></div>
-        <div class="label"><span id="ckDot" class="status-dot ok"></span> ClubKonnect</div>
-        <div class="value">₦<span id="ckBalance" class="skeleton" style="display:inline-block; min-width:100px; height:22px;"></span></div>
-        <div class="sub">Provider balance</div>
-      </div>
-
-      <div class="kpi">
-        <div class="kpi-accent cyan"></div>
-        <div class="label"><span id="a247Dot" class="status-dot ok"></span> 247API</div>
-        <div class="value">₦<span id="a247Wallet" class="skeleton" style="display:inline-block; min-width:100px; height:22px;"></span></div>
-        <div class="sub">User: <b id="a247Name" class="skeleton" style="display:inline-block; min-width:60px; height:14px;"></b></div>
-      </div>
-
-      <div class="kpi">
-        <div class="kpi-accent pink"></div>
-        <div class="label"><span id="amaksubDot" class="status-dot ok"></span> Amaksub <span class="badge info">VTU 3</span></div>
-        <div class="value">₦<span id="amaksubBalance" class="skeleton" style="display:inline-block; min-width:100px; height:22px;"></span></div>
-        <div class="sub">Provider balance</div>
-      </div>
-
-      <div class="kpi">
-        <div class="kpi-accent red"></div>
-        <div class="label"><span id="exampinDot" class="status-dot ok"></span> Exampin</div>
-        <div class="value">₦<span id="exampinBalance" class="skeleton" style="display:inline-block; min-width:100px; height:22px;"></span></div>
-        <div class="sub">NaijaResultPins</div>
-      </div>
-
-      <div class="kpi" style="border: 1px dashed var(--border, #374151);">
-        <div class="kpi-accent green"></div>
-        <div class="label">💰 Total Provider Funds</div>
-        <div class="value">₦<span id="totalProviderFunds" class="skeleton" style="display:inline-block; min-width:120px; height:22px;"></span></div>
-        <div class="sub">All providers combined</div>
-      </div>
-
-    </div>
-
-    <!-- ── Platform Stats ─────────────────────────────────────────────────── -->
-    <div class="section-title">Platform Overview</div>
-    <div class="stats-row">
-      <div class="stat-box">
-        <div class="stat-num" id="totalUserBalance2">
-          <span class="skeleton" style="display:inline-block; min-width:80px; height:24px;"></span>
+      <div id="details"></div>
+    </dialog>
+    <dialog id="editor">
+      <form id="change">
+        <h2 id="caption"></h2>
+        <div id="fields"></div>
+        <label
+          >Reason for change<input name="reason" required minlength="6" maxlength="300" autocomplete="off"
+        /></label>
+        <p id="error" role="alert"></p>
+        <div class="bar">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="primary" id="save">Save change</button>
         </div>
-        <div class="stat-label">User Wallets (₦)</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="totalUsersCount">
-          <span class="skeleton" style="display:inline-block; min-width:50px; height:24px;"></span>
-        </div>
-        <div class="stat-label">Total Users</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="newUsersToday">
-          <span class="skeleton" style="display:inline-block; min-width:40px; height:24px;"></span>
-        </div>
-        <div class="stat-label">New Today</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="activeUsers7d">
-          <span class="skeleton" style="display:inline-block; min-width:40px; height:24px;"></span>
-        </div>
-        <div class="stat-label">Active (7 Days)</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="todayRevenueBox">
-          <span class="skeleton" style="display:inline-block; min-width:80px; height:24px;"></span>
-        </div>
-        <div class="stat-label">Revenue Today (₦)</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="totalOrdersBox">
-          <span class="skeleton" style="display:inline-block; min-width:40px; height:24px;"></span>
-        </div>
-        <div class="stat-label">Orders Today</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="depositsCountBox">
-          <span class="skeleton" style="display:inline-block; min-width:40px; height:24px;"></span>
-        </div>
-        <div class="stat-label">Deposits Today</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="depositsTotalBox">
-          <span class="skeleton" style="display:inline-block; min-width:80px; height:24px;"></span>
-        </div>
-        <div class="stat-label">Deposits (₦)</div>
-      </div>
-    </div>
-
-    <!-- ── Charts + Tables Row ─────────────────────────────────────────────── -->
-    <div class="grid cards" style="margin-top: 16px;">
-
-      <!-- Transaction Chart -->
-      <div class="card">
-        <div class="hd">
-          <div>Transactions by Status</div>
-          <div class="live" id="lastUpdated">—</div>
-        </div>
-        <div class="bd">
-          <canvas id="statusChart" style="max-height:180px;"></canvas>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; justify-content:center;">
-            <div class="badge ok">✅ Success: <b id="succCount">0</b></div>
-            <div class="badge warn">⏳ Pending: <b id="pendCount">0</b></div>
-            <div class="badge danger">❌ Failed: <b id="failCount">0</b></div>
-            <div class="badge info">🔄 Processing: <b id="procCount">0</b></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Top Users -->
-      <div class="card">
-        <div class="hd">
-          <div>Top Users (by balance)</div>
-          <a class="btn" href="/admin/user">Manage →</a>
-        </div>
-        <div class="bd">
-          <table class="order-table">
-            <thead><tr><th>#</th><th>Name</th><th>Balance (₦)</th></tr></thead>
-            <tbody id="topUsers">
-              <tr><td colspan="3"><div class="skeleton" style="height:16px"></div></td></tr>
-              <tr><td colspan="3"><div class="skeleton" style="height:16px"></div></td></tr>
-              <tr><td colspan="3"><div class="skeleton" style="height:16px"></div></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- ── Order Breakdown ─────────────────────────────────────────────────── -->
-    <div class="section-title">Today's Order Breakdown</div>
-    <div class="card">
-      <div class="hd">
-        <div>Orders by Category & Status</div>
-      </div>
-      <div class="bd">
-        <table class="order-table" id="orderBreakdownTable">
-          <thead>
-            <tr>
-              <th>Category</th>
-              <th>Completed</th>
-              <th>Processing</th>
-              <th>Failed</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody id="orderBreakdownBody">
-            <tr><td colspan="5"><div class="skeleton" style="height:16px"></div></td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ── Quick Actions ──────────────────────────────────────────────────── -->
-    <div class="card" style="margin-top: 14px;">
-      <div class="hd"><div>Quick Actions</div></div>
-      <div class="bd" style="display:flex; flex-wrap: wrap; gap: 8px;">
-        <a class="btn primary" href="/admin/analysis">📊 Provider Balances</a>
-        <a class="btn" href="/admin/transactions/pending">⏳ Pending Transactions</a>
-        <a class="btn" href="/admin/price-rules">💲 Price Rules</a>
-        <a class="btn" href="/admin/data-plans">📋 Data Plans</a>
-        <a class="btn" href="/admin/api-keys">🔑 API Keys</a>
-        <a class="btn" href="/admin/webhooks">🔗 Webhooks</a>
-        <a class="btn" href="/admin/reports/daily">📈 Daily Report</a>
-      </div>
-    </div>
-
-    <!-- ── Footer ──────────────────────────────────────────────────────────── -->
-    <div class="footer">
-      <div><span class="dot"></span><span id="health">Checking…</span></div>
-      <div>© IA-Café Admin</div>
-    </div>
-  </main>
-
-  <!-- Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
-  <script src="/admin/assets/js/admin.js" defer></script>
-  <script src="/admin/assets/js/admin-dashboard.js" defer></script>
-</body>
+      </form>
+    </dialog>
+  </body>
 </html>

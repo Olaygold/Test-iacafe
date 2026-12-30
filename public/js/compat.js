@@ -1,0 +1,1 @@
+window.CafeUI = {...Atlas, notify:(text,type,title)=>Atlas.toast([title,text].filter(Boolean).join(' · '),type),alert:Atlas.toast};

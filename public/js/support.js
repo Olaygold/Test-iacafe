@@ -5,11 +5,11 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  
+
   // ========================================
   // INITIALIZATION
   // ========================================
-  
+
   if (typeof Common !== 'undefined') {
     Common.greet();
     await Common.loadOffcanvas();
@@ -19,15 +19,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // CONSTANTS
   // ========================================
+
+  let WHATSAPP_INTL = '2348156108288';
+  let TELEGRAM_HANDLE = 'iacafevtu1';
+  let EMAIL_ADDR = 'iaworld.ng@gmail.com';
   
-  const WHATSAPP_INTL = '2348156108288';
-  const TELEGRAM_HANDLE = 'iacafevtu1';
-  const EMAIL_ADDR = 'iaworld.ng@gmail.com';
 
   // ========================================
   // HELPERS
   // ========================================
-  
+
   const $ = (s, r = document) => r.querySelector(s);
   const money = n => '₦' + Number(n || 0).toLocaleString(undefined, {
     minimumFractionDigits: 2,
@@ -37,35 +38,82 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // TOAST NOTIFICATION (UPDATED)
   // ========================================
-  
 
+  const toastEl = $('#toast');
   let toastTimeout;
 
   function showToast(type, title, message) {
-    CafeUI.notify(message ?? '', type, title);
+    if (!toastEl) {
+      // Fallback to Common.toast if available
+      if (typeof Common !== 'undefined' && Common.toast) {
+        Common.toast(message || title);
+      }
+      return;
+    }
+
+    // Clear existing timeout
+    if (toastTimeout) clearTimeout(toastTimeout);
+
+    // Icon mapping
+    const icons = {
+      success: 'bi-check-circle-fill',
+      error: 'bi-exclamation-circle-fill',
+      info: 'bi-info-circle-fill',
+      warning: 'bi-exclamation-triangle-fill'
+    };
+
+    // Update classes
+    toastEl.className = `toast-notification ${type}`;
+
+    // Update icon
+    const toastIcon = toastEl.querySelector('.toast-icon');
+    if (toastIcon) {
+      toastIcon.className = `bi ${icons[type] || icons.info} toast-icon`;
+    }
+
+    // Update content
+    const toastTitle = toastEl.querySelector('.toast-title');
+    const toastMessage = toastEl.querySelector('.toast-message');
+
+    if (toastTitle) toastTitle.textContent = title;
+    if (toastMessage) toastMessage.textContent = message || '';
+
+    // Show toast
+    toastEl.classList.add('show');
+
+    // Auto-hide after 4 seconds
+    toastTimeout = setTimeout(() => {
+      toastEl.classList.remove('show');
+    }, 4000);
   }
 
   // Simple toast for quick messages
   function toast(message, type = 'success') {
-    CafeUI.notify(message ?? '', type);
+    const titles = {
+      success: 'Success!',
+      error: 'Error',
+      info: 'Info',
+      warning: 'Warning'
+    };
+    showToast(type, titles[type], message);
   }
 
   // ========================================
   // LOAD USER DATA
   // ========================================
-  
-  let USER = { 
-    uid: '', 
-    full_name: '', 
-    email: '', 
-    phone: '', 
-    balance: 0 
+
+  let USER = {
+    uid: '',
+    full_name: '',
+    email: '',
+    phone: '',
+    balance: 0
   };
 
   try {
     const response = await fetch('/api/dashboard', { credentials: 'include' });
     const data = await response.json();
-    
+
     if (response.ok && data.success) {
       USER = {
         uid: data.user.uid,
@@ -79,7 +127,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const contactName = $('#contactName');
       const contactEmail = $('#contactEmail');
       const contactUID = $('#contactUID');
-      
+
       if (contactName && USER.full_name) contactName.value = USER.full_name;
       if (contactEmail && USER.email) contactEmail.value = USER.email;
       if (contactUID && USER.uid) contactUID.value = USER.uid;
@@ -91,7 +139,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // BUILD SUPPORT MESSAGE
   // ========================================
-  
+
   function buildSupportMessage() {
     const lines = [
       'Hello IA Café Support Team 👋',
@@ -116,7 +164,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // COPY BUTTONS
   // ========================================
-  
+
   $('#btnCopyWA')?.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText('08156108288');
@@ -149,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.target && e.target.id === 'copyUID') {
       const uidElement = document.getElementById('userUIDDrawer');
       const uid = uidElement?.textContent?.trim() || '';
-      
+
       if (!uid || uid === '...') {
         toast('UID not available yet', 'warning');
         return;
@@ -167,11 +215,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // WHATSAPP CHAT
   // ========================================
-  
+
   $('#btnWhatsApp')?.addEventListener('click', () => {
     const msg = buildSupportMessage();
     const url = `https://wa.me/${WHATSAPP_INTL}?text=${encodeURIComponent(msg)}`;
-    
+
     try {
       window.open(url, '_blank', 'noopener,noreferrer');
       toast('Opening WhatsApp...', 'info');
@@ -184,21 +232,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // TELEGRAM CHAT
   // ========================================
-  
+
   $('#btnTelegram')?.addEventListener('click', () => {
     const msg = buildSupportMessage();
     const encoded = encodeURIComponent(msg);
-    
+
     // Try deep link first (for mobile apps)
     const deepLink = `tg://resolve?domain=${TELEGRAM_HANDLE}&text=${encoded}`;
-    
+
     // Fallback to web version
     const webLink = `https://t.me/${TELEGRAM_HANDLE}?text=${encoded}`;
 
     try {
       // Try to open deep link (will fail silently if app not installed)
       window.location.href = deepLink;
-      
+
       // Fallback to web after short delay
       setTimeout(() => {
         window.open(webLink, '_blank', 'noopener,noreferrer');
@@ -215,7 +263,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // EMAIL BUTTON (already has href, just add toast)
   // ========================================
-  
+
   $('#btnEmail')?.addEventListener('click', () => {
     toast('Opening your email client...', 'info');
   });
@@ -223,7 +271,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================
   // CONTACT FORM SUBMISSION
   // ========================================
-  
+
   const contactForm = $('#contactForm');
   const submitBtn = $('#submitContactForm');
   const submitBtnText = $('#submitBtnText');
@@ -275,11 +323,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const data = await response.json();
 
         if (response.ok && data.success) {
-          showToast('success', 'Message Sent!', 'We\'ll respond within 24 hours. Check your email.');
-          
+          showToast('success', 'Message submitted', 'Accepted for delivery to support.');
+
           // Reset form
           contactForm.reset();
-          
+
           // Scroll to top
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
@@ -287,23 +335,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
       } catch (err) {
-        console.error('Contact form error:', err);
-        
-        // Fallback: open email client with pre-filled message
-        const emailBody = `
-Name: ${name}
-Email: ${email}
-UID: ${uid || 'N/A'}
-
-${message}
-        `.trim();
-
-        const mailtoLink = `mailto:${EMAIL_ADDR}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
-        
-        window.location.href = mailtoLink;
-        
-        showToast('info', 'Opening Email Client', 'Your email app will open with the message pre-filled.');
-
+        showToast('error','Delivery not confirmed','Your message is still here. Check before retrying or use another support channel.');
       } finally {
         submitBtn.disabled = false;
         submitBtnText.textContent = originalText;
@@ -314,15 +346,15 @@ ${message}
   // ========================================
   // GREETING UPDATE
   // ========================================
-  
+
   function updateGreeting() {
     const hour = new Date().getHours();
     let greeting;
-    
+
     if (hour < 12) greeting = 'Good morning';
     else if (hour < 17) greeting = 'Good afternoon';
     else greeting = 'Good evening';
-    
+
     const greetingEl = document.getElementById('greetingText');
     if (greetingEl) greetingEl.textContent = greeting + '!';
   }
@@ -332,7 +364,7 @@ ${message}
   // ========================================
   // SMOOTH SCROLL FOR ANCHOR LINKS
   // ========================================
-  
+
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function (e) {
       e.preventDefault();
@@ -346,7 +378,7 @@ ${message}
   // ========================================
   // ACCESSIBILITY: KEYBOARD SUPPORT FOR CARDS
   // ========================================
-  
+
   document.querySelectorAll('.contact-card').forEach(card => {
     card.setAttribute('tabindex', '0');
     card.addEventListener('keypress', (e) => {

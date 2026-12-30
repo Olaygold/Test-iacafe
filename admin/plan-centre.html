@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-NG" class="atlas workspace staff" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data plan management · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+    <script defer src="/admin/assets/js/admin.js"></script>
+    <script defer src="/admin/assets/js/plan-centre.js"></script>
+  </head>
+  <body>
+    <div id="adminMenu"></div>
+    <main class="main" id="planDesk">
+      <header class="line">
+        <div>
+          <a href="/admin/dashboard">Operations</a> / Owner
+          <h1>Data plan management</h1>
+        </div>
+        <button id="reloadPlans">Reload saved view</button>
+      </header>
+      <section id="fetchHub" aria-label="Provider imports"></section>
+      <nav aria-label="Plan tools" id="planTabs"></nav>
+      <div id="planMessage" role="status"></div>
+      <section id="planPage" aria-live="polite">Loading catalogue…</section>
+      <dialog id="planDialog">
+        <div class="line">
+          <h2 id="planTitle"></h2>
+          <button id="dismissPlan">Close</button>
+        </div>
+        <div id="dialogBody"></div>
+        <p id="planError" role="alert"></p>
+      </dialog>
+    </main>
+  </body>
+</html>

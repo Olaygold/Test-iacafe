@@ -2,13 +2,13 @@
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
         <a href="/developer" class="sidebar-logo">
-            <div class="sidebar-logo-icon">IA</div>
-            <div class="sidebar-logo-text">IA-<span>Café</span></div>
+            <img src="/images/cafe.svg" width="34" height="34" alt="">
+            <div class="sidebar-logo-text">IA <span>Café</span></div>
         </a>
         <span class="sidebar-version">v1.0</span>
     </div>
-    
-    <nav class="sidebar-nav">
+
+    <nav class="sidebar-nav"><a href="/docs/wallet" class="nav-link" data-page="wallet">Wallet &amp; history</a>
         <div class="nav-section">
             <div class="nav-section-title">Getting Started</div>
             <a href="/developer" class="nav-link" data-page="overview">
@@ -24,9 +24,7 @@
             <a href="/docs/airtime" class="nav-link" data-page="airtime">
                 <i class="bi bi-phone"></i> Airtime
             </a>
-            <a href="/docs/data" class="nav-link" data-page="data">
-                <i class="bi bi-wifi"></i>Standa6 Data (VTU) Not recommended 
-            </a>
+
             <a href="/docs/a2c" class="nav-link" data-page="airtime-to-cash">
     <i class="bi bi-arrow-left-right"></i> Airtime to Cash
             </a>
@@ -36,12 +34,8 @@
             <a href="/docs/electricity" class="nav-link" data-page="electricity">
                 <i class="bi bi-lightning-charge"></i> Electricity
             </a>
-            <a href="/docs/cable" class="nav-link" data-page="cable">
-                <i class="bi bi-tv"></i> Cable TV
-            </a>
-            <a href="/docs/betting" class="nav-link" data-page="betting">
-                <i class="bi bi-controller"></i> Betting
-            </a>
+
+
             <a href="/docs/epins" class="nav-link" data-page="epins">
                 <i class="bi bi-ticket-perforated"></i> ePINs
             </a>
@@ -83,6 +77,6 @@
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <!-- Menu Toggle (Mobile) -->
-<button class="menu-toggle" id="menuToggle">
+<button class="menu-toggle" aria-label="Open documentation menu" id="menuToggle">
     <i class="bi bi-list"></i>
 </button>

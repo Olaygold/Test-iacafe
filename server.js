@@ -471,7 +471,7 @@ const sendPageWithLoader = async (res, filePath, data = null, showLoader = true)
 
     html = html
       .replace('</head>', `${cacheMeta}${bootScript}</head>`)
-      .replace('<body', `${cacheKiller}${showLoader ? LOADER_CSS : ''}<body`);
+      .replace('<body', `${cacheKiller}${showLoader && !html.includes('/js/atlas.js') ? LOADER_CSS : ''}<body`);
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
@@ -605,7 +605,7 @@ app.use(maintenanceMiddleware);
 
 app.get('/', (req, res) => {
   if (req.session?.user) return res.redirect('/dashboard');
-  sendPageWithLoader(res, path.join(publicDir, 'login.html'));
+  sendPageWithLoader(res, path.join(publicDir, 'landing.html'), null, false);
 });
 
 app.get('/login', (req, res) => {
@@ -628,6 +628,7 @@ app.get('/terms',       (_, res) => sendPageWithLoader(res, path.join(publicDir,
 app.get('/forgot',      (_, res) => sendPageWithLoader(res, path.join(publicDir, 'forgot.html')));
 app.get('/about',       (_, res) => sendPageWithLoader(res, path.join(publicDir, 'about.html')));
 app.get('/landing',     (_, res) => sendPageWithLoader(res, path.join(publicDir, 'landing.html')));
+app.get('/qr', (_, res) => sendPageWithLoader(res, path.join(publicDir, 'qr.html'), null, false));
 app.get('/pricing',     (_, res) => sendPageWithLoader(res, path.join(publicDir, 'pricing.html')));
 app.get('/maintenance', (_, res) => sendPageWithLoader(res, path.join(publicDir, 'maintenance.html'), null, false));
 app.get('/reset/:token',(_, res) => sendPageWithLoader(res, path.join(publicDir, 'resettoken.html')));
@@ -650,7 +651,7 @@ app.get('/dashboard', requireAuth, async (req, res) => {
   'data', 'betting', 'spin', 'fund', 'airtime', 'transactions',
   'electricity', 'tv', 'epins', 'profile', 'support', 'data2',
   'withdraw', 'task', 'airtime-cash', 'airtime-to-cash', 'social-boost',
-  'data3', 'data4', 'more', 'exam', 'transfer', 'refer',
+  'data3', 'data4', 'more', 'exam', 'transfer', 'refer', 'data-standard', 'datack',
 ].forEach(page => {
   app.get(`/${page}`, requireAuth, (req, res) => {
     sendPageWithLoader(res, path.join(publicDir, `${page}.html`));
@@ -708,7 +709,7 @@ app.get('/admin', (req, res) => {
   'data-plans', 'price-rules', 'api-keys', 'webhooks', 'virtual-accounts',
   'referrals', 'terms', 'sessions', 'system-health', 'josseyfey-data',
   'josseyfey-refund', 'emails', 'smm-pricing', 'ck-plans', 'ck-transactions',
-  '247api-plans', 'maintenance',
+  '247api-plans', 'maintenance', 'plan-centre', 'provider-balances',
 ].forEach(page => {
   app.get(`/admin/${page}`, requireAdmin, (req, res) => {
     sendAdminPage(res, path.join(adminDir, `${page}.html`));

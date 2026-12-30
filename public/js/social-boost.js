@@ -92,8 +92,28 @@ function greet() {
    ═══════════════════════════════════════════════════════════════ */
 
 function showToast(type, title, message) {
-    CafeUI.notify(message ?? '', type, title);
-  }
+  const toast = $('#toastNotification');
+  if (!toast) return;
+  if (toastTimer) clearTimeout(toastTimer);
+
+  const icons = {
+    success : 'bi-check-circle-fill',
+    error   : 'bi-exclamation-circle-fill',
+    info    : 'bi-info-circle-fill',
+    warning : 'bi-exclamation-triangle-fill',
+  };
+
+  toast.className = `toast-notification ${type}`;
+  const icon  = toast.querySelector('.toast-icon i');
+  const ttl   = toast.querySelector('.toast-title');
+  const msg   = toast.querySelector('.toast-message');
+  if (icon) icon.className = `bi ${icons[type] || icons.info}`;
+  if (ttl)  ttl.textContent  = title;
+  if (msg)  msg.textContent  = message;
+
+  setTimeout(() => toast.classList.add('show'), 30);
+  toastTimer = setTimeout(hideToast, 5000);
+}
 
 function hideToast() {
   $('#toastNotification')?.classList.remove('show');
@@ -431,7 +451,7 @@ function renderServicesList(list) {
 
   if (!list.length) {
     wrap.innerHTML = `
-      <div class="empty-state" style="padding:30px 20px">
+      <div class="empty-state" data-ui="s2c6768f6">
         <i class="bi bi-search"></i>
         <h5>No Services Found</h5>
         <p>Try a different search or category</p>
@@ -793,6 +813,7 @@ function openConfirmModal() {
    CONFIRM & PLACE ORDER (API call)
    ═══════════════════════════════════════════════════════════════ */
 
+let submission;
 async function confirmOrder() {
   const btn = $('#confirmOrderBtn');
   const svc = SELECTED_SVC;
@@ -804,41 +825,29 @@ async function confirmOrder() {
   const comments = isCustom ? ($('#commentsText')?.value || undefined) : undefined;
   const pin      = ($('#confirmPin')?.value || '').trim() || undefined;
 
+  if(!/^\d{4}$/.test(pin||''))return showToast('error','Enter your PIN','Use the four digits you set on your account.');
+  const intent=JSON.stringify([svc.id,link,qty,comments]);
+  if(submission?.intent!==intent)submission={intent,id:crypto.randomUUID()};
   setLoading(btn, true, 'Placing Order...');
 
   try {
-    const res  = await fetch(EP.order, {
+    const res  = await Atlas.checkout(EP.order, {
       method      : 'POST',
       headers     : { 'Content-Type': 'application/json' },
       credentials : 'include',
-      body        : JSON.stringify({ serviceId: svc.id, link, quantity: qty, comments, pin }),
+      body        : JSON.stringify({ serviceId: svc.id, link, quantity:qty,comments,pin }),
     });
 
     const data = await res.json();
 
-    if (!res.ok || data.success === false) {
+    if(res.status===202||res.status>=500||data.status==='processing'){closeModal('confirmModal');$('#confirmPin').value='';showToast('info','Check orders','Delivery not confirmed. Do not place the order again.');await loadRecentOrders();return}
+    if (!res.ok || data.success!==true) {
       throw new Error(data.msg || data.message || 'Order failed');
     }
 
-    // ── Success flow ─────────────────────────────────────────
     closeModal('confirmModal');
-    openModal('processingModal');
-    await delay(900);
-    closeModal('processingModal');
-
-    // Populate success modal
-    setText('#successOrderId',  String(data.order_id || data.id || 'N/A'));
-    setText('#successService',  trunc(svc.name, 35));
-    setText('#successAmount',   fmt(data.amount_ngn || (qty / 1000) * svc.rate_ngn_per_1k));
-    const msg = $('#successMessage');
-    if (msg) msg.textContent = 'Your order has been placed successfully! 🚀';
-
-    openModal('successModal');
-    showToast('success', 'Order Placed!', 'Your social boost order is processing 🚀');
-
-    // Confetti
-    if (typeof Common !== 'undefined' && Common.confettiBurst) Common.confettiBurst();
-
+    submission=null;
+    showToast('info','Order received','Delivery is pending. Check your orders for updates.');
     // Reset form
     resetForm();
 
@@ -856,7 +865,7 @@ async function confirmOrder() {
     if (errEl)   errEl.classList.add('show');
 
     openModal('confirmModal');
-    showToast('error', 'Order Failed', err.message || 'Please try again.');
+    showToast('error','Check orders before retrying',err.message);
 
   } finally {
     setLoading(btn, false);
@@ -906,7 +915,7 @@ async function loadRecentOrders() {
 
     if (!orders.length) {
       box.innerHTML = `
-        <div class="empty-state" style="padding:30px 20px">
+        <div class="empty-state" data-ui="s2c6768f6">
           <i class="bi bi-inbox"></i>
           <h5>No Orders Yet</h5>
           <p>Your social boost orders will appear here</p>
@@ -925,7 +934,7 @@ async function loadRecentOrders() {
   } catch (err) {
     console.error('Orders load failed:', err);
     box.innerHTML = `
-      <div class="empty-state" style="padding:30px 20px">
+      <div class="empty-state" data-ui="s2c6768f6">
         <i class="bi bi-exclamation-triangle"></i>
         <h5>Failed to Load</h5>
         <p>Could not load orders</p>
@@ -948,7 +957,7 @@ function renderOrderItem(o, container) {
 
   // Refill / cancel button HTML
   const refillBtn = o.refill
-    ? `<button class="browse-select-btn" style="font-size:0.72rem;padding:5px 10px;"
+    ? `<button class="browse-select-btn" data-ui="scb63105e"
          data-action="refill" data-id="${o.id}" title="Request Refill">
          <i class="bi bi-arrow-repeat"></i> Refill
        </button>`
@@ -956,7 +965,7 @@ function renderOrderItem(o, container) {
 
   const cancelBtn = (o.cancelable && isActive)
     ? `<button class="browse-select-btn"
-         style="font-size:0.72rem;padding:5px 10px;background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.3);color:#ef4444;"
+         data-ui="s83fea756"
          data-action="cancel" data-id="${o.id}" title="Cancel Order">
          <i class="bi bi-x-circle"></i> Cancel
        </button>`
@@ -978,7 +987,7 @@ function renderOrderItem(o, container) {
         <span>${timeAgo(o.created_at)}</span>
       </div>
       ${refillBtn || cancelBtn
-        ? `<div class="row-actions" style="margin-top:8px;gap:6px;">
+        ? `<div class="row-actions" data-ui="s6377fab3">
              ${refillBtn}${cancelBtn}
            </div>`
         : ''}
@@ -988,7 +997,7 @@ function renderOrderItem(o, container) {
       <span class="order-status ${sc}" data-status-badge="${o.id}">
         <i class="bi ${si}"></i> ${st}
       </span>
-      ${o.remains != null ? `<div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Remains: ${o.remains}</div>` : ''}
+      ${o.remains != null ? `<div data-ui="s7910007d">Remains: ${o.remains}</div>` : ''}
     </div>`;
 
   container.appendChild(div);
@@ -1015,7 +1024,7 @@ function bindOrderActions(box) {
    ═══════════════════════════════════════════════════════════════ */
 
 async function doRefill(localOrderId, btn) {
-  if (!await CafeUI.confirm('Request a refill for this order?')) return;
+  if (!await Atlas.confirm('Request a refill for this order?')) return;
   const orig = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
@@ -1047,7 +1056,7 @@ async function doRefill(localOrderId, btn) {
    ═══════════════════════════════════════════════════════════════ */
 
 async function doCancel(localOrderId, btn) {
-  if (!await CafeUI.confirm('Cancel this order? This cannot be undone.')) return;
+  if (!await Atlas.confirm('Cancel this order? This cannot be undone.')) return;
   const orig = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
@@ -1061,24 +1070,8 @@ async function doCancel(localOrderId, btn) {
     });
     const data = await res.json();
 
-    // Provider returns array — check for error on our order
-    const result = Array.isArray(data)
-      ? data.find(r => String(r.order) === String(localOrderId))
-      : data;
-
-    if (result?.cancel?.error) throw new Error(result.cancel.error);
-
-    showToast('success', 'Order Cancelled', 'The order has been cancelled.');
-    btn.innerHTML = '<i class="bi bi-slash-circle"></i> Cancelled';
-    btn.style.color = '#9ca3af';
-
-    // Update status badge in the UI
-    const badge = document.querySelector(`[data-status-badge="${localOrderId}"]`);
-    if (badge) {
-      badge.className = 'order-status cancelled';
-      badge.innerHTML = `<i class="bi bi-slash-circle"></i> cancelled`;
-    }
-
+    if(!res.ok||!data.accepted?.some(id=>String(id)===String(localOrderId)))throw Error('Cancellation not confirmed');
+    showToast('info','Request received','Check the order for confirmation.');btn.textContent='Cancellation requested';
   } catch (err) {
     showToast('error', 'Cancel Failed', err.message);
     btn.innerHTML = orig;
@@ -1130,7 +1123,7 @@ async function pollActiveOrders() {
         if (!remainsEl) {
           remainsEl = document.createElement('div');
           remainsEl.className = 'remains-label';
-          remainsEl.style.cssText = 'font-size:0.72rem;color:var(--text-muted);margin-top:4px;';
+          remainsEl.classList.add('remaining-count');
           item.querySelector('.order-right')?.appendChild(remainsEl);
         }
         remainsEl.textContent = `Remains: ${data.provider.remains}`;
@@ -1153,16 +1146,16 @@ async function pollActiveOrders() {
 
 function skeletonHTML() {
   return `
-    <div style="padding:14px">
-      <div class="skeleton-line" style="width:70%"></div>
-      <div class="skeleton-line" style="width:50%"></div>
+    <div data-ui="s8ebc4372">
+      <div class="skeleton-line" data-ui="s50379a01"></div>
+      <div class="skeleton-line" data-ui="sfd386784"></div>
     </div>
-    <div style="padding:14px">
-      <div class="skeleton-line" style="width:65%"></div>
-      <div class="skeleton-line" style="width:45%"></div>
+    <div data-ui="s8ebc4372">
+      <div class="skeleton-line" data-ui="s8d750a56"></div>
+      <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
     </div>
-    <div style="padding:14px">
-      <div class="skeleton-line" style="width:60%"></div>
-      <div class="skeleton-line" style="width:40%"></div>
+    <div data-ui="s8ebc4372">
+      <div class="skeleton-line" data-ui="s69a0fd5a"></div>
+      <div class="skeleton-line" data-ui="sdc39b8f5"></div>
     </div>`;
 }
