@@ -1,16 +1,13 @@
 
 <!DOCTYPE html>
-<html data-ia="public-docs-getting-started" data-space="docs" data-foundation="docs" lang="en">
+<html class="atlas public-docs-getting-started ui-docs" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Getting Started - IA-Café API Documentation</title>
-    
-    
-    
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
 <body data-page="getting-started">
     <!-- Sidebar Container -->
@@ -27,16 +24,16 @@
 
         <!-- Header -->
         <header class="page-header">
-            <h1 class="page-title">🚀 Quick Start Guide</h1>
+            <h1 class="page-title">Quick Start Guide</h1>
             <p class="page-subtitle">
-                Get up and running with the IA-Café API in under 5 minutes. 
+                Get up and running with the IA-Café API in under 5 minutes.
                 This guide will walk you through everything you need to make your first API call.
             </p>
         </header>
 
         <!-- Prerequisites -->
         <section class="section">
-            <h2 class="section-title">📋 Prerequisites</h2>
+            <h2 class="section-title">Prerequisites</h2>
             <div class="section-content">
                 <p>Before you begin, make sure you have:</p>
                 <ul>
@@ -49,8 +46,8 @@
 
         <!-- Step-by-Step -->
         <section class="section">
-            <h2 class="section-title">📝 Step-by-Step Setup</h2>
-            
+            <h2 class="section-title">Step-by-Step Setup</h2>
+
             <div class="steps">
                 <!-- Step 1 -->
                 <div class="step">
@@ -58,8 +55,8 @@
                     <div class="step-content">
                         <h3 class="step-title">Get Your API Key</h3>
                         <p class="step-text">
-                            Go to your <a href="/profile">Profile page</a> and navigate to the "Developer" section. 
-                            Click "Generate API Key" to create a new key.
+                            Go to your <a href="/profile">Profile page</a> and navigate to the "Developer" section.
+                            Open API Keys, give the key a name, select permissions and click Create. Store the key on your server. The read permission covers balances, plans, verification and order history. Purchases require POST and the matching permission: airtime, budget-data, electricity, epins, smm or a2c. Keys without permissions are read-only. Replace those keys before switching payment traffic. Check Recent API requests for HTTP results; confirm delivery from order status, not HTTP status alone.
                         </p>
                         <div class="alert alert-info mt-2">
                             <div class="alert-icon">💡</div>
@@ -93,7 +90,7 @@
                         <p class="step-text">
                             Make a simple test request to verify your API key is working:
                         </p>
-                        
+
                         <div class="code-block">
                             <div class="code-header">
                                 <span class="code-lang">cURL</span>
@@ -132,7 +129,7 @@
                         <p class="step-text">
                             Let's buy some airtime! Here's a complete example:
                         </p>
-                        
+
                         <div class="code-block">
                             <div class="code-header">
                                 <span class="code-lang">cURL - Buy Airtime</span>
@@ -182,11 +179,11 @@
                     <div class="step-content">
                         <h3 class="step-title">Set Up Webhooks (Optional but Recommended)</h3>
                         <p class="step-text">
-                            For the best experience, set up webhooks to receive real-time notifications 
+                            For the best experience, set up webhooks to receive real-time notifications
                             when transactions complete. This is especially important for electricity tokens.
                         </p>
                         <p class="step-text">
-                            <a href="/docs/webhooks" class="btn btn-outline" style="margin-top: 10px;">
+                            <a href="/docs/webhooks" class="btn btn-outline" data-ui="se5a6d3c3">
                                 <i class="bi bi-broadcast"></i> Learn About Webhooks
                             </a>
                         </p>
@@ -197,10 +194,10 @@
 
         <!-- Understanding Request ID -->
         <section class="section">
-            <h2 class="section-title">🔑 Understanding request_id</h2>
+            <h2 class="section-title">Understanding request_id</h2>
             <div class="section-content">
                 <p>
-                    The <code class="inline-code">request_id</code> is a unique identifier YOU create for each transaction. 
+                    The <code class="inline-code">request_id</code> is a unique identifier YOU create for each transaction.
                     It serves several important purposes:
                 </p>
 
@@ -208,21 +205,21 @@
                     <div class="card">
                         <div class="card-title"><span class="icon">🔒</span> Prevents Duplicates</div>
                         <p class="text-muted">
-                            If you accidentally send the same request twice, the API will reject the duplicate 
+                            If you accidentally send the same request twice, the API will reject the duplicate
                             and return the original transaction.
                         </p>
                     </div>
                     <div class="card">
                         <div class="card-title"><span class="icon">🔍</span> Easy Tracking</div>
                         <p class="text-muted">
-                            Use your own IDs to track transactions in your system. 
+                            Use your own IDs to track transactions in your system.
                             Query order status anytime using your request_id.
                         </p>
                     </div>
                     <div class="card">
                         <div class="card-title"><span class="icon">🔗</span> Webhook Matching</div>
                         <p class="text-muted">
-                            When you receive a webhook, the request_id helps you match 
+                            When you receive a webhook, the request_id helps you match
                             it to the original transaction in your database.
                         </p>
                     </div>
@@ -243,7 +240,7 @@
 
         <!-- Rate Limits -->
         <section class="section">
-            <h2 class="section-title">⏱️ Rate Limits</h2>
+            <h2 class="section-title">Rate Limits</h2>
             <div class="section-content">
                 <p>To ensure fair usage and system stability, the API has rate limits:</p>
 
@@ -283,10 +280,10 @@ X-RateLimit-Reset: 1704067260</pre>
 
         <!-- Wallet Balance -->
         <section class="section">
-            <h2 class="section-title">👛 Wallet Balance</h2>
+            <h2 class="section-title">Wallet Balance</h2>
             <div class="section-content">
                 <p>
-                    Check your wallet balance, view recent transactions, and get spending statistics. 
+                    Check your wallet balance, view recent transactions, and get spending statistics.
                     This endpoint is useful for monitoring your account before making purchases.
                 </p>
 
@@ -372,7 +369,7 @@ X-RateLimit-Reset: 1704067260</pre>
 
                 <h3 class="subsection-title">Transaction History</h3>
                 <p>Get detailed transaction history with pagination and filters:</p>
-                
+
                 <div class="code-block">
                     <div class="code-header">
                         <span class="code-method method-get">GET</span>
@@ -387,7 +384,7 @@ X-RateLimit-Reset: 1704067260</pre>
 
                 <h3 class="subsection-title">Wallet Summary</h3>
                 <p>Get a comprehensive summary with categorized spending:</p>
-                
+
                 <div class="code-block">
                     <div class="code-header">
                         <span class="code-method method-get">GET</span>
@@ -410,7 +407,7 @@ X-RateLimit-Reset: 1704067260</pre>
 
         <!-- Next Steps -->
         <section class="section">
-            <h2 class="section-title">🎯 Next Steps</h2>
+            <h2 class="section-title">Next Steps</h2>
             <div class="endpoints-grid">
                 <a href="/docs/airtime" class="endpoint-card">
                     <div class="endpoint-card-header">

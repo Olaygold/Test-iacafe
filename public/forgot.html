@@ -1,81 +1,35 @@
+<!doctype html>
+<html class="atlas front public-forgot studio-kit" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Reset your password · IA CAFÉ</title>
+    <link rel="icon" href="/icons/icon-192x192.png" />
 
-<!-- file: public/forgot.html -->
-<!DOCTYPE html>
-<html data-ia="public-forgot" data-space="auth" data-foundation="base" lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>IA Café | Forgot Password</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#7f00ff" />
-  
-  
-  
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+    <script defer src="/js/account.js"></script>
+    <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body class="d-flex align-items-center justify-content-center min-vh-100">
-
-  <!-- Centered auth card (no menu/header) -->
-  <main class="container px-3">
-    <div class="mx-auto glass p-4" style="max-width: 520px;">
-      <h3 class="mb-2 text-center">Forgot Password</h3>
-      <p class="small-muted text-center mb-3">Enter your email and we’ll send you a password reset link.</p>
-
-      <form id="forgotForm" method="POST" action="/forgot" novalidate>
-        <div class="mb-3">
-          <label for="email" class="form-label">Email address</label>
-          <input id="email" type="email" name="email" class="form-control" placeholder="you@example.com" required />
-        </div>
-
-        <button id="sendBtn" type="submit" class="btn-brand w-100 d-inline-flex align-items-center justify-content-center">
-          <span class="btn-text">Send Reset Link</span>
-          <span class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
-        </button>
+  <body class="studio access">
+    <header class="frontbar"><div><a class="cafe-logo" href="/"><img width="36" height="36" alt="" src="/images/cafe.svg">IA Café</a><nav aria-label="Website"><a href="/#services">Services</a><a href="/pricing">Pricing</a><a href="/about">About us</a><a href="/developer">Developers</a></nav><a class="frontlogin" href="/login">Sign in</a><a class="frontcta" href="/register">Sign up</a><details><summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></summary><div><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/about">About us</a><a href="/developer">Developer API</a><a href="/terms">Terms &amp; privacy</a><a href="/dashboard">Open wallet →</a></div></details></div></header>
+    <div class="access-wrap"><div class="access-art"><strong>Recover<br>your account.</strong></div><main class="account">
+      <h1>Reset your password</h1>
+      <p>Enter your account email. The link expires after 15 minutes.</p>
+      <p id="feedback" role="alert"></p>
+      <form method="post" id="accountForm" action="/forgot">
+        <label
+          >Email address<input
+            name="email"
+            required
+            type="email"
+            autocomplete="username"
+            maxlength="254"
+            inputmode="email" /></label
+        ><button type="submit" class="primary">Send reset link</button>
       </form>
-
-      <div class="text-center mt-3">
-        <a href="/" class="text-accent">Back to Login</a>
-      </div>
-    </div>
-  </main>
-
-  <!-- Processing modal (shared style) -->
-  <div id="processingModal" class="modal-overlay" aria-hidden="true" aria-live="polite" role="dialog">
-    <div class="modal-card">
-      <div class="modal-hero">
-        <lottie-player autoplay loop mode="normal"
-          src="https://assets9.lottiefiles.com/packages/lf20_usmfx6bp.json">
-        </lottie-player>
-      </div>
-      <h5 id="processingTitle" class="mb-1">Sending...</h5>
-      <p id="processingNote" class="small text-muted">Please wait while we process your request.</p>
-    </div>
-  </div>
-
-  <!-- Success modal (balloons/confetti vibe) -->
-  <div id="successModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="successTitle">
-    <div class="modal-card">
-      <div class="modal-hero">
-        <lottie-player autoplay loop mode="normal"
-          src="https://assets2.lottiefiles.com/private_files/lf30_vf6gocgl.json">
-        </lottie-player>
-      </div>
-      <h5 id="successTitle" class="mb-1">Check your inbox</h5>
-      <p class="small text-muted mb-3">We’ve sent a password reset link to your email.</p>
-      <div class="d-grid gap-2">
-        <a href="/" class="btn-brand w-100">Back to Login</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast (for inline errors/info) -->
-  <div id="statusToast" class="toast-floating hidden">Done</div>
-
-  <script src="/studio/bootstrap.bundle.min.js"></script>
-  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
-  <script src="/js/forgot.js" defer></script>
-</body>
+      <div class="secondary"><a id="alternate" href="/login">Back to sign in</a></div>
+    </main></div>
+  <footer class="web-end"><a href="/">IA Café</a><a href="/#faq">FAQ</a><a href="/about#contact">Contact</a><a href="/terms#privacy">Privacy</a><a href="/terms#refunds">Refunds</a></footer></body>
 </html>

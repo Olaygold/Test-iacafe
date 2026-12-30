@@ -71,11 +71,11 @@
   const setLoading = (yes) => {
     if (yes) {
       tbody.innerHTML = `
-        <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
-        <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
-        <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
-        <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
-        <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
+        <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
+        <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
+        <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
+        <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
+        <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
       `;
       summaryText.textContent = 'Loading…';
     }
@@ -187,7 +187,6 @@
           <td>${statusBadge}</td>
           <td>
             <div class="row">
-              <button type="button" class="btn ghost act-success" data-action="success" title="Mark as Success">Success</button>
               <button type="button" class="btn ghost act-fail" data-action="fail" title="Mark as Failed">Fail</button>
             </div>
           </td>
@@ -208,7 +207,6 @@
     if (!row) return;
 
     const action = btn.dataset.action;
-    if (action === 'success') openModal('success', row);
     if (action === 'fail') openModal('fail', row);
   }, true);
 
@@ -230,13 +228,13 @@
 
     const reasonLabel = action === 'fail' ? 'Reason (why failed):' : 'Note (optional):';
     const refundLine = action === 'fail'
-      ? `<div class="small ${wasDebited ? '' : 'muted'}" style="margin-top:6px;">
+      ? `<div class="small ${wasDebited ? '' : 'muted'}" data-ui="sfe7b4979">
             ${wasDebited ? `Estimated refund: ₦${fmtMoney(estRefund)}` : `No refund will be issued (user not debited)`}
          </div>`
       : '';
 
     modalBody.innerHTML = `
-      <div style="line-height:1.5">
+      <div data-ui="s77e2fef1">
         <div><b>Request ID:</b> ${escapeHtml(row.request_id)}</div>
         <div><b>User:</b> ${escapeHtml(row.uid)} ${row.full_name ? '• ' + escapeHtml(row.full_name) : ''} ${row.email ? '• ' + escapeHtml(row.email) : ''}</div>
         <div><b>Provider:</b> ${escapeHtml(row.provider || '')}</div>
@@ -244,9 +242,9 @@
         <div><b>Amount:</b> ₦${fmtMoney(amount)}</div>
         ${refundLine}
       </div>
-      <div style="margin-top:10px;">
+      <div data-ui="sd2c171b1">
         <label class="small muted">${reasonLabel}</label>
-        <textarea id="reasonInput" class="input" rows="3" style="width:100%;"></textarea>
+        <textarea id="reasonInput" class="input" rows="3" data-ui="s0466783d"></textarea>
       </div>
     `;
 

@@ -1,0 +1,50 @@
+<!doctype html>
+<html class="atlas public-docs-wallet studio-kit" lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wallet API · IA CAFÉ</title>
+
+    <link rel="canonical" href="https://iacafe.com.ng/docs/wallet" />
+    <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+</head>
+  <body class="studio guide">
+    <header>
+      <nav class="wrap bar">
+        <a href="/" class="mark">IA CAFÉ</a><a href="/developer">Developer guide</a
+        ><a href="/profile">Manage keys</a>
+      </nav>
+    </header>
+    <main class="wrap" data-ui="sd887b2e9">
+      <h1>Wallet API</h1>
+      <p>
+        Use a server-side key with the <strong>read</strong> permission. The balance belongs to the
+        account that issued the key. All amounts are in naira.
+      </p>
+      <h2>Get a balance</h2>
+      <pre data-ui="s39f8dfbb">
+curl https://iacafe.com.ng/devapi/v1/wallet \
+  -H "Authorization: Bearer $IA_API_KEY"</pre>
+      <p>Example response excerpt, not a payment confirmation:</p>
+      <pre data-ui="s39f8dfbb">
+{"success":true,"data":{"currency":"NGN","balance":2500}}</pre>
+      <h2>Read transactions</h2>
+      <pre data-ui="s39f8dfbb">
+curl 'https://iacafe.com.ng/devapi/v1/wallet/transactions?page=1&amp;limit=20' \
+  -H "Authorization: Bearer $IA_API_KEY"</pre>
+      <p>
+        Read the list in <code>data.transactions</code>. Use up to 100 records per page. For
+        aggregates use <code>GET /devapi/v1/wallet/summary</code>.
+      </p>
+      <h2>Check an order</h2>
+      <p>
+        When a purchase times out, check <code>GET /devapi/v1/orders/:request_id</code> with the
+        original reference before doing anything else. A pending status is not proof of delivery.
+      </p>
+      <p>
+        <a href="/docs/orders">Order status guide</a> · <a href="/docs/webhooks">Webhook guide</a>
+      </p>
+    </main>
+  </body>
+</html>

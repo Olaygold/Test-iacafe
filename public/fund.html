@@ -1,47 +1,22 @@
 
 <!DOCTYPE html>
-<html data-ia="public-fund" data-space="customer" data-foundation="base" lang="en-NG">
+<html class="atlas public-fund bs ui-kit bay" lang="en-NG">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fund Wallet – IA Café VTU</title>
-  <meta name="theme-color" content="#0ea5a0" />
+  <title>Add money · IA Café</title>
+  <meta name="theme-color" content="#00785f" />
   <meta name="description" content="Fund your IA Café VTU wallet instantly via virtual accounts or manual transfer" />
 
-  
-  
-  
-  
-
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body>
+<body><ia-navigation data-page="fund"></ia-navigation><script src="/js/navigation.js"></script>
 
-  <div id="offcanvasSlot"></div>
+
 
   <!-- Header -->
-  <header class="header-bar">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm"></span> Loading...
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm"></span>
-      </span>
-    </div>
-  </header>
+
 
   <!-- Toast Notification -->
   <div id="toastNotification" class="toast-notification">
@@ -53,52 +28,29 @@
     <button class="toast-close" onclick="hideToast()"><i class="bi bi-x-lg"></i></button>
   </div>
 
-  <main class="container-fluid px-3 pt-3">
+  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Add money</h1><p>Choose how to fund your wallet.</p></div></div>
 
     <!-- Fund Hero Section -->
-    <section class="fund-hero">
-      <div class="hero-content">
-        <div class="hero-top">
-          <div class="hero-info">
-            <h1><i class="bi bi-wallet-fill"></i> Fund Your Wallet</h1>
-            <p>Add money to your wallet instantly via virtual account or manual transfer</p>
-          </div>
-          <div class="hero-badge">
-            <i class="bi bi-lightning-charge-fill"></i>
-            <span>Instant Credit</span>
-          </div>
-        </div>
-
-        <div class="balance-display">
-          <div class="balance-card">
-            <div class="balance-label">Current Balance</div>
-            <div class="balance-value accent" id="currentBalance">₦0.00</div>
-          </div>
-          <div class="balance-card">
-            <div class="balance-label">Total Funded</div>
-            <div class="balance-value" id="totalFunded">₦0.00</div>
-          </div>
-        </div>
-      </div>
-    </section>
+    <div class="bayextra"><div class="balance-display">
+<div class="balance-card">
+<div class="balance-label">Current Balance</div>
+<div class="balance-value accent" id="currentBalance">₦0.00</div>
+</div>
+<div class="balance-card">
+<div class="balance-label">Total Funded</div>
+<div class="balance-value" id="totalFunded">₦0.00</div>
+</div>
+</div></div>
 
     <!-- Promo Banner -->
-    <div class="promo-banner">
-      <div class="promo-icon"><i class="bi bi-lightning-charge-fill"></i></div>
-      <div class="promo-content">
-        <div class="promo-title">⚡ Instant Funding Available!</div>
-        <div class="promo-text">Send as little as <strong>₦10</strong> to your virtual account – credited automatically in seconds.</div>
-      </div>
-    </div>
 
-    <!-- Tab Navigation -->
    <div class="funding-tabs" role="tablist">
       <button class="tab-btn active" data-tab="virtual" role="tab" aria-selected="true">
         <div class="tab-icon"><i class="bi bi-bank"></i></div>
         <span>Virtual Accounts</span>
         <span class="tab-badge">Instant</span>
-      </button> 
- <!--     
+      </button>
+ <!--
     <button class="tab-btn" data-tab="dynamic" role="tab" aria-selected="false">
         <div class="tab-icon"><i class="bi bi-lightning-charge"></i></div>
         <span>One-Time Account</span>
@@ -115,7 +67,7 @@
     <!-- Virtual Accounts Panel -->
     <div class="tab-panel active" id="panel-virtual">
       <div class="va-grid">
-        
+
         <!-- Paga Card -->
         <div class="va-card paga">
           <div class="va-card-header">
@@ -126,7 +78,7 @@
                 <div class="va-type"><i class="bi bi-check-circle-fill"></i> Permanent Account • Auto-credit</div>
               </div>
             </div>
-            <div class="va-fee-badge" id="pagaFeeBadge">~1.0% fee</div>
+            <div class="va-fee-badge" id="pagaFeeBadge">Checking fee…</div>
           </div>
           <div class="va-card-body">
             <div class="va-status loading" id="pagaStatus">
@@ -155,7 +107,7 @@
                 <div class="va-type"><i class="bi bi-check-circle-fill"></i> Permanent Account • Auto-credit</div>
               </div>
             </div>
-            <div class="va-fee-badge" id="palmpayFeeBadge">~1.0% fee</div>
+            <div class="va-fee-badge" id="palmpayFeeBadge">Checking fee…</div>
           </div>
           <div class="va-card-body">
             <div class="va-status loading" id="palmpayStatus">
@@ -226,7 +178,7 @@
           </div>
         </div>
 
-        <div class="va-card safehaven" style="border-radius: 18px; overflow: hidden;">
+        <div class="va-card safehaven" data-ui="s6d193020">
           <div class="va-card-header">
             <div class="va-provider">
               <div class="va-logo"><i class="bi bi-lightning-charge-fill"></i></div>
@@ -235,7 +187,7 @@
                 <div class="va-type"><i class="bi bi-clock-history"></i> Expires after use or 30 mins</div>
               </div>
             </div>
-            <div class="va-fee-badge" id="safehavenFeeBadge">~0.9% fee</div>
+            <div class="va-fee-badge" id="safehavenFeeBadge">Checking fee…</div>
           </div>
           <div class="va-card-body">
             <div class="va-status" id="safehavenStatus"></div>
@@ -261,33 +213,33 @@
         <!-- One-Time How It Works -->
         <div class="how-it-works mt-4">
           <div class="how-it-works-header">
-            <div class="how-it-works-icon" style="background: linear-gradient(135deg, #3b82f6, #2563eb);"><i class="bi bi-lightning-charge-fill"></i></div>
+            <div class="how-it-works-icon" data-ui="s2f13b487"><i class="bi bi-lightning-charge-fill"></i></div>
             <h3 class="how-it-works-title">How One-Time Accounts Work</h3>
           </div>
           <div class="steps-grid">
             <div class="step-item">
-              <div class="step-number" style="background: linear-gradient(135deg, #3b82f6, #60a5fa);">1</div>
+              <div class="step-number" data-ui="s9feaad67">1</div>
               <div class="step-content">
                 <h4>Enter Amount</h4>
                 <p>Type the exact amount you want to fund.</p>
               </div>
             </div>
             <div class="step-item">
-              <div class="step-number" style="background: linear-gradient(135deg, #3b82f6, #60a5fa);">2</div>
+              <div class="step-number" data-ui="s9feaad67">2</div>
               <div class="step-content">
                 <h4>Generate Account</h4>
                 <p>Get a temporary account number valid for 30 minutes.</p>
               </div>
             </div>
             <div class="step-item">
-              <div class="step-number" style="background: linear-gradient(135deg, #3b82f6, #60a5fa);">3</div>
+              <div class="step-number" data-ui="s9feaad67">3</div>
               <div class="step-content">
                 <h4>Pay Exact Amount</h4>
                 <p>Transfer the exact amount within the time limit.</p>
               </div>
             </div>
             <div class="step-item">
-              <div class="step-number" style="background: linear-gradient(135deg, #3b82f6, #60a5fa);">4</div>
+              <div class="step-number" data-ui="s9feaad67">4</div>
               <div class="step-content">
                 <h4>Auto Credit</h4>
                 <p>Funds credited instantly. Account expires after use.</p>
@@ -442,17 +394,12 @@
   </main>
 
   <!-- Bottom Navbar -->
-  <nav class="navbar-bottom">
-    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
-    <a href="/task" class="nav-link"><i class="bi bi-list-task"></i>Task</a>
-    <a href="/transactions" class="nav-link"><i class="bi bi-clock-history"></i>History</a>
-    <a href="/profile" class="nav-link"><i class="bi bi-person"></i>Profile</a>
-  </nav>
+
 
   <!-- Support FAB -->
-  <a href="/support" class="support-btn" aria-label="Support"><i class="bi bi-chat-dots-fill"></i></a>
 
-  <script src="/studio/bootstrap.bundle.min.js"></script>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/virtual-accounts.js"></script>
 </body>

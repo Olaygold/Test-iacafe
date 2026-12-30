@@ -1,27 +1,19 @@
 <!doctype html>
-<html data-ia="public-tickets-mine" data-space="customer" data-foundation="base" lang="en">
+<html class="atlas public-tickets-mine bs ui-kit bay" lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>My Tickets</title>
+  <title>My tickets · IA Café</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  
-  
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body>
-  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+<body><ia-navigation data-page="tickets/mine"></ia-navigation><script src="/js/navigation.js"></script>
 
-  <header class="header-bar"><span id="userNameHeader" hidden></span><span id="walletHeader" hidden></span>
-    <div class="header-left"><button class="btn" onclick="history.back()"><i class="bi bi-arrow-left"></i></button></div>
-    <div class="header-center"><p class="username">My Tickets</p><p class="greeting">Show QR at the gate</p></div>
-    <div class="header-right"><a href="/tickets" class="btn-brand"><i class="bi bi-list"></i> Events</a></div>
-  </header>
 
-  <main class="container-fluid px-3 pt-3">
+
+
+  <main class="baymain"><div class="bayheading"><a href="/tickets" aria-label="Back to tickets"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>My tickets</h1><p>Your tickets and entry codes.</p></div></div><div class="ticketnav"><a href="/tickets">Browse</a><a href="/tickets/mine">My tickets</a><a href="/tickets/manage">Manage</a><a href="/tickets/scan">Scan</a></div>
     <div id="list" class="row g-3">
       <div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span> Loading...</div>
     </div>
@@ -31,23 +23,19 @@
     <div class="modal-card">
       <div class="modal-hero"><i class="bi bi-qr-code fs-1"></i></div>
       <div class="text-center">
-        <img id="qrImg" alt="Ticket QR" style="width:320px;height:320px;border-radius:12px;border:1px solid #eee"/>
+        <img id="qrImg" alt="Ticket QR" data-ui="sb363df3e"/>
       </div>
       <div class="text-center mt-2"><button id="qrClose" class="btn-neutral">Close</button></div>
     </div>
   </div>
 
-  <nav class="navbar-bottom">
-    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
-    <a href="/tickets" class="nav-link"><i class="bi bi-ticket-perforated"></i>Tickets</a>
-    <a href="/tickets/mine" class="nav-link active"><i class="bi bi-clock-history"></i>My Tickets</a>
-    <a href="/tickets/scan" class="nav-link"><i class="bi bi-qr-code-scan"></i>Scan</a>
-  </nav>
+
 
   <script src="/js/app.js" defer></script>
   <script>
   (() => {
-    const list = document.getElementById('list');
+    const safeText=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const list = document.getElementById('list');
     const modal = document.getElementById('qrModal');
     const qrImg = document.getElementById('qrImg');
     const qrClose = document.getElementById('qrClose');
@@ -58,8 +46,8 @@
       return `
         <div class="col-12 col-md-6 col-lg-4">
           <div class="card p-3 text-start">
-            <div class="fw-bold">${t.event_name}</div>
-            <div class="small-muted">${t.ticket_name} • ${when}</div>
+            <div class="fw-bold">${safeText(t.event_name)}</div>
+            <div class="small-muted">${safeText(t.ticket_name)} • ${when}</div>
             <div class="mt-2"><span class="status-pill ${pill}">${status}</span></div>
             <div class="mt-2">
               <button class="btn-brand btn-sm" data-id="${t.id}"><i class="bi bi-qr-code"></i> Show QR</button>
@@ -71,7 +59,7 @@
     async function load(){
       const r = await fetch('/api/tickets/mine', { credentials:'include' });
       const j = await r.json();
-      list.innerHTML = (j.success && j.tickets.length) ? j.tickets.map(itemTpl).join('') : '<div class="text-center py-4">No tickets yet</div>';
+      list.innerHTML = (j.success && j.tickets?.length) ? j.tickets.map(itemTpl).join('') : '<div class="text-center py-4">No tickets yet</div>';
     }
     list.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-id]');
@@ -82,7 +70,7 @@
     });
     qrClose.addEventListener('click', () => modal.classList.remove('open'));
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
-    load();
+    load().catch(()=>{list.textContent='Unable to load tickets. Refresh to try again.'});
   })();
   </script>
 </body>

@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /api/
+Disallow: /devapi/
+Disallow: /reset/
+Sitemap: https://iacafe.com.ng/sitemap.xml

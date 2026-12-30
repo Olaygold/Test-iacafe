@@ -1,42 +1,25 @@
 <!doctype html>
-<html data-ia="public-tickets-index" data-space="customer" data-foundation="base" lang="en">
+<html class="atlas public-tickets-index bs ui-kit bay" lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Tickets – Events</title>
+  <title>Event tickets · IA Café</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  
-  
-  
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body>
-  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+<body><ia-navigation data-page="tickets"></ia-navigation><script src="/js/navigation.js"></script>
 
-  <header class="header-bar"><span id="userNameHeader" hidden></span><span id="walletHeader" hidden></span>
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu"><i class="bi bi-list"></i></button>
-    </div>
-    <div class="header-center">
-      <p class="username">Tickets</p>
-      <p class="greeting">Browse events</p>
-    </div>
-    <div class="header-right">
-      <a href="/tickets/mine" class="btn-brand"><i class="bi bi-ticket-perforated"></i> My Tickets</a>
-      <a href="/tickets/manage" class="btn-brand ms-2"><i class="bi bi-gear"></i> Manage</a>
-    </div>
-  </header>
 
-  <main class="container-fluid px-3 pt-3">
+
+
+  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Event tickets</h1><p>Browse events or manage your tickets.</p></div></div><div class="ticketnav"><a href="/tickets">Browse</a><a href="/tickets/mine">My tickets</a><a href="/tickets/manage">Manage</a><a href="/tickets/scan">Scan</a></div>
     <div class="mb-3 d-flex gap-2 flex-wrap">
-      <div class="input-group" style="max-width:380px">
+      <div class="input-group" data-ui="sb4a851bd">
         <span class="input-group-text"><i class="bi bi-search"></i></span>
         <input id="searchBox" class="form-control" placeholder="Search events..." />
       </div>
-      <div class="input-group" style="max-width:220px">
+      <div class="input-group" data-ui="s27af8985">
         <span class="input-group-text"><i class="bi bi-hash"></i></span>
         <input id="goEventId" type="number" class="form-control" min="1" placeholder="Go to Event ID" />
         <button id="goBtn" class="btn-brand">Open</button>
@@ -50,14 +33,9 @@
     </div>
   </main>
 
-  <nav class="navbar-bottom">
-    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
-    <a href="/tickets" class="nav-link active"><i class="bi bi-ticket-perforated"></i>Tickets</a>
-    <a href="/transactions" class="nav-link"><i class="bi bi-clock-history"></i>Transactions</a>
-    <a href="/profile" class="nav-link"><i class="bi bi-person"></i>Profile</a>
-  </nav>
 
-  <script src="/studio/bootstrap.bundle.min.js"></script>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="/js/app.js" defer></script>
   <script src="/js/tickets/list.js" defer></script>
 </body>

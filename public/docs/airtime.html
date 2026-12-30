@@ -1,16 +1,13 @@
 
 <!DOCTYPE html>
-<html data-ia="public-docs-airtime" data-space="docs" data-foundation="docs" lang="en">
+<html class="atlas public-docs-airtime ui-docs" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Airtime API - IA-Café Documentation</title>
-    
-    
-    
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
 <body data-page="airtime">
     <!-- Sidebar Container -->
@@ -29,17 +26,17 @@
 
         <!-- Header -->
         <header class="page-header">
-            <h1 class="page-title">📱 Airtime API</h1>
+            <h1 class="page-title">Airtime API</h1>
             <p class="page-subtitle">
-                Send airtime (recharge) to any Nigerian mobile number instantly. 
+                Send airtime (recharge) to any Nigerian mobile number instantly.
                 Support for MTN, Airtel, Glo, and 9mobile networks.
             </p>
         </header>
 
         <!-- Quick Overview -->
         <section class="section">
-            <h2 class="section-title">⚡ Quick Overview</h2>
-            
+            <h2 class="section-title">Quick Overview</h2>
+
             <div class="endpoint-box">
                 <span class="method method-post">POST</span>
                 <span class="endpoint-url">/devapi/v1/airtime</span>
@@ -66,8 +63,8 @@
 
         <!-- How It Works -->
         <section class="section">
-            <h2 class="section-title">🔄 How It Works</h2>
-            
+            <h2 class="section-title">How It Works</h2>
+
             <div class="flow-diagram">
                 <div class="flow-step">
                     <div class="flow-icon">📤</div>
@@ -93,8 +90,8 @@
 
         <!-- Request Parameters -->
         <section class="section">
-            <h2 class="section-title">📋 Request Parameters</h2>
-            
+            <h2 class="section-title">Request Parameters</h2>
+
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -140,8 +137,8 @@
                     <div class="alert-title">Phone Number Formats</div>
                     <div class="alert-text">
                         All these formats are accepted and automatically normalized:<br>
-                        <code class="inline-code">08012345678</code> • 
-                        <code class="inline-code">+2348012345678</code> • 
+                        <code class="inline-code">08012345678</code> •
+                        <code class="inline-code">+2348012345678</code> •
                         <code class="inline-code">2348012345678</code>
                     </div>
                 </div>
@@ -150,8 +147,8 @@
 
         <!-- Network Prefixes -->
         <section class="section">
-            <h2 class="section-title">📡 Network Prefixes</h2>
-            
+            <h2 class="section-title">Network Prefixes</h2>
+
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -194,7 +191,7 @@
 
         <!-- Code Examples -->
         <section class="section">
-            <h2 class="section-title">💻 Code Examples</h2>
+            <h2 class="section-title">Code Examples</h2>
 
             <div class="tabs">
                 <button class="tab active" data-tab="curl-tab">cURL</button>
@@ -283,25 +280,25 @@ BASE_URL = <span class="string">'https://iacafe.com.ng/devapi/v1'</span>
 
 <span class="keyword">def</span> <span class="function">buy_airtime</span>(phone, network, amount):
     request_id = <span class="string">f"air_{network}_{int(time.time())}_{uuid.uuid4().hex[:8]}"</span>
-    
+
     headers = {
         <span class="string">'Authorization'</span>: <span class="string">f'Bearer {API_KEY}'</span>,
         <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>
     }
-    
+
     payload = {
         <span class="string">'request_id'</span>: request_id,
         <span class="string">'phone'</span>: phone,
         <span class="string">'service_id'</span>: network,
         <span class="string">'amount'</span>: amount
     }
-    
+
     response = requests.post(
         <span class="string">f'{BASE_URL}/airtime'</span>,
         headers=headers,
         json=payload
     )
-    
+
     <span class="keyword">return</span> response.json()
 
 <span class="comment"># Usage</span>
@@ -326,16 +323,16 @@ print(result)</pre>
 
 <span class="keyword">function</span> <span class="function">buyAirtime</span>(<span class="keyword">$phone</span>, <span class="keyword">$network</span>, <span class="keyword">$amount</span>) {
     <span class="keyword">global</span> <span class="keyword">$apiKey</span>, <span class="keyword">$baseUrl</span>;
-    
+
     <span class="keyword">$requestId</span> = <span class="string">"air_{$network}_"</span> . time() . <span class="string">"_"</span> . bin2hex(random_bytes(4));
-    
+
     <span class="keyword">$payload</span> = [
         <span class="string">'request_id'</span> => <span class="keyword">$requestId</span>,
         <span class="string">'phone'</span> => <span class="keyword">$phone</span>,
         <span class="string">'service_id'</span> => <span class="keyword">$network</span>,
         <span class="string">'amount'</span> => <span class="keyword">$amount</span>
     ];
-    
+
     <span class="keyword">$ch</span> = curl_init(<span class="keyword">$baseUrl</span> . <span class="string">'/airtime'</span>);
     curl_setopt_array(<span class="keyword">$ch</span>, [
         CURLOPT_POST => <span class="boolean">true</span>,
@@ -346,10 +343,10 @@ print(result)</pre>
         ],
         CURLOPT_RETURNTRANSFER => <span class="boolean">true</span>
     ]);
-    
+
     <span class="keyword">$response</span> = curl_exec(<span class="keyword">$ch</span>);
     curl_close(<span class="keyword">$ch</span>);
-    
+
     <span class="keyword">return</span> json_decode(<span class="keyword">$response</span>, <span class="boolean">true</span>);
 }
 
@@ -365,10 +362,10 @@ print_r(<span class="keyword">$result</span>);
 
         <!-- Response Examples -->
         <section class="section">
-            <h2 class="section-title">📤 Response Examples</h2>
+            <h2 class="section-title">Response Examples</h2>
 
             <!-- Success Response -->
-            <h3 style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+            <h3 data-ui="sa7ef1595">
                 <span class="status-code success">200 OK</span> Success Response
             </h3>
             <div class="code-block">
@@ -398,7 +395,7 @@ print_r(<span class="keyword">$result</span>);
             </div>
 
             <!-- Processing Response -->
-            <h3 style="margin: 30px 0 15px; display: flex; align-items: center; gap: 10px;">
+            <h3 data-ui="s72e55dc8">
                 <span class="status-code processing">202 Accepted</span> Processing Response
             </h3>
             <div class="code-block">
@@ -429,8 +426,8 @@ print_r(<span class="keyword">$result</span>);
                 <div class="alert-content">
                     <div class="alert-title">Processing Status</div>
                     <div class="alert-text">
-                        If you receive a "processing-api" status, the order is being processed. 
-                        You'll receive a webhook when it completes, or you can check status via the 
+                        If you receive a "processing-api" status, the order is being processed.
+                        You'll receive a webhook when it completes, or you can check status via the
                         <a href="/docs/orders">Requery endpoint</a>.
                     </div>
                 </div>
@@ -439,9 +436,9 @@ print_r(<span class="keyword">$result</span>);
 
         <!-- Error Responses -->
         <section class="section">
-            <h2 class="section-title">❌ Error Responses</h2>
+            <h2 class="section-title">Error Responses</h2>
 
-            <h3 style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+            <h3 data-ui="sa7ef1595">
                 <span class="status-code error">400</span> Invalid Phone Number
             </h3>
             <div class="code-block">
@@ -459,7 +456,7 @@ print_r(<span class="keyword">$result</span>);
                 </div>
             </div>
 
-            <h3 style="margin: 30px 0 15px; display: flex; align-items: center; gap: 10px;">
+            <h3 data-ui="s72e55dc8">
                 <span class="status-code error">402</span> Insufficient Funds
             </h3>
             <div class="code-block">
@@ -477,7 +474,7 @@ print_r(<span class="keyword">$result</span>);
                 </div>
             </div>
 
-            <h3 style="margin: 30px 0 15px; display: flex; align-items: center; gap: 10px;">
+            <h3 data-ui="s72e55dc8">
                 <span class="status-code error">409</span> Duplicate Request ID
             </h3>
             <div class="code-block">
@@ -498,13 +495,13 @@ print_r(<span class="keyword">$result</span>);
 
         <!-- Best Practices -->
         <section class="section">
-            <h2 class="section-title">✅ Best Practices</h2>
-            
+            <h2 class="section-title">Best Practices</h2>
+
             <div class="cards-grid">
                 <div class="card">
                     <div class="card-title"><span class="icon">🔑</span> Unique Request IDs</div>
                     <p class="text-muted">
-                        Always use unique request_id values. Include timestamp and random string 
+                        Always use unique request_id values. Include timestamp and random string
                         to ensure uniqueness. Example: <code class="inline-code">air_mtn_1704067200_x7f9</code>
                     </p>
                 </div>
@@ -525,7 +522,7 @@ print_r(<span class="keyword">$result</span>);
                 <div class="card">
                     <div class="card-title"><span class="icon">🔄</span> Handle Processing Status</div>
                     <p class="text-muted">
-                        If you get "processing-api" status, don't retry immediately. 
+                        If you get "processing-api" status, don't retry immediately.
                         Wait for webhook or poll the requery endpoint after 30 seconds.
                     </p>
                 </div>

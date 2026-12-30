@@ -1,14 +1,12 @@
 <!doctype html>
-<html data-ia="admin-pending-transactions" data-space="panel" data-foundation="panel" lang="en" data-theme="dark">
+<html class="atlas workspace admin-pending-transactions admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Pending Transactions</title>
 
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
 <body>
   <!-- Universal menu will be injected here -->
@@ -35,10 +33,10 @@
           <option>200</option>
         </select>
         <label class="btn ghost" title="Auto refresh">
-          <input id="autoRefreshChk" type="checkbox" style="margin-right:8px;"> Auto
+          <input id="autoRefreshChk" type="checkbox" data-ui="s539fa9a0"> Auto
         </label>
         <button id="refreshBtn" class="btn">Refresh</button>
-        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
+
       </div>
     </div>
 
@@ -65,17 +63,17 @@
               </tr>
             </thead>
             <tbody id="tbody">
-              <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
-              <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
-              <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
-              <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
-              <tr class="skeleton"><td colspan="9" style="height:42px;"></td></tr>
+              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
+              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
+              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
+              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
+              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
             </tbody>
           </table>
         </div>
 
         <!-- Pagination -->
-        <div class="row" style="justify-content: space-between; margin-top: 12px;">
+        <div class="row" data-ui="s50c8241c">
           <div class="small muted" id="pageInfo">Showing 0–0 of 0</div>
           <div class="row">
             <button id="prevBtn" class="btn ghost" type="button">Prev</button>
@@ -112,7 +110,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="toast" style="display:none;"></div>
+  <div id="toast" class="toast" data-ui="s6b99de8b"></div>
 
   <!-- Scripts -->
   <script src="/admin/assets/js/admin.js" defer></script>

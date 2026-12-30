@@ -1,212 +1,34 @@
-
-<!DOCTYPE html>
-<html data-ia="public-docs-cable" data-space="docs" data-foundation="docs" lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cable TV API - IA-Café Documentation</title>
-    
-    
-    
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
-<body data-page="cable">
-    <!-- Sidebar Container -->
-    <div id="sidebarContainer"></div>
-
-    <!-- Main Content -->
-    <main class="main">
-        <!-- Breadcrumb -->
-        <div class="breadcrumb">
-            <a href="/developer">Docs</a>
-            <span>/</span>
-            <a href="/developer#endpoints">Endpoints</a>
-            <span>/</span>
-            <span class="current">Cable TV</span>
-        </div>
-
-        <!-- Header -->
-        <header class="page-header">
-            <h1 class="page-title">📺 Cable TV API</h1>
-            <p class="page-subtitle">
-                Subscribe to DStv, GOtv, Startimes, and Showmax. 
-                Renew existing subscriptions or activate new bouquets instantly.
-            </p>
-        </header>
-
-        <!-- Quick Overview -->
-        <section class="section">
-            <h2 class="section-title">📡 Quick Overview</h2>
-            
-            <div class="endpoint-box">
-                <span class="method method-post">POST</span>
-                <span class="endpoint-url">/devapi/v1/cable</span>
-            </div>
-
-            <div class="cards-grid mt-2">
-                <div class="info-card">
-                    <div class="info-card-icon">📺</div>
-                    <h3 class="info-card-title">All Providers</h3>
-                    <p class="info-card-text">DStv, GOtv, Startimes, Showmax</p>
-                </div>
-                <div class="info-card">
-                    <div class="info-card-icon">🎬</div>
-                    <h3 class="info-card-title">All Bouquets</h3>
-                    <p class="info-card-text">From basic to premium packages</p>
-                </div>
-                <div class="info-card">
-                    <div class="info-card-icon">⚡</div>
-                    <h3 class="info-card-title">Instant Activation</h3>
-                    <p class="info-card-text">Subscription activates immediately</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Step 1: Get Bouquets -->
-        <section class="section">
-            <h2 class="section-title">📋 Step 1: Get Available Bouquets</h2>
-            
-            <div class="endpoint-box">
-                <span class="method method-get">GET</span>
-                <span class="endpoint-url">/devapi/v1/variations?product=cable&service_id=dstv</span>
-            </div>
-
-            <div class="code-block">
-                <div class="code-header">
-                    <span class="code-lang">cURL - Get DStv Bouquets</span>
-                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-                </div>
-                <div class="code-content">
-<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/variations?product=cable&service_id=dstv" \
-  -H "Authorization: Bearer YOUR_API_KEY"</pre>
-                </div>
-            </div>
-
-            <div class="code-block">
-                <div class="code-header">
-                    <span class="code-lang">Response</span>
-                </div>
-                <div class="code-content">
-<pre>{
-  <span class="key">"code"</span>: <span class="string">"success"</span>,
-  <span class="key">"data"</span>: [
-    { <span class="key">"variation_id"</span>: <span class="string">"2701"</span>, <span class="key">"name"</span>: <span class="string">"DStv Padi"</span>, <span class="key">"price"</span>: <span class="string">"2500"</span> },
-    { <span class="key">"variation_id"</span>: <span class="string">"2702"</span>, <span class="key">"name"</span>: <span class="string">"DStv Yanga"</span>, <span class="key">"price"</span>: <span class="string">"3500"</span> },
-    { <span class="key">"variation_id"</span>: <span class="string">"2703"</span>, <span class="key">"name"</span>: <span class="string">"DStv Confam"</span>, <span class="key">"price"</span>: <span class="string">"6200"</span> },
-    { <span class="key">"variation_id"</span>: <span class="string">"2704"</span>, <span class="key">"name"</span>: <span class="string">"DStv Compact"</span>, <span class="key">"price"</span>: <span class="string">"10500"</span> },
-    { <span class="key">"variation_id"</span>: <span class="string">"2705"</span>, <span class="key">"name"</span>: <span class="string">"DStv Compact Plus"</span>, <span class="key">"price"</span>: <span class="string">"16600"</span> },
-    { <span class="key">"variation_id"</span>: <span class="string">"2706"</span>, <span class="key">"name"</span>: <span class="string">"DStv Premium"</span>, <span class="key">"price"</span>: <span class="string">"24500"</span> }
-  ]
-}</pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- Request Parameters -->
-        <section class="section">
-            <h2 class="section-title">📋 Request Parameters</h2>
-            
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Parameter</th>
-                            <th>Type</th>
-                            <th>Required</th>
-                            <th>Description</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code class="inline-code">request_id</code></td>
-                            <td>string</td>
-                            <td><span class="required">Yes</span></td>
-                            <td>Your unique transaction ID</td>
-                        </tr>
-                        <tr>
-                            <td><code class="inline-code">customer_id</code></td>
-                            <td>string</td>
-                            <td><span class="required">Yes</span></td>
-                            <td>Smartcard/IUC number</td>
-                        </tr>
-                        <tr>
-                            <td><code class="inline-code">service_id</code></td>
-                            <td>string</td>
-                            <td><span class="required">Yes</span></td>
-                            <td><code class="inline-code">dstv</code>, <code class="inline-code">gotv</code>, <code class="inline-code">startimes</code>, <code class="inline-code">showmax</code></td>
-                        </tr>
-                        <tr>
-                            <td><code class="inline-code">variation_id</code></td>
-                            <td>string</td>
-                            <td><span class="required">Yes</span></td>
-                            <td>Bouquet ID from variations endpoint</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Code Example -->
-        <section class="section">
-            <h2 class="section-title">💻 Code Example</h2>
-
-            <div class="code-block">
-                <div class="code-header">
-                    <span class="code-lang">cURL - Subscribe to DStv Compact</span>
-                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-                </div>
-                <div class="code-content">
-<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/cable" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "request_id": "cable_dstv_1704067200_xyz",
-    "customer_id": "1234567890",
-    "service_id": "dstv",
-    "variation_id": "2704"
-  }'</pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- Response -->
-        <section class="section">
-            <h2 class="section-title">📤 Response Example</h2>
-
-            <div class="code-block">
-                <div class="code-header">
-                    <span class="code-lang">Success Response</span>
-                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-                </div>
-                <div class="code-content">
-<pre>{
-  <span class="key">"code"</span>: <span class="string">"success"</span>,
-  <span class="key">"message"</span>: <span class="string">"ORDER COMPLETED"</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"product_name"</span>: <span class="string">"Cable TV"</span>,
-    <span class="key">"service_name"</span>: <span class="string">"DStv"</span>,
-    <span class="key">"status"</span>: <span class="string">"completed-api"</span>,
-    <span class="key">"order_id"</span>: <span class="number">12348</span>,
-    <span class="key">"customer_id"</span>: <span class="string">"1234567890"</span>,
-    <span class="key">"customer_name"</span>: <span class="string">"JOHN DOE"</span>,
-    <span class="key">"bouquet"</span>: <span class="string">"DStv Compact"</span>,
-    <span class="key">"subscription_type"</span>: <span class="string">"Renewal"</span>,
-    <span class="key">"amount"</span>: <span class="number">10500</span>,
-    <span class="key">"discount"</span>: <span class="string">"210.00"</span>,
-    <span class="key">"amount_charged"</span>: <span class="string">"10290.00"</span>,
-    <span class="key">"request_id"</span>: <span class="string">"cable_dstv_1704067200_xyz"</span>
-  }
-}</pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- Footer Container -->
-        <div id="footerContainer"></div>
+<!doctype html>
+<html class="atlas public-docs-cable studio-kit" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cable TV API · IA CAFÉ</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/payment-state.js"></script>
+    <script src="/js/atlas.js"></script>
+  </head>
+  <body class="studio guide">
+    <header>
+      <div class="wrap bar"><a class="mark" href="/">IA CAFÉ</a><a href="/dashboard">Dashboard</a></div>
+    </header>
+    <main class="wrap" data-ui="s36c26fcb">
+      <h1>Cable TV API</h1>
+      <p>Use your API key with read and cable permissions. Base: /devapi/v1</p>
+      <h2>1. Find packages</h2>
+      <code>GET /variations?product=cable&amp;service_id=dstv</code>
+      <p>Services: dstv, gotv, startimes, showmax.</p>
+      <h2>2. Verify the subscriber</h2>
+      <code>POST /verify-customer</code>
+      <p>Send service_id and customer_id as JSON. Confirm the customer name first.</p>
+      <h2>3. Subscribe</h2>
+      <code>POST /cable</code>
+      <p>
+        Send a unique request_id, service_id, customer_id, variation_id, subscription_type (change or renew)
+        and the quoted amount in naira. Use the verified renewal_amount for renewals. The server checks
+        prices. HTTP 202 means unconfirmed. Do not retry after a timeout or a pending result.
+      </p>
+      <a href="/docs/orders">Check your order</a>
     </main>
-
-    <script src="/docs/js/docs-layout.js"></script>
-</body>
+  </body>
 </html>

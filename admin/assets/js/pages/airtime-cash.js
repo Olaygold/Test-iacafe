@@ -61,9 +61,9 @@
         <td>${esc(s.recipient_number)}</td>
         <td>${esc(s.status)}</td>
         <td class="small">${esc(s.message || '')}</td>
-        <td style="text-align:right; white-space:nowrap;">
-          ${s.status !== 'completed'
-            ? `<button class="btn" data-approve="${s.id}">Approve</button>
+        <td data-ui="s83869a76">
+          ${!['completed','rejected'].includes(s.status)
+            ? `<button class="btn" ${s.matched_sms_id?'':'disabled title="Link a receipt first"'} data-approve="${s.id}">Approve</button>
                <button class="btn" data-reject="${s.id}">Reject</button>`
             : ''}
         </td>
@@ -104,7 +104,7 @@
         <td>${esc(s.network || '')}</td>
         <td class="small">${esc(String(s.body || '').slice(0, 160))}</td>
         <td>${s.matched ? 'YES' : 'NO'}</td>
-        <td style="text-align:right;"><button class="btn" data-link="${s.id}">Link</button></td>
+        <td data-ui="s54c2afb7"><button class="btn" data-link="${s.id}">Link</button></td>
       `;
       frag.appendChild(tr);
     });
@@ -114,30 +114,30 @@
 
   // Approve/Reject actions
   async function approveSale(id, btn) {
-    if (!await CafeUI.confirm('Approve & credit user?')) return;
+    const reason=await Atlas.prompt('Describe the verification of the linked receipt before crediting.');if(!reason||reason.trim().length<6)return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Approving…';
     try {
       const { ok, data } = await window.Admin.fetchJSON('/api/airtime-cash/admin/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: Number(id) })
+        body: JSON.stringify({ id: Number(id),reason })
       });
       if (ok && data?.success) {
         window.Admin.toast('Approved');
         await loadSales();
       } else {
-        CafeUI.alert(data?.msg || 'Failed');
+        Atlas.toast(data?.msg || 'Failed');
       }
     } catch (e) {
-      CafeUI.alert('Failed');
+      Atlas.toast('Failed');
     } finally {
       btn.disabled = false; btn.textContent = old;
     }
   }
 
   async function rejectSale(id, btn) {
-    const reason = await CafeUI.prompt('Reject reason (optional)', 'Rejected by admin') || 'Rejected by admin';
-    if (!await CafeUI.confirm('Reject this sale?')) return;
+    const reason=await Atlas.prompt('Reason for rejection');if(!reason||reason.trim().length<6)return;
+    if (!await Atlas.confirm('Reject this sale?')) return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Rejecting…';
     try {
       const { ok, data } = await window.Admin.fetchJSON('/api/airtime-cash/admin/reject', {
@@ -149,10 +149,10 @@
         window.Admin.toast('Rejected');
         await loadSales();
       } else {
-        CafeUI.alert(data?.msg || 'Failed');
+        Atlas.toast(data?.msg || 'Failed');
       }
     } catch (e) {
-      CafeUI.alert('Failed');
+      Atlas.toast('Failed');
     } finally {
       btn.disabled = false; btn.textContent = old;
     }
@@ -173,7 +173,7 @@
   async function doLink() {
     const sale_id = Number(els.linkSaleId.value);
     const sms_id = Number(els.linkSmsId.textContent);
-    if (!sale_id || !sms_id) return CafeUI.alert('Enter sale_id');
+    if (!sale_id || !sms_id) return Atlas.toast('Enter sale_id');
 
     const btn = els.doLink;
     const old = btn.textContent;
@@ -189,10 +189,10 @@
         closeLinkModal();
         await Promise.all([loadSales(), loadSMS()]);
       } else {
-        CafeUI.alert(data?.msg || 'Failed');
+        Atlas.toast(data?.msg || 'Failed');
       }
     } catch {
-      CafeUI.alert('Failed');
+      Atlas.toast('Failed');
     } finally {
       btn.disabled = false; btn.textContent = old;
     }

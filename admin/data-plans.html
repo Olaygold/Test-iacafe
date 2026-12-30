@@ -1,214 +1,27 @@
 <!doctype html>
-<html data-ia="admin-data-plans" data-space="panel" data-foundation="" lang="en" data-theme="dark">
+<html class="atlas workspace admin-data-plans staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Data Plans</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net"/>
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
   <!-- Header nav -->
-  <header class="nav">
-    <div class="nav-inner">
-      <div class="brand">
-        <div class="logo">A</div>
-        <div class="txt">IA-Café Admin</div>
-      </div>
-
-      <!-- Desktop group menus -->
-      <nav class="groupbar" aria-label="Primary">
-        <details class="dd">
-          <summary>Overview ▾</summary>
-          <div class="panel">
-            <a href="/admin/dashboard">Dashboard</a>
-            <a href="/admin/analysis">Analytics</a>
-          </div>
-        </details>
-
-        <details class="dd">
-          <summary>Users ▾</summary>
-          <div class="panel">
-            <a href="/admin/user">Users (All)</a>
-            <a href="/admin/users/verified">Verified Users</a>
-            <a href="/admin/users/locked">Locked Users</a>
-            <a href="/admin/users/balance-adjust">Balance Adjustments</a>
-            <a href="/admin/virtual-accounts">Virtual Accounts</a>
-            <a href="/admin/terms">Terms Acceptance</a>
-            <a href="/admin/sessions">Sessions</a>
-          </div>
-        </details>
-
-        <details class="dd" open>
-          <summary>Catalog ▾</summary>
-          <div class="panel">
-            <a class="active" href="/admin/data-plans">Data Plans</a>
-            <a href="/admin/price-rules">Price Rules</a>
-            <a href="/admin/airtime">Airtime Rates</a>
-            <a href="/admin/electricity">Electricity Plans</a>
-            <a href="/admin/tv">TV Packages</a>
-            <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
-            <a href="/admin/discounts">Discounts</a>
-          </div>
-        </details>
-
-        <details class="dd">
-          <summary>Transactions ▾</summary>
-          <div class="panel">
-            <a href="/admin/transactions">All Transactions</a>
-            <a href="/admin/transactions/pending">Pending</a>
-            <a href="/admin/transactions/success">Success</a>
-            <a href="/admin/transactions/failed">Failed</a>
-            <a href="/admin/api-transactions">API Transactions</a>
-            <a href="/admin/deposits">Deposits</a>
-            <a href="/admin/withdrawals">Withdrawals</a>
-            <a href="/admin/refunds">Refunds</a>
-            <a href="/admin/requery-queue">Requery Queue</a>
-            <a href="/admin/queue-monitor">Queue Monitor</a>
-            <a href="/admin/error-logs">Error Logs</a>
-          </div>
-        </details>
-
-        <details class="dd">
-          <summary>API & Dev ▾</summary>
-          <div class="panel">
-            <a href="/admin/api-keys">API Keys</a>
-            <a href="/admin/webhooks">Webhooks</a>
-            <a href="/admin/ip-allowlist">IP Allowlist</a>
-            <a href="/admin/providers">Providers</a>
-            <a href="/admin/provider-failover">Provider Failover</a>
-            <a href="/admin/api-metrics">API Metrics</a>
-            <a href="/admin/dev-docs">Developer Docs</a>
-          </div>
-        </details>
-
-        <details class="dd">
-          <summary>Reports ▾</summary>
-          <div class="panel">
-            <a href="/admin/exports">Exports</a>
-            <a href="/admin/reports/daily">Daily Report</a>
-            <a href="/admin/reports/monthly">Monthly Report</a>
-            <a href="/admin/reports/by-product">By Product</a>
-            <a href="/admin/reports/by-provider">By Provider</a>
-          </div>
-        </details>
-
-        <details class="dd">
-          <summary>Settings ▾</summary>
-          <div class="panel">
-            <a href="/admin/admins">Admins</a>
-            <a href="/admin/audit-logs">Audit Logs</a>
-            <a href="/admin/system-health">System Health</a>
-            <a href="/admin/notifications">Notifications</a>
-            <a href="/admin/settings">Settings: General</a>
-            <a href="/admin/settings/branding">Branding</a>
-            <a href="/admin/settings/pricing">Pricing</a>
-            <a href="/admin/settings/security">Security</a>
-            <a href="/admin/support">Support Tickets</a>
-            <a href="/admin/logout">Log out</a>
-          </div>
-        </details>
-      </nav>
-
-      <!-- Actions -->
-      <div class="actions">
-        <span class="live"><span class="dot"></span>Live</span>
-        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
-        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Mobile overlay menu -->
-  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
-    <div class="m-head">
-      <div style="font-weight:900">Menu</div>
-      <button id="closeMenu" class="btn">Close</button>
-    </div>
-    <div class="sheet">
-      <div class="m-groups">
-        <details open><summary>Overview</summary>
-          <a href="/admin/dashboard">Dashboard</a>
-          <a href="/admin/analysis">Analytics</a>
-        </details>
-        <details><summary>Users</summary>
-          <a href="/admin/user">Users (All)</a>
-          <a href="/admin/users/verified">Verified Users</a>
-          <a href="/admin/users/locked">Locked Users</a>
-          <a href="/admin/users/balance-adjust">Balance Adjustments</a>
-          <a href="/admin/virtual-accounts">Virtual Accounts</a>
-          <a href="/admin/terms">Terms Acceptance</a>
-          <a href="/admin/sessions">Sessions</a>
-        </details>
-        <details open><summary>Catalog</summary>
-          <a class="active" href="/admin/data-plans">Data Plans</a>
-          <a href="/admin/price-rules">Price Rules</a>
-          <a href="/admin/airtime">Airtime Rates</a>
-          <a href="/admin/electricity">Electricity Plans</a>
-          <a href="/admin/tv">TV Packages</a>
-          <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
-          <a href="/admin/discounts">Discounts</a>
-        </details>
-        <details><summary>Transactions</summary>
-          <a href="/admin/transactions">All Transactions</a>
-          <a href="/admin/transactions/pending">Pending</a>
-          <a href="/admin/transactions/success">Success</a>
-          <a href="/admin/transactions/failed">Failed</a>
-          <a href="/admin/api-transactions">API Transactions</a>
-          <a href="/admin/deposits">Deposits</a>
-          <a href="/admin/withdrawals">Withdrawals</a>
-          <a href="/admin/refunds">Refunds</a>
-          <a href="/admin/requery-queue">Requery Queue</a>
-          <a href="/admin/queue-monitor">Queue Monitor</a>
-          <a href="/admin/error-logs">Error Logs</a>
-        </details>
-        <details><summary>API & Dev</summary>
-          <a href="/admin/api-keys">API Keys</a>
-          <a href="/admin/webhooks">Webhooks</a>
-          <a href="/admin/ip-allowlist">IP Allowlist</a>
-          <a href="/admin/providers">Providers</a>
-          <a href="/admin/provider-failover">Provider Failover</a>
-          <a href="/admin/api-metrics">API Metrics</a>
-          <a href="/admin/dev-docs">Developer Docs</a>
-        </details>
-        <details><summary>Reports</summary>
-          <a href="/admin/exports">Exports</a>
-          <a href="/admin/reports/daily">Daily Report</a>
-          <a href="/admin/reports/monthly">Monthly Report</a>
-          <a href="/admin/reports/by-product">By Product</a>
-          <a href="/admin/reports/by-provider">By Provider</a>
-        </details>
-        <details><summary>Settings</summary>
-          <a href="/admin/admins">Admins</a>
-          <a href="/admin/audit-logs">Audit Logs</a>
-          <a href="/admin/system-health">System Health</a>
-          <a href="/admin/notifications">Notifications</a>
-          <a href="/admin/settings">Settings: General</a>
-          <a href="/admin/settings/branding">Branding</a>
-          <a href="/admin/settings/pricing">Pricing</a>
-          <a href="/admin/settings/security">Security</a>
-          <a href="/admin/support">Support Tickets</a>
-          <a href="/admin/logout">Log out</a>
-        </details>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main -->
   <main class="main">
     <div class="topbar">
       <div class="filters">
         <input id="q" class="input" placeholder="Search name / service / variation"/>
-        <input id="service" class="input" placeholder="Service ID" style="width:140px"/>
-        <input id="variation" class="input" placeholder="Variation ID" style="width:140px"/>
-        <select id="avail" class="input" style="width:150px">
+        <input id="service" class="input" placeholder="Service ID" data-ui="s830eb986"/>
+        <input id="variation" class="input" placeholder="Variation ID" data-ui="s830eb986"/>
+        <select id="avail" class="input" data-ui="s7c07cdf8">
           <option value="">Any availability</option>
           <option>Available</option>
           <option>Unavailable</option>
         </select>
-        <select id="size" class="input" style="width:120px">
+        <select id="size" class="input" data-ui="s465bfea3">
           <option>20</option><option>50</option><option>100</option>
         </select>
       </div>
@@ -216,7 +29,6 @@
         <button id="addBtn" class="btn">+ Add Plan</button>
       </div>
       <button id="refreshBtn" class="btn btn-primary">Refresh Data Plans</button>
-
 
     </div>
 
@@ -232,7 +44,7 @@
             <th data-sort="price" class="sortable">Price</th>
             <th data-sort="reseller_price" class="sortable">Reseller Price</th>
             <th>Availability</th>
-            <th style="text-align:right;">Action</th>
+            <th data-ui="s54c2afb7">Action</th>
           </tr></thead>
           <tbody id="rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
         </table>
@@ -248,17 +60,17 @@
   </main>
 
   <!-- Modal -->
-  <div id="mask" class="mask" style="position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:.2s;z-index:120;"></div>
-  <div id="modal" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.95);opacity:0;visibility:hidden;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.4);z-index:130;width:520px;max-width:95vw;transition:.2s;">
-    <div style="padding:12px 14px;border-bottom:1px solid var(--border);font-weight:800" id="m_title">Add Plan</div>
-    <div style="padding:12px 14px;display:grid;gap:10px">
+  <div id="mask" class="mask" data-ui="s3f287001"></div>
+  <div id="modal" data-ui="s529cb7be">
+    <div data-ui="s046b28b7" id="m_title">Add Plan</div>
+    <div data-ui="sffa91fef">
       <input id="m_service" class="input" placeholder="Service ID"/>
       <input id="m_variation" class="input" placeholder="Variation ID"/>
       <input id="m_name" class="input" placeholder="Name"/>
       <input id="m_price" class="input" placeholder="Price" type="number" step="0.01"/>
       <select id="m_avail" class="input"><option>Available</option><option>Unavailable</option></select>
     </div>
-    <div style="padding:12px 14px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end">
+    <div data-ui="s15b6e7d1">
       <button id="m_cancel" class="btn">Cancel</button>
       <button id="m_save" class="btn">Save</button>
     </div>
@@ -266,29 +78,6 @@
 
   <script>
     // Mobile menu
-    const mobileMenu = document.getElementById('mobileMenu');
-    document.getElementById('openMenu')?.addEventListener('click', () => {
-      mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden','false');
-    });
-    document.getElementById('closeMenu')?.addEventListener('click', () => {
-      mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true');
-    });
-    mobileMenu?.addEventListener('click', (e) => {
-      if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden','true'); }
-    });
-
-    // Theme toggle
-    const root = document.documentElement;
-    const themeBtn = document.getElementById('themeBtn');
-    let theme = localStorage.getItem('theme') || 'dark';
-    root.setAttribute('data-theme', theme);
-    if (themeBtn) themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    themeBtn?.addEventListener('click', () => {
-      theme = theme === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    });
 
     // Data Plans logic
     const $=id=>document.getElementById(id); const fmt=n=>Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -310,7 +99,7 @@
         <td>${fmt(x.price)}</td>
 <td>${fmt(x.reseller_price)}</td>
      <td>${x.availability||''}</td>
-        <td style="text-align:right"><button class="btn" data-edit="${x.id}">Edit</button> <button class="btn" data-del="${x.id}">Delete</button></td>
+        <td data-ui="s54c2afb7"><button class="btn" data-edit="${x.id}">Edit</button> <button class="btn" data-del="${x.id}">Delete</button></td>
       </tr>`).join(''); $('rows').innerHTML=rows||'<tr><td colspan="7" class="muted">No plans</td></tr>';
       const pages=Math.max(1,Math.ceil(S.total/S.pageSize)); $('count').textContent=`Page ${S.page} of ${pages} • ${S.total}`; $('prev').disabled=S.page<=1; $('next').disabled=S.page>=pages;
     }
@@ -320,20 +109,20 @@
     $('size').onchange=()=>{ S.pageSize=Number($('size').value); S.page=1; load(); };
     document.getElementById('rows').addEventListener('click',async (e)=>{ const ed=e.target.dataset.edit, del=e.target.dataset.del;
       if (ed){ const row=S.rows.find(r=>r.id==ed); S.editing=row; $('m_title').textContent='Edit Plan'; fillModal(row); showModal(true); }
-      if (del){ if(await CafeUI.confirm('Delete plan?')){ await fetch('/api/admin/data-plans/'+del,{method:'DELETE'}); load(); } }
+      if (del){ if(await Atlas.confirm('Delete plan?')){ await fetch('/api/admin/data-plans/'+del,{method:'DELETE'}); load(); } }
     });
     $('addBtn').onclick=()=>{ S.editing=null; $('m_title').textContent='Add Plan'; fillModal(null); showModal(true); };
     $('m_cancel').onclick=()=>showModal(false);
     $('m_save').onclick=async ()=>{
       const payload={ service_id:$('m_service').value.trim(), variation_id:$('m_variation').value.trim(), name:$('m_name').value.trim(), price:Number($('m_price').value), availability:$('m_avail').value };
-      if (!payload.service_id||!payload.variation_id||!payload.name||!(payload.price>=0)) return CafeUI.alert('Fill all fields');
+      if (!payload.service_id||!payload.variation_id||!payload.name||!(payload.price>=0)) return Atlas.toast('Fill all fields');
       if (S.editing){ await fetch('/api/admin/data-plans/'+S.editing.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); }
       else { await fetch('/api/admin/data-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); }
       showModal(false); load();
     };
     load();
   </script>
-  
+
   <!-- Paste this script on the admin data-plans page (or any page with the #refreshBtn button) -->
 <!-- Admin (or any) page button logic (no admin check): calls /api/data/refresh-plans -->
 
@@ -365,12 +154,12 @@
 
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
-      if (!await CafeUI.confirm('This will DELETE all cached data plans and fetch the latest from VTU.\n\nContinue?')) return;
+      if (!await Atlas.confirm('This will DELETE all cached data plans and fetch the latest from VTU.\n\nContinue?')) return;
       setLoading(true);
       try {
         const { res, json } = await getRefresh();
         if (!res.ok || !json?.success) throw new Error(json?.msg || 'Failed to refresh plans');
-        CafeUI.alert(json.msg || 'Plans refreshed successfully');
+        Atlas.toast(json.msg || 'Plans refreshed successfully');
 
         // If you render a table or grid, refresh it here:
         if (typeof reloadPlansTable === 'function') reloadPlansTable();
@@ -381,13 +170,13 @@
         // location.reload();
       } catch (err) {
         console.error(err);
-        CafeUI.alert(err.message || 'Network error');
+        Atlas.toast(err.message || 'Network error');
       } finally {
         setLoading(false);
       }
     });
   })();
 </script>
-      
+
 </body>
 </html>

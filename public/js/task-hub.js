@@ -12,33 +12,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Task data
   const TASK_CARDS = [
-    {
-      title: "Invite 10 Friends & Win an iPhone",
-      description: "Share your referral link. When 10 friends verify, you enter our grand draw.",
-      link_url: "/tasks/invite-friends",
-      start_date: "2025-11-01T00:00:00Z",
-      end_date: "2025-11-30T23:59:59Z"
-    },
-    {
-      title: "Daily Data Bonus",
-      description: "Buy any data plan today and get a ₦500 coupon.",
-      link_url: "/tasks/daily-data-bonus",
-      start_date: "", end_date: ""
-    },
-    {
-      title: "Spin & Win – Weekend Special",
-      description: "Spin the wheel on weekends and win bonus goodies.",
-      link_url: "/spin",
-      start_date: "", end_date: ""
-    },
-    {
-      title: "Watch & Earn",
-      description: "Watch short clips and unlock special offers.",
-      link_url: "https://promo.example.com/watch",
-      start_date: "", end_date: ""
-    }
+    {title:'Invite friends',description:'Find your personal link and check referral progress.',link_url:'/refer'},
+    {title:'Spin rewards',description:'Review available chances and the cost of a spin.',link_url:'/spin'}
   ];
-
   // Helpers
   const fmtDT = v => {
     if (!v) return '';

@@ -1,4 +1,4 @@
-// 
+//
 // ═══════════════════════════════════════════════════════════════════
 //  Provider Sync Page — Full JavaScript
 //
@@ -149,7 +149,17 @@
   }
 
   function showToast(msg, type = 'ok') {
-    CafeUI.notify(msg ?? '', type);
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.className = 'toast';
+    toastEl.classList.remove('hidden');
+    toastEl.style.borderColor =
+      type === 'ok'   ? 'rgba(34,197,94,.4)'  :
+      type === 'warn' ? 'rgba(245,158,11,.4)' :
+      type === 'info' ? 'rgba(59,130,246,.4)' :
+                        'rgba(239,68,68,.4)';
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => toastEl.classList.add('hidden'), 4000);
   }
 
   async function fetchJSON(url, opts = {}) {
@@ -174,7 +184,7 @@
   function confirmAction(title, msg) {
     return new Promise(resolve => {
       if (!confirmModal) {
-        resolve(CafeUI.confirm(`${title}\n\n${msg}`));
+        resolve(Atlas.confirm(`${title}\n\n${msg}`));
         return;
       }
       if (confirmTitle) confirmTitle.textContent = title;
@@ -257,7 +267,7 @@
 
     if (!state.providers.length) {
       providerCards.innerHTML = `
-        <div class="card" style="padding:20px;opacity:.5;">
+        <div class="card" data-ui="s22dec39a">
           No providers configured
         </div>`;
       return;
@@ -272,13 +282,13 @@
       const counts = p.plan_counts || {};
 
       return `
-        <div class="provider-card" style="flex:1;min-width:260px;border-color:${bc.border};">
+        <div class="provider-card" data-tone="provider-card">
           <div class="prov-head">
             <div>
-              <span class="prov-name" style="color:${bc.color};">
+              <span class="prov-name" data-tone="label">
                 ${escapeHTML(p.providerName)}
               </span>
-              <span class="small muted" style="margin-left:6px;">
+              <span class="small muted" data-ui="s391ef124">
                 (${escapeHTML(p.displayName)})
               </span>
             </div>
@@ -291,38 +301,38 @@
               <div class="lbl">Total Plans</div>
             </div>
             <div class="prov-stat">
-              <div class="val" style="color:#10b981;">${counts.active_count || 0}</div>
+              <div class="val" data-ui="sacd97a46">${counts.active_count || 0}</div>
               <div class="lbl">Active</div>
             </div>
             <div class="prov-stat">
-              <div class="val" style="color:#ef4444;">${counts.inactive_count || 0}</div>
+              <div class="val" data-ui="sb0eb59c1">${counts.inactive_count || 0}</div>
               <div class="lbl">Inactive</div>
             </div>
             <div class="prov-stat">
-              <div class="val" style="color:#f97316;">${counts.provider_disabled || 0}</div>
+              <div class="val" data-ui="se3c7e5c6">${counts.provider_disabled || 0}</div>
               <div class="lbl">Provider Off</div>
             </div>
           </div>
 
-          <div class="small muted" style="margin-top:8px;">
+          <div class="small muted" data-ui="s8a77e5a3">
             Last synced: ${relTime(p.last_synced_at)}
             ${p.last_ping_at ? ` • Pinged: ${relTime(p.last_ping_at)}` : ''}
           </div>
 
-          <div class="row" style="gap:6px;margin-top:8px;">
+          <div class="row" data-ui="sa6e408f7">
             <button class="btn ghost js-ping-provider"
                     data-provider="${escapeHTML(p.providerName)}"
-                    style="font-size:.78rem;">
+                    data-ui="sf63147b2">
               📡 Ping
             </button>
             <button class="btn ghost js-sync-provider"
                     data-provider="${escapeHTML(p.providerName)}"
-                    style="font-size:.78rem;">
+                    data-ui="sf63147b2">
               🔄 Sync
             </button>
             <button class="btn ghost js-fetch-provider"
                     data-provider="${escapeHTML(p.providerName)}"
-                    style="font-size:.78rem;">
+                    data-ui="sf63147b2">
               🔍 Fetch Plans
             </button>
           </div>
@@ -501,7 +511,7 @@
       showToast('Failed to fetch plans: ' + e.message, 'danger');
       if (fetchResults) {
         fetchResults.innerHTML = `
-          <div style="text-align:center;padding:2rem;color:#ef4444;">
+          <div data-ui="s96672e1a">
             ❌ ${escapeHTML(e.message)}
           </div>`;
       }
@@ -532,7 +542,7 @@
 
     if (!filtered.length) {
       fetchResults.innerHTML = `
-        <div style="text-align:center;padding:2rem;opacity:.5;">
+        <div data-ui="sa9c2f6e6">
           No plans match the current filter
         </div>`;
       return;
@@ -592,7 +602,7 @@
                   data-type="${escapeHTML(plan.data_type || '')}"
                   data-validity="${escapeHTML(plan.validity || '')}"
                   data-network="${escapeHTML(plan.network_name || '')}"
-                  style="font-size:.72rem;">
+                  data-ui="sdbd68c10">
             ➕ Import
           </button>`;
       } else if (status === 'price_changed') {
@@ -600,14 +610,14 @@
           <button class="btn ghost js-update-price"
                   data-id="${escapeHTML(String(dbPlan?.id || ''))}"
                   data-new-price="${item.newPrice || 0}"
-                  style="font-size:.72rem;">
+                  data-ui="sdbd68c10">
             🔄 Update Price
           </button>`;
       } else if (status === 'provider_disabled') {
         actionsHtml = `
           <button class="btn ghost js-deactivate"
                   data-id="${escapeHTML(String(dbPlan?.id || ''))}"
-                  style="font-size:.72rem;color:#ef4444;">
+                  data-ui="sb604cbaa">
             ❌ Deactivate
           </button>`;
       } else if (status === 'matched') {
@@ -784,7 +794,7 @@
       importBulkInfo.innerHTML = `
         <b>${state.bulkNewPlans.length} new plans</b> from
         <b>${state.fetchResults?.provider || '?'}</b> will be imported.
-        <div class="small muted" style="margin-top:4px;">
+        <div class="small muted" data-ui="s96ad6099">
           Each plan's user/API price will be calculated using the markup below.
         </div>`;
     }
@@ -936,7 +946,7 @@
 
     if (!groups.length) {
       compareResults.innerHTML = `
-        <div style="text-align:center;padding:3rem;opacity:.5;">
+        <div data-ui="s8bbe14d5">
           No plans found across multiple providers for comparison.
           <br>Import plans from different providers first.
         </div>`;
@@ -944,7 +954,7 @@
     }
 
     let html = `
-      <div class="small muted" style="margin-bottom:10px;">
+      <div class="small muted" data-ui="s761d3add">
         ${groups.length} plan groups found across multiple providers.
         Groups with biggest price differences shown first.
       </div>`;
@@ -955,11 +965,11 @@
           <div class="cg-head">
             <div>
               <b>${escapeHTML(group.network_name || '')} ${escapeHTML(group.volume || '')} ${escapeHTML(group.data_type || '')}</b>
-              <span class="small muted" style="margin-left:8px;">
+              <span class="small muted" data-ui="s5dd2a678">
                 ${group.plans.length} providers
               </span>
             </div>
-            <div class="row" style="gap:6px;">
+            <div class="row" data-ui="sf0abc1db">
               <span class="small">
                 Save up to: <b class="price-diff ${group.price_range > 0 ? 'down' : 'same'}">
                   ${fmtMoney(group.price_range)}
@@ -969,7 +979,7 @@
                 <button class="btn ghost js-quick-merge"
                         data-plans='${JSON.stringify(group.plans.map(p => ({ plan_id: String(p.id), provider: p.provider, price: p.provider_price })))}'
                         data-name="${escapeHTML(`${group.network_name} ${group.volume} ${group.data_type}`)}"
-                        style="font-size:.72rem;">
+                        data-ui="sdbd68c10">
                   🔗 Quick Merge
                 </button>
               ` : ''}
@@ -983,21 +993,18 @@
         html += `
           <div class="compare-row">
             <span class="provider-pill"
-                  style="background:${bc.bg};border:1px solid ${bc.border};color:${bc.color};">
+                  data-tone="provider">
               ${escapeHTML(plan.provider)}
             </span>
             <span>${fmtMoney(plan.provider_price)}</span>
             ${isCheapest && group.plans.length > 1
-              ? '<span class="small" style="color:#10b981;">★ Cheapest</span>'
+              ? '<span class="small" data-ui="sacd97a46">★ Cheapest</span>'
               : ''}
-            <span class="small muted" style="margin-left:auto;">
+            <span class="small muted" data-ui="s6d000617">
               User: ${fmtMoney(plan.user_price)} •
               API: ${fmtMoney(plan.api_user_price)}
             </span>
-            <span style="font-size:.7rem;padding:1px 6px;border-radius:999px;
-              background:${plan.active ? 'rgba(16,185,129,.15)' : 'rgba(239,68,68,.15)'};
-              border:1px solid ${plan.active ? 'rgba(16,185,129,.4)' : 'rgba(239,68,68,.4)'};
-              color:${plan.active ? '#10b981' : '#ef4444'};">
+            <span data-tone="${plan.active?'on':'off'}">
               ${plan.active ? 'On' : 'Off'}
             </span>
           </div>`;
@@ -1082,7 +1089,7 @@
 
     if (!state.notifications.length) {
       notifsList.innerHTML = `
-        <div style="text-align:center;padding:2rem;opacity:.5;">
+        <div data-ui="sa9c2f6e6">
           No unread price change alerts 🎉
         </div>`;
       return;
@@ -1101,16 +1108,13 @@
       }[n.notification_type] || n.notification_type;
 
       return `
-        <div class="card" style="padding:10px 14px;margin-bottom:8px;
-                                  border-left:3px solid ${changeDir === 'up' ? '#ef4444' : '#10b981'};">
-          <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+        <div class="card" data-tone="${changeDir==='up'?'increase':'decrease'}">
+          <div class="row" data-ui="s5962dec4">
             <div>
-              <span style="background:${bc.bg};border:1px solid ${bc.border};
-                           color:${bc.color};padding:1px 6px;border-radius:999px;
-                           font-size:.7rem;font-weight:700;">
+              <span data-tone="provider">
                 ${escapeHTML(n.provider)}
               </span>
-              <span class="small" style="margin-left:6px;">${changeIcon} ${typeLabel}</span>
+              <span class="small" data-ui="s391ef124">${changeIcon} ${typeLabel}</span>
             </div>
             <span class="small muted">${relTime(n.created_at)}</span>
           </div>
@@ -1120,17 +1124,17 @@
               ${escapeHTML(n.network_name || '')} • ${escapeHTML(n.volume || '')}
             </span>
           </div>
-          <div class="small" style="margin-top:4px;">
+          <div class="small" data-ui="s96ad6099">
             ${fmtMoney(n.old_price)} → ${fmtMoney(n.new_price)}
             <span class="price-diff ${changeDir}">
               (${changeDir === 'up' ? '+' : ''}${fmtMoney(n.change_amount)})
             </span>
           </div>
-          <div class="row" style="gap:4px;margin-top:6px;">
+          <div class="row" data-ui="s507a1e3b">
             <button class="btn ghost js-notif-read" data-id="${n.id}"
-                    style="font-size:.72rem;">✓ Read</button>
+                    data-ui="sdbd68c10">✓ Read</button>
             <button class="btn ghost js-notif-dismiss" data-id="${n.id}"
-                    style="font-size:.72rem;color:#ef4444;">✕ Dismiss</button>
+                    data-ui="sb604cbaa">✕ Dismiss</button>
           </div>
         </div>`;
     }).join('');
@@ -1169,7 +1173,7 @@
         notifModalList.innerHTML = (data.data || []).map(n => {
           const changeDir = Number(n.change_amount) > 0 ? 'up' : 'down';
           return `
-            <div style="padding:8px 0;border-bottom:1px solid var(--border);">
+            <div data-ui="s43244ddc">
               <div>
                 <b>${escapeHTML(n.plan_name || '')}</b>
                 <span class="small muted">(${escapeHTML(n.provider)})</span>
@@ -1250,7 +1254,7 @@
 
     if (!state.log.length) {
       logTable.innerHTML = `
-        <div style="text-align:center;padding:2rem;opacity:.5;">
+        <div data-ui="sa9c2f6e6">
           No sync history yet. Run a sync to see results here.
         </div>`;
       if (logStats) logStats.textContent = '0 entries';
@@ -1282,23 +1286,21 @@
         <tr class="sync-log-row ${entry.success ? 'success' : 'failed'}">
           <td class="small" title="${escapeHTML(entry.created_at)}">${relTime(entry.created_at)}</td>
           <td>
-            <span style="background:${bc.bg};border:1px solid ${bc.border};
-                         color:${bc.color};padding:1px 6px;border-radius:999px;
-                         font-size:.7rem;font-weight:700;">
+            <span data-tone="provider">
               ${escapeHTML(entry.provider)}
             </span>
           </td>
           <td class="small">${escapeHTML(entry.network_name || 'ALL')}</td>
           <td class="small">${entry.plans_checked || 0}</td>
-          <td class="small" style="color:#10b981;">${entry.plans_matched || 0}</td>
-          <td class="small" style="color:#f97316;">${entry.plans_changed || 0}</td>
-          <td class="small" style="color:#3b82f6;">${entry.plans_new || 0}</td>
+          <td class="small" data-ui="sacd97a46">${entry.plans_matched || 0}</td>
+          <td class="small" data-ui="se3c7e5c6">${entry.plans_changed || 0}</td>
+          <td class="small" data-ui="s14a59c66">${entry.plans_new || 0}</td>
           <td class="small">${entry.trigger_type || '—'}</td>
           <td class="small">${entry.duration_ms ? `${(entry.duration_ms / 1000).toFixed(1)}s` : '—'}</td>
           <td>
             ${entry.success
-              ? '<span style="color:#10b981;font-size:.8rem;">✅</span>'
-              : `<span style="color:#ef4444;font-size:.8rem;" title="${escapeHTML(entry.error_message || '')}">❌</span>`
+              ? '<span data-ui="s1d11be7d">✅</span>'
+              : `<span data-ui="s31de665e" title="${escapeHTML(entry.error_message || '')}">❌</span>`
             }
           </td>
         </tr>`;

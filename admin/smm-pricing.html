@@ -1,125 +1,25 @@
 
 <!doctype html>
-<html data-ia="admin-smm-pricing" data-space="panel" data-foundation="" lang="en" data-theme="dark">
+<html class="atlas workspace admin-smm-pricing staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • SMM Pricing</title>
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
   <!-- Toast container -->
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Top navigation -->
-  <header class="nav">
-    <div class="nav-inner">
-      <div class="brand">
-        <div class="logo">A</div>
-        <div class="txt">IA-Café Admin</div>
-      </div>
-      <div></div>
-      <div class="actions">
-        <span class="live" id="fxBadge"><span class="dot green"></span>FX: Loading...</span>
-        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
-        <button id="openFullMenu" class="btn" aria-label="Open menu">Menu</button>
-        <a class="btn" href="/admin/logout">Logout</a>
-      </div>
-    </div>
-  </header>
-
-  <!-- Fullscreen Menu Modal -->
-  <div class="menuModal" id="menuModal" aria-hidden="true">
-    <div class="menu-head">
-      <div style="font-weight:900">Admin Menu</div>
-      <button id="closeFullMenu" class="btn">Close</button>
-    </div>
-    <div class="menu-sheet">
-      <div class="menu-grid">
-        <div class="menu-card">
-          <h4>Overview</h4>
-          <a href="/admin/dashboard">Dashboard</a>
-          <a href="/admin/analysis">Analytics</a>
-        </div>
-        <div class="menu-card">
-          <h4>Users</h4>
-          <a href="/admin/user">Users (All)</a>
-          <a href="/admin/users/verified">Verified Users</a>
-          <a href="/admin/users/locked">Locked Users</a>
-          <a href="/admin/users/balance-adjust">Balance Adjustments</a>
-          <a href="/admin/virtual-accounts">Virtual Accounts</a>
-          <a href="/admin/terms">Terms Acceptance</a>
-          <a href="/admin/sessions">Sessions</a>
-        </div>
-        <div class="menu-card">
-          <h4>Transactions</h4>
-          <a href="/admin/transactions">All Transactions</a>
-          <a href="/admin/transactions/pending">Pending</a>
-          <a href="/admin/transactions/success">Success</a>
-          <a href="/admin/transactions/failed">Failed</a>
-          <a href="/admin/api-transactions">API Transactions</a>
-          <a href="/admin/deposits">Deposits</a>
-          <a href="/admin/withdrawals">Withdrawals</a>
-          <a href="/admin/refunds">Refunds</a>
-          <a href="/admin/requery-queue">Requery Queue</a>
-          <a href="/admin/queue-monitor">Queue Monitor</a>
-          <a href="/admin/error-logs">Error Logs</a>
-        </div>
-        <div class="menu-card">
-          <h4>Catalog</h4>
-          <a href="/admin/data-plans">Data Plans</a>
-          <a href="/admin/price-rules">Price Rules</a>
-          <a href="/admin/airtime">Airtime Rates</a>
-          <a href="/admin/electricity">Electricity Plans</a>
-          <a href="/admin/tv">TV Packages</a>
-          <a href="/admin/epin-vouchers">E-PIN Vouchers</a>
-          <a href="/admin/discounts">Discounts</a>
-          <a href="/admin/smm-pricing" style="font-weight:900; color:#22d3ee;">SMM Pricing ←</a>
-        </div>
-        <div class="menu-card">
-          <h4>API & Dev</h4>
-          <a href="/admin/api-keys">API Keys</a>
-          <a href="/admin/webhooks">Webhooks</a>
-          <a href="/admin/ip-allowlist">IP Allowlist</a>
-          <a href="/admin/providers">Providers</a>
-          <a href="/admin/provider-failover">Provider Failover</a>
-          <a href="/admin/api-metrics">API Metrics</a>
-          <a href="/admin/dev-docs">Developer Docs</a>
-        </div>
-        <div class="menu-card">
-          <h4>Reports</h4>
-          <a href="/admin/exports">Exports</a>
-          <a href="/admin/reports/daily">Daily Report</a>
-          <a href="/admin/reports/monthly">Monthly Report</a>
-          <a href="/admin/reports/by-product">By Product</a>
-          <a href="/admin/reports/by-provider">By Provider</a>
-        </div>
-        <div class="menu-card">
-          <h4>Settings</h4>
-          <a href="/admin/admins">Admins</a>
-          <a href="/admin/audit-logs">Audit Logs</a>
-          <a href="/admin/system-health">System Health</a>
-          <a href="/admin/notifications">Notifications</a>
-          <a href="/admin/settings">Settings: General</a>
-          <a href="/admin/settings/branding">Branding</a>
-          <a href="/admin/settings/pricing">Pricing</a>
-          <a href="/admin/settings/security">Security</a>
-          <a href="/admin/support">Support Tickets</a>
-          <a href="/admin/logout">Log out</a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main content -->
-  <main class="main">
+  <span class="a-pill" id="fxBadge">FX: Loading…</span><main class="main">
     <div class="topbar">
       <div>
         <div class="title">SMM Pricing</div>
-        <div class="muted" style="font-size:12px; margin-top:2px;">
+        <div class="muted" data-ui="s799ecde8">
           Provider: ExoSupplier API v2 • Admin profit: 10% • API user profit: 8% • Prices auto-converted to ₦
         </div>
       </div>
@@ -153,7 +53,7 @@
       </div>
       <div class="stat-card">
         <div class="label">Last Sync</div>
-        <div class="value" id="statLastSync" style="font-size:14px;">—</div>
+        <div class="value" id="statLastSync" data-ui="s433de30b">—</div>
         <div class="sub">Auto-syncs daily 3AM</div>
       </div>
       <div class="stat-card">
@@ -179,7 +79,7 @@
       <div class="hd">
         <div class="section-title">Services</div>
         <div class="row-actions">
-          <input id="q" class="input" placeholder="Search name or category..." style="min-width:200px;" />
+          <input id="q" class="input" placeholder="Search name or category..." data-ui="s47b618fc" />
           <select id="catFilter" class="select">
             <option value="">All Categories</option>
           </select>
@@ -192,7 +92,7 @@
         </div>
       </div>
       <div class="bd">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <div data-ui="s8e823ea5">
           <div class="muted" id="serviceCount">—</div>
           <div class="row-actions">
             <button id="prevPage" class="btn" disabled>← Prev</button>
@@ -214,11 +114,11 @@
                 <th>User Price (₦/1k)</th>
                 <th>API Price (₦/1k)</th>
                 <th>Status</th>
-                <th style="text-align:right;">Action</th>
+                <th data-ui="s54c2afb7">Action</th>
               </tr>
             </thead>
             <tbody id="svcBody">
-              <tr><td colspan="11" class="muted" style="text-align:center; padding:30px;">Click "Load Services" to view</td></tr>
+              <tr><td colspan="11" class="muted" data-ui="s89517b02">Click "Load Services" to view</td></tr>
             </tbody>
           </table>
         </div>
@@ -234,27 +134,15 @@
 
     // ── Toast system ──
     function toast(msg, type = 'info') {
-    CafeUI.notify(msg ?? '', type);
-  }
+      const container = $('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 3500);
+    }
 
     // ── Theme toggle ──
-    const root = document.documentElement;
-    const themeBtn = $('themeBtn');
-    let theme = localStorage.getItem('theme') || 'dark';
-    root.setAttribute('data-theme', theme);
-    themeBtn.textContent = theme === 'dark' ? '☀ Light' : '🌙 Dark';
-    themeBtn.onclick = () => {
-      theme = theme === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-      themeBtn.textContent = theme === 'dark' ? '☀ Light' : '🌙 Dark';
-    };
-
-    // ── Menu modal ──
-    const menuModal = $('menuModal');
-    $('openFullMenu').onclick = () => { menuModal.classList.add('show'); menuModal.setAttribute('aria-hidden', 'false'); };
-    $('closeFullMenu').onclick = () => { menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden', 'true'); };
-    menuModal.addEventListener('click', e => { if (e.target === menuModal) { menuModal.classList.remove('show'); menuModal.setAttribute('aria-hidden', 'true'); } });
 
     // ── State ──
     let currentPage = 1;
@@ -339,7 +227,7 @@
 
     // ── Sync Now ──
     $('syncNowBtn').onclick = async () => {
-      if (!await CafeUI.confirm('Sync services from ExoSupplier now?\n\nThis will fetch the latest services and convert prices using the live NGN rate with your profit margins applied.')) return;
+      if (!await Atlas.confirm('Sync services from ExoSupplier now?\n\nThis will fetch the latest services and convert prices using the live NGN rate with your profit margins applied.')) return;
 
       const btn = $('syncNowBtn');
       btn.textContent = '⟳ Syncing...';
@@ -398,14 +286,14 @@
       p.set('page', currentPage);
       p.set('pageSize', pageSize);
 
-      $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center; padding:30px;">Loading services...</td></tr>';
+      $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" data-ui="s89517b02">Loading services...</td></tr>';
 
       try {
         const r = await fetch('/api/admin/smm/services?' + p.toString(), { cache: 'no-store' });
         const j = await r.json();
 
         if (!r.ok || !j.success) {
-          $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center;">Failed to load</td></tr>';
+          $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" data-ui="s91a87015">Failed to load</td></tr>';
           return;
         }
 
@@ -425,7 +313,7 @@
         $('nextPage').disabled = currentPage >= totalPages;
 
         if (!j.data.length) {
-          $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center; padding:30px;">No services found</td></tr>';
+          $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" data-ui="s89517b02">No services found</td></tr>';
           return;
         }
 
@@ -439,19 +327,19 @@
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td><span class="badge-info">${s.category || '—'}</span></td>
-            <td style="max-width:250px;">${s.name || '—'}</td>
+            <td data-ui="sfe54514e">${s.name || '—'}</td>
             <td>${s.type || '—'}</td>
             <td>${fmtInt(s.min)}</td>
             <td>${fmtInt(s.max)}</td>
             <td>$${providerUSD.toFixed(4)}</td>
             <td>₦${fmtN(fxUsed)}</td>
-            <td style="font-weight:900; color:#22c55e;">₦${fmtN(priceNGN)}</td>
-            <td style="font-weight:700; color:#38bdf8;">₦${fmtN(priceNGN_api)}</td>
+            <td data-ui="s6d8ef9cd">₦${fmtN(priceNGN)}</td>
+            <td data-ui="se09b5811">₦${fmtN(priceNGN_api)}</td>
             <td>${s.active
               ? '<span class="ok">ACTIVE</span>'
               : '<span class="badge-danger">OFF</span>'
             }</td>
-            <td style="text-align:right;">
+            <td data-ui="s54c2afb7">
               <button class="btn" data-toggle="${s.id}" data-current="${s.active}">
                 ${s.active ? 'Disable' : 'Enable'}
               </button>
@@ -464,7 +352,7 @@
         $('svcBody').appendChild(frag);
       } catch (e) {
         console.error('Load services error:', e);
-        $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center;">Error loading services</td></tr>';
+        $('svcBody').innerHTML = '<tr><td colspan="11" class="muted" data-ui="s91a87015">Error loading services</td></tr>';
       }
     }
 

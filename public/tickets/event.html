@@ -1,39 +1,23 @@
 <!doctype html>
-<html data-ia="public-tickets-event" data-space="customer" data-foundation="base" lang="en">
+<html class="atlas public-tickets-event bs ui-kit bay" lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Event – IA Café Tickets</title>
+  <title>Event details · IA Café</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  
-  
-  
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body>
-  <div id="offcanvas-container" data-include="/components/offcanvas.html"></div>
+<body><ia-navigation data-page="tickets/event"></ia-navigation><script src="/js/navigation.js"></script>
 
-  <header class="header-bar"><span id="userNameHeader" hidden></span><span id="walletHeader" hidden></span>
-    <div class="header-left">
-      <button class="btn" onclick="history.back()" aria-label="Back"><i class="bi bi-arrow-left"></i></button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="evName">Event</p>
-      <p class="greeting" id="evMeta"></p>
-    </div>
-    <div class="header-right">
-      <a href="/tickets/mine" class="btn-brand"><i class="bi bi-ticket-perforated"></i> My Tickets</a>
-    </div>
-  </header>
 
-  <main class="container-fluid px-3 pt-3">
+
+
+  <main class="baymain"><div class="bayheading"><a href="/tickets" aria-label="Back to tickets"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Event details</h1><p>Choose your tickets.</p></div></div><div class="ticketnav"><a href="/tickets">Browse</a><a href="/tickets/mine">My tickets</a><a href="/tickets/manage">Manage</a><a href="/tickets/scan">Scan</a></div><h2 id="evName"></h2><p id="evMeta"></p>
     <div id="lockedPanel" class="form-card hidden">
       <h5>This event is private</h5>
       <p class="small-muted">Enter the access code from the organizer to unlock.</p>
-      <div class="input-group mb-2" style="max-width:360px">
+      <div class="input-group mb-2" data-ui="s4a724ce7">
         <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
         <input id="accessCode" class="form-control" placeholder="Access code" />
       </div>
@@ -76,14 +60,9 @@
     </div>
   </main>
 
-  <nav class="navbar-bottom">
-    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
-    <a href="/tickets" class="nav-link active"><i class="bi bi-ticket-perforated"></i>Tickets</a>
-    <a href="/tickets/mine" class="nav-link"><i class="bi bi-clock-history"></i>My Tickets</a>
-    <a href="/tickets/scan" class="nav-link"><i class="bi bi-qr-code-scan"></i>Scan</a>
-  </nav>
 
-  <script src="/studio/bootstrap.bundle.min.js"></script>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="/js/app.js" defer></script>
   <script src="/js/tickets/event.js" defer></script>
 </body>

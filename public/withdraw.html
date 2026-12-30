@@ -1,51 +1,22 @@
 
 <!DOCTYPE html>
-<html data-ia="public-withdraw" data-space="customer" data-foundation="base" lang="en-NG">
+<html class="atlas public-withdraw bs ui-kit bay" lang="en-NG">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Withdraw – IA Café VTU</title>
-  <meta name="theme-color" content="#0ea5a0" />
+  <title>Withdraw · IA Café</title>
+  <meta name="theme-color" content="#00785f" />
   <meta name="description" content="Withdraw funds from your IA Café wallet to your verified bank account." />
 
-  
-  
-  
-  
-
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
-<body>
+<body><ia-navigation data-page="withdraw"></ia-navigation><script src="/js/navigation.js"></script>
 
-  <div id="offcanvasSlot"></div>
+
 
   <!-- Header -->
-  <header class="header-bar">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas"
-        data-bs-target="#userDrawer" aria-label="Open menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm"></span> Loading...
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm"></span>
-      </span>
-      <a href="/fund" class="fund-btn ms-2">
-        <i class="bi bi-plus-circle"></i> Fund
-      </a>
-    </div>
-  </header>
+
 
   <!-- Toast -->
   <div id="toastNotification" class="toast-notification"
@@ -61,42 +32,13 @@
     <div class="toast-progress"></div>
   </div>
 
-  <main class="container-fluid px-3 pt-3">
+  <main class="baymain"><div class="bayheading"><a href="/dashboard" aria-label="Back to dashboard"><svg aria-hidden="true" class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg></a><div><h1>Withdraw</h1><p>Move money to a verified bank account.</p></div></div>
 
     <!-- Hero -->
-    <section class="page-hero">
-      <div class="hero-content">
-        <div class="hero-top">
-          <div>
-            <div class="hero-icon">
-              <i class="bi bi-cash-coin"></i>
-            </div>
-            <h1 class="hero-title">Withdraw Funds</h1>
-            <p class="hero-subtitle">
-              Transfer money from your wallet to your verified bank account instantly.
-            </p>
-            <div class="hero-badges">
-              <div class="hero-badge">
-                <i class="bi bi-shield-check"></i>
-                Secure Transfer
-              </div>
-              <div class="hero-badge">
-                <i class="bi bi-bank"></i>
-                All Banks
-              </div>
-              <div class="hero-badge">
-                <i class="bi bi-clock"></i>
-                Fast Processing
-              </div>
-            </div>
-          </div>
-          <button class="add-bank-btn" id="openBankModal" type="button">
-            <i class="bi bi-bank"></i>
+    <div class="bayextra"><button class="add-bank-btn" id="openBankModal" type="button">
+<i class="bi bi-bank"></i>
             Add / Verify Bank
-          </button>
-        </div>
-      </div>
-    </section>
+          </button></div>
 
     <div class="row g-4">
 
@@ -116,9 +58,8 @@
             </li>
             <li>
               <i class="bi bi-currency-exchange"></i>
-              Minimum withdrawal is <strong style="color:var(--accent)">₦100</strong>.
-              Fee: <strong style="color:var(--accent)">₦55</strong> for ≤ ₦1,000,
-              otherwise <strong style="color:var(--accent)">5%</strong>
+              Minimum withdrawal is <strong data-ui="sa805525b">₦100</strong>.
+              <span id="feeSchedule">Loading fee schedule…</span>
             </li>
             <li>
               <i class="bi bi-clock-history"></i>
@@ -192,14 +133,14 @@
           <!-- Fee Info -->
           <div class="fee-card" id="feeCard">
             <div class="fee-detail">
-              <i class="bi bi-receipt" style="color:var(--accent)"></i>
+              <i class="bi bi-receipt" data-ui="sa805525b"></i>
               <span id="feeInfo">Enter amount to see fee</span>
             </div>
             <div class="fee-total" id="feeTotal"></div>
           </div>
 
           <!-- PIN -->
-          <div class="mb-4" style="margin-top:20px">
+          <div class="mb-4" data-ui="sa26bda7d">
             <label class="form-label-custom" for="pin">
               <i class="bi bi-shield-lock"></i>
               Wallet PIN
@@ -214,7 +155,7 @@
                 inputmode="numeric"
                 autocomplete="off"
               />
-              <i class="bi bi-shield-lock input-icon" style="left:16px"></i>
+              <i class="bi bi-shield-lock input-icon" data-ui="s0ccef546"></i>
               <button type="button" class="pin-toggle" id="pinToggle">
                 <i class="bi bi-eye"></i>
               </button>
@@ -244,7 +185,7 @@
               <span class="summary-value" id="sumFee">₦0</span>
             </div>
             <div class="summary-row total">
-              <span class="summary-label">You Receive</span>
+              <span class="summary-label">Total debit</span>
               <span class="summary-value" id="sumReceive">₦0</span>
             </div>
           </div>
@@ -272,7 +213,7 @@
 
       <!-- RIGHT: Recent Withdrawals -->
       <div class="col-12 col-lg-5">
-        <div class="section-card" style="margin-bottom:100px">
+        <div class="section-card" data-ui="sb5c9e88f">
           <div class="section-header">
             <h3 class="section-title">
               <i class="bi bi-clock-history"></i>
@@ -280,17 +221,17 @@
             </h3>
           </div>
           <div id="recentList">
-            <div style="padding:10px 0">
-              <div class="skeleton-line" style="width:65%"></div>
-              <div class="skeleton-line" style="width:40%"></div>
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="s8d750a56"></div>
+              <div class="skeleton-line" data-ui="sdc39b8f5"></div>
             </div>
-            <div style="padding:10px 0">
-              <div class="skeleton-line" style="width:70%"></div>
-              <div class="skeleton-line" style="width:45%"></div>
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="s50379a01"></div>
+              <div class="skeleton-line" data-ui="sa9c5e7e4"></div>
             </div>
-            <div style="padding:10px 0">
-              <div class="skeleton-line" style="width:55%"></div>
-              <div class="skeleton-line" style="width:35%"></div>
+            <div data-ui="s4c629856">
+              <div class="skeleton-line" data-ui="saa550ac6"></div>
+              <div class="skeleton-line" data-ui="s67098520"></div>
             </div>
           </div>
         </div>
@@ -300,16 +241,7 @@
   </main>
 
   <!-- Bottom Navbar -->
-  <nav class="navbar-bottom" aria-label="Primary">
-    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
-    <a href="/task" class="nav-link"><i class="bi bi-list-task"></i>Task</a>
-    <a href="/transactions" class="nav-link"><i class="bi bi-clock-history"></i>History</a>
-    <a href="/profile" class="nav-link"><i class="bi bi-person"></i>Profile</a>
-  </nav>
 
-  <a href="/support" class="support-btn" aria-label="Support">
-    <i class="bi bi-chat-dots-fill"></i>
-  </a>
 
   <!-- ════════════════════════════════════
        WITHDRAW CONFIRM MODAL
@@ -347,7 +279,7 @@
             <span class="confirm-val" id="cFee">₦0</span>
           </div>
           <div class="confirm-row">
-            <span class="confirm-lbl">You Receive</span>
+            <span class="confirm-lbl">Total debit</span>
             <span class="confirm-val accent" id="cReceive">₦0</span>
           </div>
         </div>
@@ -387,10 +319,10 @@
         </div>
       </div>
       <div class="bank-modal-body">
-        <h4 style="font-size:1.3rem;font-weight:800;color:#0f172a;text-align:center;margin-bottom:6px">
+        <h4 data-ui="sb2704aea">
           Add & Verify Bank
         </h4>
-        <p style="color:#64748b;text-align:center;font-size:0.88rem;margin-bottom:20px">
+        <p data-ui="s3570e899">
           Add your bank account and verify via email
         </p>
 
@@ -440,7 +372,7 @@
 
           <div class="bank-msg" id="lookupMsg"></div>
 
-          <div style="display:flex;gap:10px;margin-top:16px">
+          <div data-ui="sf5d94c57">
             <button type="button" id="lookupBtn" class="bank-btn primary">
               <i class="bi bi-search"></i>
               <span id="lookupBtnText">Lookup Account</span>
@@ -453,9 +385,9 @@
         </div>
 
         <!-- STEP 2: Enter Code -->
-        <div id="bankStep2" style="display:none">
-          <p style="color:#64748b;font-size:0.88rem;margin-bottom:16px;text-align:center">
-            <i class="bi bi-envelope-open" style="color:#3b82f6;margin-right:6px"></i>
+        <div id="bankStep2" data-ui="s6b99de8b">
+          <p data-ui="s231934cb">
+            <i class="bi bi-envelope-open" data-ui="s591c9954"></i>
             We sent a 6-digit verification code to your registered email.
           </p>
 
@@ -475,8 +407,8 @@
 
           <div class="bank-msg" id="verifyMsg"></div>
 
-          <div style="display:flex;gap:10px;margin-top:16px">
-            <button type="button" id="backToStep1Btn" class="bank-btn secondary" style="flex:0 0 auto;width:48px">
+          <div data-ui="sf5d94c57">
+            <button type="button" id="backToStep1Btn" class="bank-btn secondary" data-ui="se44ec6dc">
               <i class="bi bi-arrow-left"></i>
             </button>
             <button type="button" id="verifyBankBtn" class="bank-btn primary">
@@ -487,10 +419,10 @@
         </div>
 
         <!-- STEP 3: Success -->
-        <div id="bankStep3" style="display:none;text-align:center;padding:20px 0">
-          <div style="font-size:4rem;margin-bottom:12px">✅</div>
-          <h4 style="font-weight:800;color:#16a34a;margin-bottom:8px">Bank Verified!</h4>
-          <p style="color:#64748b;font-size:0.9rem;margin-bottom:24px">
+        <div id="bankStep3" data-ui="sac12970a">
+          <div data-ui="s4fe06961">✅</div>
+          <h4 data-ui="sde688ba0">Bank Verified!</h4>
+          <p data-ui="saaa5029a">
             Your bank account has been verified successfully. You can now withdraw funds.
           </p>
           <button type="button" id="closeBankSuccessBtn" class="bank-btn primary">
@@ -499,9 +431,9 @@
         </div>
 
         <!-- Close button (steps 1 & 2) -->
-        <div id="bankCloseRow" style="margin-top:16px;text-align:center">
+        <div id="bankCloseRow" data-ui="sc8f2179e">
           <button type="button" id="closeBankModalBtn"
-            style="background:none;border:none;color:#94a3b8;font-size:0.85rem;cursor:pointer;font-family:'Poppins',sans-serif">
+            >
             <i class="bi bi-x-circle me-1"></i> Close
           </button>
         </div>
@@ -510,7 +442,7 @@
     </div>
   </div>
 
-  <script src="/studio/bootstrap.bundle.min.js"></script>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/withdraw.js"></script>
 </body>

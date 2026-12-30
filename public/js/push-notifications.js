@@ -23,15 +23,15 @@ class IACafePushManager {
     try {
       // Wait for service worker to be ready
       this.swRegistration = await navigator.serviceWorker.ready;
-      
+
       // Check existing subscription
       const existingSub = await this.swRegistration.pushManager.getSubscription();
-      
+
       if (existingSub) {
         this.isSubscribed = true;
         this.subscription = existingSub;
         console.log('Already subscribed to push notifications');
-        
+
         // Sync with server
         await this.syncSubscriptionWithServer(existingSub);
       }
@@ -51,7 +51,7 @@ class IACafePushManager {
     try {
       // Check permission
       const permission = await Notification.requestPermission();
-      
+
       if (permission !== 'granted') {
         throw new Error('Notification permission denied by user');
       }
@@ -68,10 +68,10 @@ class IACafePushManager {
 
       // Save to backend
       await this.saveSubscriptionToServer(subscription, segment);
-      
+
       this.isSubscribed = true;
       this.subscription = subscription;
-      
+
       console.log('Successfully subscribed to push notifications');
       return subscription;
 
@@ -87,7 +87,7 @@ class IACafePushManager {
   async unsubscribe() {
     try {
       const subscription = await this.swRegistration.pushManager.getSubscription();
-      
+
       if (!subscription) {
         console.log('No active subscription found');
         return;
@@ -95,13 +95,13 @@ class IACafePushManager {
 
       // Unsubscribe from browser
       await subscription.unsubscribe();
-      
+
       // Remove from server
       await this.deleteSubscriptionFromServer(subscription.endpoint);
-      
+
       this.isSubscribed = false;
       this.subscription = null;
-      
+
       console.log('Successfully unsubscribed from push notifications');
     } catch (error) {
       console.error('Failed to unsubscribe:', error);
@@ -114,11 +114,11 @@ class IACafePushManager {
    */
   async getVapidPublicKey() {
     const response = await fetch(`${this.apiBaseUrl}/api/vapid-public-key`);
-    
+
     if (!response.ok) {
       throw new Error('Failed to get VAPID key');
     }
-    
+
     const data = await response.json();
     return data.publicKey;
   }
@@ -176,7 +176,7 @@ class IACafePushManager {
    * Check if push is supported
    */
   static isSupported() {
-    return 'serviceWorker' in navigator && 
+    return 'serviceWorker' in navigator &&
            'PushManager' in window &&
            'Notification' in window;
   }
@@ -212,10 +212,10 @@ class IACafePushManager {
     const base64 = (base64String + padding)
       .replace(/\-/g, '+')
       .replace(/_/g, '/');
-    
+
     const rawData = window.atob(base64);
     const outputArray = new Uint8Array(rawData.length);
-    
+
     for (let i = 0; i < rawData.length; ++i) {
       outputArray[i] = rawData.charCodeAt(i);
     }
@@ -233,7 +233,7 @@ let pushManager;
 document.addEventListener('DOMContentLoaded', async () => {
   pushManager = new IACafePushManager();
   await pushManager.init();
-  
+
   // Update UI based on status
   updatePushUI();
 });
@@ -243,21 +243,21 @@ document.addEventListener('DOMContentLoaded', async () => {
  */
 function updatePushUI() {
   const status = pushManager.getStatus();
-  
+
   // Find buttons (add these IDs to your HTML)
   const enableBtn = document.getElementById('enable-notifications');
   const disableBtn = document.getElementById('disable-notifications');
   const statusText = document.getElementById('notification-status');
-  
+
   if (enableBtn) {
     enableBtn.style.display = status.isSubscribed ? 'none' : 'block';
     enableBtn.disabled = !status.isSupported || status.permission === 'denied';
   }
-  
+
   if (disableBtn) {
     disableBtn.style.display = status.isSubscribed ? 'block' : 'none';
   }
-  
+
   if (statusText) {
     if (status.permission === 'denied') {
       statusText.textContent = 'Notifications blocked. Enable in browser settings.';
@@ -302,8 +302,13 @@ async function disableNotifications() {
  * Simple toast notification
  */
 function showToast(message, type = 'info') {
-    CafeUI.notify(message ?? '', type);
+  // Use your existing toast system or create one
+  if (window.showToast) {
+    window.showToast(message, type);
+  } else {
+    Atlas.toast(message);
   }
+}
 
 // Expose globally for onclick handlers
 window.enableNotifications = enableNotifications;

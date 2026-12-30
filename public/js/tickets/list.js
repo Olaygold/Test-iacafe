@@ -1,5 +1,6 @@
 (async () => {
-  const wrap = document.getElementById('eventsWrap');
+  const safeText=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const wrap = document.getElementById('eventsWrap');
   const searchBox = document.getElementById('searchBox');
   const goEventId = document.getElementById('goEventId');
   const goBtn = document.getElementById('goBtn');
@@ -19,7 +20,7 @@
       const rem = (t.quantity_total - t.quantity_sold);
       const soldout = rem <= 0 ? '<span class="badge bg-danger">Sold out</span>' : `<span class="badge bg-info">${rem} left</span>`;
       return `<div class="d-flex justify-content-between small mt-1">
-        <span>${t.name}</span><span>${soldout}</span>
+        <span>${safeText(t.name)}</span><span>${soldout}</span>
       </div>`;
     }).join('');
     return `
@@ -27,10 +28,10 @@
         <a class="card-link" href="/tickets/event?id=${e.id}">
           <div class="card p-3 text-start">
             <div class="d-flex justify-content-between align-items-center">
-              <h5 class="mb-1" style="color:var(--text-strong)">${e.name}</h5>
+              <h5 class="mb-1" data-ui="sa16a100f">${safeText(e.name)}</h5>
               ${badge}
             </div>
-            <div class="small-muted">${e.venue || 'TBA'} • ${when}</div>
+            <div class="small-muted">${safeText(e.venue || 'TBA')} • ${when}</div>
             <hr class="soft" />
             ${types || '<div class="small-muted">No ticket types yet</div>'}
             <div class="mt-2"><span class="btn-brand btn-sm">View</span></div>
@@ -56,5 +57,5 @@
   }
 
   searchBox.addEventListener('input', () => render(all));
-  load();
+  load().catch(()=>wrap.replaceChildren(Atlas.link('Unable to load events. Retry →','/tickets')));
 })();

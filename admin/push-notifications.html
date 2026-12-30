@@ -1,33 +1,19 @@
 <!DOCTYPE html>
-<html data-ia="admin-push-notifications" data-space="panel" data-foundation="" lang="en">
+<html class="atlas workspace admin-push-notifications bs staff" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Push Notifications - IA-Café Admin</title>
-  
-  
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
   <div class="container-fluid">
     <div class="row">
-      <!-- Sidebar -->
-      <div class="col-md-2 sidebar p-3">
-        <h4 class="mb-4"><i class="bi bi-broadcast"></i> IA-Café</h4>
-        <nav class="nav flex-column">
-          <a class="nav-link text-white" href="/admin/dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a>
-          <a class="nav-link text-white active" href="/admin/push-notifications"><i class="bi bi-bell"></i> Push Notifications</a>
-          <a class="nav-link text-white" href="/admin/users"><i class="bi bi-people"></i> Users</a>
-          <a class="nav-link text-white" href="/admin/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
-        </nav>
-      </div>
-
       <!-- Main Content -->
-      <div class="col-md-10 p-4">
+      <div class="col-12 p-3">
         <h2 class="mb-4"><i class="bi bi-bell"></i> Push Notification Center</h2>
 
         <!-- Stats Row -->
@@ -122,7 +108,7 @@
 
                     <!-- Segment Selector (hidden by default) -->
                     <div class="mb-3 d-none" id="segmentSelect">
-                      <label class="form-label">Select Segment</label>
+                      <label for="segmentValue" class="form-label">Select Segment</label>
                       <select class="form-select" id="segmentValue">
                         <option value="customers">All Customers</option>
                         <option value="vendors">Vendors</option>
@@ -139,7 +125,7 @@
                         <input type="text" class="form-control" id="userSearchInput" placeholder="Name, email, or phone...">
                         <button class="btn btn-primary" onclick="searchUsers()"><i class="bi bi-search"></i></button>
                       </div>
-                      <div id="userResults" class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
+                      <div id="userResults" class="border rounded p-2" data-ui="s1fd31d4f">
                         <p class="text-muted mb-0">Search for users...</p>
                       </div>
                       <div id="selectedUsers" class="mt-2"></div>
@@ -147,20 +133,20 @@
 
                     <!-- Message Content -->
                     <div class="mb-3">
-                      <label class="form-label">Title *</label>
+                      <label for="notifTitle" class="form-label">Title *</label>
                       <input type="text" class="form-control" id="notifTitle" maxlength="60" placeholder="e.g., Flash Sale Alert!">
                       <small class="text-muted"><span id="titleCount">0</span>/60</small>
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">Message *</label>
+                      <label for="notifBody" class="form-label">Message *</label>
                       <textarea class="form-control" id="notifBody" rows="3" maxlength="150" placeholder="Your message here..."></textarea>
                       <small class="text-muted"><span id="bodyCount">0</span>/150</small>
                     </div>
 
                     <!-- Action URL -->
                     <div class="mb-3">
-                      <label class="form-label">Action URL</label>
+                      <label for="actionUrl" class="form-label">Action URL</label>
                       <select class="form-select" id="actionUrl">
                         <option value="/dashboard">Dashboard</option>
                         <option value="/fund">Fund Account</option>
@@ -191,7 +177,7 @@
 
                     <!-- Schedule -->
                     <div class="mb-3">
-                      <label class="form-label">Schedule (Optional)</label>
+                      <label for="scheduleTime" class="form-label">Schedule (Optional)</label>
                       <input type="datetime-local" class="form-control" id="scheduleTime">
                     </div>
 
@@ -221,7 +207,7 @@
                       </div>
                     </div>
                   </div>
-                  
+
                   <div class="mt-4">
                     <h6 class="text-muted">Targeting Summary</h6>
                     <ul class="list-unstyled small">
@@ -255,7 +241,7 @@
                 <i class="bi bi-plus"></i> New Rule
               </button>
             </div>
-            
+
             <div id="automationList">
               <!-- Populated by JS -->
             </div>
@@ -320,12 +306,12 @@
         <div class="modal-body">
           <form id="automationForm">
             <div class="mb-3">
-              <label class="form-label">Rule Name</label>
+              <label for="ruleName" class="form-label">Rule Name</label>
               <input type="text" class="form-control" id="ruleName" placeholder="e.g., Order Complete Thank You" required>
             </div>
-            
+
             <div class="mb-3">
-              <label class="form-label">Trigger Event</label>
+              <label for="triggerType" class="form-label">Trigger Event</label>
               <select class="form-select" id="triggerType" required>
                 <option value="order_completed">Order Completed</option>
                 <option value="order_failed">Order Failed/Refunded</option>
@@ -340,24 +326,24 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Delay (minutes)</label>
+              <label for="delayMinutes" class="form-label">Delay (minutes)</label>
               <input type="number" class="form-control" id="delayMinutes" value="0" min="0">
               <small class="text-muted">0 = immediate</small>
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Notification Title</label>
+              <label for="autoTitle" class="form-label">Notification Title</label>
               <input type="text" class="form-control" id="autoTitle" required>
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Message Body</label>
+              <label for="autoBody" class="form-label">Message Body</label>
               <textarea class="form-control" id="autoBody" rows="2" required></textarea>
               <small class="text-muted">Variables: {{name}}, {{amount}}, {{product}}</small>
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Action URL</label>
+              <label for="autoUrl" class="form-label">Action URL</label>
               <input type="text" class="form-control" id="autoUrl" value="/dashboard">
             </div>
           </form>
@@ -373,7 +359,7 @@
   <!-- Toast Container -->
   <div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
 
-  <script src="/studio/bootstrap.bundle.min.js"></script>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script>
     // State
     let selectedUsers = [];
@@ -420,7 +406,7 @@
       // Schedule
       document.getElementById('scheduleTime').addEventListener('change', (e) => {
         const date = e.target.value ? new Date(e.target.value) : null;
-        document.getElementById('deliverySummary').textContent = date ? 
+        document.getElementById('deliverySummary').textContent = date ?
           `Scheduled for ${date.toLocaleString()}` : 'Immediate';
       });
     }
@@ -430,13 +416,13 @@
       try {
         const res = await fetch('/api/admin/push/dashboard');
         const data = await res.json();
-        
+
         if (data.success) {
           stats = data.stats;
           document.getElementById('totalSubscribers').textContent = stats.total.toLocaleString();
           document.getElementById('todayDeliveries').textContent = stats.recentDeliveries.toLocaleString();
           document.getElementById('activeAutomations').textContent = stats.activeAutomations.toLocaleString();
-          
+
           const delivered = stats.bySegment.find(s => s.status === 'delivered')?.count || 0;
           const failed = stats.bySegment.find(s => s.status === 'failed')?.count || 0;
           const total = delivered + failed;
@@ -456,16 +442,16 @@
       try {
         const res = await fetch(`/api/admin/push/users?search=${encodeURIComponent(query)}&limit=20`);
         const data = await res.json();
-        
+
         const container = document.getElementById('userResults');
-        
+
         if (data.users.length === 0) {
           container.innerHTML = '<p class="text-muted mb-0">No users found</p>';
           return;
         }
 
         container.innerHTML = data.users.map(u => `
-          <div class="user-card p-2 rounded mb-1 ${selectedUsers.find(s => s.uid === u.uid) ? 'selected' : ''}" 
+          <div class="user-card p-2 rounded mb-1 ${selectedUsers.find(s => s.uid === u.uid) ? 'selected' : ''}"
                onclick="toggleUser('${u.uid}', '${u.full_name}', '${u.email}')">
             <div class="d-flex justify-content-between align-items-center">
               <div>
@@ -498,14 +484,14 @@
         container.innerHTML = '';
         return;
       }
-      
+
       container.innerHTML = `
         <small class="text-muted">${selectedUsers.length} selected:</small>
         <div class="d-flex flex-wrap gap-1 mt-1">
           ${selectedUsers.map(u => `
             <span class="badge bg-primary">
               ${u.name}
-              <i class="bi bi-x-circle ms-1" style="cursor:pointer" onclick="toggleUser('${u.uid}', '${u.name}', '${u.email}')"></i>
+              <i class="bi bi-x-circle ms-1" data-ui="s3b6a3a65" onclick="toggleUser('${u.uid}', '${u.name}', '${u.email}')"></i>
             </span>
           `).join('')}
         </div>
@@ -516,14 +502,14 @@
     function updateTargetSummary() {
       const type = document.querySelector('input[name="targetType"]:checked').value;
       let text = 'All subscribers';
-      
+
       if (type === 'segment') {
         const segment = document.getElementById('segmentValue').value;
         text = `Segment: ${segment}`;
       } else if (type === 'specific') {
         text = `${selectedUsers.length} specific user(s)`;
       }
-      
+
       document.getElementById('targetSummary').textContent = text;
     }
 
@@ -531,7 +517,7 @@
     async function sendNotification() {
       const title = document.getElementById('notifTitle').value;
       const body = document.getElementById('notifBody').value;
-      
+
       if (!title || !body) {
         showToast('Title and message are required', 'error');
         return;
@@ -540,7 +526,7 @@
       const targetType = document.querySelector('input[name="targetType"]:checked').value;
       const urlSelect = document.getElementById('actionUrl').value;
       const url = urlSelect === 'custom' ? document.getElementById('customUrl').value : urlSelect;
-      
+
       const payload = {
         title,
         body,
@@ -582,11 +568,11 @@
         const data = await res.json();
 
         if (data.success) {
-          const msg = data.scheduled ? 
-            `Scheduled for ${new Date(payload.schedule).toLocaleString()}` : 
+          const msg = data.scheduled ?
+            `Scheduled for ${new Date(payload.schedule).toLocaleString()}` :
             `Sent to ${data.sent} users (${data.failed} failed)`;
           showToast(msg, 'success');
-          
+
           // Reset form
           document.getElementById('notifTitle').value = '';
           document.getElementById('notifBody').value = '';
@@ -609,9 +595,9 @@
       try {
         const res = await fetch('/api/admin/push/automation');
         const data = await res.json();
-        
+
         const container = document.getElementById('automationList');
-        
+
         if (data.rules.length === 0) {
           container.innerHTML = '<p class="text-muted">No automation rules yet</p>';
           return;
@@ -627,7 +613,7 @@
                   <p class="text-muted small mb-0">${rule.title}</p>
                 </div>
                 <div class="form-check form-switch">
-                  <input class="form-check-input" type="checkbox" ${rule.active ? 'checked' : ''} 
+                  <input class="form-check-input" type="checkbox" ${rule.active ? 'checked' : ''}
                          onchange="toggleAutomation(${rule.id}, this.checked)">
                 </div>
               </div>
@@ -689,8 +675,8 @@
     }
 
     async function deleteAutomation(id) {
-      if (!await CafeUI.confirm('Delete this automation rule?')) return;
-      
+      if (!await Atlas.confirm('Delete this automation rule?')) return;
+
       try {
         await fetch(`/api/admin/push/automation/${id}`, { method: 'DELETE' });
         loadAutomation();
@@ -705,12 +691,12 @@
       try {
         const limit = 50;
         const offset = (page - 1) * limit;
-        
+
         const res = await fetch(`/api/admin/push/logs?limit=${limit}&offset=${offset}&status=${status}`);
         const data = await res.json();
-        
+
         currentLogs = data.logs;
-        
+
         const tbody = document.getElementById('logsTable');
         tbody.innerHTML = data.logs.map(log => `
           <tr>
@@ -747,7 +733,7 @@
       try {
         const res = await fetch('/api/admin/push/templates');
         const data = await res.json();
-        
+
         // Quick templates in composer
         const quickContainer = document.getElementById('quickTemplates');
         quickContainer.innerHTML = data.templates.slice(0, 4).map(t => `
@@ -782,21 +768,31 @@
       document.getElementById('notifTitle').value = title;
       document.getElementById('notifBody').value = body;
       document.getElementById('actionUrl').value = url;
-      
+
       // Update previews
       document.getElementById('previewTitle').textContent = title;
       document.getElementById('previewBody').textContent = body;
       document.getElementById('titleCount').textContent = title.length;
       document.getElementById('bodyCount').textContent = body.length;
-      
+
       // Switch to send tab
       document.querySelector('a[href="#send"]').click();
     }
 
     // Toast helper
     function showToast(message, type = 'info') {
-    CafeUI.notify(message ?? '', type);
-  }
+      const container = document.querySelector('.toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast align-items-center text-white bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'primary'}`;
+      toast.innerHTML = `
+        <div class="d-flex">
+          <div class="toast-body">${message}</div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+      `;
+      container.appendChild(toast);
+      new bootstrap.Toast(toast).show();
+    }
   </script>
 </body>
 </html>

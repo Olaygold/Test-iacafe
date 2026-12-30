@@ -1,14 +1,12 @@
 <!doctype html>
-<html data-ia="admin-manual-funding" data-space="panel" data-foundation="panel" lang="en" data-theme="dark">
+<html class="atlas workspace admin-manual-funding admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Manual Funding</title>
 
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
 <body>
   <!-- Universal menu will be injected here -->
@@ -23,7 +21,7 @@
       <div class="top-actions">
         <span class="badge ok">₦0 fee</span>
         <button id="refreshBtn" class="btn" title="Reload recent credits">Refresh</button>
-        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
+
       </div>
     </div>
 
@@ -36,17 +34,17 @@
         </div>
       </div>
       <div class="bd">
-        <form id="mfForm" class="grid" style="grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 12px;">
+        <form id="mfForm" class="grid" data-ui="s660231c7">
           <div>
-            <label class="small">User UID</label>
+            <label for="mfUid" class="small">User UID</label>
             <input id="mfUid" class="input" type="text" placeholder="e.g. UID_123..." required />
           </div>
           <div>
-            <label class="small">Amount (₦)</label>
+            <label for="mfAmount" class="small">Amount (₦)</label>
             <input id="mfAmount" class="input" type="number" min="2000" step="1" placeholder="2000+" required />
           </div>
           <div>
-            <label class="small">Channel</label>
+            <label for="mfChannel" class="small">Channel</label>
             <select id="mfChannel" class="select">
               <option value="">Select</option>
               <option value="OPay">OPay</option>
@@ -56,34 +54,34 @@
           </div>
 
           <div>
-            <label class="small">Sender Name</label>
+            <label for="mfSender" class="small">Sender Name</label>
             <input id="mfSender" class="input" type="text" placeholder="Name on sending wallet" />
           </div>
           <div>
-            <label class="small">Date & Time Sent</label>
+            <label for="mfDate" class="small">Date & Time Sent</label>
             <input id="mfDate" class="input" type="datetime-local" />
           </div>
           <div>
-            <label class="small">Reference / Narration</label>
-            <input id="mfRef" class="input" type="text" placeholder="Transfer ref/narration (recommended)" />
+            <label for="mfRef" class="small">Reference / Narration</label>
+            <input id="mfRef" required maxlength="160" class="input" type="text" placeholder="Unique payment reference" />
           </div>
 
           <div>
-            <label class="small">User Phone (optional)</label>
+            <label for="mfPhone" class="small">User Phone (optional)</label>
             <input id="mfPhone" class="input" type="tel" placeholder="+234..." />
           </div>
-          <div class="grid" style="grid-template-columns: 1fr;">
-            <label class="small">Note (optional)</label>
-            <input id="mfNote" class="input" type="text" placeholder="Extra info (WhatsApp, screenshot received, etc.)" />
+          <div class="grid" data-ui="sf1783b01">
+            <label for="mfNote" class="small">Reason for adjustment</label>
+            <input id="mfNote" required minlength="6" maxlength="300" class="input" type="text" placeholder="Extra info (WhatsApp, screenshot received, etc.)" />
           </div>
 
-          <div class="row" style="grid-column: 1/-1;">
+          <div class="row" data-ui="sc9d5f6b8">
             <button id="mfSubmit" type="submit" class="btn primary">Credit Wallet</button>
             <button type="reset" class="btn ghost">Clear</button>
           </div>
         </form>
 
-        <div id="mfResult" class="small muted" style="margin-top:10px;"></div>
+        <div id="mfResult" class="small muted" data-ui="sd2c171b1"></div>
       </div>
     </div>
 
@@ -92,7 +90,7 @@
       <div class="hd">
         <div><b>Recent Manual Fundings</b></div>
         <div class="row">
-          <select id="limitSel" class="select" style="min-width: 120px;">
+          <select id="limitSel" class="select" data-ui="s5db274e3">
             <option value="20">Last 20</option>
             <option value="50" selected>Last 50</option>
             <option value="100">Last 100</option>

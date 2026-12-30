@@ -1,24 +1,24 @@
 <!DOCTYPE html>
-<html data-ia="admin-bot-manager" data-space="panel" data-foundation="" lang="en">
+<html class="atlas workspace admin-bot-manager staff" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WhatsApp Bot Manager — IA-Café Admin</title>
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
 
   <!-- Header -->
-  <div class="header" hidden>
+  <div class="header">
     <h1>🤖 WhatsApp Bot Manager</h1>
     <a href="/admin/dashboard" class="back-btn">← Back to Dashboard</a>
   </div>
 
   <!-- Alert -->
-  <div style="max-width:1100px; margin: 16px auto; padding: 0 24px;">
+  <div data-ui="se988d6ab">
     <div id="alert" class="alert"></div>
   </div>
 
@@ -57,7 +57,7 @@
         </div>
       </div>
 
-      <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+      <div data-ui="s9d101810">
         <button class="btn btn-primary" onclick="refreshStatus()">
           🔄 Refresh
         </button>
@@ -67,32 +67,19 @@
       </div>
     </div>
 <!-- Bot Enable / Disable Toggle -->
-<div class="card" style="grid-column: 1 / -1;">
+<div class="card" data-ui="sa66f410a">
   <div class="card-title">🤖 Bot Control</div>
 
-  <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+  <div data-ui="s4e1dae57">
 
     <!-- Status indicator -->
-    <div id="botEnabledStatus" style="
-      padding: 10px 20px;
-      border-radius: 50px;
-      font-weight: 700;
-      font-size: 0.9rem;
-    ">Checking...</div>
+    <div id="botEnabledStatus" data-ui="s5d5284f7">Checking...</div>
 
     <!-- Toggle button -->
-    <button id="botToggleBtn" onclick="toggleBot()" style="
-      padding: 12px 28px;
-      border-radius: 12px;
-      border: none;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s;
-    ">Loading...</button>
+    <button id="botToggleBtn" onclick="toggleBot()" data-ui="s4953f7bd">Loading...</button>
 
     <!-- Active chats -->
-    <div style="font-size:0.85rem; color:#64748b;">
+    <div data-ui="s91ff1b3a">
       💬 Active Human Chats: <strong id="activeChatsCount">—</strong>
     </div>
 
@@ -112,16 +99,16 @@
 
         <div class="qr-timer" id="qrTimer"></div>
 
-        <div style="display: flex; gap: 10px;">
+        <div data-ui="sd1956ddc">
           <button class="btn btn-primary" onclick="loadQR()" id="refreshQRBtn">
             🔄 Refresh QR
           </button>
-          <button class="btn btn-secondary" onclick="downloadQR()" id="downloadQRBtn" style="display:none">
+          <button class="btn btn-secondary" onclick="downloadQR()" id="downloadQRBtn" data-ui="s6b99de8b">
             ⬇️ Download
           </button>
         </div>
 
-        <p style="font-size: 0.78rem; color: #64748b; text-align: center; max-width: 200px;">
+        <p data-ui="s39440f1e">
           Open WhatsApp → Settings → Linked Devices → Link a Device
         </p>
       </div>
@@ -150,7 +137,7 @@
         </div>
       </div>
 
-      <div style="margin-top: 16px;">
+      <div data-ui="s4c0544d5">
         <button class="btn btn-primary" onclick="loadStats()">
           📊 Load Stats
         </button>
@@ -167,8 +154,8 @@
         placeholder="Type your message to send to all linked WhatsApp users...">
       </textarea>
 
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <span style="font-size: 0.78rem; color: #64748b;" id="charCount">0 characters</span>
+      <div data-ui="sf120801a">
+        <span data-ui="sddf67740" id="charCount">0 characters</span>
         <button class="btn btn-primary" onclick="sendBroadcast()" id="broadcastBtn">
           📢 Send to All Users
         </button>
@@ -177,9 +164,9 @@
 
     <!-- ── ACTIVITY LOG ── -->
     <div class="card full-width">
-      <div class="card-title" style="justify-content: space-between;">
+      <div class="card-title" data-ui="s40cb37ba">
         <span>📋 Activity Log</span>
-        <button class="btn btn-secondary" onclick="clearLog()" style="padding: 4px 12px; font-size: 0.75rem;">
+        <button class="btn btn-secondary" onclick="clearLog()" data-ui="saf6eabb1">
           Clear
         </button>
       </div>
@@ -451,8 +438,8 @@ loadBotEnabledState();
       box.innerHTML = `
         <div class="qr-success">
           <div class="icon">✅</div>
-          <div style="font-weight:600; color: #22c55e;">Connected!</div>
-          <div style="color: #94a3b8;">Bot is running</div>
+          <div data-ui="s6a0976b9">Connected!</div>
+          <div data-ui="sc0e80d01">Bot is running</div>
         </div>
       `;
       document.getElementById('qrTimer').textContent = '';
@@ -543,7 +530,7 @@ loadBotEnabledState();
         return;
       }
 
-      if (!await CafeUI.confirm(`Send this message to ALL linked WhatsApp users?\n\n"${message}"`)) {
+      if (!await Atlas.confirm(`Send this message to ALL linked WhatsApp users?\n\n"${message}"`)) {
         return;
       }
 

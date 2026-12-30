@@ -1,14 +1,13 @@
-
 {
   "id": "/",
-  "name": "IA Café VTU",
-  "short_name": "IA Café",
-  "description": "IA Café VTU – Airtime, Data, Cable, and Utility Payment Platform.",
+  "name": "IA CAFÉ",
+  "short_name": "IA CAFÉ",
+  "description": "Airtime, mobile data and electricity payments in Nigeria.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#f5f8f7",
+  "theme_color": "#00785f",
   "orientation": "portrait",
   "icons": [
     {
@@ -22,14 +21,11 @@
       "type": "image/png"
     }
   ],
-  "screenshots": [
-    {
-      "src": "/screenshots/home.png",
-      "sizes": "1080x1920",
-      "type": "image/png"
-    }
+  "categories": [
+    "utilities",
+    "productivity",
+    "finance"
   ],
-  "categories": ["utilities", "productivity", "finance"],
   "lang": "en",
   "dir": "ltr",
   "shortcuts": [

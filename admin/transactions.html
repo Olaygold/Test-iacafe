@@ -1,67 +1,16 @@
 <!doctype html>
-<html data-ia="admin-transactions" data-space="panel" data-foundation="" lang="en" data-theme="dark">
+<html class="atlas workspace admin-transactions staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin Transactions</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net"/>
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+<script defer src="/admin/assets/js/admin.js"></script></head>
 <body>
+  <div id="adminMenu"></div>
   <div class="loadbar" id="loadbar"></div>
-
-  <header class="nav">
-    <div class="nav-inner">
-      <div class="brand">
-        <div class="logo">A</div>
-        <div class="txt">IA-Café Admin</div>
-      </div>
-      <nav class="groupbar" aria-label="Primary">
-        <details class="dd"><summary>Overview ▾</summary><div class="panel"><a href="/admin/dashboard">Dashboard</a><a href="/admin/analysis">Analytics</a></div></details>
-        <details class="dd" open><summary>Transactions ▾</summary><div class="panel">
-          <a class="active" href="/admin/transactions">All Transactions</a>
-          <a href="/admin/transactions/pending">Pending</a>
-          <a href="/admin/transactions/success">Success</a>
-          <a href="/admin/transactions/failed">Failed</a>
-          <a href="/admin/api-transactions">API Transactions</a>
-          <a href="/admin/deposits">Deposits</a>
-          <a href="/admin/withdrawals">Withdrawals</a>
-          <a href="/admin/refunds">Refunds</a>
-          <a href="/admin/requery-queue">Requery Queue</a>
-          <a href="/admin/queue-monitor">Queue Monitor</a>
-          <a href="/admin/error-logs">Error Logs</a>
-        </div></details>
-        <details class="dd"><summary>Users ▾</summary><div class="panel"><a href="/admin/user">Users (All)</a><a href="/admin/users/verified">Verified Users</a><a href="/admin/users/locked">Locked Users</a><a href="/admin/virtual-accounts">Virtual Accounts</a></div></details>
-        <details class="dd"><summary>Settings ▾</summary><div class="panel"><a href="/admin/audit-logs">Audit Logs</a><a href="/admin/settings/security">Security</a><a href="/admin/logout">Log out</a></div></details>
-      </nav>
-      <div class="actions">
-        <button id="themeBtn" class="btn" title="Toggle theme">Dark</button>
-        <button id="openMenu" class="btn burger" aria-label="Open menu">☰</button>
-      </div>
-    </div>
-  </header>
-
-  <div class="mobileMenu" id="mobileMenu" aria-hidden="true">
-    <div class="m-head"><div style="font-weight:900">Menu</div><button id="closeMenu" class="btn">Close</button></div>
-    <div class="sheet">
-      <div class="m-groups">
-        <details open><summary>Overview</summary><a href="/admin/dashboard">Dashboard</a><a href="/admin/analysis">Analytics</a></details>
-        <details open><summary>Transactions</summary>
-          <a class="active" href="/admin/transactions">All Transactions</a>
-          <a href="/admin/transactions/pending">Pending</a>
-          <a href="/admin/transactions/success">Success</a>
-          <a href="/admin/transactions/failed">Failed</a>
-          <a href="/admin/api-transactions">API Transactions</a>
-          <a href="/admin/requery-queue">Requery Queue</a>
-        </details>
-        <details><summary>Users</summary><a href="/admin/user">Users (All)</a></details>
-        <details><summary>Settings</summary><a href="/admin/logout">Log out</a></details>
-      </div>
-    </div>
-  </div>
 
   <main class="main">
     <div class="topbar">
@@ -78,7 +27,7 @@
           <option>initiated-api</option>
           <option>on-hold</option>
         </select>
-        <select id="type" class="input" style="min-width:140px">
+        <select id="type" class="input" data-ui="s4592c743">
           <option value="">All types</option>
           <option>Data</option>
           <option>Airtime</option>
@@ -89,26 +38,25 @@
           <option>withdrawal</option>
           <option>ADJUSTMENT</option>
         </select>
-        <select id="provider" class="input" style="min-width:130px">
+        <select id="provider" class="input" data-ui="sb62dc2d6">
           <option value="">All providers</option>
-          <option>VTU 1</option>
           <option>VTU 3</option>
           <option>2FAST</option>
           <option>AMAKSUB</option>
         </select>
-        <input id="uid" class="input" placeholder="UID" style="width:120px"/>
-        <input id="phone" class="input" placeholder="Phone" style="width:140px"/>
-        <input id="email" class="input" placeholder="Email" style="width:180px"/>
+        <input id="uid" class="input" placeholder="UID" data-ui="s465bfea3"/>
+        <input id="phone" class="input" placeholder="Phone" data-ui="s830eb986"/>
+        <input id="email" class="input" placeholder="Email" data-ui="s54f91ac4"/>
         <input id="from" type="date" class="input"/>
         <input id="to" type="date" class="input"/>
-        <select id="size" class="input" style="width:120px"><option>20</option><option>50</option><option>100</option></select>
+        <select id="size" class="input" data-ui="s465bfea3"><option>20</option><option>50</option><option>100</option></select>
       </div>
       <div class="chips">
         <span class="chip" data-range="today">Today</span>
         <span class="chip" data-range="week">This week</span>
         <span class="chip" data-range="month">This month</span>
         <span class="chip active" data-range="all">All</span>
-        <button id="bulkVerifyBtn" class="btn primary" title="Auto-verify all pending VTU 3 / VTU 1">⚡ Bulk Auto-Verify</button>
+        <button id="bulkVerifyBtn" class="btn primary" title="Auto-verify all pending VTU 3">⚡ Bulk Auto-Verify</button>
         <button id="exportBtn" class="btn">Export CSV</button>
       </div>
     </div>
@@ -138,7 +86,7 @@
               <th data-sort="status" class="sortable">Status</th>
               <th data-sort="amount_charged" class="sortable">Charged</th>
               <th>Provider</th>
-              <th style="text-align:right;">Actions</th>
+              <th data-ui="s54c2afb7">Actions</th>
             </tr>
           </thead>
           <tbody id="rows">
@@ -159,9 +107,9 @@
   <!-- Drawer -->
   <div class="mask" id="mask"></div>
   <aside class="drawer" id="drawer" aria-hidden="true">
-    <header style="display:flex; align-items:center; justify-content:space-between;">
-      <div style="flex:1; min-width:0;">
-        <div style="font-weight:800;" id="d_title">Transaction</div>
+    <header data-ui="s72dbfaaa">
+      <div data-ui="s7f784dd1">
+        <div data-ui="s2b953210" id="d_title">Transaction</div>
         <div class="muted mono" id="d_req">—</div>
       </div>
       <div>
@@ -171,27 +119,27 @@
     <div class="drawer-body">
       <!-- Action Bar -->
       <div class="action-bar" id="actionBar">
-        <button id="autoVerifyBtn" class="btn primary" style="display:none;">⚡ Auto-Verify Provider</button>
-        <button id="requeryBtn" class="btn warn" style="display:none;">🔄 Requery (VTU 1)</button>
-        <button id="approveBtn" class="btn success" style="display:none;">✔ Manual Approve</button>
-        <button id="rejectBtn" class="btn danger" style="display:none;">✖ Manual Reject & Refund</button>
+        <button id="autoVerifyBtn" class="btn primary" data-ui="s6b99de8b">⚡ Auto-Verify Provider</button>
+        <button id="requeryBtn" class="btn warn" data-ui="s6b99de8b">🔄 Requery</button>
+        <button id="approveBtn" class="btn success" data-ui="s6b99de8b">✔ Manual Approve</button>
+        <button id="rejectBtn" class="btn danger" data-ui="s6b99de8b">✖ Manual Reject & Refund</button>
       </div>
 
-      <div class="grid2" style="margin-bottom:10px;">
+      <div class="grid2" data-ui="s761d3add">
         <div class="field"><label>Status</label><div id="d_status" class="badge">—</div></div>
         <div class="field"><label>Type</label><div id="d_type">—</div></div>
         <div class="field"><label>UID</label><div id="d_uid" class="mono">—</div></div>
         <div class="field"><label>Email</label><div id="d_email" class="mono">—</div></div>
       </div>
 
-      <div id="api_box" class="field" style="margin:10px 0; display:none;">
+      <div id="api_box" class="field" data-ui="s97a5e12f">
         <label>Provider API Data</label>
         <div id="api_info" class="mono pill">—</div>
-        <div id="api_meta" class="mono" style="white-space:pre-wrap; background:rgba(255,255,255,.03); padding:10px; border-radius:10px; border:1px solid var(--border); margin-top:8px; display:none; max-height:200px; overflow:auto;"></div>
+        <div id="api_meta" class="mono" data-ui="s3ecc592e"></div>
       </div>
 
-      <div style="display:flex; gap:10px; align-items:center; margin:8px 0; flex-wrap:wrap;">
-        <label class="pill"><input id="showEmpty" type="checkbox" style="vertical-align:middle; margin-right:6px;"> Show empty fields</label>
+      <div data-ui="s5ec22b83">
+        <label class="pill"><input id="showEmpty" type="checkbox" data-ui="s2c6dda34"> Show empty fields</label>
         <button id="copyReq" class="btn">Copy request_id</button>
       </div>
 
@@ -223,23 +171,6 @@
 
   <script>
     // ===== Theme =====
-    const root = document.documentElement;
-    const themeBtn = document.getElementById('themeBtn');
-    let theme = localStorage.getItem('theme') || 'dark';
-    root.setAttribute('data-theme', theme);
-    themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    themeBtn.onclick = () => {
-      theme = theme === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-      themeBtn.textContent = theme === 'dark' ? 'Dark' : 'Light';
-    };
-
-    // ===== Mobile menu =====
-    const mobileMenu = document.getElementById('mobileMenu');
-    document.getElementById('openMenu').onclick = () => { mobileMenu.classList.add('show'); mobileMenu.setAttribute('aria-hidden', 'false'); };
-    document.getElementById('closeMenu').onclick = () => { mobileMenu.classList.remove('show'); mobileMenu.setAttribute('aria-hidden', 'true'); };
-    mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) { mobileMenu.classList.remove('show'); } });
 
     // ===== Helpers =====
     const $ = (id) => document.getElementById(id);
@@ -254,8 +185,11 @@
     const toastEl = $('toast');
     let toastTmr;
     function toast(msg, type = 'info') {
-    CafeUI.notify(msg ?? '', type);
-  }
+      toastEl.className = 'toast show ' + type;
+      toastEl.textContent = msg;
+      clearTimeout(toastTmr);
+      toastTmr = setTimeout(() => toastEl.classList.remove('show'), 4500);
+    }
 
     // ===== Modal =====
     const modal = $('reasonModal');
@@ -374,11 +308,6 @@
       const p = String(provider || '').toUpperCase();
       return p.includes('VTU 3') || p.includes('2FAST') || p.includes('AMAKSUB');
     }
-    function isVtu1(provider) {
-      const p = String(provider || '').toUpperCase();
-      return p.includes('VTU 1');
-    }
-
     function render() {
       if (!S.rows.length) {
         els.rows.innerHTML = `<tr><td colspan="10" class="muted">No transactions</td></tr>`;
@@ -387,7 +316,7 @@
           const pending = isPending(t.status);
           let quickBtn = '';
           if (pending) {
-            if (isVtu3(t.provider) || isVtu1(t.provider)) {
+            if (isVtu3(t.provider)) {
               quickBtn = `<button class="btn primary" data-action="auto-verify" data-request="${t.request_id}" title="Auto-Verify with provider">⚡</button>`;
             }
           }
@@ -402,7 +331,7 @@
             <td>${statusBadge(t.status)}</td>
             <td>${fmt(t.amount_charged)}</td>
             <td>${t.provider || ''}</td>
-            <td style="text-align:right; white-space:nowrap;">
+            <td data-ui="s83869a76">
               ${quickBtn}
               <button class="btn" data-action="view" data-id="${t.id}">View</button>
             </td>
@@ -438,7 +367,7 @@
 
     // ===== Bulk Auto-Verify =====
     $('bulkVerifyBtn').onclick = async () => {
-      if (!await CafeUI.confirm('Auto-verify all pending VTU 3 / VTU 1 transactions (up to 20)?\n\nThis will query provider and update statuses. Failed ones will be refunded automatically.')) return;
+      if (!await Atlas.confirm('Auto-verify all pending VTU 3 transactions (up to 20)?\n\nThis will query provider and update statuses. Failed ones will be refunded automatically.')) return;
       startLoading();
       $('bulkVerifyBtn').disabled = true;
       try {
@@ -508,7 +437,7 @@
       if (dateKeys.has(k)) { try { return new Date(v).toLocaleString(); } catch { return esc(v); } }
       if (moneyKeys.has(k) && (typeof v === 'number' || !isNaN(Number(v)))) return `NGN ${fmt(v)}`;
       if (typeof v === 'boolean') return v ? 'true' : 'false';
-      if (k === 'extra' && typeof v === 'object') return `<pre class="mono" style="white-space:pre-wrap; background:rgba(255,255,255,.03); padding:10px; border-radius:10px; border:1px solid var(--border); max-height:200px; overflow:auto;">${esc(JSON.stringify(v, null, 2))}</pre>`;
+      if (k === 'extra' && typeof v === 'object') return `<pre class="mono" data-ui="sc6e7380d">${esc(JSON.stringify(v, null, 2))}</pre>`;
       return esc(v);
     }
     function renderAllFields(t, showEmpty=false) {
@@ -583,20 +512,12 @@
         rejBtn.style.display = 'none';
 
         if (pending) {
-          // Auto-verify for VTU 3 or VTU 1
-          if (isVtu3(t.provider) || isVtu1(t.provider)) {
+          // Auto-verify for VTU 3
+          if (isVtu3(t.provider)) {
             autoBtn.style.display = 'inline-block';
             autoBtn.dataset.request = t.request_id;
-            autoBtn.textContent = isVtu3(t.provider) ? '⚡ Auto-Verify (2FAST)' : '⚡ Auto-Verify (VTU 1)';
+            autoBtn.textContent = 'Verify with 2FAST';
           }
-          // Legacy requery only makes sense for VTU 1 (backend returns suggestion for VTU 3)
-          if (isVtu1(t.provider)) {
-            reqBtn.style.display = 'inline-block';
-            reqBtn.dataset.request = t.request_id;
-          }
-          // Always allow manual approve/reject when pending
-          appBtn.style.display = 'inline-block';
-          appBtn.dataset.id = t.id;
           rejBtn.style.display = 'inline-block';
           rejBtn.dataset.id = t.id;
         }
@@ -684,7 +605,6 @@
 
     $('autoVerifyBtn').onclick = () => autoVerify($('autoVerifyBtn').dataset.request);
     $('requeryBtn').onclick = () => requeryTx($('requeryBtn').dataset.request);
-    $('approveBtn').onclick = () => manualAction($('approveBtn').dataset.id, 'success');
     $('rejectBtn').onclick = () => manualAction($('rejectBtn').dataset.id, 'fail');
 
     // ===== Init =====

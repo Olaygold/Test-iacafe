@@ -1,13 +1,12 @@
 <!doctype html>
-<html data-ia="admin-notifications" data-space="panel" data-foundation="panel" lang="en" data-theme="dark">
+<html class="atlas workspace admin-notifications admin-kit staff" lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>IA-Café • Admin • Notifications & Announcements</title>
-  
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
+
+  <link rel="stylesheet" href="/style.css">
+<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
 </head>
 <body>
   <div id="adminMenu"></div>
@@ -20,7 +19,7 @@
       </div>
       <div class="top-actions">
         <button id="annReloadBtn" class="btn" title="Reload announcements">Reload</button>
-        <button id="themeBtn2" class="btn" title="Toggle theme">Dark</button>
+
       </div>
     </div>
 
@@ -31,13 +30,13 @@
         <div class="row"><span class="small muted">Search by UID, email, phone or name, then add to “Selected UIDs”.</span></div>
       </div>
       <div class="bd">
-        <div class="row" style="gap:8px;">
+        <div class="row" data-ui="s33fcd4c3">
           <input id="uSearch" class="input" placeholder="Search users..." />
           <button id="uSearchBtn" class="btn">Search</button>
           <button id="uClearSel" class="btn ghost">Clear selected</button>
         </div>
 
-        <div class="table-wrap" style="margin-top:10px;">
+        <div class="table-wrap" data-ui="sd2c171b1">
           <table>
             <thead>
               <tr>
@@ -50,9 +49,9 @@
           </table>
         </div>
 
-        <div style="margin-top:10px;">
+        <div data-ui="sd2c171b1">
           <div class="small">Selected UIDs</div>
-          <div id="uSelected" class="row" style="gap:6px; margin-top:6px;"></div>
+          <div id="uSelected" class="row" data-ui="s48807bcf"></div>
         </div>
       </div>
     </div>
@@ -66,32 +65,32 @@
         </div>
       </div>
       <div class="bd">
-        <form id="nForm" class="grid" style="grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 12px;">
-          <div class="grid"><label class="small">Title</label><input id="n_title" class="input" placeholder="e.g. System maintenance" required /></div>
-          <div><label class="small">Type</label>
+        <form id="nForm" class="grid" data-ui="s660231c7">
+          <div class="grid"><label for="n_title" class="small">Title</label><input id="n_title" class="input" placeholder="e.g. System maintenance" required /></div>
+          <div><label for="n_type" class="small">Type</label>
             <select id="n_type" class="select">
               <option value="info" selected>info</option><option value="success">success</option>
               <option value="warn">warn</option><option value="danger">danger</option>
             </select>
           </div>
-          <div><label class="small">Priority</label><input id="n_priority" type="number" class="input" value="0" /></div>
-          <div class="grid" style="grid-column: 1 / -1;"><label class="small">Body</label><input id="n_body" class="input" placeholder="Short message…" /></div>
+          <div><label for="n_priority" class="small">Priority</label><input id="n_priority" type="number" class="input" value="0" /></div>
+          <div class="grid" data-ui="sa66f410a"><label for="n_body" class="small">Body</label><input id="n_body" class="input" placeholder="Short message…" /></div>
 
-          <div><label class="small">Expiry</label>
+          <div><label for="n_expMode" class="small">Expiry</label>
             <select id="n_expMode" class="select">
               <option value="none" selected>None</option><option value="absolute">Absolute</option><option value="duration">Duration</option>
             </select>
           </div>
-          <div id="n_expAbsoluteWrap" class="hidden"><label class="small">Expires At</label><input id="n_expiresAt" type="datetime-local" class="input"/></div>
+          <div id="n_expAbsoluteWrap" class="hidden"><label for="n_expiresAt" class="small">Expires At</label><input id="n_expiresAt" type="datetime-local" class="input"/></div>
           <div id="n_expDurationWrap" class="hidden"><label class="small">Duration</label>
             <div class="row">
-              <input id="n_d_days" class="input" type="number" min="0" placeholder="days" style="min-width:90px"/>
-              <input id="n_d_hours" class="input" type="number" min="0" placeholder="hours" style="min-width:90px"/>
-              <input id="n_d_minutes" class="input" type="number" min="0" placeholder="minutes" style="min-width:110px"/>
+              <input id="n_d_days" class="input" type="number" min="0" placeholder="days" data-ui="s0143f2a4"/>
+              <input id="n_d_hours" class="input" type="number" min="0" placeholder="hours" data-ui="s0143f2a4"/>
+              <input id="n_d_minutes" class="input" type="number" min="0" placeholder="minutes" data-ui="s365391b2"/>
             </div>
           </div>
 
-          <div><label class="small">Target</label>
+          <div><label for="n_targetMode" class="small">Target</label>
             <select id="n_targetMode" class="select">
               <option value="all" selected>All users</option>
               <option value="uids">Selected UIDs</option>
@@ -99,23 +98,23 @@
             </select>
           </div>
           <div id="n_segmentWrap" class="hidden">
-            <label class="small">Segment</label>
+            <label for="n_segment" class="small">Segment</label>
             <select id="n_segment" class="select">
               <option value="no_pin">No PIN set</option>
               <option value="low_balance">Low balance</option>
               <option value="inactive_30d">Inactive (30 days)</option>
             </select>
-            <div id="n_segOpt_low_balance" class="row hidden" style="margin-top:8px;">
+            <div id="n_segOpt_low_balance" class="row hidden" data-ui="s8a77e5a3">
               <input id="n_balanceLT" class="input" type="number" min="0" placeholder="Balance less than (₦)" />
             </div>
           </div>
 
-          <div class="row" style="grid-column: 1 / -1;">
+          <div class="row" data-ui="sa66f410a">
             <button id="n_send" type="submit" class="btn primary">Send Notification</button>
             <button type="reset" class="btn ghost">Clear</button>
           </div>
         </form>
-        <div id="n_result" class="small muted" style="margin-top:8px;"></div>
+        <div id="n_result" class="small muted" data-ui="s8a77e5a3"></div>
       </div>
     </div>
 
@@ -126,26 +125,26 @@
         <div class="row"><span class="small muted">Shows as a top banner. Optional start and expiry.</span></div>
       </div>
       <div class="bd">
-        <form id="aForm" class="grid" style="grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 12px;">
-          <div class="grid" style="grid-column: 1 / -1;"><label class="small">Message</label><input id="a_message" class="input" placeholder="e.g. Welcome to IA Café VTU 🎉" required /></div>
-          <div><label class="small">Priority</label><input id="a_priority" type="number" class="input" value="0" /></div>
-          <div><label class="small">Starts At</label><input id="a_startsAt" type="datetime-local" class="input" /></div>
+        <form id="aForm" class="grid" data-ui="s660231c7">
+          <div class="grid" data-ui="sa66f410a"><label for="a_message" class="small">Message</label><input id="a_message" class="input" placeholder="e.g. Welcome to IA Café VTU 🎉" required /></div>
+          <div><label for="a_priority" class="small">Priority</label><input id="a_priority" type="number" class="input" value="0" /></div>
+          <div><label for="a_startsAt" class="small">Starts At</label><input id="a_startsAt" type="datetime-local" class="input" /></div>
 
-          <div><label class="small">Expiry</label>
+          <div><label for="a_expMode" class="small">Expiry</label>
             <select id="a_expMode" class="select">
               <option value="none" selected>None</option><option value="absolute">Absolute</option><option value="duration">Duration</option>
             </select>
           </div>
-          <div id="a_expAbsoluteWrap" class="hidden"><label class="small">Expires At</label><input id="a_expiresAt" type="datetime-local" class="input"/></div>
+          <div id="a_expAbsoluteWrap" class="hidden"><label for="a_expiresAt" class="small">Expires At</label><input id="a_expiresAt" type="datetime-local" class="input"/></div>
           <div id="a_expDurationWrap" class="hidden"><label class="small">Duration</label>
             <div class="row">
-              <input id="a_d_days" class="input" type="number" min="0" placeholder="days" style="min-width:90px"/>
-              <input id="a_d_hours" class="input" type="number" min="0" placeholder="hours" style="min-width:90px"/>
-              <input id="a_d_minutes" class="input" type="number" min="0" placeholder="minutes" style="min-width:110px"/>
+              <input id="a_d_days" class="input" type="number" min="0" placeholder="days" data-ui="s0143f2a4"/>
+              <input id="a_d_hours" class="input" type="number" min="0" placeholder="hours" data-ui="s0143f2a4"/>
+              <input id="a_d_minutes" class="input" type="number" min="0" placeholder="minutes" data-ui="s365391b2"/>
             </div>
           </div>
 
-          <div><label class="small">Audience</label>
+          <div><label for="a_audience" class="small">Audience</label>
             <select id="a_audience" class="select">
               <option value="all" selected>All users</option>
               <option value="uids">Selected UIDs</option>
@@ -153,23 +152,23 @@
             </select>
           </div>
           <div id="a_segmentWrap" class="hidden">
-            <label class="small">Segment</label>
+            <label for="a_segment" class="small">Segment</label>
             <select id="a_segment" class="select">
               <option value="no_pin">No PIN set</option>
               <option value="low_balance">Low balance</option>
               <option value="inactive_30d">Inactive (30 days)</option>
             </select>
-            <div id="a_segOpt_low_balance" class="row hidden" style="margin-top:8px;">
+            <div id="a_segOpt_low_balance" class="row hidden" data-ui="s8a77e5a3">
               <input id="a_balanceLT" class="input" type="number" min="0" placeholder="Balance less than (₦)" />
             </div>
           </div>
 
-          <div class="row" style="grid-column: 1 / -1;">
+          <div class="row" data-ui="sa66f410a">
             <button id="a_send" type="submit" class="btn primary">Publish Announcement</button>
             <button type="reset" class="btn ghost">Clear</button>
           </div>
         </form>
-        <div id="a_result" class="small muted" style="margin-top:8px;"></div>
+        <div id="a_result" class="small muted" data-ui="s8a77e5a3"></div>
       </div>
     </div>
 

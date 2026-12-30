@@ -1,333 +1,84 @@
-
-<!DOCTYPE html>
-<html data-ia="public-tv" data-space="customer" data-foundation="base" lang="en-NG">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cable TV – IA Café VTU</title>
-  <meta name="theme-color" content="#0ea5a0" />
-  <meta name="description" content="Subscribe to DStv, GOtv, Startimes and Showmax instantly" />
-
-  
-  
-  
-  
-
-  
-  <link rel="stylesheet" href="/studio/bootstrap.min.css">
-  <link rel="stylesheet" href="/studio/icons.css">
-  <link rel="stylesheet" href="/CSS/style.css">
-  <script src="/studio/interface.js"></script>
-</head>
-<body>
-
-  <div id="offcanvasSlot"></div>
-
-  <!-- Header -->
-  <header class="header-bar">
-    <div class="header-left">
-      <button class="btn" data-bs-toggle="offcanvas" data-bs-target="#userDrawer" aria-label="Open menu">
-        <i class="bi bi-list"></i>
-      </button>
-    </div>
-    <div class="header-center">
-      <p class="username" id="userNameHeader">
-        <span class="spinner-border spinner-border-sm"></span> Loading...
-      </p>
-      <p class="greeting" id="greetingText">Good day!</p>
-    </div>
-    <div class="header-right">
-      <span id="walletHeader" class="balance-badge">
-        <span class="spinner-border spinner-border-sm"></span>
-      </span>
-      <a href="/fund" class="fund-btn ms-2"><i class="bi bi-plus-circle"></i> Fund</a>
-    </div>
-  </header>
-
-  <!-- Toast Notification -->
-  <div id="toastNotification" class="toast-notification">
-    <div class="toast-icon"><i class="bi bi-check-circle-fill"></i></div>
-    <div class="toast-content">
-      <div class="toast-title">Success</div>
-      <div class="toast-message">Operation completed successfully</div>
-    </div>
-    <button class="toast-close" onclick="hideToast()"><i class="bi bi-x-lg"></i></button>
-  </div>
-
-  <main class="container-fluid px-3 pt-3">
-
-    <!-- Hero Section - GREEN THEME -->
-    <section class="cable-hero">
-      <div class="hero-content">
-        <div class="hero-icon"><i class="bi bi-tv-fill"></i></div>
-        <h1 class="hero-title">Cable TV Subscription</h1>
-        <p class="hero-subtitle">Subscribe to DStv, GOtv, Startimes & Showmax instantly</p>
-        <div class="hero-features">
-          <div class="hero-feature">
-            <i class="bi bi-check-circle-fill"></i>
-            <span>Instant Activation</span>
-          </div>
-          <div class="hero-feature">
-            <i class="bi bi-check-circle-fill"></i>
-            <span>All Packages</span>
-          </div>
-          <div class="hero-feature">
-            <i class="bi bi-check-circle-fill"></i>
-            <span>24/7 Service</span>
-          </div>
+<!doctype html>
+<html class="atlas public-tv bs ui-kit bay" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cable TV · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/payment-state.js"></script>
+    <script src="/js/atlas.js"></script>
+  </head>
+  <body>
+    <ia-navigation data-page="tv"></ia-navigation>
+    <script src="/js/navigation.js"></script>
+    <main class="baymain">
+      <div class="bayheading">
+        <a href="/dashboard" aria-label="Back to dashboard"
+          ><svg
+            aria-hidden="true"
+            class="lucide lucide-arrow-left"
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m12 19-7-7 7-7" />
+            <path d="M19 12H5" /></svg
+        ></a>
+        <div>
+          <h1>Cable TV</h1>
+          <p>Renew your subscription or change your package.</p>
         </div>
       </div>
-    </section>
-
-    <!-- Step 1: Select Provider -->
-    <section class="step-section">
-      <span class="step-badge">Step 1</span>
-      <div class="section-header" style="margin-top: 8px;">
-        <div class="section-icon primary"><i class="bi bi-tv"></i></div>
-        <h3 class="section-title">Select TV Provider</h3>
-      </div>
-      <div class="provider-grid" id="providerGrid">
-        <div class="provider-card dstv" data-provider="dstv" role="button" tabindex="0">
-          <div class="provider-check"><i class="bi bi-check"></i></div>
-          <div class="provider-logo">DStv</div>
-          <div class="provider-name">DStv</div>
-          <div class="provider-tag">MultiChoice</div>
-        </div>
-        <div class="provider-card gotv" data-provider="gotv" role="button" tabindex="0">
-          <div class="provider-check"><i class="bi bi-check"></i></div>
-          <div class="provider-logo">GOtv</div>
-          <div class="provider-name">GOtv</div>
-          <div class="provider-tag">MultiChoice</div>
-        </div>
-        <div class="provider-card startimes" data-provider="startimes" role="button" tabindex="0">
-          <div class="provider-check"><i class="bi bi-check"></i></div>
-          <div class="provider-logo">Star</div>
-          <div class="provider-name">Startimes</div>
-          <div class="provider-tag">StarTimes</div>
-        </div>
-        <div class="provider-card showmax" data-provider="showmax" role="button" tabindex="0">
-          <div class="provider-check"><i class="bi bi-check"></i></div>
-          <div class="provider-logo">Show</div>
-          <div class="provider-name">Showmax</div>
-          <div class="provider-tag">Streaming</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Step 2: Enter Smartcard -->
-    <section class="step-section">
-      <span class="step-badge">Step 2</span>
-      <div class="section-header" style="margin-top: 8px;">
-        <div class="section-icon secondary"><i class="bi bi-credit-card-2-front"></i></div>
-        <h3 class="section-title">Enter Smartcard / IUC Number</h3>
-      </div>
-      <div class="smartcard-input-group">
-        <div class="smartcard-field">
-          <label><i class="bi bi-hash"></i> Smartcard Number</label>
-          <div class="smartcard-input">
-            <span class="icon"><i class="bi bi-credit-card"></i></span>
-            <input type="text" id="customerId" placeholder="Enter smartcard or IUC number" maxlength="20" inputmode="numeric" />
-          </div>
-        </div>
-        <button type="button" class="verify-btn" id="verifyBtn">
-          <i class="bi bi-search"></i>
-          <span class="btn-text">Verify Customer</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Customer Info Card -->
-    <div class="customer-card" id="customerCard">
-      <div class="customer-header">
-        <div class="customer-avatar"><i class="bi bi-person-check"></i></div>
-        <div class="customer-title">
-          <h4 id="customerName">Customer Name</h4>
-          <p><i class="bi bi-patch-check-fill"></i> <span id="customerStatus">Verified</span></p>
-        </div>
-      </div>
-      <div class="customer-details">
-        <div class="customer-detail">
-          <div class="customer-detail-label">Smartcard</div>
-          <div class="customer-detail-value" id="customerSmartcard">-</div>
-        </div>
-        <div class="customer-detail">
-          <div class="customer-detail-label">Current Bouquet</div>
-          <div class="customer-detail-value" id="customerBouquet">-</div>
-        </div>
-        <div class="customer-detail">
-          <div class="customer-detail-label">Due Date</div>
-          <div class="customer-detail-value" id="customerDueDate">-</div>
-        </div>
-        <div class="customer-detail">
-          <div class="customer-detail-label">Renewal Amount</div>
-          <div class="customer-detail-value accent" id="customerRenewal">₦0</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Step 3: Select Package -->
-    <section class="step-section packages-section" id="packagesSection">
-      <span class="step-badge">Step 3</span>
-      <div class="packages-header" style="margin-top: 8px;">
-        <div class="section-header" style="margin-bottom: 0;">
-          <div class="section-icon accent"><i class="bi bi-collection"></i></div>
-          <h3 class="section-title">Select Package</h3>
-        </div>
-        <div class="packages-search">
-          <i class="bi bi-search"></i>
-          <input type="text" id="packageSearch" placeholder="Search packages..." />
-        </div>
-      </div>
-      <div class="packages-grid" id="packagesGrid">
-        <!-- Packages will be loaded here -->
-      </div>
-    </section>
-
-    <!-- Step 4: Payment Details -->
-    <section class="step-section payment-section" id="paymentSection">
-      <span class="step-badge">Step 4</span>
-      <div class="section-header" style="margin-top: 8px;">
-        <div class="section-icon primary"><i class="bi bi-credit-card"></i></div>
-        <h3 class="section-title">Payment Details</h3>
-      </div>
-      
-      <div class="payment-grid">
-        <div class="payment-field">
-          <label><i class="bi bi-arrow-repeat"></i> Subscription Type</label>
-          <select id="subType">
-            <option value="change">Change Package</option>
-            <option value="renew">Renew Current</option>
-          </select>
-        </div>
-        <div class="payment-field">
-          <label><i class="bi bi-cash"></i> Amount (₦)</label>
-          <input type="number" id="amount" placeholder="Auto-filled from package" readonly />
-        </div>
-        <div class="payment-field">
-          <label><i class="bi bi-shield-lock"></i> Wallet PIN</label>
-          <input type="password" id="pin" maxlength="4" inputmode="numeric" placeholder="Enter 4-digit PIN" autocomplete="off" />
-        </div>
-      </div>
-
-      <!-- Summary -->
-      <div class="summary-card" id="summaryCard">
-        <div class="summary-row">
-          <span class="summary-label">Provider</span>
-          <span class="summary-value" id="summaryProvider">-</span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-label">Smartcard</span>
-          <span class="summary-value" id="summarySmartcard">-</span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-label">Customer</span>
-          <span class="summary-value" id="summaryCustomer">-</span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-label">Package</span>
-          <span class="summary-value" id="summaryPackage">-</span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-label">Type</span>
-          <span class="summary-value" id="summaryType">-</span>
-        </div>
-        <div class="summary-row total">
-          <span class="summary-label">Total Amount</span>
-          <span class="summary-value" id="summaryTotal">₦0</span>
-        </div>
-      </div>
-
-      <button type="button" class="pay-btn" id="payBtn" disabled>
-        <i class="bi bi-shield-check"></i>
-        <span id="payBtnText">Confirm & Pay</span>
-      </button>
-    </section>
-
-    <!-- Recent Transactions -->
-    <section class="transactions-section">
-      <div class="transactions-header">
-        <div class="transactions-title">
-          <div class="section-icon accent" style="width: 40px; height: 40px;">
-            <i class="bi bi-clock-history" style="font-size: 1rem;"></i>
-          </div>
-          <h3>Recent TV Subscriptions</h3>
-        </div>
-        <button type="button" class="refresh-btn" id="btnRefreshTx">
-          <i class="bi bi-arrow-clockwise"></i>
-        </button>
-      </div>
-      <div id="transactionsContainer">
-        <div class="empty-state">
-          <div class="spinner-border text-primary mb-3"></div>
-          <p>Loading transactions...</p>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Confirmation Modal - GREEN THEME -->
-  <div class="modal-overlay" id="confirmModal">
-    <div class="modal-card">
-      <div class="modal-hero">
-        <button type="button" class="modal-close-btn" id="modalCloseBtn"><i class="bi bi-x-lg"></i></button>
-        <div class="modal-hero-icon"><i class="bi bi-tv-fill"></i></div>
-      </div>
-      <div class="modal-body">
-        <h4 class="modal-title">Confirm Subscription</h4>
-        <p class="modal-subtitle">Please review your subscription details before proceeding</p>
-        
-        <div class="confirm-details">
-          <div class="confirm-row">
-            <span class="label">Provider</span>
-            <span class="value" id="confirmProvider">-</span>
-          </div>
-          <div class="confirm-row">
-            <span class="label">Smartcard</span>
-            <span class="value" id="confirmSmartcard">-</span>
-          </div>
-          <div class="confirm-row">
-            <span class="label">Customer</span>
-            <span class="value" id="confirmCustomer">-</span>
-          </div>
-          <div class="confirm-row">
-            <span class="label">Package</span>
-            <span class="value" id="confirmPackage">-</span>
-          </div>
-          <div class="confirm-row">
-            <span class="label">Type</span>
-            <span class="value" id="confirmType">-</span>
-          </div>
-          <div class="confirm-row total">
-            <span class="label">Amount</span>
-            <span class="value" id="confirmAmount">₦0</span>
-          </div>
-        </div>
-
-        <div class="modal-buttons">
-          <button type="button" class="modal-btn secondary" id="cancelBtn">Cancel</button>
-          <button type="button" class="modal-btn primary" id="confirmPayBtn">
-            <i class="bi bi-check2"></i>
-            <span id="confirmPayText">Pay Now</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Navbar -->
-  <nav class="navbar-bottom">
-    <a href="/dashboard" class="nav-link"><i class="bi bi-house-door"></i>Home</a>
-    <a href="/task" class="nav-link"><i class="bi bi-list-task"></i>Task</a>
-    <a href="/transactions" class="nav-link"><i class="bi bi-clock-history"></i>History</a>
-    <a href="/profile" class="nav-link"><i class="bi bi-person"></i>Profile</a>
-  </nav>
-
-  <!-- Support FAB -->
-  <a href="/support" class="support-btn" aria-label="Support"><i class="bi bi-chat-dots-fill"></i></a>
-
-  <script src="/studio/bootstrap.bundle.min.js"></script>
-  <script src="/js/common.js"></script>
-  <script src="/js/cable-tv.js"></script>
-</body>
+      <form id="tvForm" class="baypanel">
+        <fieldset id="tvAccount">
+          <legend>1 · Verify account</legend>
+          <label
+            >TV provider<select id="tvService">
+              <option value="dstv">DStv</option>
+              <option value="gotv">GOtv</option>
+              <option value="startimes">StarTimes</option>
+              <option value="showmax">Showmax</option>
+            </select></label
+          ><label
+            >Smartcard, IUC or phone number<input
+              inputmode="numeric"
+              pattern="[0-9]{6,16}"
+              maxlength="16"
+              id="tvId"
+              required /></label
+          ><button type="button" class="a-btn" id="tvVerify">Verify account</button>
+        </fieldset>
+        <fieldset hidden disabled id="tvDetails">
+          <legend>2 · Subscription</legend>
+          <strong id="tvName"></strong
+          ><label
+            >Subscription<select id="tvType">
+              <option value="change">Change package</option>
+              <option value="renew">Renew current package</option>
+            </select></label
+          ><label>Package<select id="tvPlan" required></select></label>
+          <p id="tvTotal"></p>
+          <label
+            >Transaction PIN<input
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              autocomplete="off"
+              id="tvPin"
+              required /></label
+          ><button class="a-btn" id="tvPay">Pay</button>
+        </fieldset>
+        <p role="status" id="tvStatus"></p>
+        <a href="/transactions">View transaction history →</a>
+      </form>
+    </main>
+    <script src="/js/cable-tv.js"></script>
+  </body>
 </html>
