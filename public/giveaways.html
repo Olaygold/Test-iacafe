@@ -57,6 +57,18 @@
               <option value="168">7 days</option>
             </select></label
           >
+          <label class="a-field"
+            >Who can request a prize?<select id="audience">
+              <option value="everyone">
+                Anyone with the link · no sign-in
+              </option>
+              <option value="members">Signed-in members only</option>
+            </select></label
+          >
+          <small class="a-muted"
+            >Guest numbers are not verified by SMS. Only approve requests you
+            recognise.</small
+          >
           <h2>Choose a prize</h2>
           <div id="modes" class="a-tabs">
             <button data-kind="data" aria-pressed="true">
@@ -142,9 +154,9 @@
           </div>
           <small class="a-muted" id="added" role="status"></small>
           <p class="a-muted">
-            Publishing is free. No money is reserved. Signed-in participants
-            request a prize and you approve each purchase from your wallet with
-            your PIN. Requests alone do not guarantee delivery.
+            Publishing is free. No money is reserved. Participants request a
+            prize and you approve each purchase from your wallet with your PIN.
+            Requests alone do not guarantee delivery.
           </p>
           <button id="publish" class="a-btn">Publish giveaway</button
           ><small id="publishNote" class="a-muted" role="status"></small>

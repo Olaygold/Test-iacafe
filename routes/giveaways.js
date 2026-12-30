@@ -140,6 +140,19 @@ const phoneOf = (u) =>
     .replace(/\s/g, '')
     .replace(/^\+?234/, '0');
 const mask = (phone) => '•••• ' + phone.slice(-4);
+function entryStatus(e, g) {
+  return e.state === 'checking'
+    ? ['success', 'completed'].includes(e.ledger)
+      ? 'Delivered'
+      : ['failed', 'reversed', 'refunded'].includes(e.ledger)
+        ? 'Failed / review'
+        : 'Processing'
+    : e.state === 'missed'
+      ? 'Declined'
+      : g.closed || g.expired
+        ? 'Not selected'
+        : 'Requested';
+}
 module.exports = function (
   app,
   { pool, requireAuth, publicDir, sendPageWithLoader },
@@ -158,9 +171,171 @@ module.exports = function (
     keyGenerator: (req) => String(req.session.user.uid),
     message: { message: 'Too many confirmations. Wait five minutes.' },
   });
-  app.get('/giveaways', requireAuth, (_, res) =>
-    sendPageWithLoader(res, path.join(publicDir, 'giveaways.html')),
-  );
+  // Only the public invitation and guest requests work without an account.
+  // Host actions and wallet requests still use requireAuth below.
+  app.get('/giveaways', (req, res) => {
+    const page = req.session?.user?.uid
+      ? 'giveaways.html'
+      : 'giveaway-guest.html';
+    res.set('Referrer-Policy', 'no-referrer');
+    return sendPageWithLoader(res, path.join(publicDir, page));
+  });
+  const guestLimit = rateLimit({
+    windowMs: 10 * 60 * 1000,
+    max: 8,
+    message: { message: 'Too many attempts. Please wait ten minutes.' },
+  });
+  const guestPath = '/api/giveaways/guest/:code';
+  const guestHandler = async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    try {
+      must(
+        !req.session?.user?.uid,
+        'Signed in. Open the invitation again to use your account.',
+        409,
+      );
+      const code = req.params.code;
+      must(/^[a-f0-9]{32}$/.test(code), 'Check your invitation code.', 400);
+      const receipt = req.session?.giftReceipts?.[code];
+      if (req.method === 'POST') {
+        must(
+          req.is('application/json') &&
+            req.get('X-IA-Gift') === 'guest-3' &&
+            (!req.get('origin') ||
+              new URL(req.get('origin')).host === req.get('host')),
+          'Reopen the invitation and try again.',
+          403,
+        );
+        must(
+          receipt && /^gv[a-f0-9]{32}$/.test(receipt),
+          'Enable cookies and reload your invitation.',
+          403,
+        );
+        const { phone: raw, index, consent } = req.body || {};
+        must(
+          consent === true && typeof raw === 'string' && raw.length < 24,
+          'Confirm your delivery number.',
+          400,
+        );
+        const phone = phoneOf({ phone: raw.replace(/[-()]/g, '') });
+        must(
+          /^0[789][01]\d{8}$/.test(phone),
+          'Use a valid Nigerian mobile number.',
+          400,
+        );
+        await transaction(pool, async (c) => {
+          const g = await readGift(c, code, true);
+          must(
+            current(g) && g.item.guests === true && state(g) === 'Open',
+            'This giveaway is not accepting guest requests.',
+          );
+          must(
+            Number.isInteger(index) && index >= 0 && g.item.groups[index],
+            'Choose an available prize.',
+            400,
+          );
+          const host = await one(
+            c,
+            'SELECT phone,is_locked FROM public.users WHERE uid=$1',
+            [g.uid],
+          );
+          must(
+            host && !host.is_locked && phone !== phoneOf(host),
+            'This number cannot enter this giveaway.',
+          );
+          const { rows } = await c.query(
+            'SELECT id,phone,evidence,state FROM cafe_ops.entries WHERE code=$1',
+            [code],
+          );
+          must(
+            !rows.some((e) => e.id === receipt || e.phone === phone),
+            'One request per phone and guest session. Check your previous request.',
+          );
+          must(
+            rows.filter(
+              (e) => e.evidence === String(index) && e.state !== 'missed',
+            ).length < g.item.groups[index].qty,
+            'That prize is full. Refresh for other prizes.',
+          );
+          await c.query(
+            `INSERT INTO cafe_ops.entries(id,code,phone,state,participant_uid,evidence) VALUES($1,$2,$3,'entered',NULL,$4)`,
+            [receipt, code, phone, String(index)],
+          );
+        });
+        return res.json({ success: true });
+      }
+      const g = await readGift(pool, code);
+      must(
+        current(g),
+        'This invitation is unavailable. Check the link with the host.',
+        404,
+      );
+      const allowed = g.item.guests === true;
+      if (!receipt && allowed && state(g) === 'Open' && req.method === 'GET') {
+        // Store a private receipt only in the server session, not the shared URL.
+        const recent = Object.entries(req.session.giftReceipts || {}).slice(
+          -39,
+        );
+        req.session.giftReceipts = Object.fromEntries([
+          ...recent,
+          [code, 'gv' + random()],
+        ]);
+      }
+      const mine = receipt
+        ? await one(
+            pool,
+            `SELECT e.phone,e.evidence,e.state,
+        CASE WHEN e.state='checking' THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$3 AND t.request_id=e.id ORDER BY t.id DESC LIMIT 1) END AS ledger
+        FROM cafe_ops.entries e WHERE e.code=$1 AND e.id=$2 AND e.participant_uid IS NULL`,
+            [code, receipt, g.uid],
+          )
+        : null;
+      if (!allowed && !mine)
+        return res.json({ success: true, data: { membersOnly: true } });
+      const { rows } = await pool.query(
+        `SELECT evidence,count(*)::int AS taken FROM cafe_ops.entries WHERE code=$1 AND state<>'missed' GROUP BY evidence`,
+        [code],
+      );
+      const groups = g.item.groups.map((p, i) => ({
+        title: p.title,
+        network: p.network,
+        left: Math.max(
+          0,
+          p.qty - (rows.find((r) => r.evidence === String(i))?.taken || 0),
+        ),
+      }));
+      const request = mine
+        ? {
+            phone: mask(mine.phone),
+            title: groups[Number(mine.evidence)]?.title,
+            status: entryStatus(mine, g),
+          }
+        : null;
+      return res.json({
+        success: true,
+        data: {
+          title: g.item.title,
+          status: state(g),
+          ends: g.ends,
+          groups,
+          request,
+        },
+      });
+    } catch (e) {
+      if (!e.safe) console.error('[Guest giveaway]', e.code || 'unavailable');
+      return res
+        .status(e.safe || (e.code === '23505' ? 409 : 500))
+        .json({
+          message: e.safe
+            ? e.message
+            : e.code === '23505'
+              ? 'A request already exists. Refresh to check.'
+              : 'Cannot confirm the request. Please refresh the invitation.',
+        });
+    }
+  };
+  app.get(guestPath, limit, guestHandler);
+  app.post(guestPath, guestLimit, guestHandler);
   const route = (method, url, fn, protect = false) =>
     app[method](
       '/api/giveaways' + url,
@@ -245,7 +420,14 @@ module.exports = function (
       await verify(await account(pool, uid), b.pin);
       const { groups, slots, total } = await prices(pool, b.groups);
       const nonce = 'host2:' + b.nonce;
-      const item = { version: live, title, groups, total, paused: false };
+      const item = {
+        version: live,
+        title,
+        groups,
+        total,
+        paused: false,
+        guests: b.guests === true,
+      };
       const created = await one(
         pool,
         `INSERT INTO cafe_ops.gifts(code,uid,nonce,mode,item,slots,unit,ends) VALUES($1,$2,$3,'draw',$4::jsonb,$5,$6,now()+$7::int*interval '1 hour') ON CONFLICT(uid,nonce) DO NOTHING RETURNING code`,
@@ -270,7 +452,7 @@ module.exports = function (
     },
     true,
   );
-  route('get', '/view/:code', async ({ uid, code }) => {
+  route('get', '/view/:code', async ({ uid, code, req }) => {
     const g = await readGift(pool, code);
     must(current(g), 'Giveaway not found or from an earlier version.', 404);
     const owner = g.uid === uid;
@@ -289,21 +471,18 @@ module.exports = function (
           .length,
     }));
     const requests = rows
-      .filter((e) => owner || e.participant_uid === uid)
+      .filter(
+        (e) =>
+          owner ||
+          e.participant_uid === uid ||
+          (e.participant_uid == null &&
+            e.id === req.session?.giftReceipts?.[code]),
+      )
       .map((e) => {
         const sent = e.state === 'checking';
-        const status = sent
-          ? ['success', 'completed'].includes(e.ledger)
-            ? 'Delivered'
-            : ['failed', 'reversed', 'refunded'].includes(e.ledger)
-              ? 'Failed / review'
-              : 'Processing'
-          : e.state === 'missed'
-            ? 'Declined'
-            : g.closed || g.expired
-              ? 'Not selected'
-              : 'Requested';
+        const status = entryStatus(e, g);
         return {
+          guest: owner && e.participant_uid == null,
           id: owner ? e.id : undefined,
           phone: mask(e.phone),
           index: Number(e.evidence),
@@ -315,6 +494,7 @@ module.exports = function (
     return {
       code,
       owner,
+      guests: g.item.guests === true,
       title: g.item.title,
       status: state(g),
       ends: g.ends,
@@ -325,7 +505,7 @@ module.exports = function (
       canCancel: !rows.some((e) => e.state === 'checking'),
     };
   });
-  route('post', '/join/:code', async ({ uid, b, code }) => {
+  route('post', '/join/:code', async ({ uid, b, code, req }) => {
     const phone = phoneOf(await account(pool, uid));
     must(
       /^0[789][01]\d{8}$/.test(phone),
@@ -343,11 +523,16 @@ module.exports = function (
         'Select a prize.',
       );
       const { rows } = await c.query(
-        'SELECT participant_uid,phone,evidence,state FROM cafe_ops.entries WHERE code=$1',
+        'SELECT participant_uid,phone,evidence,state,id FROM cafe_ops.entries WHERE code=$1',
         [code],
       );
       must(
-        !rows.some((e) => e.participant_uid === uid || e.phone === phone),
+        !rows.some(
+          (e) =>
+            e.participant_uid === uid ||
+            e.phone === phone ||
+            (e.id && e.id === req.session?.giftReceipts?.[code]),
+        ),
         'You already entered this giveaway.',
       );
       must(
@@ -379,7 +564,9 @@ module.exports = function (
         );
         return { declined: true };
       }
-      if (b.action === 'pause' || b.action === 'resume') {
+      if (b.action === 'allowGuests' || b.action === 'membersOnly') {
+        g.item.guests = b.action === 'allowGuests';
+      } else if (b.action === 'pause' || b.action === 'resume') {
         g.item.paused = b.action === 'pause';
       } else {
         must(['stop', 'cancel'].includes(b.action), 'Invalid action.');

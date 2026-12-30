@@ -1,0 +1,202 @@
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const code = (new URLSearchParams(location.search).get('code') || '')
+    .trim()
+    .toLowerCase();
+  const valid = (s) => /^[a-f0-9]{32}$/.test(s);
+  const path = '/api/giveaways/guest/' + code;
+  const target = encodeURIComponent(
+    '/giveaways' + (valid(code) ? '?code=' + code : ''),
+  );
+  $('signup').href = '/register?returnUrl=' + target;
+  $('signin').href = '/login?returnUrl=' + target;
+  let gift,
+    busy = false;
+  function error(message) {
+    $('notice').textContent = message;
+    if (message) $('notice').scrollIntoView({ block: 'nearest' });
+  }
+  $('lookup').onsubmit = (e) => {
+    e.preventDefault();
+    let value = $('invite').value.trim();
+    try {
+      value = new URL(value).searchParams.get('code') || '';
+    } catch {}
+    value = value.toLowerCase();
+    if (!valid(value)) return error('Check the link or code with the host.');
+    location.assign('/giveaways?code=' + value);
+  };
+  async function api(body) {
+    const r = await fetch(path, {
+      method: body ? 'POST' : 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-IA-Gift': 'guest-3',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.success)
+      throw Error(j.message || 'Cannot confirm the request. Refresh to check.');
+    return j.data;
+  }
+  function state(title, text) {
+    const el = document.createElement('strong'),
+      info = document.createElement('p');
+    el.textContent = title;
+    info.textContent = text;
+    $('status').replaceChildren(el, info);
+  }
+  async function refresh() {
+    $('again').disabled = true;
+    $('entry').hidden = true;
+    error('');
+    try {
+      gift = await api();
+      $('again').hidden = false;
+      if (gift.membersOnly) {
+        $('subtitle').textContent = 'This host chose members-only entry.';
+        state(
+          'Members only',
+          'Sign in or create a free account to view this giveaway.',
+        );
+        $('status').append(
+          Atlas.link('Sign in to enter', $('signin').href, 'clubsave'),
+        );
+        return;
+      }
+      $('headline').textContent = gift.title.replace(/(\S{13})/gu, '$1\u200b');
+      $('subtitle').textContent =
+        gift.status +
+        ' · Ends ' +
+        new Date(gift.ends).toLocaleString('en-NG', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+          timeZone: 'Africa/Lagos',
+        }) +
+        ' WAT';
+      if (gift.request) {
+        const r = gift.request;
+        const messages = {
+          Requested: 'Request sent. The host has not approved it yet.',
+          Processing:
+            'The provider is processing your prize. Do not request it again.',
+          Delivered: 'Your prize was confirmed. Enjoy!',
+          Declined: 'The host declined this request.',
+          'Not selected': 'This giveaway ended without approval.',
+          'Failed / review': 'Delivery is not confirmed. Contact your host.',
+        };
+        state(
+          messages[r.status] || r.status,
+          r.title +
+            ' · ' +
+            r.phone +
+            '. Reopen this link in this browser while your session is active to check your status.',
+        );
+        $('promoTitle').textContent =
+          r.status === 'Delivered'
+            ? 'Enjoy your gift. Want to share one too?'
+            : 'While you’re here, compare data prices';
+        return;
+      }
+      if (gift.status !== 'Open') {
+        state(
+          gift.status,
+          gift.status === 'Paused'
+            ? 'The host paused requests. Check back later.'
+            : 'This giveaway is no longer taking requests.',
+        );
+        return;
+      }
+      const select = $('prizes');
+      select.replaceChildren(new Option('Select your network and prize', ''));
+      gift.groups.forEach((p, i) => {
+        if (p.left > 0)
+          select.add(new Option(`${p.title} · ${p.left} left`, String(i)));
+      });
+      if (select.options.length === 1) {
+        state('All slots taken', 'Refresh later in case a slot opens.');
+        return;
+      }
+      $('status').replaceChildren();
+      $('entry').hidden = false;
+    } catch (e) {
+      $('again').hidden = false;
+      state('Invitation unavailable', e.message);
+    } finally {
+      $('again').disabled = false;
+    }
+  }
+  $('again').onclick = () => {
+    if (!busy) refresh();
+  };
+  $('entry').onsubmit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    error('');
+    const phone = $('number')
+      .value.trim()
+      .replace(/[\s()\-]/g, '')
+      .replace(/^\+?234/, '0');
+    const index = Number($('prizes').value),
+      prize = gift.groups[index];
+    if (!/^0[789][01]\d{8}$/.test(phone))
+      return error(
+        'Enter a Nigerian mobile number, for example 0801 234 5678.',
+      );
+    if (!prize || !prize.left || !$('consent').checked)
+      return error('Select a prize and confirm your number.');
+    busy = true;
+    $('submitRequest').disabled = true;
+    $('again').disabled = true;
+    try {
+      if (
+        !(await Atlas.confirm(
+          `Send a request for ${prize.title} to ${phone}? Check your number and network. You pay nothing.`,
+          'Confirm your number',
+        ))
+      )
+        return;
+      $('submitRequest').textContent = 'Sending request…';
+      await api({ phone, index, consent: true });
+      $('entry').reset();
+      await refresh();
+      $('detail').scrollIntoView({ block: 'center' });
+    } catch (err) {
+      error(
+        err.message || 'Check your connection and refresh before retrying.',
+      );
+    } finally {
+      busy = false;
+      $('submitRequest').disabled = false;
+      $('submitRequest').textContent = 'Request my prize';
+      $('again').disabled = false;
+    }
+  };
+  if (valid(code)) refresh();
+  else {
+    $('lookup').hidden = false;
+    $('status').replaceChildren();
+    $('other').hidden = true;
+    if (code) error('Paste a valid link or giveaway code.');
+  }
+  // Only show a configured discount; a guest request never depends on this call.
+  fetch('/api/v2/airtime/config', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      const pct = Number(j?.data?.discount_percent);
+      if (
+        j?.code === 'success' &&
+        j.data.available !== false &&
+        pct > 0 &&
+        pct < 100
+      )
+        $('deal').textContent =
+          `Current airtime discount: ${pct}%. Compare data bundles across networks and check the final price before paying.`;
+    })
+    .catch(() => {});
+})();

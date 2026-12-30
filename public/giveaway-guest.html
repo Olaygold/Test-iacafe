@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-NG" class="atlas front studio-kit community">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#063c33" />
+    <title>Join a giveaway · IA Café</title>
+    <meta property="og:title" content="You're invited to an IA Café giveaway" />
+    <meta
+      property="og:description"
+      content="See the airtime and data prizes. No payment is needed to request a prize."
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/atlas.js"></script>
+    <script defer src="/js/giveaway-guest.js"></script>
+  </head>
+  <body class="studio">
+    <header class="frontbar">
+      <div class="clubbar">
+        <a href="/"
+          ><img src="/images/cafe.svg" width="34" height="34" alt="" />IA
+          Café</a
+        ><a id="signin" href="/login">Sign in ↗</a>
+      </div>
+    </header>
+    <main class="club">
+      <section class="clubhero">
+        <div>
+          <small>IA CAFÉ &nbsp; / &nbsp; GIVEAWAYS</small>
+          <h1 id="headline">You’re invited</h1>
+          <p id="subtitle">Choose an airtime or data prize. Entry is free.</p>
+        </div>
+        <i class="bi bi-gift" aria-hidden="true"></i>
+      </section>
+      <section id="detail" class="clubbox">
+        <form id="lookup" hidden>
+          <h2>Open your invitation</h2>
+          <label
+            >Giveaway link or code<input
+              id="invite"
+              type="text"
+              autocomplete="off"
+              required
+              placeholder="Paste the link or code from your host" /></label
+          ><button>View giveaway</button>
+        </form>
+        <div id="status" role="status">Opening your invitation…</div>
+        <form id="entry" hidden>
+          <h2>Request a prize</h2>
+          <p>
+            No account, PIN or payment needed. The host decides which requests
+            to approve.
+          </p>
+          <label>Available prizes<select id="prizes" required></select></label>
+          <label
+            >Your mobile number<input
+              type="tel"
+              id="number"
+              inputmode="tel"
+              autocomplete="tel"
+              maxlength="23"
+              placeholder="0801 234 5678"
+              required
+          /></label>
+          <small
+            >Choose the network your number currently uses. One request per
+            phone number for this giveaway.</small
+          >
+          <label class="consent"
+            ><input type="checkbox" id="consent" required />I confirm this is my
+            number. IA Café may use it for this request and prize delivery, not
+            promotional messages.</label
+          >
+          <button id="submitRequest">Request my prize</button>
+        </form>
+        <p id="notice" role="alert"></p>
+        <div class="clubfoot">
+          <button type="button" id="again" hidden>Refresh status</button
+          ><a href="/giveaways" id="other">Another invitation</a>
+        </div>
+      </section>
+      <section class="clubbox" id="result">
+        <div class="clubtotal">
+          <small>MORE WITH IA CAFÉ</small
+          ><strong id="promoTitle">Spend less on your next top-up</strong>
+          <p id="deal">
+            Compare data bundles by network, price and validity before you buy.
+          </p>
+        </div>
+        <article>
+          <h2>Make your own giveaway</h2>
+          <p>
+            Open a free account to host airtime and data giveaways, track
+            purchases and earn referral bonuses when your friends qualify. Check
+            Spin &amp; Win for available chances.
+          </p>
+          <div class="clubline">
+            <a id="signup" class="clubsave" href="/register"
+              >Create a free account →</a
+            ><a href="/pricing">Compare data prices</a>
+          </div>
+          <p id="optional">
+            Signing up is optional for guest giveaways. It won’t change your
+            chance of receiving a prize. Rewards depend on eligibility.
+          </p>
+        </article>
+      </section>
+      <footer class="clubfoot">
+        <a href="/">Explore IA Café</a><a href="/terms">Terms &amp; privacy</a
+        ><a href="/about#contact">Contact us</a>
+      </footer>
+    </main>
+  </body>
+</html>

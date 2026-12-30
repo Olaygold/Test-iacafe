@@ -132,7 +132,8 @@
       qty,
       price,
     }));
-    const key = JSON.stringify([title, hours, groups]);
+    const guests = $('audience').value === 'everyone';
+    const key = JSON.stringify([title, hours, groups, guests]);
     if (key !== signature) {
       signature = key;
       nonce = [...crypto.getRandomValues(new Uint8Array(16))]
@@ -145,6 +146,7 @@
       summary([
         ['Title', title],
         ['Duration', hours + ' hours'],
+        ['Entry', guests ? 'Anyone with link' : 'Members only'],
         ['Prize slots', $('slots').textContent],
         ['Estimated cost', $('total').textContent, true],
       ]),
@@ -154,6 +156,7 @@
           title,
           hours,
           groups,
+          guests,
           nonce,
           pin,
         });
@@ -259,6 +262,10 @@
       box.append(top);
       async function change(action, id) {
         const messages = {
+          allowGuests:
+            'Anyone with this invitation can request a prize without signing in. Guest phone ownership is not verified.',
+          membersOnly:
+            'Require sign-in for new requests. Existing guest requests will be retained.',
           pause:
             'New requests and approvals will pause. The expiry time does not change.',
           resume: 'Requests and approvals will reopen until expiry.',
@@ -271,12 +278,13 @@
         if (
           !(await confirm(
             messages[action],
-            action[0].toUpperCase() +
-              action.slice(1) +
-              ' giveaway request'.replace(
-                ' request',
-                action === 'decline' ? ' request' : '',
-              ),
+            action === 'allowGuests'
+              ? 'Allow guest requests?'
+              : action === 'membersOnly'
+                ? 'Switch to members only?'
+                : action[0].toUpperCase() +
+                  action.slice(1) +
+                  (action === 'decline' ? ' request' : ' giveaway'),
           ))
         )
           return;
@@ -306,6 +314,18 @@
             actions(
               btn('Copy link', () => copy(url)),
               link('QR code', '/qr#' + encodeURIComponent(url), 'a-btn line'),
+            ),
+          );
+          top.append(
+            small(
+              g.guests
+                ? 'Anyone with the link can join without signing in.'
+                : 'Only signed-in members can request prizes.',
+            ),
+            btn(
+              g.guests ? 'Require sign-in' : 'Allow guests',
+              () => change(g.guests ? 'membersOnly' : 'allowGuests'),
+              'line',
             ),
           );
           const c = actions(
@@ -379,10 +399,11 @@
       for (const r of g.requests) {
         const p = g.groups[r.index];
         const item = stack(
-          row(label(r.phone), pill(r.status)),
+          row(label(r.guest ? 'Guest · ' + r.phone : r.phone), pill(r.status)),
           label(p.title),
           small(date(r.at)),
         );
+        if (r.guest) item.append(small('Guest number · not verified by SMS'));
         if (r.ref) {
           const ref = make('input');
           ref.readOnly = true;
@@ -397,7 +418,9 @@
               btn('Approve & send', () =>
                 pinBox(
                   'Approve prize',
-                  'This is a real purchase from your wallet. Do not pay twice.',
+                  r.guest
+                    ? 'Unverified guest number. Confirm only if you recognise this request. Your wallet will be charged.'
+                    : 'This is a real purchase from your wallet. Do not pay twice.',
                   summary([
                     ['Recipient', r.phone],
                     ['Prize', p.title],
