@@ -1,51 +1,19 @@
+
 /* Shared DOM components. No HTML from request data. */
 (() => {
-  const media = matchMedia('(prefers-color-scheme: dark)');
-  let mode = 'system';
-  try {
-    const saved = localStorage.getItem('ia-appearance');
-    if (['dark', 'light'].includes(saved)) mode = saved;
-  } catch {}
-  function applyTheme() {
-    const resolved = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
-    document.documentElement.dataset.theme = resolved;
-    document.documentElement.dataset.appearance = mode;
-    for (const b of document.querySelectorAll('[data-ia-theme]')) {
-      b.textContent = mode === 'system' ? 'Auto' : mode === 'light' ? 'Light' : 'Dark';
-      b.title = 'Appearance: ' + mode + '. Change theme';
-      b.setAttribute('aria-label', b.title);
-    }
+  // Atlas 17: use the light palette even when the device prefers dark.
+  const root = document.documentElement;
+  function useLight() {
+    if (root.dataset.theme !== 'light') root.dataset.theme = 'light';
+    if (root.dataset.appearance !== 'light') root.dataset.appearance = 'light';
   }
-  function themeButton(b) {
-    if (!b || b.hasAttribute('data-ia-theme')) return;
-    b.dataset.iaTheme = '';
-    b.onclick = () => {
-      mode = mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system';
-      try {
-        localStorage.setItem('ia-appearance', mode);
-      } catch {}
-      applyTheme();
-    };
-    applyTheme();
-  }
-  applyTheme();
-  media.addEventListener?.('change', applyTheme);
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'ia-appearance') {
-      mode = ['light', 'dark'].includes(e.newValue) ? e.newValue : 'system';
-      applyTheme();
-    }
-  });
-  document.addEventListener('DOMContentLoaded', () => {
-    if (document.documentElement.classList.contains('workspace')) return;
-    const box = document.querySelector('#baydrawer') || document.querySelector('.frontbar>div');
-    if (box) {
-      const b = make('button', 'ia-theme');
-      b.type = 'button';
-      box.append(b);
-      themeButton(b);
-    }
-  });
+  useLight();
+  // Older plan-management pages restore a separate theme setting.
+  new MutationObserver(useLight).observe(root, {attributes:true, attributeFilter:['data-theme','data-appearance']});
+  function themeButton(button) { button?.remove(); }
+  const lightControls = document.createElement('style');
+  lightControls.textContent = 'html:root{color-scheme:light!important} .ia-theme,#themeBtn,#themeBtn2{display:none!important}';
+  document.head.append(lightControls);
   const make = (tag, cls = '', text) => {
     const el = document.createElement(tag);
     el.className = cls;
