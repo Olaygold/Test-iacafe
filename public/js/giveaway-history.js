@@ -1,49 +1,435 @@
 (() => {
   'use strict';
-  const list = document.getElementById('gift-history');
-  const reload = document.getElementById('gift-refresh');
-  const fmt = new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeZone: 'Africa/Lagos' });
-  async function readHistory() {
-    reload.disabled = true;
-    list.textContent = 'Loading your giveaways…';
-    try {
-      const response = await fetch('/api/giveaways/mine', {
-        headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin'
+  const {
+    make,
+    group,
+    btn,
+    link,
+    dialog,
+    money,
+    summary,
+    note,
+    toast,
+    confirm,
+    copy,
+  } = Atlas;
+  const $ = (id) => document.getElementById(id),
+    { draft, render } = window.giftComposer;
+  const label = (t) => make('strong', '', t),
+    small = (t) => make('small', 'a-muted', t),
+    pill = (t) => make('span', 'a-pill', t),
+    row = (...x) => group('a-row', ...x),
+    stack = (...x) => group('a-stack', ...x),
+    card = (...x) => group('a-card a-stack', ...x),
+    actions = (...x) => group('a-actions', ...x);
+  const cost = (k) => money(k / 100),
+    date = (x) =>
+      new Date(x).toLocaleString('en-NG', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Africa/Lagos',
       });
-      if (response.status === 401) {
-        const login = document.createElement('a');
-        login.href = '/login?returnUrl=%2Fgiveaways';
-        login.textContent = 'Sign in to see your giveaways';
-        list.replaceChildren(login);
-        return;
-      }
-      if (!response.ok) throw new Error();
-      const result = await response.json();
-      if (!result.success || !Array.isArray(result.data)) throw new Error();
-      list.replaceChildren();
-      if (!result.data.length) list.textContent = 'No hosted giveaways yet. Drafts do not appear here.';
-      for (const gift of result.data) {
-        const row = document.createElement('div');
-        row.className = 'a-row';
-        const main = document.createElement('div');
-        const code = document.createElement('strong');
-        for (const piece of String(gift.code).match(/.{1,10}/gu) || []) code.append(piece, document.createElement('wbr'));
-        const meta = document.createElement('small');
-        meta.className = 'a-muted';
-        const created = new Date(gift.created_at);
-        meta.textContent = `${gift.slots} prize ${gift.slots === 1 ? 'slot' : 'slots'}` +
-          (gift.created_at && Number.isFinite(created.getTime()) ? ` · ${fmt.format(created)}` : '');
-        main.append(code, document.createElement('br'), meta);
-        const status = document.createElement('span');
-        status.className = 'a-pill';
-        status.textContent = gift.status;
-        row.append(main, status);
-        list.append(row);
-      }
-    } catch {
-      list.textContent = 'Could not load your giveaways. Select Refresh to try again.';
-    } finally { reload.disabled = false; }
+  let serial = 0,
+    page = 0,
+    nonce,
+    signature;
+  const explain = (t, tone = 'error') => {
+    const m = $('feedback');
+    m.hidden = false;
+    m.replaceChildren(note(t, tone));
+    m.scrollIntoView({ block: 'nearest' });
+  };
+  function pane(key, tab = key) {
+    serial++;
+    for (const k of ['create', 'mine', 'join', 'manage'])
+      $(k).hidden = k !== key;
+    for (const n of $('hub').children)
+      n.setAttribute('aria-pressed', String(n.dataset.pane === tab));
+    $('feedback').hidden = true;
   }
-  reload.addEventListener('click', readHistory);
-  readHistory();
+  async function api(path, body) {
+    const r = await fetch('/api/giveaways/' + path, {
+      method: body ? 'POST' : 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-IA-Gift': '2',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (r.status === 401) {
+      location.assign(
+        '/login?returnUrl=' +
+          encodeURIComponent(location.pathname + location.search),
+      );
+      throw Error('Please sign in.');
+    }
+    const j = await r.json().catch(() => ({}));
+    if (body && path.startsWith('send/') && r.status >= 500)
+      throw Error(
+        'Delivery is unconfirmed. Close this window and refresh before taking any other action.',
+      );
+    if (!r.ok)
+      throw Error(
+        j.message || j.msg || 'Request not confirmed. Refresh to check status.',
+      );
+    if (body && path.startsWith('send/')) return;
+    if (!j.success)
+      throw Error('Giveaway update unavailable. Check your connection.');
+    return j.data;
+  }
+  function pinBox(title, description, content, action, job) {
+    const input = make('input');
+    Object.assign(input, {
+      type: 'password',
+      inputMode: 'numeric',
+      maxLength: 4,
+      required: true,
+      pattern: '[0-9]{4}',
+      autocomplete: 'off',
+      placeholder: '4 digits',
+    });
+    dialog({
+      title,
+      description,
+      content: stack(
+        content,
+        group('a-field', make('span', '', 'Transaction PIN'), input),
+      ),
+      action,
+      submit: async (d) => {
+        try {
+          await job(input.value);
+          d.el.close();
+        } catch (e) {
+          input.value = '';
+          d.error(e.message + ' Check status before retrying.');
+        }
+      },
+    });
+  }
+  $('publish').onclick = () => {
+    const name = $('nameGift'),
+      title = name.value.trim(),
+      hours = Number($('duration').value);
+    if (title.length < 2) {
+      name.focus();
+      $('publishNote').textContent = 'Enter a giveaway title first.';
+      return;
+    }
+    if (!draft.length) {
+      $('publishNote').textContent =
+        'Select a plan or airtime and tap Add prize first.';
+      return;
+    }
+    const groups = draft.map(({ network, kind, plan, amount, qty, price }) => ({
+      network,
+      kind,
+      plan,
+      amount,
+      qty,
+      price,
+    }));
+    const key = JSON.stringify([title, hours, groups]);
+    if (key !== signature) {
+      signature = key;
+      nonce = [...crypto.getRandomValues(new Uint8Array(16))]
+        .map((n) => n.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    pinBox(
+      'Publish giveaway',
+      'No debit now. You approve and pay for each prize separately.',
+      summary([
+        ['Title', title],
+        ['Duration', hours + ' hours'],
+        ['Prize slots', $('slots').textContent],
+        ['Estimated cost', $('total').textContent, true],
+      ]),
+      'Publish now',
+      async (pin) => {
+        const result = await api('publish', {
+          title,
+          hours,
+          groups,
+          nonce,
+          pin,
+        });
+        draft.length = 0;
+        render();
+        name.value = '';
+        signature = null;
+        $('added').textContent = $('publishNote').textContent = '';
+        await show(result.code);
+        toast('Giveaway published', 'success');
+      },
+    );
+  };
+  async function historyList() {
+    pane('mine');
+    const stamp = serial,
+      box = $('gift-history');
+    box.textContent = 'Loading giveaways…';
+    try {
+      const rows = await api('mine?page=' + page);
+      if (stamp !== serial) return;
+      box.replaceChildren();
+      if (!rows.length) box.append(small('No more hosted giveaways.'));
+      for (const g of rows) {
+        const item = stack(
+          row(label(g.title), pill(g.status)),
+          small(`${g.requests} requests · ${g.slots} slots · ${date(g.ends)}`),
+        );
+        item.append(
+          g.active
+            ? btn('Manage giveaway', () => show(g.code), 'line')
+            : small('Earlier version · read only'),
+        );
+        box.append(item);
+      }
+      const controls = actions();
+      if (page)
+        controls.append(
+          btn(
+            'Previous',
+            () => {
+              page--;
+              historyList();
+            },
+            'line',
+          ),
+        );
+      if (rows.length === 20)
+        controls.append(
+          btn(
+            'Next',
+            () => {
+              page++;
+              historyList();
+            },
+            'line',
+          ),
+        );
+      box.append(controls);
+    } catch (e) {
+      if (stamp === serial) box.textContent = e.message;
+    }
+  }
+  $('gift-refresh').onclick = historyList;
+  for (const b of $('hub').children)
+    b.onclick = () => {
+      history.replaceState(null, '', '/giveaways');
+      if (b.dataset.pane === 'mine') {
+        page = 0;
+        historyList();
+      } else pane(b.dataset.pane);
+    };
+  $('openGift').onclick = () => {
+    let v = $('invite').value.trim();
+    try {
+      v = new URL(v).searchParams.get('code') || '';
+    } catch {}
+    show(v);
+  };
+  async function show(code) {
+    if (!/^[0-9a-f]{32}$/.test(code)) {
+      pane('join');
+      return explain('Enter the full invitation code or link.');
+    }
+    pane('manage', 'mine');
+    const stamp = serial,
+      box = $('manage');
+    box.textContent = 'Loading giveaway…';
+    const url = location.origin + '/giveaways?code=' + code;
+    history.replaceState(null, '', url);
+    try {
+      const g = await api('view/' + code);
+      if (stamp !== serial) return;
+      pane('manage', g.owner ? 'mine' : 'join');
+      box.replaceChildren();
+      const open = g.status === 'Open',
+        ongoing = open || g.status === 'Paused';
+      const top = card(
+        row(make('h2', '', g.title), pill(g.status)),
+        small('Ends ' + date(g.ends) + ' · Lagos time'),
+        btn('Refresh status', () => show(code), 'line'),
+      );
+      box.append(top);
+      async function change(action, id) {
+        const messages = {
+          pause:
+            'New requests and approvals will pause. The expiry time does not change.',
+          resume: 'Requests and approvals will reopen until expiry.',
+          cancel:
+            'Permanently cancel this giveaway. Unsent requests will close. No funds were reserved.',
+          stop: 'Close all unanswered requests. Purchases already submitted will continue. You cannot reopen this giveaway.',
+          decline:
+            'Decline this request and release its slot. This person cannot enter again.',
+        };
+        if (
+          !(await confirm(
+            messages[action],
+            action[0].toUpperCase() +
+              action.slice(1) +
+              ' giveaway request'.replace(
+                ' request',
+                action === 'decline' ? ' request' : '',
+              ),
+          ))
+        )
+          return;
+        try {
+          await api('manage/' + code, { action, id });
+          await show(code);
+        } catch (e) {
+          explain(e.message);
+        }
+      }
+      if (g.owner) {
+        const sent = g.requests.filter((r) => r.status === 'Delivered').length;
+        top.append(
+          summary([
+            ['Requests', g.requests.length],
+            ['Delivered', sent],
+            ['Estimated cost of all prizes', cost(g.total)],
+          ]),
+        );
+        if (ongoing) {
+          const field = make('input');
+          field.readOnly = true;
+          field.value = url;
+          field.onclick = () => field.select();
+          top.append(
+            group('a-field', small('Invitation link'), field),
+            actions(
+              btn('Copy link', () => copy(url)),
+              link('QR code', '/qr#' + encodeURIComponent(url), 'a-btn line'),
+            ),
+          );
+          const c = actions(
+            btn(
+              open ? 'Pause' : 'Resume',
+              () => change(open ? 'pause' : 'resume'),
+              'line',
+            ),
+            btn('Stop', () => change('stop'), 'line'),
+          );
+          if (g.canCancel)
+            c.append(btn('Cancel giveaway', () => change('cancel'), 'danger'));
+          top.append(c);
+        }
+      } else
+        top.append(
+          note(
+            'Choose a prize for your registered number ' +
+              g.phone +
+              '. Make sure the network matches. The host must approve and pay. You will not be charged. Keep this link to check your request later.',
+          ),
+        );
+      if (!open)
+        top.append(
+          small(
+            g.status === 'Paused'
+              ? 'Requests and approvals are paused. The expiry clock is still running.'
+              : 'This giveaway is no longer accepting requests.',
+          ),
+        );
+      const options = card(make('h2', '', 'Prizes'));
+      g.groups.forEach((p, index) => {
+        const item = stack(
+          label(p.title),
+          small(`${p.left} of ${p.qty} slots available`),
+        );
+        if (!g.owner && open && !g.requests.length && p.left > 0)
+          item.append(
+            btn('Request prize', async () => {
+              if (
+                !(await confirm(
+                  `Request ${p.title} for ${g.phone}? One request per account and phone. This does not guarantee a prize.`,
+                  'Send request',
+                ))
+              )
+                return;
+              try {
+                await api('join/' + code, { index });
+                await show(code);
+                toast('Request sent to host', 'success');
+              } catch (e) {
+                explain(e.message);
+              }
+            }),
+          );
+        options.append(item);
+      });
+      box.append(options);
+      const entries = card(
+        make('h2', '', g.owner ? 'Participant requests' : 'My request'),
+      );
+      box.append(entries);
+      if (!g.requests.length)
+        entries.append(
+          small(
+            g.owner
+              ? 'Share the invitation link and refresh to see requests.'
+              : 'No request submitted.',
+          ),
+        );
+      for (const r of g.requests) {
+        const p = g.groups[r.index];
+        const item = stack(
+          row(label(r.phone), pill(r.status)),
+          label(p.title),
+          small(date(r.at)),
+        );
+        if (r.ref) {
+          const ref = make('input');
+          ref.readOnly = true;
+          ref.value = r.ref;
+          item.append(group('a-field', small('Transaction reference'), ref));
+        }
+        if (r.status === 'Processing')
+          item.append(small('Waiting for confirmation. Do not send again.'));
+        if (g.owner && open && r.status === 'Requested')
+          item.append(
+            actions(
+              btn('Approve & send', () =>
+                pinBox(
+                  'Approve prize',
+                  'This is a real purchase from your wallet. Do not pay twice.',
+                  summary([
+                    ['Recipient', r.phone],
+                    ['Prize', p.title],
+                    ['Wallet debit', cost(p.price), true],
+                  ]),
+                  'Pay & send',
+                  async (pin) => {
+                    await api('send/' + code, {
+                      id: r.id,
+                      price: p.price,
+                      pin,
+                    });
+                    await show(code);
+                    toast('Check the request status below.');
+                  },
+                ),
+              ),
+              btn('Decline', () => change('decline', r.id), 'line'),
+            ),
+          );
+        entries.append(item);
+      }
+      window.scrollTo(0, 0);
+    } catch (e) {
+      if (stamp === serial)
+        box.replaceChildren(
+          note(e.message, 'error'),
+          btn('Retry', () => show(code), 'line'),
+        );
+    }
+  }
+  const code = new URLSearchParams(location.search).get('code');
+  if (code) show(code);
+  else pane('create');
 })();

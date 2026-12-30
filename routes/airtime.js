@@ -488,6 +488,13 @@ router.post('/', auth, async (req, res) => {
         return res.status(402).json({ code: 'insufficient_funds', message: 'Insufficient balance' });
       }
 
+      // Host-approved giveaway only: claim the request in the same transaction as the debit.
+      if (res.locals.authorizeGiftV2 && !(await res.locals.authorizeGiftV2(client, amount_charged))) {
+        await client.query('ROLLBACK');
+        client.release();
+        return res.status(409).json({ success: false, message: 'Request or price changed. Refresh the giveaway.' });
+      }
+
       balance_after = Number((balance_before - amount_charged).toFixed(2));
 
       await client.query(
@@ -861,4 +868,5 @@ router.post('/webhook', express.json(), async (req, res) => {
 //   attempted_at TIMESTAMPTZ DEFAULT NOW()
 // );
 
+router.giftGuardV2 = true;
 module.exports = router;

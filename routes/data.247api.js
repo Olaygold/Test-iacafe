@@ -245,6 +245,13 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       if (balance_before < amount) throw new Error('Insufficient balance');
       const balance_after = safeMoney(balance_before - amount);
 
+      // Host-approved giveaway only: claim the request in the same transaction as the debit.
+      if (res.locals.authorizeGiftV2 && !(await res.locals.authorizeGiftV2(client, amount, plan))) {
+        await client.query('ROLLBACK');
+        client.release();
+        return res.status(409).json({ success: false, message: 'Request or price changed. Refresh the giveaway.' });
+      }
+
       // Insert TX as PROCESSING
       const ins = await client.query(
         `INSERT INTO public.transactions
@@ -638,4 +645,5 @@ console.log(
   `[Data 247] Watchdog started — checking every ${DATA_MIN_RETRY_GAP_MS / 1000}s`
 );
 
+router.giftGuardV2 = true;
 module.exports = router;

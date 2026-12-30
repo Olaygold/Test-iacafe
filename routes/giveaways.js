@@ -1,31 +1,505 @@
 'use strict';
-const path = require('node:path');
-
-// Register once, after authentication/session middleware and before fallback routes.
-module.exports = function registerGiveaways(app, { pool, requireAuth, publicDir, sendPageWithLoader }) {
-  app.get('/giveaways', requireAuth, (req, res) => {
-    res.set('Cache-Control', 'private, no-store');
-    return sendPageWithLoader(res, path.join(publicDir, 'giveaways.html'));
-  });
-
-  app.get('/api/giveaways/mine', requireAuth, async (req, res) => {
-    res.set('Cache-Control', 'private, no-store');
-    const uid = req.session?.user?.uid;
-    if (uid == null || !String(uid).trim()) return res.status(401).json({ success: false });
-    try {
-      // Never use a user ID from the URL. Do not send participant data or prize JSON.
-      const { rows } = await pool.query(`
-        SELECT code, slots, created_at,
-               CASE WHEN closed THEN 'Closed' WHEN ends <= CURRENT_TIMESTAMP THEN 'Expired'
-                    ELSE 'Open' END AS status
-        FROM cafe_ops.gifts
-        WHERE uid = $1
-        ORDER BY created_at DESC NULLS LAST, code
-        LIMIT 20`, [String(uid)]);
-      return res.json({ success: true, data: rows });
-    } catch (error) {
-      console.error('[giveaways:mine]', error.code || 'history unavailable');
-      return res.status(503).json({ success: false, message: 'Giveaway history is unavailable.' });
+const path = require('node:path'),
+  crypto = require('node:crypto'),
+  bcrypt = require('bcrypt');
+const rateLimit = require('express-rate-limit');
+const nets = { mtn: 1, airtel: 4, glo: 2, '9mobile': 3 };
+const live = 'host-approval-v2';
+const random = () => crypto.randomBytes(16).toString('hex');
+function must(
+  test,
+  message = 'This request is no longer available.',
+  status = 409,
+) {
+  if (!test) throw Object.assign(new Error(message), { safe: status });
+}
+const one = async (db, q, params) => (await db.query(q, params)).rows[0];
+const state = (g) =>
+  g.closed
+    ? g.item?.endReason === 'Cancelled'
+      ? 'Cancelled'
+      : 'Closed'
+    : g.expired
+      ? 'Expired'
+      : g.item?.paused
+        ? 'Paused'
+        : 'Open';
+const current = (g) => g?.item?.version === live;
+function visible(p) {
+  return { title: p.title, qty: p.qty, price: p.price };
+}
+const readGift = (db, code, lock = false) =>
+  one(
+    db,
+    `SELECT *,ends<=clock_timestamp() AS expired FROM cafe_ops.gifts WHERE code=$1 ${lock ? 'FOR UPDATE' : ''}`,
+    [code],
+  );
+async function transaction(pool, fn) {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const result = await fn(c);
+    await c.query('COMMIT');
+    return result;
+  } catch (err) {
+    await c.query('ROLLBACK');
+    throw err;
+  } finally {
+    c.release();
+  }
+}
+async function prices(db, raw) {
+  must(
+    Array.isArray(raw) && raw.length > 0 && raw.length <= 20,
+    'Choose 1–20 prize groups.',
+  );
+  const groups = [];
+  let slots = 0,
+    total = 0;
+  for (const r of raw) {
+    must(
+      r &&
+        typeof r.network === 'string' &&
+        Object.hasOwn(nets, r.network) &&
+        Number.isSafeInteger(r.qty) &&
+        r.qty > 0,
+      'Invalid prize.',
+    );
+    slots += r.qty;
+    must(slots <= 100, 'Choose at most 100 winners in total.');
+    const p = { network: r.network, kind: r.kind, qty: r.qty };
+    const prefix = r.network.toUpperCase() + ' · ';
+    if (r.kind === 'data') {
+      must(
+        Number.isSafeInteger(r.plan) && r.plan > 0,
+        'Select an active plan.',
+      );
+      const row = await one(
+        db,
+        `SELECT id,name,user_price,network_id,data_type,validity,provider,data_plan FROM public.api247_data_plans WHERE id=$1 AND network_id=$2 AND active`,
+        [r.plan, nets[r.network]],
+      );
+      must(row, 'This plan has changed. Select it again.');
+      p.plan = r.plan;
+      p.provider = row.provider;
+      p.providerCode = row.data_plan;
+      p.title =
+        prefix +
+        [row.name, row.data_type, row.validity].filter(Boolean).join(' · ');
+      p.price = Math.round(Number(row.user_price) * 100);
+    } else {
+      const amak =
+        (process.env.AIRTIME_DEFAULT_PROVIDER || 'amaksub')
+          .trim()
+          .toLowerCase() === 'amaksub';
+      must(
+        r.kind === 'airtime' &&
+          Number.isSafeInteger(r.amount) &&
+          r.amount >= (!amak && r.network === 'mtn' ? 10 : 50) &&
+          r.amount <= 50000,
+        'Invalid airtime amount.',
+      );
+      p.amount = r.amount;
+      p.title = prefix + '₦' + p.amount + ' airtime';
+      p.price = Math.round(
+        (p.amount - Number((p.amount * (amak ? 0.025 : 0.02)).toFixed(2))) *
+          100,
+      );
     }
+    must(
+      Number.isSafeInteger(p.price) && p.price > 0 && p.price === r.price,
+      'Prices changed. Reload and add your prizes again.',
+    );
+    total += p.price * p.qty;
+    groups.push(p);
+  }
+  must(total <= 2147483647, 'Reduce the total prize value.');
+  return { groups, slots, total };
+}
+async function account(pool, uid) {
+  const u = await one(
+    pool,
+    'SELECT phone,pin,is_locked,balance FROM public.users WHERE uid=$1',
+    [uid],
+  );
+  must(u && !u.is_locked, 'Account unavailable.', 403);
+  return u;
+}
+async function verify(user, pin) {
+  must(user.pin, 'Set a transaction PIN first.', 403);
+  must(
+    typeof pin === 'string' &&
+      /^\d{4}$/.test(pin) &&
+      (await bcrypt.compare(pin, user.pin)),
+    'Incorrect transaction PIN.',
+    403,
+  );
+}
+const phoneOf = (u) =>
+  String(u.phone || '')
+    .replace(/\s/g, '')
+    .replace(/^\+?234/, '0');
+const mask = (phone) => '•••• ' + phone.slice(-4);
+module.exports = function (
+  app,
+  { pool, requireAuth, publicDir, sendPageWithLoader },
+) {
+  const air = require('./airtime'),
+    data = require('./data.247api');
+  const limit = rateLimit({
+    windowMs: 60000,
+    max: 30,
+    message: { message: 'Too many requests. Wait one minute.' },
   });
+  const pins = rateLimit({
+    windowMs: 300000,
+    max: 10,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => String(req.session.user.uid),
+    message: { message: 'Too many confirmations. Wait five minutes.' },
+  });
+  app.get('/giveaways', requireAuth, (_, res) =>
+    sendPageWithLoader(res, path.join(publicDir, 'giveaways.html')),
+  );
+  const route = (method, url, fn, protect = false) =>
+    app[method](
+      '/api/giveaways' + url,
+      requireAuth,
+      limit,
+      ...(protect ? [pins] : []),
+      async (req, res, next) => {
+        try {
+          res.set('Cache-Control', 'private, no-store');
+          const uid = String(req.session.user.uid || '');
+          must(uid, 'Sign in again.', 401);
+          if (method === 'post')
+            must(
+              req.is('application/json') &&
+                req.get('X-IA-Gift') === '2' &&
+                (!req.get('origin') ||
+                  new URL(req.get('origin')).host === req.get('host')),
+              'Refresh the page before continuing.',
+              403,
+            );
+          const result = await fn({
+            req,
+            res,
+            next,
+            uid,
+            b: req.body || {},
+            code: req.params.code,
+          });
+          if (result !== undefined) res.json({ success: true, data: result });
+        } catch (e) {
+          if (res.headersSent) return next(e);
+          if (!e.safe)
+            console.error('[Giveaway]', e.code || 'operation failed');
+          res.status(e.safe || (e.code === '23505' ? 409 : 500)).json({
+            success: false,
+            message: e.safe
+              ? e.message
+              : e.code === '23505'
+                ? 'This entry already exists.'
+                : 'Could not complete this request. Refresh and check the status.',
+          });
+        }
+      },
+    );
+  route('get', '/mine', async ({ uid, req }) => {
+    const page = Math.max(
+      0,
+      Math.min(10000, parseInt(req.query.page, 10) || 0),
+    );
+    const { rows } = await pool.query(
+      `SELECT g.code,g.slots,g.created_at,g.closed,g.ends,g.item,ends<=now() AS expired,(SELECT count(*)::int FROM cafe_ops.entries e WHERE e.code=g.code) AS requests FROM cafe_ops.gifts g WHERE g.uid=$1 ORDER BY g.created_at DESC NULLS LAST,g.code LIMIT 20 OFFSET $2`,
+      [uid, page * 20],
+    );
+    return rows.map((g) => ({
+      code: g.code,
+      slots: g.slots,
+      created_at: g.created_at,
+      ends: g.ends,
+      requests: g.requests,
+      active: current(g),
+      title: current(g) ? g.item.title : 'Previous giveaway',
+      status: state(g),
+    }));
+  });
+  route(
+    'post',
+    '/publish',
+    async ({ uid, b }) => {
+      must(
+        air.giftGuardV2 && data.giftGuardV2,
+        'Install both updated purchase routes first.',
+      );
+      const title = typeof b.title === 'string' ? b.title.trim() : '';
+      must(
+        title.length >= 2 &&
+          title.length <= 70 &&
+          [1, 6, 24, 72, 168].includes(b.hours) &&
+          typeof b.nonce === 'string' &&
+          /^[a-f0-9-]{32,40}$/.test(b.nonce),
+        'Enter a title and choose a duration.',
+      );
+      await verify(await account(pool, uid), b.pin);
+      const { groups, slots, total } = await prices(pool, b.groups);
+      const nonce = 'host2:' + b.nonce;
+      const item = { version: live, title, groups, total, paused: false };
+      const created = await one(
+        pool,
+        `INSERT INTO cafe_ops.gifts(code,uid,nonce,mode,item,slots,unit,ends) VALUES($1,$2,$3,'draw',$4::jsonb,$5,$6,now()+$7::int*interval '1 hour') ON CONFLICT(uid,nonce) DO NOTHING RETURNING code`,
+        [
+          random(),
+          uid,
+          nonce,
+          JSON.stringify(item),
+          slots,
+          groups[0].price,
+          b.hours,
+        ],
+      );
+      return (
+        created ||
+        (await one(
+          pool,
+          'SELECT code FROM cafe_ops.gifts WHERE uid=$1 AND nonce=$2',
+          [uid, nonce],
+        ))
+      );
+    },
+    true,
+  );
+  route('get', '/view/:code', async ({ uid, code }) => {
+    const g = await readGift(pool, code);
+    must(current(g), 'Giveaway not found or from an earlier version.', 404);
+    const owner = g.uid === uid;
+    const u = await account(pool, uid);
+    const { rows } = await pool.query(
+      `SELECT e.id,e.phone,e.participant_uid,e.evidence,e.state,e.updated_at,
+    CASE WHEN e.state='checking' THEN (SELECT lower(t.status) FROM public.transactions t WHERE t.uid=$2 AND t.request_id=e.id ORDER BY t.id DESC LIMIT 1) END AS ledger
+    FROM cafe_ops.entries e WHERE e.code=$1 ORDER BY e.updated_at DESC`,
+      [code, g.uid],
+    );
+    const groups = g.item.groups.map((p, i) => ({
+      ...visible(p),
+      left:
+        p.qty -
+        rows.filter((e) => e.evidence === String(i) && e.state !== 'missed')
+          .length,
+    }));
+    const requests = rows
+      .filter((e) => owner || e.participant_uid === uid)
+      .map((e) => {
+        const sent = e.state === 'checking';
+        const status = sent
+          ? ['success', 'completed'].includes(e.ledger)
+            ? 'Delivered'
+            : ['failed', 'reversed', 'refunded'].includes(e.ledger)
+              ? 'Failed / review'
+              : 'Processing'
+          : e.state === 'missed'
+            ? 'Declined'
+            : g.closed || g.expired
+              ? 'Not selected'
+              : 'Requested';
+        return {
+          id: owner ? e.id : undefined,
+          phone: mask(e.phone),
+          index: Number(e.evidence),
+          status,
+          at: e.updated_at,
+          ref: owner && sent ? e.id : undefined,
+        };
+      });
+    return {
+      code,
+      owner,
+      title: g.item.title,
+      status: state(g),
+      ends: g.ends,
+      groups,
+      requests,
+      phone: mask(phoneOf(u)),
+      total: g.item.total,
+      canCancel: !rows.some((e) => e.state === 'checking'),
+    };
+  });
+  route('post', '/join/:code', async ({ uid, b, code }) => {
+    const phone = phoneOf(await account(pool, uid));
+    must(
+      /^0[789][01]\d{8}$/.test(phone),
+      'Check your registered phone number.',
+    );
+    return transaction(pool, async (c) => {
+      const g = await readGift(c, code, true);
+      must(
+        current(g) && state(g) === 'Open' && g.uid !== uid,
+        'This giveaway is not accepting your request.',
+      );
+      const i = b.index;
+      must(
+        Number.isInteger(i) && i >= 0 && g.item.groups[i],
+        'Select a prize.',
+      );
+      const { rows } = await c.query(
+        'SELECT participant_uid,phone,evidence,state FROM cafe_ops.entries WHERE code=$1',
+        [code],
+      );
+      must(
+        !rows.some((e) => e.participant_uid === uid || e.phone === phone),
+        'You already entered this giveaway.',
+      );
+      must(
+        rows.filter((e) => e.evidence === String(i) && e.state !== 'missed')
+          .length < g.item.groups[i].qty,
+        'All slots for that prize are taken.',
+      );
+      await c.query(
+        `INSERT INTO cafe_ops.entries(id,code,phone,state,participant_uid,evidence) VALUES($1,$2,$3,'entered',$4,$5)`,
+        ['gv' + random(), code, phone, uid, String(i)],
+      );
+      return { requested: true };
+    });
+  });
+  route('post', '/manage/:code', async ({ uid, b, code }) => {
+    await account(pool, uid);
+    return transaction(pool, async (c) => {
+      const g = await readGift(c, code, true);
+      must(current(g) && g.uid === uid, 'Not your giveaway.', 403);
+      must(!g.closed && !g.expired, 'This giveaway has ended.');
+      if (b.action === 'decline') {
+        must(
+          (
+            await c.query(
+              `UPDATE cafe_ops.entries SET state='missed',updated_at=now() WHERE id=$1 AND code=$2 AND state='entered'`,
+              [b.id, code],
+            )
+          ).rowCount === 1,
+        );
+        return { declined: true };
+      }
+      if (b.action === 'pause' || b.action === 'resume') {
+        g.item.paused = b.action === 'pause';
+      } else {
+        must(['stop', 'cancel'].includes(b.action), 'Invalid action.');
+        if (b.action === 'cancel')
+          must(
+            !(await one(
+              c,
+              `SELECT 1 FROM cafe_ops.entries WHERE code=$1 AND state='checking' LIMIT 1`,
+              [code],
+            )),
+            'A prize has already been submitted. Use Stop instead.',
+          );
+        g.closed = true;
+        g.item.endReason = b.action === 'cancel' ? 'Cancelled' : 'Closed';
+      }
+      await c.query(
+        'UPDATE cafe_ops.gifts SET item=$2::jsonb,closed=$3 WHERE code=$1',
+        [code, JSON.stringify(g.item), g.closed],
+      );
+      return { status: state(g) };
+    });
+  });
+  // A signed-in host initiates the ordinary purchase. Never substitute the recipient's session.
+  route(
+    'post',
+    '/send/:code',
+    async ({ req, res, next, uid, b, code }) => {
+      const g = await readGift(pool, code);
+      must(
+        current(g) && g.uid === uid && state(g) === 'Open',
+        'Refresh your giveaway first.',
+      );
+      const e = await one(
+        pool,
+        `SELECT * FROM cafe_ops.entries WHERE code=$1 AND id=$2 AND state='entered'`,
+        [code, b.id],
+      );
+      must(e, 'This request has changed. Refresh before continuing.');
+      const p = g.item.groups[Number(e.evidence)];
+      must(p && p.price === b.price, 'Check the price again.');
+      const user = await account(pool, uid);
+      await verify(user, b.pin);
+      must(
+        Math.round(Number(user.balance) * 100) >= p.price,
+        'Insufficient wallet balance.',
+      );
+      must(
+        /^0[789][01]\d{8}$/.test(e.phone) && /^gv[0-9a-f]{32}$/.test(e.id),
+        'Check recipient details before sending.',
+      );
+      const isData = p.kind === 'data',
+        router = isData ? data : air;
+      must(router.giftGuardV2, 'Purchase integration missing.');
+      // Only callable inside the original debit transaction, after its wallet lock.
+      res.locals.authorizeGiftV2 = async (c, charge, plan) => {
+        const locked = await readGift(c, code, true);
+        const host = await one(
+          c,
+          'SELECT pin,is_locked FROM public.users WHERE uid=$1',
+          [uid],
+        );
+        if (
+          !current(locked) ||
+          locked.uid !== uid ||
+          state(locked) !== 'Open' ||
+          !host ||
+          host.is_locked ||
+          host.pin !== user.pin ||
+          Math.round(charge * 100) !== p.price
+        )
+          return false;
+        if (
+          isData &&
+          (!plan ||
+            Number(plan.id) !== p.plan ||
+            Number(plan.network_id) !== nets[p.network] ||
+            plan.provider !== p.provider ||
+            plan.data_plan !== p.providerCode)
+        )
+          return false;
+        if (
+          JSON.stringify(locked.item.groups[Number(e.evidence)]) !==
+          JSON.stringify(p)
+        )
+          return false;
+        const change = await c.query(
+          `UPDATE cafe_ops.entries SET state='checking',updated_at=now() WHERE code=$1 AND id=$2 AND phone=$3 AND evidence=$4 AND state='entered'`,
+          [code, e.id, e.phone, e.evidence],
+        );
+        return change.rowCount === 1;
+      };
+      req.body = isData
+        ? {
+            requestId: e.id,
+            data_plan: p.plan,
+            phone: e.phone,
+            pin: b.pin,
+            network: nets[p.network],
+          }
+        : {
+            request_id: e.id,
+            service_id: p.network,
+            phone: e.phone,
+            amount: p.amount,
+          };
+      // Keep provider payloads and recipient phone out of this response. The
+      // status endpoint reads the original ledger, including asynchronous changes.
+      const reply = res.json.bind(res);
+      res.json = () =>
+        reply(
+          res.statusCode < 400
+            ? { submitted: true }
+            : {
+                message:
+                  'Not confirmed. Refresh the request and check your transactions before retrying.',
+              },
+        );
+      req.url = isData ? '/purchase' : '/';
+      router(req, res, next);
+    },
+    true,
+  );
 };

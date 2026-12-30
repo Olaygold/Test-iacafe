@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Host a giveaway · IA Café</title>
+    <title>Giveaways · IA Café</title>
     <link rel="stylesheet" href="/style.css" />
     <script src="/js/payment-state.js"></script>
     <script src="/js/atlas.js"></script>
@@ -11,18 +11,52 @@
   <body>
     <ia-navigation data-page="giveaways"></ia-navigation>
     <script src="/js/navigation.js"></script>
-    <main id="gift" class="baymain">
+    <main id="gift" class="baymain a-stack">
       <div class="bayheading">
         <a href="/more" aria-label="Back to all services"
           ><i class="bi bi-arrow-left"></i
         ></a>
         <div>
-          <h1>Host a giveaway</h1>
-          <p>Choose airtime or a data bundle for each group of winners.</p>
+          <h1>Giveaways</h1>
+          <p>Share airtime and data. Manage requests and approve each prize.</p>
         </div>
       </div>
-      <div class="pin-layout">
+      <div class="a-tabs" id="hub">
+        <button data-pane="create">Create</button
+        ><button data-pane="mine">My giveaways</button
+        ><button data-pane="join">Join</button>
+      </div>
+      <div id="feedback" role="status" hidden></div>
+      <section class="a-card a-stack" id="join" hidden>
+        <h2>Join a giveaway</h2>
+        <label class="a-field"
+          >Giveaway link or code<input
+            id="invite"
+            placeholder="Paste your invitation"
+            autocomplete="off" /></label
+        ><button class="a-btn" id="openGift">View prizes</button>
+      </section>
+      <section id="manage" class="a-stack" hidden></section>
+      <div id="create" class="pin-layout">
         <section class="a-card a-stack">
+          <h2>Giveaway details</h2>
+          <label class="a-field"
+            >Giveaway title<input
+              id="nameGift"
+              placeholder="Friday data giveaway"
+              maxlength="70"
+              minlength="2"
+              required
+          /></label>
+          <label class="a-field"
+            >Accept requests for<select id="duration">
+              <option value="1">1 hour</option>
+              <option value="6">6 hours</option>
+              <option selected value="24">24 hours</option>
+              <option value="72">3 days</option>
+              <option value="168">7 days</option>
+            </select></label
+          >
           <h2>Choose a prize</h2>
           <div id="modes" class="a-tabs">
             <button data-kind="data" aria-pressed="true">
@@ -81,6 +115,7 @@
             >Number of winners for this prize<input
               type="number"
               id="qty"
+              max="100"
               min="1"
               step="1"
               value="1"
@@ -90,38 +125,48 @@
           <div class="a-line a-total">
             <span>Prize subtotal</span><strong id="subtotal">—</strong>
           </div>
-          <button class="a-btn" id="add" disabled>Add prize to draft</button>
+          <button class="a-btn" id="add" disabled>Add prize</button>
         </section>
         <aside class="a-card a-stack invoice">
           <div class="a-row">
-            <h2>Giveaway draft</h2>
-            <span class="a-pill">Preview</span>
+            <h2>Your prizes</h2>
+            <span class="a-pill">Pay per approval</span>
           </div>
           <div id="entries" class="a-stack"></div>
           <div class="a-row">
             <span>Prize slots</span><strong id="slots">0</strong>
           </div>
           <div class="a-line a-total">
-            <span>Estimated total</span
+            <span>Estimated cost if all sent</span
             ><strong id="total" aria-live="polite">₦0.00</strong>
           </div>
           <small class="a-muted" id="added" role="status"></small>
           <p class="a-muted">
-            This draft is only on this page. Nothing is reserved, charged or
-            sent. Refreshing clears the draft.
+            Publishing is free. No money is reserved. Signed-in participants
+            request a prize and you approve each purchase from your wallet with
+            your PIN. Requests alone do not guarantee delivery.
           </p>
+          <button id="publish" class="a-btn">Publish giveaway</button
+          ><small id="publishNote" class="a-muted" role="status"></small>
         </aside>
       </div>
-      <section class="a-card a-stack" aria-labelledby="past-gifts">
+      <section
+        id="mine"
+        hidden
+        class="a-card a-stack"
+        aria-labelledby="past-gifts"
+      >
         <div class="a-row">
           <h2 id="past-gifts">My giveaways</h2>
-          <button type="button" id="gift-refresh" class="a-btn line">Refresh</button>
+          <button type="button" id="gift-refresh" class="a-btn line">
+            Refresh
+          </button>
         </div>
-        <small class="a-muted">Your last 20 hosted giveaways</small>
+        <small class="a-muted">Hosted giveaways · newest first</small>
         <div id="gift-history" class="a-stack" role="status"></div>
       </section>
     </main>
-    <script src="/js/giveaway-history.js"></script>
+
     <script>
       (() => {
         'use strict';
@@ -296,7 +341,7 @@
         }
         function prize() {
           const qty = $('qty').valueAsNumber;
-          if (!Number.isSafeInteger(qty) || qty < 1) return null;
+          if (!Number.isSafeInteger(qty) || qty < 1 || qty > 100) return null;
           let price, title;
           if (kind === 'data') {
             if (!choice) return null;
@@ -312,7 +357,9 @@
               !Number.isSafeInteger(a)
             )
               return null;
-            price = a * 100 - Math.round(a * rate);
+            price = Math.round(
+              (a - Number((a * (rate / 100)).toFixed(2))) * 100,
+            );
             title = money(a * 100) + ' airtime';
           }
           if (price <= 0 || !Number.isSafeInteger(price * qty)) return null;
@@ -376,18 +423,33 @@
               'Total too large. Reduce the number of winners.';
             return;
           }
+          if (
+            draft.length >= 20 ||
+            draft.reduce((s, x) => s + x.qty, 0) + p.qty > 100
+          ) {
+            $('added').textContent = 'Limit: 20 groups and 100 winners.';
+            return;
+          }
           draft.push(p);
           render();
           $('added').textContent = 'Added ' + p.title + '.';
+          if (innerWidth < 800)
+            $('publish').scrollIntoView({ block: 'center' });
           $('qty').value = '1';
           quote();
         };
         $('query').oninput = $('type').onchange = drawPlans;
         $('amount').oninput = $('qty').oninput = quote;
         $('retry').onclick = load;
+        window.giftComposer = { draft, render };
         render();
-        load();
+        if (!new URLSearchParams(location.search).has('code')) load();
+        else
+          $('hub').firstElementChild.addEventListener('click', load, {
+            once: true,
+          });
       })();
     </script>
+    <script src="/js/giveaway-history.js"></script>
   </body>
 </html>
