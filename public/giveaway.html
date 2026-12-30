@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en-NG" class="atlas bs ui-kit bay voucher-page">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Host a giveaway · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/payment-state.js"></script>
+    <script src="/js/atlas.js"></script>
+  </head>
+  <body>
+    <ia-navigation data-page="giveaways"></ia-navigation>
+    <script src="/js/navigation.js"></script>
+    <main id="gift" class="baymain">
+      <div class="bayheading">
+        <a href="/more" aria-label="Back to all services"
+          ><i class="bi bi-arrow-left"></i
+        ></a>
+        <div>
+          <h1>Host a giveaway</h1>
+          <p>Choose airtime or a data bundle for each group of winners.</p>
+        </div>
+      </div>
+      <div class="pin-layout">
+        <section class="a-card a-stack">
+          <h2>Choose a prize</h2>
+          <div id="modes" class="a-tabs">
+            <button data-kind="data" aria-pressed="true">
+              <i class="bi bi-wifi"></i> Data</button
+            ><button data-kind="airtime" aria-pressed="false">
+              <i class="bi bi-phone"></i> Airtime
+            </button>
+          </div>
+          <div
+            class="pin-choices"
+            id="nets"
+            role="group"
+            aria-label="Network"
+          ></div>
+          <div id="notice" role="status"></div>
+          <a
+            class="a-link"
+            id="login"
+            hidden
+            href="/login?returnUrl=%2Fgiveaways.html"
+            >Sign in to view data plans →</a
+          ><button class="a-btn line" hidden id="retry">Retry</button>
+          <div id="dataBox" class="a-stack">
+            <div class="a-grid">
+              <label class="a-field"
+                >Search plans<input
+                  id="query"
+                  type="search"
+                  placeholder="Size or validity" /></label
+              ><label class="a-field"
+                >Plan type<select id="type">
+                  <option value="">All types</option>
+                </select></label
+              >
+            </div>
+            <small class="a-muted" id="count" aria-live="polite"></small>
+            <div
+              class="a-stack"
+              id="plans"
+              role="group"
+              aria-label="Available data plans"
+            ></div>
+          </div>
+          <div id="airBox" class="a-stack" hidden>
+            <label class="a-field"
+              >Airtime per winner (₦)<input
+                type="number"
+                id="amount"
+                step="1"
+                inputmode="numeric"
+                value="100"
+                required /></label
+            ><small class="a-muted" id="range"></small>
+          </div>
+          <label class="a-field"
+            >Number of winners for this prize<input
+              type="number"
+              id="qty"
+              min="1"
+              step="1"
+              value="1"
+              required
+              inputmode="numeric"
+          /></label>
+          <div class="a-line a-total">
+            <span>Prize subtotal</span><strong id="subtotal">—</strong>
+          </div>
+          <button class="a-btn" id="add" disabled>Add prize to draft</button>
+        </section>
+        <aside class="a-card a-stack invoice">
+          <div class="a-row">
+            <h2>Giveaway draft</h2>
+            <span class="a-pill">Preview</span>
+          </div>
+          <div id="entries" class="a-stack"></div>
+          <div class="a-row">
+            <span>Prize slots</span><strong id="slots">0</strong>
+          </div>
+          <div class="a-line a-total">
+            <span>Estimated total</span
+            ><strong id="total" aria-live="polite">₦0.00</strong>
+          </div>
+          <small class="a-muted" id="added" role="status"></small>
+          <p class="a-muted">
+            This draft is only on this page. Nothing is reserved, charged or
+            sent. Refreshing clears the draft.
+          </p>
+        </aside>
+      </div>
+    </main>
+    <script>
+      (() => {
+        'use strict';
+        const $ = (id) => document.getElementById(id),
+          currency = new Intl.NumberFormat('en-NG', {
+            style: 'currency',
+            currency: 'NGN',
+          }),
+          money = (k) => currency.format(k / 100);
+        const nets = [
+          ['MTN', 'mtn', 1],
+          ['Airtel', 'airtel', 4],
+          ['Glo', 'glo', 2],
+          ['9mobile', '9mobile', 3],
+        ];
+        let network = nets[0],
+          kind = 'data',
+          plans = [],
+          choice = null,
+          rate = null,
+          revision = 0;
+        const draft = [];
+        function el(tag, txt, cls) {
+          const node = document.createElement(tag);
+          node.textContent = txt;
+          if (cls) node.className = cls;
+          return node;
+        }
+        function press(box, btn) {
+          for (const node of box.children)
+            node.setAttribute('aria-pressed', String(btn === node));
+        }
+        for (const n of nets) {
+          const b = el('button', n[0], 'a-btn line');
+          b.setAttribute('aria-pressed', String(n === network));
+          b.onclick = () => {
+            if (n === network) return;
+            network = n;
+            press($('nets'), b);
+            load();
+          };
+          $('nets').append(b);
+        }
+        for (const b of $('modes').children)
+          b.onclick = () => {
+            if (kind === b.dataset.kind) return;
+            kind = b.dataset.kind;
+            press($('modes'), b);
+            load();
+          };
+        function drawPlans() {
+          choice = null;
+          quote();
+          $('plans').replaceChildren();
+          const q = $('query').value.toLowerCase().replace(/\s/g, ''),
+            type = $('type').value;
+          const filtered = plans.filter(
+            (p) =>
+              (!type || p.type === type) &&
+              [p.name, p.validity, p.type]
+                .join(' ')
+                .toLowerCase()
+                .replace(/\s/g, '')
+                .includes(q),
+          );
+          $('count').textContent = filtered.length
+            ? `${filtered.length} available · Choose one`
+            : plans.length
+              ? 'No matching plans. Clear the filters.'
+              : 'No active plans available on this network.';
+          for (const p of filtered) {
+            const b = el('button', '', 'a-btn line pin-choice'),
+              info = el('span', p.name, 'a-stack');
+            info.append(
+              el('small', [p.type, p.validity].filter(Boolean).join(' · ')),
+            );
+            b.append(info, el('b', money(p.price)));
+            b.setAttribute('aria-pressed', 'false');
+            b.onclick = () => {
+              choice = p;
+              press($('plans'), b);
+              quote();
+            };
+            $('plans').append(b);
+          }
+          $('plans').scrollTop = 0;
+        }
+        async function load() {
+          const id = ++revision;
+          choice = null;
+          rate = null;
+          plans = [];
+          $('plans').replaceChildren();
+          $('query').value = '';
+          $('type').replaceChildren(new Option('All types', ''));
+          $('count').textContent = '';
+          $('range').textContent = '';
+          $('retry').hidden = $('login').hidden = true;
+          $('dataBox').hidden = kind !== 'data';
+          $('airBox').hidden = kind !== 'airtime';
+          $('notice').textContent = 'Loading ' + network[0] + ' prices…';
+          quote();
+          try {
+            const response = await fetch(
+              kind === 'data'
+                ? '/api/247/plans?network_id=' + network[2]
+                : '/api/v2/airtime/config',
+              { credentials: 'same-origin', cache: 'no-store' },
+            );
+            if (id !== revision) return;
+            if (response.status === 401 || response.redirected) {
+              $('login').hidden = false;
+              $('notice').textContent = 'Sign in to continue.';
+              return;
+            }
+            if (!response.ok) throw Error();
+            const json = await response.json();
+            if (id !== revision) return;
+            if (kind === 'data') {
+              if (!json.success || !Array.isArray(json.data)) throw Error();
+              plans = json.data
+                .filter(
+                  (p) =>
+                    Number(p.network_id) === network[2] &&
+                    Number.isSafeInteger(Number(p.data_plan)) &&
+                    Number(p.data_plan) > 0 &&
+                    p.name &&
+                    Number(p.user_price) > 0,
+                )
+                .map((p) => ({
+                  id: Number(p.data_plan),
+                  name: String(p.name),
+                  type: String(p.data_type || ''),
+                  validity: String(p.validity || ''),
+                  price: Math.round(Number(p.user_price) * 100),
+                }))
+                .filter((p) => Number.isSafeInteger(p.price) && p.price > 0);
+              for (const t of new Set(plans.map((p) => p.type).filter(Boolean)))
+                $('type').add(new Option(t, t));
+              drawPlans();
+            } else {
+              const c = json.data,
+                min = Number(c.min_amounts[network[1]]),
+                max = Number(c.max_amount),
+                pct = Number(c.discount_percent);
+              if (
+                json.code !== 'success' ||
+                c.available === false ||
+                !(
+                  min > 0 &&
+                  max >= min &&
+                  Number.isFinite(max) &&
+                  pct >= 0 &&
+                  pct < 100
+                )
+              )
+                throw Error();
+              $('amount').min = min;
+              $('amount').max = max;
+              rate = pct;
+              $('range').textContent =
+                `${money(min * 100)} – ${money(max * 100)} · ${rate}% discount`;
+            }
+            $('notice').textContent = '';
+            quote();
+          } catch {
+            if (id !== revision) return;
+            $('notice').textContent =
+              'Cannot load current prices. Please try again.';
+            $('retry').hidden = false;
+          }
+        }
+        function prize() {
+          const qty = $('qty').valueAsNumber;
+          if (!Number.isSafeInteger(qty) || qty < 1) return null;
+          let price, title;
+          if (kind === 'data') {
+            if (!choice) return null;
+            price = choice.price;
+            title = [choice.name, choice.type, choice.validity]
+              .filter(Boolean)
+              .join(' · ');
+          } else {
+            const a = $('amount').valueAsNumber;
+            if (
+              rate === null ||
+              !$('amount').validity.valid ||
+              !Number.isSafeInteger(a)
+            )
+              return null;
+            price = a * 100 - Math.round(a * rate);
+            title = money(a * 100) + ' airtime';
+          }
+          if (price <= 0 || !Number.isSafeInteger(price * qty)) return null;
+          return {
+            network: network[1],
+            kind,
+            plan: choice?.id,
+            amount: kind === 'airtime' ? $('amount').valueAsNumber : null,
+            title: network[0] + ' · ' + title,
+            price,
+            qty,
+            sum: price * qty,
+          };
+        }
+        function quote() {
+          const p = prize();
+          $('subtotal').textContent = p ? money(p.sum) : '—';
+          $('add').disabled = !p;
+          return p;
+        }
+        function render() {
+          const box = $('entries');
+          box.replaceChildren();
+          if (!draft.length)
+            box.append(
+              el(
+                'small',
+                'No prizes yet. Add one or more plans or airtime amounts.',
+              ),
+            );
+          let slots = 0,
+            total = 0;
+          draft.forEach((p, i) => {
+            const entry = el('div', '', 'a-stack'),
+              row = el('div', '', 'a-row'),
+              del = el('button', 'Remove', 'a-btn soft remove');
+            del.setAttribute('aria-label', 'Remove ' + p.title);
+            del.onclick = () => {
+              draft.splice(i, 1);
+              render();
+              $('added').textContent = 'Prize removed.';
+            };
+            row.append(el('strong', money(p.sum)), del);
+            entry.append(
+              el('b', p.title),
+              el('small', `${p.qty} × ${money(p.price)}`),
+              row,
+            );
+            box.append(entry);
+            slots += p.qty;
+            total += p.sum;
+          });
+          $('slots').textContent = slots;
+          $('total').textContent = money(total);
+        }
+        $('add').onclick = () => {
+          const p = quote();
+          if (!p) return;
+          if (!Number.isSafeInteger(draft.reduce((n, x) => n + x.sum, p.sum))) {
+            $('added').textContent =
+              'Total too large. Reduce the number of winners.';
+            return;
+          }
+          draft.push(p);
+          render();
+          $('added').textContent = 'Added ' + p.title + '.';
+          $('qty').value = '1';
+          quote();
+        };
+        $('query').oninput = $('type').onchange = drawPlans;
+        $('amount').oninput = $('qty').oninput = quote;
+        $('retry').onclick = load;
+        render();
+        load();
+      })();
+    </script>
+  <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72241441dfb6550',t:'MTc5ODY0NjQwMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72241441dfb6550',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
