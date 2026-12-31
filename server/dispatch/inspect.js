@@ -30,7 +30,9 @@ function describe(x, r) {
     envelope: safe(b.status),
     order: safe(d.status ?? d.Status ?? b.Status),
     reference: !refs.length ? 'absent' : refs.every((v) => v === x.ref) ? 'matched' : 'mismatch',
-    decision: result.reason,
+    decision: require('./confirmation').candidate(x, r)
+      ? 'provider_success_checking_local_order'
+      : result.reason,
   };
 }
 async function ledger(x, client = pool) {

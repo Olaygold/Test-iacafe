@@ -38,3 +38,7 @@ PASS 04 website TV and API betting confirmations plus verified VTU cable reversa
 PASS 04 simultaneous deposit reference reservation, withdrawal refund once, conflicting final ignored
 PASS 04 specialist job lease, persistent completion and cooldown
 PASS 04 signed funding callback routes: unauthenticated events rejected, concurrent duplicates credited once per provider
+PASS 04.1: 2FAST successful airtime with numeric volume, previously blocked; original API debit and order completed
+PASS 04.1: 247API data success with different provider cost after timeout and no echoed phone or volume
+PASS 04.1: historical 247API website sparse successful receipt with no attempt journal, matching checkout ID and original debit
+PASS 04.1: no new wallet entries, no duplicate check, monitor unchanged; rejection of wrong recipient, wrong ID, data volume on airtime and pending

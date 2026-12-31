@@ -1,4 +1,5 @@
 'use strict';
+const Confirmation = require('./confirmation');
 const States = require('./states');
 const R = require('./recovery');
 const decimal = require('./amount-sql');
@@ -60,13 +61,12 @@ async function settle(c, x, state, reason) {
   await c.query(`UPDATE ${I} SET state=$2,reason=$3,updated=now() WHERE ref=$1`, [j.ref, state, reason]);
   if (state !== j.state) await notice(c, j, state, reason);
 }
-async function resolveLegacy(c, x) {
+async function resolveLegacy(c, x, bound = false) {
   // Do not change past balances, issue vouchers, or convert a provider lookup into a replacement purchase.
   if (
     x.origin === 'api' &&
     ['airtime', 'data', 'betting', 'cable'].includes(x.kind) &&
-    x.amount > 0 &&
-    (x.network || ['cable', 'betting'].includes(x.kind))
+    (bound || (x.amount > 0 && (x.network || ['cable', 'betting'].includes(x.kind))))
   ) {
     const a = await one(
       c,
@@ -226,6 +226,31 @@ async function record(job, r, history, decision) {
       cfg.verify &&
       cfg.sources.includes(source) &&
       cfg.gateways.includes(x.provider);
+    // A fresh positive response may resolve a legacy pricing/volume hold.
+    // Do not clear blocked until the source and mirror actually commit.
+    const bound =
+      history &&
+      allowed &&
+      cfg.settle &&
+      ['verified_receipt', 'amount_mismatch', 'amount_missing', 'unexpected_volume'].includes(reason) &&
+      (await Confirmation.bound(c, x, r));
+    if (bound) {
+      state = 'delivered';
+      reason = 'verified_receipt';
+    }
+    // A previously parked success check cannot become new refund authority.
+    if (
+      history &&
+      (state === 'reversed' || reason?.startsWith('provider_failed_')) &&
+      (await one(
+        c,
+        `SELECT 1 FROM ${R.E} WHERE check_id=$1 AND event='receipt_recheck_041' AND reason='success_only_recheck'`,
+        [x.id],
+      ))
+    ) {
+      state = 'review';
+      reason = 'conflicting_history';
+    }
     let delay = null;
     // A history response can land just before the journal becomes eligible.
     // Delay rather than turning this small timing difference into permanent review.
@@ -271,11 +296,29 @@ async function record(job, r, history, decision) {
         if (delivered) await c.query(`UPDATE ${Q} SET blocked=true WHERE id=$1`, [x.id]);
       }
     }
-    if (x.blocked && ['delivered', 'reversed'].includes(state)) {
+    if (x.blocked && !bound && ['delivered', 'reversed'].includes(state)) {
       state = 'review';
       reason = 'conflicting_history';
     }
-    if (x.seen_success && state !== 'delivered') {
+    if (
+      x.seen_success &&
+      state !== 'delivered' &&
+      !(
+        state === 'pending' &&
+        history &&
+        ['web', 'api'].includes(x.origin) &&
+        [
+          'timeout',
+          'provider_processing',
+          'connection_reset',
+          'transport_error',
+          'no_response',
+          'http_502',
+          'http_503',
+          'http_504',
+        ].includes(reason)
+      )
+    ) {
       state = 'matched';
       reason = 'conflicting_history';
     }
@@ -350,7 +393,8 @@ async function record(job, r, history, decision) {
       x.origin === 'api' &&
       ['airtime', 'data'].includes(x.kind) &&
       state === 'delivered' &&
-      x.blocked
+      x.blocked &&
+      !bound
     ) {
       state = 'review';
       reason = 'conflicting_history';
@@ -359,7 +403,12 @@ async function record(job, r, history, decision) {
       state = 'matched';
       reason = 'verification_only';
     }
-    if (state === 'delivered' && x.origin !== 'batch') {
+    if (bound && state === 'delivered') {
+      state = await resolveLegacy(c, x, true);
+      if (state === 'delivered')
+        await c.query(`UPDATE ${Q} SET blocked=false,seen_success=true WHERE id=$1`, [x.id]);
+      else if (state === 'matched') reason = 'verify_delivery_details';
+    } else if (state === 'delivered' && x.origin !== 'batch') {
       const d = r.b?.data || {},
         recipient = d.beneficiary || d.phone || d.customer_id || r.b?.phone || r.b?.beneficiary;
       // Legacy records lack a uniformly server-issued reference. Require independent recipient evidence too.
@@ -567,6 +616,7 @@ async function scan() {
     LIMIT 100 FOR UPDATE OF q SKIP LOCKED), closed AS (UPDATE ${Q} q SET state='closed',reason='already_refunded_in_ledger',due=NULL FROM done WHERE done.id=q.id RETURNING q.id)
     INSERT INTO cafe_ops.engine_events_v3(check_id,event,reason,attempt) SELECT id,'closed','already_refunded_in_ledger',0 FROM closed`);
   // First find open rows, but never replace an existing source binding or reuse a client ID.
+  await Confirmation.revisit(pool, cfg);
   let healthy = true;
   const add = async (origin, sql) => {
     try {
@@ -650,6 +700,7 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
+  console.log('[IA Cafe] Receipt confirmation 04.1 active');
   let startup = 3600;
   function run(fn, delay, more = delay) {
     const loop = async () => {
