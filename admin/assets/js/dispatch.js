@@ -4,7 +4,7 @@
     dialog = $('box'),
     mode = document.querySelector('#dispatch [data-mode]').dataset.mode,
     hub = mode === 'hub',
-    keys = ['verify', 'settle', 'refunds', 'retail_refunds'],
+    keys = ['verify', 'settle', 'refunds', 'retail_refunds', 'terminal247'],
     date = (v) =>
       v
         ? new Date(v).toLocaleString('en-GB', {
@@ -129,12 +129,13 @@
       bulk: 'Bulk purchases',
       schedule: 'Scheduler',
     },
-    gates = { 'VTU 1': 'VTU.ng', 'VTU 2': '247API', 'VTU 3': '2FAST', '247 PIN': '247 recharge PINs' },
+    gates = { 'VTU 1': 'VTU.ng', 'VTU 2': '247API', 'VTU 3': '2FAST', '247 PIN': '247API · Recharge PINs' },
     flags = {
       verify: 'Check pending provider orders',
       settle: 'Complete orders with verified delivery',
       refunds: 'Refund verified bulk or scheduler reversals',
       retail_refunds: 'Refund verified website and API reversals',
+      terminal247: 'Also credit confirmed 247API terminal failures (two matched receipts, no server errors)',
     },
     statuses = {
       success: 'Successful',
@@ -229,7 +230,7 @@
     if (x.route_history?.length) body.append(sm('Attempt order: ' + x.route_history.join(' → ')));
     if (x.verification)
       body.append(
-        strong(`${clean(x.verification)} · ${clean(x.reason)} · ${x.tries} checks`),
+        strong(`${clean(x.verification)} · ${clean(x.reason)} · ${x.tries} this cycle`),
         sm(`Last: ${date(x.checked)} · Next: ${date(x.due)} WAT`),
       );
     if (x.issue || x.attention || (!x.check_id && ['processing', 'pending'].includes(x.state)))
@@ -267,7 +268,12 @@
           if (!v.success) throw Error();
           timeline.replaceChildren(
             ...v.attempts.map((t) => sm(`${date(t.started)} · ${t.provider} · ${clean(t.outcome)}`)),
-            sm(date(v.created) + ' · Tracking started'),
+            sm(
+              date(v.created) +
+                ' · Tracking started · ' +
+                (v.lifetime ?? v.events.length) +
+                ' recorded checks',
+            ),
             ...v.events
               .reverse()
               .map((t) =>
@@ -286,6 +292,43 @@
       body.append(loadEvents, timeline);
     }
     const cmds = box('d-line');
+    if (x.check_id && ['VTU 2', 'VTU 3', '247 PIN'].includes(x.gateway)) {
+      const note = box('d-stack');
+      const preview = btn('Inspect receipt', async () => {
+        preview.disabled = true;
+        note.replaceChildren(sm('Looking up the original reference…'));
+        try {
+          const r = await fetch('/api/admin/transaction-centre/inspect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-IA-Batch': '1' },
+            body: JSON.stringify({ id: x.check_id }),
+          });
+          const v = await r.json();
+          if (!v.success) throw Error(v.msg || 'Unavailable');
+          const t = v.receipt,
+            l = v.ledger;
+          note.replaceChildren(
+            strong('Preview only · no settlement'),
+            sm(
+              `HTTP ${t.http || '—'} · Reference ${t.reference} · Envelope ${t.envelope} · Order ${t.order}`,
+            ),
+            sm(clean(t.decision)),
+          );
+          if (l)
+            note.append(
+              sm(
+                `Linked API ledger: ${l.debits} debits · ${l.credits} credits · ${l.credits === 1 && l.debits === 1 && l.consistent ? 'Credit matches charged amount' : 'Verify wallet history before taking action'}`,
+              ),
+            );
+        } catch (e) {
+          note.replaceChildren(sm(e.message));
+        } finally {
+          preview.disabled = false;
+        }
+      });
+      cmds.append(preview);
+      body.append(note);
+    }
     if (['review', 'matched', 'pending', 'waiting'].includes(x.verification) && gates[x.gateway])
       cmds.append(btn('Check now', () => act({ action: 'check', id: x.check_id })));
     if (x.origin === 'batch' && ['review', 'matched', 'pending'].includes(x.verification)) {
@@ -422,20 +465,38 @@
           ['Late successes', m.late ?? 0, null, 'late'],
         ]);
         $('caption').textContent = statuses[$('status').value] || 'Transactions';
+        if (a.serviceLabels && !$('services').dataset.built) {
+          $('services').replaceChildren();
+          checkboxes('services', a.serviceLabels);
+          $('services').dataset.built = 'yes';
+        }
         $('providers').replaceChildren(
-          ...Object.entries(gates).map(([id, name]) => {
-            const h = a.health.find((x) => x.provider === id);
-            return box(
-              'd-item',
-              box(
-                'd-line',
-                strong(name),
-                pill(a.ready.includes(id) ? 'Key present' : 'No key', !a.ready.includes(id)),
-              ),
-              sm(
-                `${h?.open || 0} open · ${h?.review || 0} review · ${h?.missing || 0} not found · Last check ${date(h?.checked)}`,
-              ),
-            );
+          ...[
+            ['VTU.ng', 'VTU 1'],
+            ['247API', 'VTU 2', '247 PIN'],
+            ['2FAST', 'VTU 3'],
+          ].map(([name, ...ids]) => {
+            const group = box('d-item', strong(name));
+            for (const id of ids) {
+              const h = a.health.find((x) => x.provider === id),
+                k = a.credentials?.find((x) => x.id === id);
+              const configured = k ? k.configured : a.ready.includes(id);
+              const label = k?.shared
+                ? 'Shared 247API key'
+                : k?.note || (configured ? 'Configured' : 'Not configured');
+              group.append(
+                box(
+                  'd-line',
+                  sm(id === '247 PIN' ? 'Recharge PINs' : id === 'VTU 2' ? 'Airtime & data' : id),
+                  pill(label, !configured),
+                ),
+                sm(`${h?.open || 0} open · ${h?.review || 0} review · ${h?.missing || 0} not found`),
+                sm(
+                  `Last check ${date(h?.checked)} · ${clean(h?.last_reason)}${k?.source ? ' · ' + k.source : ''}`,
+                ),
+              );
+            }
+            return group;
           }),
         );
         $('failures').textContent = `${a.failedNotices} exhausted dispatch notices.`;

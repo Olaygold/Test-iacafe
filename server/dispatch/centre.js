@@ -18,8 +18,8 @@ CASE WHEN raw_state IN ('success','successful','delivered','completed','approved
  FROM raw r LEFT JOIN ${Q} q ON q.origin=r.origin AND q.source_id=r.sid
  WHERE ($2='' OR source=$2) AND ($3='' OR strpos(lower(concat_ws(' ',r.ref,r.uid,r.kind,r.phone,r.provider,r.series,q.ref)),lower($3))>0)),
  tagged AS (SELECT *,coalesce(late_success IS NOT NULL OR blocked OR issue IS NOT NULL OR state='review' OR verification IN ('matched','review') OR (state IN ('pending','processing') AND created<now()-interval '30 minutes'),false) AS attention,coalesce(verification='delivered' AND reason='verified_receipt' AND state='success',false) recovered FROM mapped),
- filtered AS (SELECT * FROM tagged WHERE $4='' OR state=$4 OR ($4='queue' AND verification IN ('waiting','pending','checking','sending')) OR ($4='missing' AND misses>0) OR ($4='late' AND late_success IS NOT NULL) OR ($4='timeouts' AND transport IS NOT NULL) OR ($4='automatic' AND verification='refunded' AND reason='provider_reversal') OR ($4='attention' AND attention) OR ($4='recovered' AND recovered) OR ($4='private' AND issue IS NOT NULL))
- SELECT (SELECT json_build_object('late',count(*) FILTER(WHERE late_success IS NOT NULL),'missing',count(*) FILTER(WHERE misses>0),'timeouts',count(*) FILTER(WHERE transport IS NOT NULL),'queue',count(*) FILTER(WHERE verification IN ('waiting','pending','checking','sending')),'automatic',count(*) FILTER(WHERE verification='refunded' AND reason='provider_reversal'),'credits',coalesce(sum(refund_value) FILTER(WHERE verification='refunded' AND reason='provider_reversal'),0),'total',count(*),'success',count(*) FILTER(WHERE state='success'),'failed',count(*) FILTER(WHERE state='failed'),'pending',count(*) FILTER(WHERE state='pending'),'processing',count(*) FILTER(WHERE state='processing'),'refunded',count(*) FILTER(WHERE state='refunded'),'attention',count(*) FILTER(WHERE attention),'recovered',count(*) FILTER(WHERE recovered),'money',coalesce(sum(amount) FILTER(WHERE recovered),0),'returned',coalesce(sum(amount) FILTER(WHERE state='refunded'),0)) FROM tagged) metrics,
+ filtered AS (SELECT * FROM tagged WHERE $4='' OR state=$4 OR ($4='queue' AND verification IN ('waiting','pending','checking','sending')) OR ($4='missing' AND misses>0) OR ($4='late' AND late_success IS NOT NULL) OR ($4='timeouts' AND transport IS NOT NULL) OR ($4='automatic' AND verification='refunded' AND reason IN ('provider_reversal','verified_terminal_failure')) OR ($4='attention' AND attention) OR ($4='recovered' AND recovered) OR ($4='private' AND issue IS NOT NULL))
+ SELECT (SELECT json_build_object('late',count(*) FILTER(WHERE late_success IS NOT NULL),'missing',count(*) FILTER(WHERE misses>0),'timeouts',count(*) FILTER(WHERE transport IS NOT NULL),'queue',count(*) FILTER(WHERE verification IN ('waiting','pending','checking','sending')),'automatic',count(*) FILTER(WHERE verification='refunded' AND reason IN ('provider_reversal','verified_terminal_failure')),'credits',coalesce(sum(refund_value) FILTER(WHERE verification='refunded' AND reason IN ('provider_reversal','verified_terminal_failure')),0),'total',count(*),'success',count(*) FILTER(WHERE state='success'),'failed',count(*) FILTER(WHERE state='failed'),'pending',count(*) FILTER(WHERE state='pending'),'processing',count(*) FILTER(WHERE state='processing'),'refunded',count(*) FILTER(WHERE state='refunded'),'attention',count(*) FILTER(WHERE attention),'recovered',count(*) FILTER(WHERE recovered),'money',coalesce(sum(amount) FILTER(WHERE recovered),0),'returned',coalesce(sum(amount) FILTER(WHERE state='refunded'),0)) FROM tagged) metrics,
  (SELECT json_agg(x) FROM (SELECT origin,sid,source,uid,ref,kind,provider,raw_state,amount,created,right(phone,4) suffix,issue,series,channel,misses,missing_since,transport,watch_due,late_success,refund_value,blocked,check_id,upstream,verification,reason,tries,checked,due,route_history,seen_success,gateway,state,attention,recovered FROM filtered ORDER BY created DESC,origin,sid LIMIT 41 OFFSET $5) x) items`;
 module.exports = (admin, overview) => {
   admin.get(
@@ -42,7 +42,12 @@ module.exports = (admin, overview) => {
           [x.origin, x.ref],
         )
       ).rows;
-      return { events, attempts, created: x.created };
+      const count = await one(
+        pool,
+        `SELECT count(*)::int n FROM cafe_ops.engine_events_v3 WHERE check_id=$1 AND attempt>0`,
+        [req.params.id],
+      );
+      return { events, attempts, created: x.created, lifetime: count.n };
     }),
   );
   admin.post(
@@ -120,7 +125,7 @@ module.exports = (admin, overview) => {
       ]);
       const health = (
         await pool.query(
-          `SELECT provider,count(*) FILTER(WHERE state IN ('review','matched'))::int review,count(*) FILTER(WHERE state IN ('waiting','checking','pending','sending'))::int open,count(*) FILTER(WHERE misses>0)::int missing,count(*) FILTER(WHERE late_success IS NOT NULL)::int late,max(checked) checked FROM ${Q} GROUP BY provider ORDER BY provider`,
+          `SELECT provider,count(*) FILTER(WHERE state IN ('review','matched'))::int review,count(*) FILTER(WHERE state IN ('waiting','checking','pending','sending'))::int open,count(*) FILTER(WHERE misses>0)::int missing,count(*) FILTER(WHERE late_success IS NOT NULL)::int late,max(checked) checked,(array_agg(reason ORDER BY checked DESC NULLS LAST,id DESC) FILTER (WHERE checked IS NOT NULL))[1] AS last_reason FROM ${Q} GROUP BY provider ORDER BY provider`,
         )
       ).rows;
       const logbook = (
@@ -128,9 +133,11 @@ module.exports = (admin, overview) => {
       ).rows;
       const notices = await one(pool, `SELECT count(*)::int n FROM ${N} WHERE due IS NOT NULL AND tries>=8`);
       return {
-        config: cfg,
+        config: { ...cfg, terminal247: cfg.engine_services.includes('policy:247-terminal') },
         metrics: data.metrics,
         health,
+        serviceLabels: require('./services').labels,
+        credentials: require('./gateways').summary(),
         logbook,
         failedNotices: notices.n,
         rows: (data.items || []).slice(0, 40),

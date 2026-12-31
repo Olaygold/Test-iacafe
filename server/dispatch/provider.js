@@ -12,30 +12,19 @@ function phone(v) {
     .replace(/^\+?234/, '0');
   return /^0[789]\d{9}$/.test(s) ? s : '';
 }
-function key(p) {
-  const e = process.env;
-  return String(
-    p === '247 PIN'
-      ? e.API247_KEY || e.A247_API_KEY || e.API_247_KEY || e.API247_TOKEN || ''
-      : p === 'VTU 2'
-        ? e.A247_API_KEY || e.API_247_API_KEY || ''
-        : p === 'VTU 3'
-          ? e.TWOFAST_API_KEY || e.AMAKSUB_API_KEY || ''
-          : p === 'VTU 4'
-            ? e.RBS_API_KEY || ''
-            : '',
-  ).trim();
-}
+const key = (p) => require('./gateways').credential(p).value || '';
 const ready = (p) => !!key(p) && ['VTU 2', 'VTU 3', 'VTU 4', '247 PIN'].includes(p);
 async function call(p, ref, payload) {
   const fast = p === 'VTU 3';
+  if (!ready(p)) return { http: 0, transport: 'credentials_unavailable' };
   if (
-    !ready(p) ||
     !['VTU 2', 'VTU 3', '247 PIN'].includes(p) ||
-    !/^[-A-Za-z0-9_.:]{1,120}$/.test(ref) ||
+    typeof ref !== 'string' ||
+    (!/^[-A-Za-z0-9_.:]{1,120}$/.test(ref) &&
+      !(p === 'VTU 2' && !payload && /^AIRTIME[|][a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(ref))) ||
     ['..', '.'].includes(ref)
   )
-    return { http: 0 };
+    return { http: 0, transport: 'unsupported_reference' };
   const url =
     (fast ? 'https://2fast.com.ng/api/' : 'https://247api.com.ng/api/') +
     (payload ? payload.path : fast ? 'transaction-history' : 'transaction/' + encodeURIComponent(ref));
@@ -116,6 +105,41 @@ function classify(j, r, history = true) {
     d.request_id,
   ].filter((v) => v != null);
   if (refs.some((v) => String(v) !== j.ref)) return review('reference_mismatch');
+  // 247 history: a matching receipt can have a failed envelope. This is
+  // evidence about a provider order, NOT authority to credit a user wallet.
+  if (history && ['VTU 2', '247 PIN'].includes(j.provider)) {
+    const msg = clean([b.message, b.msg, b.response, b.api_response, d.message, d.response].join(' '));
+    if (/authorization token|invalid (?:token|api key)|unauthori[sz]ed/.test(msg))
+      return review('check_credentials');
+    if (!j.ref || b['request-id'] !== j.ref) return wait('provider_request_id_missing');
+    if (['fail', 'failed'].includes(clean(b.status)) && clean(b.Status) === 'failed') {
+      if (
+        b.token ||
+        d.token ||
+        b.success === true ||
+        d.success === true ||
+        [d.status, d.Status].some((v) => v != null && !['fail', 'failed'].includes(clean(v))) ||
+        /success|deliver|completed|gifted|approved/.test(msg)
+      )
+        return review('conflicting_history');
+      if (/pending|processing|queued|duplicate|timeout|timed out/.test(msg))
+        return wait('provider_uncertain');
+      if (/server error/.test(msg)) return review('provider_failed_server_error_verify_refund');
+      return review('provider_failed_verify_refund');
+    }
+    if (['refunded', 'refund', 'reversed'].includes(clean(b.status)))
+      return review('provider_reports_reversal_verify_credit');
+    if (clean(b.status) !== 'success') return wait('unrecognised_provider_status');
+  }
+  if (history && fast) {
+    if (!d.reference) return wait('history_reference_missing');
+    if (d.reference !== j.ref) return review('reference_mismatch');
+    if (['fail', 'failed', 'error'].includes(clean(b.status))) return review('history_lookup_failed');
+    if (clean(b.status) !== 'success') return wait('unrecognised_provider_status');
+    if (['failed', 'fail', 'declined', 'rejected'].includes(clean(d.status)))
+      return review('provider_failed_verify_refund');
+    if (['pending', 'processing', 'queued'].includes(clean(d.status))) return wait('provider_processing');
+  }
   if (history && (clean(b.status) !== 'success' || (fast ? d.reference : b['request-id']) !== j.ref))
     return wait('no_matching_receipt');
   if (!refs.length) return wait('reference_missing');
@@ -157,13 +181,21 @@ function classify(j, r, history = true) {
       return review('amount_mismatch');
     if (history && !amounts.length) return review('amount_missing');
   }
+  if (
+    history &&
+    fast &&
+    [b.amount, d.amount].some((v) => v != null && (!Number.isFinite(Number(v)) || Number(v) <= 0))
+  )
+    return review('amount_mismatch');
   if (history && fast && !d.status) return wait('no_status');
   const st = clean(
     fast
       ? (d.status ?? (!history ? b.status : ''))
       : (b.Status ?? d.Status ?? d.status ?? (!history ? b.status : '')),
   );
-  const text = clean([b.message, d.message, b.api_response, b.response, d.response].join(' '));
+  const text = clean(
+    [b.message, b.msg, d.message, b.api_response, b.response, d.response, d.api_response].join(' '),
+  );
   const flags = [b.Status, d.Status, d.status].filter((x) => x != null).map(clean);
   const bad =
     /pending|queue|processing|timeout|duplicate|not found|in progress|requery|uncertain|await/.test(text) ||

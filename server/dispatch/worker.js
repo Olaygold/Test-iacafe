@@ -183,6 +183,29 @@ async function record(job, r, history, decision) {
       cfg.sources.includes(source) &&
       cfg.gateways.includes(x.provider);
     let delay = null;
+    // Registered extensions can observe and escalate, never settle via a generic receipt.
+    if (history && !['airtime', 'data', 'cable', 'epin', 'epins'].includes(x.kind) && state !== 'pending') {
+      state = 'review';
+      reason = 'service_adapter_required';
+    }
+    if (
+      history &&
+      x.origin === 'api' &&
+      ['data', 'airtime'].includes(x.kind) &&
+      ['delivered', 'reversed', 'review'].includes(state)
+    ) {
+      const match = await require('./inspect').ledger(x, c);
+      if (match?.credits) {
+        const delivered = state === 'delivered';
+        state = 'review';
+        reason = delivered
+          ? 'conflicting_history'
+          : match.credits === 1 && match.debits === 1 && match.consistent
+            ? 'credit_already_recorded'
+            : 'credit_needs_reconciliation';
+        if (delivered) await c.query(`UPDATE ${Q} SET blocked=true WHERE id=$1`, [x.id]);
+      }
+    }
     if (x.blocked && ['delivered', 'reversed'].includes(state)) {
       state = 'review';
       reason = 'conflicting_history';
@@ -190,6 +213,37 @@ async function record(job, r, history, decision) {
     if (x.seen_success && state !== 'delivered') {
       state = 'matched';
       reason = 'conflicting_history';
+    }
+    if (
+      state === 'reversed' &&
+      x.provider === 'VTU 3' &&
+      (!r.b?.data?.amount || !r.b?.data?.network || !r.b?.data?.beneficiary || !r.b?.data?.reference)
+    ) {
+      state = 'review';
+      reason = 'incomplete_reversal';
+    }
+    if (
+      history &&
+      reason === 'provider_failed_verify_refund' &&
+      state === 'review' &&
+      allowed &&
+      cfg.retail_refunds &&
+      cfg.settle &&
+      cfg.engine_services.includes('policy:247-terminal') &&
+      R.terminalFailure(x, r)
+    ) {
+      const last = await one(
+        c,
+        `SELECT reason,created<=now()-interval '5 minutes' AS mature FROM cafe_ops.engine_events_v3 WHERE check_id=$1 ORDER BY id DESC LIMIT 1`,
+        [x.id],
+      );
+      if (last?.reason !== 'confirm_terminal_failure' || !last.mature) {
+        state = 'pending';
+        reason = 'confirm_terminal_failure';
+      } else if (await R.refund(c, x, r, true)) {
+        state = 'refunded';
+        reason = 'verified_terminal_failure';
+      }
     }
     if (state === 'reversed') {
       if (
@@ -215,6 +269,16 @@ async function record(job, r, history, decision) {
         state = 'review';
         reason = 'reversal_needs_review';
       }
+    }
+    if (
+      history &&
+      x.origin === 'api' &&
+      ['airtime', 'data'].includes(x.kind) &&
+      state === 'delivered' &&
+      x.blocked
+    ) {
+      state = 'review';
+      reason = 'conflicting_history';
     }
     if (state === 'delivered' && history && (!cfg.settle || !allowed)) {
       state = 'matched';
@@ -262,6 +326,8 @@ async function record(job, r, history, decision) {
         x.uid,
       ]);
       if (
+        reason !== 'conflicting_history' &&
+        reason !== 'credit_needs_reconciliation' &&
         current &&
         [
           'success',
@@ -279,7 +345,12 @@ async function record(job, r, history, decision) {
       }
     }
     if (state === 'pending') {
-      delay = history ? await R.retry(c, x, cfg, reason) : cfg.delays[0];
+      delay =
+        reason === 'confirm_terminal_failure'
+          ? 305
+          : history
+            ? await R.retry(c, x, cfg, reason)
+            : cfg.delays[0];
       if (!delay || x.provider === 'VTU 4') {
         state = 'review';
         reason =
@@ -391,6 +462,15 @@ async function scan() {
     `UPDATE ${C} SET scan_at=now() WHERE singleton AND verify AND (scan_at IS NULL OR scan_at<now()-interval '60 seconds') RETURNING *`,
   );
   if (!cfg) return;
+  // Close stale pending/review rows only when BOTH the API order and the linked
+  // wallet movement already show a full refund. Do not touch delivered conflicts.
+  await pool.query(`WITH done AS (
+    SELECT q.id FROM ${Q} q JOIN public.api_transactions a ON a.id::text=q.source_id AND a.uid=q.uid AND a.category=q.kind AND a.meta_data->>'provider_request_id'=q.ref
+    WHERE q.origin='api' AND q.kind IN ('airtime','data') AND a.status='refunded-api' AND q.state IN ('waiting','pending','review') AND q.lease IS NULL AND NOT q.seen_success AND NOT q.blocked AND q.late_success IS NULL AND a.amount_charged>0
+    AND EXISTS (SELECT 1 FROM public.transactions t WHERE t.uid=a.uid AND t.type=a.category||'_api_debit' AND t.request_id=a.request_id AND t.amount=a.amount_charged AND t.balance_before::numeric-t.balance_after::numeric=a.amount_charged)
+    AND (SELECT count(*)=1 AND bool_and(coalesce(t.status IN ('refunded-api','success','completed-api') AND t.amount=a.amount_charged AND t.balance_after::numeric-t.balance_before::numeric=t.amount,false)) FROM public.transactions t WHERE t.uid=a.uid AND t.type=a.category||'_api_credit' AND (t.request_id=a.request_id OR t.request_id='ia3_return_'||q.id::text))
+    LIMIT 100 FOR UPDATE OF q SKIP LOCKED), closed AS (UPDATE ${Q} q SET state='closed',reason='already_refunded_in_ledger',due=NULL FROM done WHERE done.id=q.id RETURNING q.id)
+    INSERT INTO cafe_ops.engine_events_v3(check_id,event,reason,attempt) SELECT id,'closed','already_refunded_in_ledger',0 FROM closed`);
   let healthy = true;
   const add = async (origin, sql) => {
     try {

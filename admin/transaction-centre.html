@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/dispatch.css?v=2" />
     <script src="/js/atlas.js"></script>
     <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/dispatch.js?v=3"></script>
+    <script defer src="/admin/assets/js/dispatch.js?v=032"></script>
   </head>
   <body>
     <div id="adminMenu"></div>
@@ -77,7 +77,7 @@
             <h2>Verification &amp; recovery</h2>
             <p>
               Start with verification only. Confirm provider receipts before allowing completion. Website and
-              API refunds require a new, single-attempt airtime or Budget Data order and a verified reversal.
+              API refunds require a new, single-attempt airtime or Budget Data order and a verified reversal or separately enabled terminal-failure rule. A missing reference or server error is not sufficient.
             </p>
             <form id="rules">
               <div id="flags"></div>
@@ -112,7 +112,7 @@
               <h2>Provider activity · all time</h2>
               <div id="providers"></div>
               <small
-                >Credentials do not guarantee connectivity. Unconfirmed payments must not be resent.</small
+                >Configured means detected, not authenticated. Open an order and select Inspect receipt to check history without settling. Unconfirmed payments must not be resent.</small
               >
             </section>
             <section>

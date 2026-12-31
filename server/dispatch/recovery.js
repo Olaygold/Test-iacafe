@@ -6,6 +6,9 @@ const A = 'cafe_ops.engine_attempts_v3',
 function history(x, r) {
   const { http, b } = r,
     d = b?.data || {};
+  if ([401, 403].includes(http)) return { state: 'review', reason: 'check_credentials' };
+  if (['credentials_unavailable', 'unsupported_reference'].includes(r.transport))
+    return { state: 'review', reason: r.transport };
   if (http === 404 || ([200, 400, 422].includes(http) && missing(b))) {
     const conflicting =
       [d.status, d.Status, b?.Status].some((v) =>
@@ -13,7 +16,7 @@ function history(x, r) {
       ) ||
       b?.token ||
       d.token ||
-      [d.reference, d.request_id, b?.['request-id'], b?.reference, b?.request_id].some(
+      [d.reference, d.request_id, b?.['request-id'], b?.reference, b?.request_id, d['request-id']].some(
         (v) => v != null && v !== x.ref,
       );
     return conflicting
@@ -97,7 +100,73 @@ const cents = (v) => {
   return m ? Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0')) : NaN;
 };
 // Only one journalled invocation, one verified reversal, one unchanged matching debit.
-async function refund(c, x, r) {
+function terminalFailure(x, r) {
+  const b = r?.b;
+  if (
+    x.provider !== 'VTU 2' ||
+    !['api', 'web'].includes(x.origin) ||
+    !['data', 'airtime'].includes(x.kind) ||
+    !b ||
+    r.http !== 200 ||
+    !x.ref ||
+    b['request-id'] !== x.ref ||
+    b.status !== 'fail' ||
+    b.Status !== 'failed' ||
+    b.error ||
+    b.code != null ||
+    b.success === true ||
+    b.data != null ||
+    b.token ||
+    b.pin ||
+    b.units ||
+    b.partial ||
+    b.pending ||
+    b.delivered ||
+    (b.volume && x.kind !== 'data')
+  )
+    return false;
+  if (
+    b.response !== 'TRANSACTION FAILED' ||
+    b.api_response !== 'TRANSACTION FAILED' ||
+    [b.message, b.msg, b.detail].some((t) => t != null && t !== 'TRANSACTION FAILED')
+  )
+    return false;
+  if (
+    Object.keys(b).some(
+      (k) =>
+        ![
+          'status',
+          'Status',
+          'request-id',
+          'amount',
+          'phone',
+          'network',
+          'volume',
+          'response',
+          'api_response',
+          'message',
+          'msg',
+          'new_balance',
+          'old_balance',
+          'token',
+        ].includes(k),
+    )
+  )
+    return false;
+  return (
+    !x.seen_success &&
+    !x.blocked &&
+    cents(x.amount) > 0 &&
+    cents(b.amount) === cents(x.amount) &&
+    !!P.phone(x.phone) &&
+    P.phone(b.phone) === P.phone(x.phone) &&
+    P.nets.includes(x.network) &&
+    !!x.network &&
+    String(b.network).toLowerCase() === x.network &&
+    history(x, r).reason === 'provider_failed_verify_refund'
+  );
+}
+async function refund(c, x, r, terminal = false) {
   if (
     !['web', 'api'].includes(x.origin) ||
     !['airtime', 'data'].includes(x.kind) ||
@@ -113,7 +182,7 @@ async function refund(c, x, r) {
     b = r.b,
     d = b?.data || {};
   if (
-    history(x, r).state !== 'reversed' ||
+    (terminal ? !terminalFailure(x, r) : history(x, r).state !== 'reversed') ||
     r.http !== 200 ||
     b.token ||
     d.token ||
@@ -123,7 +192,8 @@ async function refund(c, x, r) {
     d.units ||
     b.partial ||
     d.partial ||
-    !['refunded', 'reversed'].includes(String(d.status || b.Status || d.Status || '').toLowerCase()) ||
+    (!terminal &&
+      !['refunded', 'reversed'].includes(String(d.status || b.Status || d.Status || '').toLowerCase())) ||
     !String(d.network || b.network || '') ||
     [b.amount, d.amount].filter((v) => v != null).some((v) => cents(v) !== cents(x.amount)) ||
     [b.network, d.network].some((v) => v != null && String(v).toLowerCase() !== x.network.toLowerCase()) ||
@@ -236,16 +306,17 @@ async function refund(c, x, r) {
   );
   if (!u) throw Error('wallet unavailable');
   const status = api ? 'refunded-api' : 'refunded';
-  await c.query(
-    `UPDATE public.transactions SET status=$1,message='Verified supplier reversal',updated_at=now() WHERE id=$2`,
-    [status, t.id],
-  );
+  await c.query(`UPDATE public.transactions SET status=$1,message=$3,updated_at=now() WHERE id=$2`, [
+    status,
+    t.id,
+    terminal ? 'Verified supplier failure' : 'Verified supplier reversal',
+  ]);
   if (api)
     await c.query(
       `UPDATE public.api_transactions SET status='refunded-api',meta_data=meta_data||$1::jsonb,updated_at=now() WHERE id=$2`,
       [
         {
-          refund_reason: 'verified_provider_reversal',
+          refund_reason: terminal ? 'verified_terminal_failure' : 'verified_provider_reversal',
           refunded_amount: value,
           resolved_via: 'engine',
           resolved_at: new Date().toISOString(),
@@ -263,7 +334,7 @@ async function refund(c, x, r) {
       value,
       u.prior,
       u.balance,
-      'Provider reversal • debit ' + t.id,
+      (terminal ? 'Provider failure • debit ' : 'Provider reversal • debit ') + t.id,
     ],
   );
   await c.query(`UPDATE ${Q} SET refund_value=$2 WHERE id=$1`, [x.id, value]);
@@ -276,4 +347,4 @@ async function refund(c, x, r) {
   ]);
   return true;
 }
-module.exports = { history, lookup, event, retry, refund, A, E };
+module.exports = { terminalFailure, history, lookup, event, retry, refund, A, E };

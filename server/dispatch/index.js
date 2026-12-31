@@ -137,6 +137,7 @@ admin.use((req, res, next) => {
   }
   next();
 });
+require('./inspect').install(admin, limiter(12));
 require('./centre')(admin, overview);
 admin.post(
   '/',
@@ -168,14 +169,14 @@ admin.post(
           b.verify || (!cfg.enabled && !cfg.scheduler),
           'Pause Bulk and Scheduler separately before turning off verification.',
         );
-        const services = b.services ?? cfg.engine_services,
+        const services = b.services ?? cfg.engine_services.filter((k) => k !== 'policy:247-terminal'),
           retail = b.retail_refunds ?? false,
           minutes = b.missing_minutes ?? cfg.missing_minutes,
           checks = b.missing_checks ?? cfg.missing_checks;
         need(
           Array.isArray(services) &&
             (!b.verify || services.length) &&
-            services.every((k) => ['airtime', 'data', 'epin', 'epins', 'cable', 'exampin'].includes(k)),
+            services.every((k) => require('./services').registered(k)),
           'Select supported services.',
         );
         need(
@@ -191,6 +192,8 @@ admin.post(
             checks <= 15,
           'Use 3–15 checks and 5–1440 minutes.',
         );
+        const terminal = b.terminal247 === true;
+        need(!terminal || retail, 'Terminal failure credits require verified retail refunds.');
         const sources = b.sources ?? cfg.sources,
           gateways = b.gateways ?? cfg.gateways;
         need(
@@ -215,7 +218,19 @@ admin.post(
         );
         await c.query(
           `UPDATE ${C} SET engine_services=$8,retail_refunds=$9,missing_minutes=$10,missing_checks=$11,pace=$6,delays=$7,sources=$1,verify=$2,settle=$3,refunds=$4,gateways=$5,revision=revision+1`,
-          [sources, b.verify, b.settle, b.refunds, gateways, pace, delays, services, retail, minutes, checks],
+          [
+            sources,
+            b.verify,
+            b.settle,
+            b.refunds,
+            gateways,
+            pace,
+            delays,
+            terminal ? [...services, 'policy:247-terminal'] : services,
+            retail,
+            minutes,
+            checks,
+          ],
         );
         await log(
           c,
@@ -231,6 +246,7 @@ admin.post(
             refunds: b.refunds,
             services,
             retail,
+            terminal,
             minutes,
             checks,
           }),
