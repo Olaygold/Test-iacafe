@@ -13,8 +13,8 @@ const pool = new Pool({
     require: true,
     rejectUnauthorized: false, // Ignore self-signed certs safely here only
   },
-  max: 8,
-  idleTimeoutMillis: 30000,
+  max: 4, // per Node process; leave headroom for rolling deployments
+  idleTimeoutMillis: 15000,
   connectionTimeoutMillis: 20000,
   statement_timeout: 30000,
   application_name: 'iacafe-backend',

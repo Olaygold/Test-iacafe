@@ -17,7 +17,7 @@ const { getProvider, mapNetwork, isProviderConfigured } = require('../API/utils/
 // Updates referred user's transaction count toward the 10-transaction target
 // If they hit 10 transactions + ₦1000 total spend → referral qualifies
 // Referrer gets ₦120 credited automatically after 3 days
-const { recordReferralTransaction } = require('../server');
+// The application registers the referral hook after loading routes.
 
 types.setTypeParser(1700, (v) => (v === null ? null : parseFloat(v)));
 
@@ -375,7 +375,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
         // even if referral recording fails for any reason
         // amount = the plan price (what was deducted from wallet)
         try {
-          await recordReferralTransaction(uid, amount);
+          await req.app.locals.recordReferralTransaction(uid, amount);
         } catch (refErr) {
           console.error(
             '[Referral] Data purchase recordReferralTransaction error (non-fatal):',

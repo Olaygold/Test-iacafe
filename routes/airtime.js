@@ -9,7 +9,7 @@ const { pool } = require('../db');
 // This updates the referred user's transaction count
 // and checks if they have hit 10 transactions + ₦1000 spend
 // If yes → referral is marked as qualified → referrer gets ₦120 after 3 days
-const { recordReferralTransaction } = require('../server');
+// The application registers the referral hook after loading routes.
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 function auth(req, res, next) {
@@ -578,7 +578,7 @@ router.post('/', auth, async (req, res) => {
       // Wrapped in try/catch so referral errors never affect the purchase
       if (finalStatus === 'success') {
         try {
-          await recordReferralTransaction(uid, amount_charged);
+          await req.app.locals.recordReferralTransaction(uid, amount_charged);
         } catch (refErr) {
           console.error('[Referral] recordReferralTransaction error (non-fatal):', refErr.message);
         }
@@ -663,7 +663,7 @@ router.post('/', auth, async (req, res) => {
     if (finalStatus==='pending')return res.status(202).json({code:'pending',message:'Delivery not confirmed. Check history.',data:{request_id,status:'pending'}});
     if (apiResult.code === 'success') {
       try {
-        await recordReferralTransaction(uid, amount_charged);
+        await req.app.locals.recordReferralTransaction(uid, amount_charged);
       } catch (refErr) {
         console.error('[Referral] recordReferralTransaction error (non-fatal):', refErr.message);
       }

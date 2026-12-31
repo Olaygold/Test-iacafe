@@ -1,4 +1,5 @@
 'use strict';
+const decimal = require('./amount-sql');
 const { P, pool, tx, one, need, C, S, I, Q, L, N, conf, joined, take, notice, log } = require('./core'),
   crypto = require('node:crypto');
 
@@ -294,7 +295,7 @@ async function scan() {
         `INSERT INTO ${Q}(origin,source_id,uid,ref,provider,kind,phone,network,amount,product,due) SELECT '${origin}',a.*,now() FROM (${sql}) a WHERE a.ref IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ${Q} q WHERE q.origin='${origin}' AND q.source_id=a.sid) LIMIT 200 ON CONFLICT DO NOTHING`,
       );
     } catch (e) {
-      console.warn('[Dispatch] scan', origin, e.code);
+      console.warn('[Dispatch] scan', origin, require('../sql-diagnostic')(e));
     }
   };
   await add(
@@ -303,7 +304,7 @@ async function scan() {
   );
   await add(
     'api',
-    `SELECT id::text sid,uid::text,meta_data->>'provider_request_id' ref,CASE WHEN meta_data->>'provider'='247api' THEN 'VTU 2' ELSE meta_data->>'provider' END,category,customer_id,lower(meta_data->>'network'),CASE WHEN category='airtime' THEN amount ELSE NULLIF(meta_data->>'dispatch_cost','')::numeric END,meta_data->>'plan_name' FROM api_transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND status='processing-api' AND meta_data->>'provider' IN ('VTU 2','VTU 3','247api') AND category IN ('airtime','data','epins','epin') AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%'`,
+    `SELECT id::text sid,uid::text,meta_data->>'provider_request_id' ref,CASE WHEN meta_data->>'provider'='247api' THEN 'VTU 2' ELSE meta_data->>'provider' END,category,customer_id,lower(meta_data->>'network'),CASE WHEN category='airtime' THEN ${decimal('amount')} ELSE ${decimal("meta_data->>'dispatch_cost'")} END,meta_data->>'plan_name' FROM api_transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND status='processing-api' AND meta_data->>'provider' IN ('VTU 2','VTU 3','247api') AND category IN ('airtime','data','epins','epin') AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%'`,
   );
   await add(
     'gift',
@@ -351,7 +352,7 @@ async function deliver() {
     } catch (e) {
       await c.query('ROLLBACK TO SAVEPOINT notice');
       await c.query(`UPDATE ${N} SET tries=tries+1,due=now()+interval '60 seconds' WHERE id=$1`, [n.id]);
-      console.warn('[Dispatch] notice', e.code);
+      console.warn('[Dispatch] notice', require('../sql-diagnostic')(e));
     }
     return true;
   });
@@ -360,24 +361,25 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
+  let startup=3600;
   function run(fn, delay, more = delay) {
     const loop = async () => {
       let wait = delay;
       try {
         if (await fn()) wait = more;
       } catch (e) {
-        console.warn('[Dispatch]', fn.name, e.code || 'check configuration');
+        console.warn('[Dispatch]', fn.name, require('../sql-diagnostic')(e));
         wait = 15000;
       }
       setTimeout(loop, wait).unref();
     };
-    setTimeout(loop, 1200).unref();
+    setTimeout(loop, startup).unref(); startup+=850;
   }
-  run(async () => {
+  run(async function heartbeat() {
     await pool.query(`UPDATE ${C} SET heartbeat=now()`);
     await scan();
   }, 30000);
-  run(async () => {
+  run(async function reviewFlags() {
     const picked = await one(
       pool,
       `UPDATE ${C} SET flagged_at=now() WHERE singleton AND verify AND (flagged_at IS NULL OR flagged_at<now()-interval '5 minutes') RETURNING singleton`,
