@@ -105,8 +105,10 @@
         )
           timer = setTimeout(refresh, polls < 6 ? 4000 : 12000);
         const messages = {
-          'Amount mismatch':
-            'The receipt amount differs from the prize. Your slot is held. Check your airtime balance and contact the host. Do not claim again.',
+          'Delivery not verified':
+            'This earlier claim has no confirmed result saved. If you received the airtime, do not claim again.',
+          'Check airtime received':
+            'The provider reported a different airtime value. Check your balance and contact the host. Do not submit again.',
           'Provider returned HTTP 404':
             'The provider returned a lookup error. Your slot is held. Do not claim again.',
           'Slot locked': 'Your slot is locked. Preparing your airtime.',
@@ -132,7 +134,7 @@
           Requested: 'Request sent. The host has not approved it yet.',
           Processing:
             'The provider is processing your prize. Do not request it again.',
-          Delivered: 'Your prize was confirmed. Enjoy!',
+          Delivered: 'Delivered successfully',
           Declined: 'The host declined this request.',
           'Not selected': 'This giveaway ended without approval.',
           'Failed / review': 'Delivery is not confirmed. Contact your host.',
@@ -142,7 +144,9 @@
           r.title +
             ' · ' +
             r.phone +
-            '. Reopen this link in this browser while your session is active to check your status.',
+            (r.status === 'Delivered'
+              ? ' · Enjoy your prize!'
+              : '. Reopen this link in this browser while your session is active to check your status.'),
         );
         $('promoTitle').textContent =
           r.status === 'Delivered'

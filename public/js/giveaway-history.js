@@ -329,7 +329,7 @@
     show(v);
   };
   let refreshTimer;
-  async function show(code, poll = 0) {
+  async function show(code, poll = 0, snapshot = null) {
     clearTimeout(refreshTimer);
     const scroll = window.scrollY;
     if (!/^[0-9a-f]{32}$/.test(code)) {
@@ -339,11 +339,11 @@
     pane('manage', 'mine');
     const stamp = serial,
       box = $('manage');
-    box.textContent = 'Loading giveaway…';
+    if (!snapshot) box.textContent = 'Loading giveaway…';
     const url = location.origin + '/giveaways?code=' + code;
     history.replaceState(null, '', url);
     try {
-      const g = await api('view/' + code);
+      const g = snapshot || (await api('view/' + code));
       if (stamp !== serial) return;
       pane('manage', g.owner ? 'mine' : 'join');
       box.replaceChildren();
@@ -570,7 +570,8 @@
             'No final provider result',
             'Unreadable provider reply',
             'Receipt mismatch',
-            'Amount mismatch',
+            'Delivery not verified',
+            'Check airtime received',
             'Provider returned HTTP 404',
             'Delivery paused',
             'Conflicting provider reply',
@@ -615,6 +616,48 @@
             ),
           );
         entries.append(item);
+      }
+      // Refresh automatic host results without submitting another purchase.
+      if (
+        g.owner &&
+        g.automatic &&
+        poll < 40 &&
+        ((open && g.groups.some((x) => x.left > 0)) ||
+          g.requests.some((x) =>
+            [
+              'Slot locked',
+              'Retry scheduled',
+              'Sending airtime',
+              'Checking delivery',
+              'Processing',
+            ].includes(x.status),
+          ))
+      ) {
+        const token = serial;
+        const canUpdate = () =>
+          token === serial &&
+          !document.hidden &&
+          !document.querySelector('dialog[open]') &&
+          !box.contains(document.activeElement);
+        let ticks = poll;
+        const update = async () => {
+          if (token !== serial || ++ticks > 40) return;
+          if (canUpdate()) {
+            try {
+              const next = await api('view/' + code);
+              if (
+                canUpdate() &&
+                next.owner &&
+                JSON.stringify(next) !== JSON.stringify(g)
+              )
+                return show(code, ticks, next);
+            } catch {
+              /* Keep the last confirmed receipt visible. */
+            }
+          }
+          if (token === serial) refreshTimer = setTimeout(update, 9000);
+        };
+        refreshTimer = setTimeout(update, 5000);
       }
       if (
         !g.owner &&

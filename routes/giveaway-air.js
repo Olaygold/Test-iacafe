@@ -108,7 +108,16 @@ function facts(b) {
   return {
     signals: status,
     amountKobo: [b?.amount, d.amount].filter((v) => v != null).map(kobo),
-    faceKobo: [b?.volume, d.volume, b?.face_value, d.face_value]
+    faceKobo: [
+      b?.volume,
+      d.volume,
+      b?.face_value,
+      d.face_value,
+      b?.faceValue,
+      d.faceValue,
+      b?.airtime_value,
+      d.airtime_value,
+    ]
       .filter((v) => v != null)
       .map(kobo),
   };
@@ -176,46 +185,17 @@ function classify(job, http, b, history = false, mapped) {
     )
   )
     return waiting('different_network');
-  const meta = facts(b),
-    face = job.face_value * 100;
-  if (vtu2 && meta.faceKobo.some((x) => x !== face))
-    return waiting('different_amount');
-  if (meta.amountKobo.some((x) => x !== face)) {
-    // A distinct cost can only be accepted if the receipt separately confirms
-    // the denomination, order, beneficiary, network, and the actual price paid.
-    const costs = [
-      b.amount_charged,
-      d.amount_charged,
-      b.charged_amount,
-      d.charged_amount,
-    ]
-      .filter((x) => x != null)
-      .map(kobo);
-    // When the response provides separate wallet totals, their exact change
-    // can identify a cost only alongside an explicit matching face value.
-    for (const obj of [b, d]) {
-      const before = kobo(obj.old_wallet),
-        after = kobo(obj.new_wallet);
-      if (before != null && after != null) costs.push(before - after);
-    }
-    const cost = meta.amountKobo[0];
-    const matchedCost =
-      vtu2 &&
-      meta.faceKobo.length > 0 &&
-      costs.length > 0 &&
-      cost > 0 &&
-      cost < face &&
-      costs.every((x) => x === cost) &&
-      meta.amountKobo.every((x) => x === cost) &&
-      phones.length &&
-      networks.length &&
-      [b['request-id'], b.request_id, d['request-id'], d.request_id].includes(
-        job.request_id,
-      ) &&
-      mapped === 'success' &&
-      http === 200;
-    if (!matchedCost) return waiting('different_amount');
-  }
+  // On a direct vend the amount field may represent the provider debit.
+  // It is recorded for accounting only. The purchase route determines the
+  // outcome; only an explicit airtime denomination can contradict the prize.
+  // Historical lookups still require an exact match below.
+  if (
+    !history &&
+    facts(b).faceKobo.some(
+      (value) => value !== null && value !== job.face_value * 100,
+    )
+  )
+    return waiting('different_face_value');
   if (
     /duplicate|already|pending|processing|timeout|unknown|revers/.test(
       lower(b.code),
@@ -242,6 +222,7 @@ function classify(job, http, b, history = false, mapped) {
       d.reference !== job.request_id ||
       !d.beneficiary ||
       Number(d.amount) !== job.face_value ||
+      facts(b).faceKobo.some((value) => value !== job.face_value * 100) ||
       lower(d.network) !== job.network ||
       !['airtime', 'vtu', 'share & sell', 'awoof'].includes(lower(d.type))
     )

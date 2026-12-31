@@ -410,7 +410,7 @@ module.exports = function ({
         'SELECT id,code,phone,state,participant_uid,evidence,updated_at FROM cafe_ops.entries LIMIT 0',
     };
     const report = {
-      version: '08',
+      version: '09',
       airtimeRoutes: airtimeQueue.channels(),
       airtimeRoutes50: airtimeQueue.channels(50),
       tables: {},
