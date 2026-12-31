@@ -16,7 +16,7 @@ const positive = (v) => ['successful', 'success', 'completed', 'delivered', 'app
 function eligible(x) {
   return (
     (x.provider === 'VTU 2' && x.kind === 'data' && ['web', 'api'].includes(x.origin)) ||
-    (x.provider === 'VTU 3' && x.kind === 'airtime' && x.origin === 'api')
+    (x.provider === 'VTU 3' && x.kind === 'airtime' && ['api', 'web'].includes(x.origin))
   );
 }
 function candidate(x, r) {
@@ -91,17 +91,6 @@ function candidate(x, r) {
 const k = (v) => (v == null || String(v).trim() === '' ? NaN : Math.round(Number(v) * 100));
 const debit = (row, value) =>
   value > 0 && Number.isSafeInteger(value) && k(row.balance_before) - k(row.balance_after) === value;
-function generated(uid, id) {
-  const prefix =
-    String(uid)
-      .replace(/[^a-z0-9]/gi, '')
-      .slice(0, 12) || 'u';
-  const slug = String(id)
-    .replace(/[^a-z0-9]/gi, '')
-    .slice(0, 28 - prefix.length);
-  const tag = require('node:crypto').createHash('sha1').update(`${uid}:${id}`).digest('hex').slice(0, 10);
-  return `${prefix}-${slug}-${tag}`.toLowerCase();
-}
 const hard = [
   'reference_mismatch',
   'beneficiary_mismatch',
@@ -116,8 +105,26 @@ const hard = [
   'provider_reversal',
   'verified_terminal_failure',
 ];
+function fastPrice(x, r, attempts, paid) {
+  const face = k(x.amount),
+    price = k(r.b.data.amount ?? r.b.amount),
+    a = attempts[0];
+  if (!(face > 0 && price > 0 && paid > 0 && paid <= face && price <= face)) return false;
+  if (price === face || price === paid) return true;
+  // 2FAST can report wholesale cost, not the face value or developer debit.
+  // Require the independently persisted face, network and exactly one attempt.
+  return (
+    price * 100 >= face * 80 &&
+    attempts.length === 1 &&
+    k(a.cost) === face &&
+    str(a.network) === str(x.network) &&
+    ['pending', 'timeout', 'success', 'connection_reset'].includes(a.outcome)
+  );
+}
 async function bound(c, x, r) {
   if (!candidate(x, r)) return false;
+  // Transient only: expose the failed check, not the receipt, in the timeline.
+  x.bindingIssue = 'verify_prior_history';
   if (x.late_success || x.refund_value != null) return false;
   const events = (await c.query(`SELECT DISTINCT reason FROM ${R.E} WHERE check_id=$1`, [x.id])).rows;
   if (events.some((e) => hard.includes(e.reason))) return false;
@@ -126,6 +133,7 @@ async function bound(c, x, r) {
   if ((await one(c, `SELECT count(*)::int n FROM ${Q} WHERE ref=$1`, [x.ref])).n !== 1) return false;
   if (await one(c, `SELECT 1 FROM cafe_ops.engine_returns_v3 WHERE ref=$1 OR check_id=$2`, [x.ref, x.id]))
     return false;
+  x.bindingIssue = 'verify_airtime_purchase_log';
   const attempts = (await c.query(`SELECT * FROM ${R.A} WHERE ref=$1 LIMIT 2`, [x.ref])).rows;
   if (
     attempts.length > 1 ||
@@ -133,12 +141,19 @@ async function bound(c, x, r) {
       (a) =>
         a.origin !== x.origin ||
         a.kind !== x.kind ||
-        canonical(a.provider) !== x.provider ||
+        (canonical(a.provider) !== x.provider &&
+          !(
+            x.origin === 'web' &&
+            x.kind === 'airtime' &&
+            x.provider === 'VTU 3' &&
+            a.provider === 'Contract airtime'
+          )) ||
         !a.finished ||
         a.outcome === 'declined',
     )
   )
     return false;
+  x.bindingIssue = 'verify_airtime_order_metadata';
   const orders = (
     await c.query(
       `SELECT * FROM api_transactions WHERE meta_data->>'provider_request_id'=$1 LIMIT 2 FOR UPDATE`,
@@ -166,17 +181,18 @@ async function bound(c, x, r) {
       m.fallback_chain_tried?.length > 1
     )
       return false;
+    x.bindingIssue = 'verify_airtime_generated_reference';
     ref = a.request_id;
     paid = k(a.amount_charged);
-    if (!ref || generated(a.uid, ref) !== x.ref || k(a.initial_balance) - k(a.final_balance) !== paid)
-      return false;
-    if (
-      x.kind === 'airtime' &&
-      (![k(a.amount), paid].includes(k(r.b.data.amount ?? r.b.amount)) || k(a.amount) !== k(x.amount))
-    )
+    if (!ref || R.issuedRef(a.uid, ref) !== x.ref) return false;
+    x.bindingIssue = 'verify_airtime_original_charge';
+    if (k(a.initial_balance) - k(a.final_balance) !== paid) return false;
+    x.bindingIssue = 'verify_airtime_face_and_provider_price';
+    if (x.kind === 'airtime' && (k(a.amount) !== k(x.amount) || !fastPrice(x, r, attempts, paid)))
       return false;
     if (x.kind === 'data' && x.product && m.plan_name && x.product !== m.plan_name) return false;
   } else if (orders.length) return false;
+  x.bindingIssue = 'verify_airtime_wallet_record';
   const ledger = (
     await c.query(`SELECT * FROM transactions WHERE uid=$1 AND request_id IN ($2,$3) FOR UPDATE`, [
       x.uid,
@@ -195,6 +211,22 @@ async function bound(c, x, r) {
     t.extra?.partial_refund
   )
     return false;
+  if (x.origin === 'web' && x.kind === 'airtime' && x.provider === 'VTU 3') {
+    x.bindingIssue = 'verify_website_airtime_reference_or_charge';
+    const value = k(t.amount_charged);
+    return (
+      String(t.id) === String(x.source_id) &&
+      t.type === 'airtime' &&
+      t.provider === x.provider &&
+      P.phone(t.phone) === P.phone(x.phone) &&
+      str(t.service_id) === str(x.network) &&
+      k(t.amount) === k(x.amount) &&
+      debit(t, value) &&
+      fastPrice(x, r, attempts, value) &&
+      !(t.extra?.tried_providers?.length > 1) &&
+      [t.reference, t.extra?.provider_request_id, t.extra?.providerRequestId].every((v) => !v || v === x.ref)
+    );
+  }
   if (x.origin === 'api') return t.type === x.kind + '_api_debit' && k(t.amount) === paid && debit(t, paid);
   if (
     String(t.id) !== String(x.source_id) ||
@@ -215,13 +247,24 @@ async function bound(c, x, r) {
 }
 async function revisit(pool, cfg) {
   if (!cfg.settle || !cfg.verify) return;
+  // Revisit 04.1 holds once. Never reset success, credit or conflict flags.
+  await pool.query(
+    `WITH picked AS (
+    SELECT q.id FROM ${Q} q JOIN public.api_transactions a ON a.id::text=q.source_id AND a.uid=q.uid AND a.category=q.kind AND a.meta_data->>'provider_request_id'=q.ref
+    WHERE q.origin='api' AND q.origin=ANY($1::text[]) AND q.provider=ANY($2::text[]) AND q.kind=ANY($3::text[]) AND ${isOpen('a.status')} AND q.state IN ('pending','review') AND q.lease IS NULL AND q.refund_value IS NULL AND q.late_success IS NULL AND NOT q.seen_success
+    AND ((q.provider='VTU 3' AND q.kind='airtime' AND q.reason IN ('unexpected_volume','amount_mismatch')) OR (q.provider='VTU 2' AND q.kind='data' AND q.amount IS NULL AND NOT q.blocked AND q.reason IN ('provider_failed_verify_refund','provider_failed_server_error_verify_refund','check_credentials','provider_uncertain','checks_exhausted')))
+    AND NOT EXISTS(SELECT 1 FROM ${R.E} e WHERE e.check_id=q.id AND (e.event='history_recheck_042' OR e.reason=ANY($4::text[]))) ORDER BY q.id LIMIT 100 FOR UPDATE OF q SKIP LOCKED),
+    moved AS (UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picked WHERE q.id=picked.id RETURNING q.id)
+    INSERT INTO ${R.E}(check_id,event,reason,attempt) SELECT id,'history_recheck_042','fresh_history_requested',0 FROM moved`,
+    [cfg.sources, cfg.gateways, cfg.engine_services, hard],
+  );
   await pool.query(
     `WITH picked AS (
  SELECT q.id,q.state AS prior_state FROM ${Q} q WHERE q.origin=ANY($1::text[]) AND q.provider=ANY($2::text[]) AND q.kind=ANY($3::text[])
  AND ((q.origin IN ('web','api') AND q.kind='data' AND q.provider='VTU 2') OR (q.origin='api' AND q.kind='airtime' AND q.provider='VTU 3'))
  AND q.state IN ('matched','review','pending') AND (q.reason IN ('unexpected_volume','amount_mismatch','verify_delivery_details','verified_receipt','verification_only','unrecognised_provider_status') OR (q.reason='checks_exhausted' AND EXISTS(SELECT 1 FROM ${R.E} prior WHERE prior.check_id=q.id AND prior.reason='unrecognised_provider_status')))
  AND q.lease IS NULL AND q.late_success IS NULL AND q.refund_value IS NULL
- AND NOT EXISTS(SELECT 1 FROM ${R.E} e WHERE e.check_id=q.id AND (e.event='receipt_recheck_041' OR e.reason=ANY($4::text[])))
+ AND NOT EXISTS(SELECT 1 FROM ${R.E} e WHERE e.check_id=q.id AND (e.event IN ('receipt_recheck_041','history_recheck_042') OR e.reason=ANY($4::text[])))
  AND ((q.origin='web' AND EXISTS(SELECT 1 FROM transactions t WHERE t.id::text=q.source_id AND t.uid=q.uid AND t.request_id=q.ref AND ${isOpen('t.status')})) OR (q.origin='api' AND EXISTS(SELECT 1 FROM api_transactions a WHERE a.id::text=q.source_id AND a.uid=q.uid AND a.meta_data->>'provider_request_id'=q.ref AND ${isOpen('a.status')})))
  ORDER BY q.id LIMIT 100 FOR UPDATE OF q SKIP LOCKED),
  moved AS (UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picked WHERE q.id=picked.id RETURNING q.id,picked.prior_state)

@@ -143,7 +143,7 @@ async function resolveLegacy(c, x, bound = false) {
   if (
     x.origin === 'web' &&
     x.kind === 'airtime' &&
-    ['VTU 1', 'VTU 2'].includes(x.provider) &&
+    (['VTU 1', 'VTU 2'].includes(x.provider) || (bound && x.provider === 'VTU 3')) &&
     x.phone &&
     x.amount > 0 &&
     x.network
@@ -251,6 +251,20 @@ async function record(job, r, history, decision) {
       state = 'review';
       reason = 'conflicting_history';
     }
+    if (
+      history &&
+      allowed &&
+      cfg.settle &&
+      x.provider === 'VTU 3' &&
+      x.kind === 'airtime' &&
+      ['web', 'api'].includes(x.origin) &&
+      !bound &&
+      (state !== 'delivered' || x.origin === 'web' || x.blocked) &&
+      Confirmation.candidate(x, r)
+    ) {
+      state = 'review';
+      reason = x.bindingIssue || 'verify_airtime_order_link';
+    }
     let delay = null;
     // A history response can land just before the journal becomes eligible.
     // Delay rather than turning this small timing difference into permanent review.
@@ -329,6 +343,15 @@ async function record(job, r, history, decision) {
     ) {
       state = 'review';
       reason = 'incomplete_reversal';
+    }
+    if (
+      history &&
+      allowed &&
+      state === 'review' &&
+      ['provider_failed_verify_refund', 'provider_failed_server_error_verify_refund'].includes(reason)
+    ) {
+      const result = await R.historicalFailure(c, x, r, cfg);
+      if (result) ({ state, reason } = result);
     }
     if (
       history &&
@@ -630,7 +653,7 @@ async function scan() {
   };
   await add(
     'web',
-    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) ELSE (SELECT a.network FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,CASE WHEN type='airtime' THEN amount ELSE (SELECT a.cost FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,product FROM public.transactions t WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND ${States.isOpen('status')} AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2')) OR (type='epin' AND provider='vmVtu 2'))`,
+    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) ELSE (SELECT a.network FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,CASE WHEN type='airtime' THEN amount ELSE (SELECT a.cost FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,product FROM public.transactions t WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND ${States.isOpen('status')} AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2','VTU 3')) OR (type='epin' AND provider='vmVtu 2'))`,
   );
   await add(
     'web',
@@ -700,7 +723,7 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
-  console.log('[IA Cafe] Receipt confirmation 04.1 active');
+  console.log('[IA Cafe] Receipt confirmation 04.2 active');
   let startup = 3600;
   function run(fn, delay, more = delay) {
     const loop = async () => {

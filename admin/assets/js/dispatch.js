@@ -239,8 +239,12 @@
     if (x.reason === 'wait_for_checkout') return 'Awaiting checkout confirmation. A follow-up is scheduled.';
     if (x.reason === 'provider_processing') return 'Pending — the provider is still processing this order.';
     if (x.reason === 'reference_not_found') return 'The provider has not found this reference yet.';
+    if (x.reason === 'legacy_order_needs_reconciliation') return 'Older order: the original order, purchase history or wallet debit could not be verified. No credit issued.';
+    if (x.reason === 'debit_amount_not_verified') return 'The recorded charge and wallet deduction disagree. No credit issued.';
+    if (x.reason === 'provider_uncertain') return 'The provider response is inconclusive. Waiting for a clear final result.';
+    if (x.reason === 'check_credentials') return 'The provider rejected the history lookup. Check the credentials for this account.';
     if (x.reason === 'confirm_terminal_failure')
-      return 'Failure reported. Waiting for the final refund check.';
+      return 'Failure reported. A second check is scheduled at least five minutes after the first.';
     if (x.reason === 'verification_only')
       return 'Delivery confirmed. Monitor mode has not changed the order.';
     if (x.reason === 'provider_failed_server_error_verify_refund')
@@ -476,7 +480,7 @@
       if (hub) {
         const good = a.release === '04';
         $('version').textContent = good
-          ? 'Settlement 04 · Connected'
+          ? 'Settlement 04.2 · Connected'
           : 'Version mismatch · Deploy the complete update before enabling settlement.';
         $('control').disabled = !good;
         if (!good) throw Error('This server is not running Settlement 04.');
@@ -541,14 +545,14 @@
       if (hub) {
         const m = a.metrics;
 
-        if (!c.verify) $('version').textContent = 'Settlement 04 · Connected · History checks paused';
+        if (!c.verify) $('version').textContent = 'Settlement 04.2 · Connected · History checks paused';
         if (
           !live ||
           (c.verify && (!c.engine_scan_ok || Date.now() - Date.parse(c.engine_scan_ok) > 120000))
         ) {
           $('version').textContent = !live
-            ? 'Settlement 04 · Worker heartbeat missing'
-            : 'Settlement 04 · No recent full scan';
+            ? 'Settlement 04.2 · Worker heartbeat missing'
+            : 'Settlement 04.2 · No recent full scan';
         }
         if (c.verify) $('beat').textContent += ' · Last full scan: ' + date(c.engine_scan_ok) + ' WAT';
         metrics([

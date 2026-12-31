@@ -132,6 +132,14 @@ async function event(c, x, state, reason, r) {
   ]);
 }
 async function retry(c, x, cfg, reason) {
+  if (
+    reason === 'provider_uncertain' &&
+    x.provider === 'VTU 2' &&
+    x.origin === 'api' &&
+    x.kind === 'data' &&
+    Date.now() - new Date(x.created).getTime() < 7 * 86400000
+  )
+    return Math.max(300, cfg.delays[x.tries] || 3600);
   if (reason === 'provider_processing' && Date.now() - new Date(x.created).getTime() < 7 * 86400000)
     return cfg.delays[x.tries] || 3600;
   if (reason !== 'reference_not_found') return cfg.delays[x.tries] || null;
@@ -169,7 +177,7 @@ function pairedFailure(b) {
   const text = 'SERVER ERROR. This provider system returned a server error.';
   return b?.response === text && b?.api_response === text;
 }
-function terminalFailure(x, r, bound = false) {
+function terminalFailure(x, r, bound = false, historical = false) {
   if (x.provider === 'VTU 3') {
     const b = r?.b,
       d = b?.data;
@@ -290,8 +298,7 @@ function terminalFailure(x, r, bound = false) {
   return (
     !x.seen_success &&
     !x.blocked &&
-    cents(x.amount) > 0 &&
-    cents(b.amount) === cents(x.amount) &&
+    (historical ? cents(b.amount) > 0 : cents(x.amount) > 0 && cents(b.amount) === cents(x.amount)) &&
     !!P.phone(x.phone) &&
     ((bound && b.phone == null) || P.phone(b.phone) === P.phone(x.phone)) &&
     P.nets.includes(x.network) &&
@@ -461,6 +468,11 @@ async function refund(c, x, r, terminal = false, automatic = false) {
         (x.kind === 'data' && t.product !== x.product)))
   )
     return false;
+  return postReturn(c, x, t, order, ref, terminal);
+}
+// All recovery paths share this one locked wallet posting and unique return record.
+async function postReturn(c, x, t, order, ref, terminal) {
+  const api = x.origin === 'api';
   const paid = cents(api ? order.amount_charged : x.kind === 'data' ? t.amount : t.amount_charged);
   if (
     !(paid > 0) ||
@@ -525,4 +537,196 @@ async function refund(c, x, r, terminal = false, automatic = false) {
   ]);
   return true;
 }
-module.exports = { terminalFailure, history, lookup, event, retry, refund, A, E };
+// Legacy data orders predate the purchase journal. Do not invent a supplier cost or
+// infer failure from a missing record. Two independent authenticated lookups must
+// agree on the exact order, terminal message and supplier price, five minutes apart.
+async function historicalFailure(c, x, r, cfg) {
+  if (
+    !cfg.verify ||
+    !cfg.settle ||
+    !cfg.retail_refunds ||
+    !cfg.sources.includes('api') ||
+    !cfg.gateways.includes('VTU 2') ||
+    !['data', 'policy:direct', 'policy:247-terminal'].every((k) => cfg.engine_services.includes(k)) ||
+    x.origin !== 'api' ||
+    x.provider !== 'VTU 2' ||
+    x.kind !== 'data' ||
+    x.amount != null ||
+    x.blocked ||
+    x.seen_success ||
+    x.late_success ||
+    x.refund_value != null ||
+    !terminalFailure(x, r, true, true)
+  )
+    return null;
+  const hold = { state: 'review', reason: 'legacy_order_needs_reconciliation' };
+  if (await one(c, `SELECT 1 FROM ${A} WHERE ref=$1`, [x.ref])) return hold;
+  if ((await one(c, `SELECT count(*)::int n FROM ${Q} WHERE ref=$1`, [x.ref])).n !== 1) return hold;
+  const events = (
+    await c.query(
+      `SELECT event,reason,http,created<=now()-interval '5 minutes' AS mature,created>now()-interval '24 hours' AS recent FROM ${E} WHERE check_id=$1 ORDER BY id DESC`,
+      [x.id],
+    )
+  ).rows;
+  if (
+    events.some(
+      (e) =>
+        ['matched', 'delivered', 'refunded', 'closed'].includes(e.event) ||
+        [
+          'verified_receipt',
+          'success_only_recheck',
+          'conflicting_history',
+          'verify_delivery_details',
+          'reference_mismatch',
+          'beneficiary_mismatch',
+          'network_mismatch',
+          'type_mismatch',
+          'volume_mismatch',
+          'amount_mismatch',
+          'credit_needs_reconciliation',
+          'credit_already_recorded',
+          'verified_terminal_failure',
+          'provider_reversal',
+          'late_success',
+        ].includes(e.reason),
+    )
+  )
+    return hold;
+  const rows = (
+    await c.query(
+      `SELECT *,created_at<now()-interval '24 hours' AS old FROM public.api_transactions WHERE meta_data->>'provider_request_id'=$1 LIMIT 2 FOR UPDATE`,
+      [x.ref],
+    )
+  ).rows;
+  const a = rows[0],
+    m = a?.meta_data || {},
+    ref = a?.request_id;
+  if (
+    rows.length !== 1 ||
+    !a.old ||
+    !ref ||
+    a.uid !== x.uid ||
+    String(a.id) !== x.source_id ||
+    a.category !== 'data' ||
+    !require('./states').open(a.status) ||
+    issuedRef(a.uid, ref) !== x.ref ||
+    require('./gateways').canonical(m.provider) !== x.provider ||
+    (m.dispatch_cost != null && m.dispatch_cost !== '') ||
+    P.phone(a.customer_id) !== P.phone(x.phone) ||
+    P.phone(m.phone) !== P.phone(x.phone) ||
+    String(m.network).toLowerCase() !== x.network ||
+    !m.data_plan ||
+    !m.plan_name ||
+    m.plan_name !== x.product ||
+    m.partial_refund ||
+    m.refunded_amount ||
+    m.refund_reason ||
+    m.partial_refund_amount ||
+    m.refund_amount ||
+    m.refunded ||
+    m.fallback_chain_tried?.length > 1 ||
+    m.tried_providers?.length > 1 ||
+    m.resolved_at ||
+    /success|delivered|completed|refunded|revers/i.test(
+      [
+        m.engine_provider_status,
+        m.provider_response?.Status,
+        m.provider_response?.status,
+        m.provider_response?.data?.status,
+      ].join(' '),
+    )
+  )
+    return hold;
+  if (r.b.volume != null) {
+    const size = (v) =>
+      String(v)
+        .toLowerCase()
+        .replace(/\s/g, '')
+        .match(/\d+(?:\.\d+)?[gm]b/)?.[0];
+    if (!size(x.product) || size(x.product) !== size(r.b.volume)) return hold;
+  }
+  if (
+    await one(
+      c,
+      `SELECT 1 FROM public.transactions WHERE request_id=$1 OR (uid=$2 AND (request_id=$3 OR (transaction_ref IN ($1,$4) AND (type LIKE '%credit%' OR type='engine_return' OR balance_after::numeric>balance_before::numeric)))) LIMIT 1`,
+      [x.ref, x.uid, 'ia3_return_' + x.id, ref],
+    )
+  )
+    return hold;
+  if (await one(c, `SELECT 1 FROM cafe_ops.engine_returns_v3 WHERE ref=$1 OR check_id=$2`, [x.ref, x.id]))
+    return hold;
+  const ledger = (
+      await c.query(`SELECT * FROM public.transactions WHERE uid=$1 AND request_id=$2 FOR UPDATE`, [
+        x.uid,
+        ref,
+      ])
+    ).rows,
+    t = ledger[0];
+  if (
+    ledger.length !== 1 ||
+    t.type !== 'data_api_debit' ||
+    !require('./states').open(t.status) ||
+    t.token ||
+    t.extra?.refunded ||
+    t.extra?.partial_refund ||
+    t.extra?.auto_verify?.refunded ||
+    (t.extra?.provider_request_id && t.extra.provider_request_id !== x.ref)
+  )
+    return hold;
+  const value = cents(t.balance_before) - cents(t.balance_after);
+  if (
+    !(value > 0) ||
+    value !== cents(t.amount) ||
+    value !== cents(a.amount_charged) ||
+    value !== cents(a.initial_balance) - cents(a.final_balance)
+  )
+    return { state: 'review', reason: 'debit_amount_not_verified' };
+  // Only a digest is stored, never a provider response or wallet balance.
+  const tag =
+    'legacy_proof_' +
+    require('crypto')
+      .createHash('sha256')
+      .update(
+        JSON.stringify([
+          x.ref,
+          a.id,
+          t.id,
+          value,
+          cents(r.b.amount),
+          r.b.response,
+          x.phone,
+          x.product,
+          x.network,
+          m.data_plan,
+        ]),
+      )
+      .digest('hex')
+      .slice(0, 24);
+  const proof = events.find((e) => e.reason !== 'confirm_terminal_failure'),
+    prev = events[events.indexOf(proof) - 1];
+  if (
+    prev?.reason === 'confirm_terminal_failure' &&
+    prev.http === 200 &&
+    proof?.event === 'failure_observation' &&
+    proof.recent
+  ) {
+    if (proof.reason !== tag) return { state: 'review', reason: 'conflicting_history' };
+    if (proof.mature && prev.mature)
+      return (await postReturn(c, x, t, a, ref, true))
+        ? { state: 'refunded', reason: 'verified_terminal_failure' }
+        : hold;
+  } else await event(c, x, 'failure_observation', tag, r);
+  return { state: 'pending', reason: 'confirm_terminal_failure' };
+}
+module.exports = {
+  historicalFailure,
+  issuedRef,
+  terminalFailure,
+  history,
+  lookup,
+  event,
+  retry,
+  refund,
+  A,
+  E,
+};

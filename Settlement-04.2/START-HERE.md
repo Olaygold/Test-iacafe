@@ -1,0 +1,17 @@
+# IA Café — 04.2 patch for 04.1
+
+**Five changed application files. No SQL, credentials, dependency changes or new purchase requests.** This is not a standalone app. It needs the installed 04.1 release and existing 03 tables. No older ZIP needs to be applied again.
+
+1. Save the current release and take a database backup. Automatic mode can issue real credits as soon as checks pass. Reconcile any off-ledger/manual refunds first. If you have already repaid anyone outside the app, keep settlement off until those records are reconciled. Test in staging with simulated providers first.
+2. Merge at the project root, beside package.json. Replace server.js, server/dispatch/worker.js, server/dispatch/recovery.js, server/dispatch/confirmation.js and admin/assets/js/dispatch.js. Preserve all other files. Deploy the same commit to all workers and web processes. Stop the older workers; do not run both versions.
+3. Open /healthz/settlement on the deployed domain: expect **IA Cafe • Settlement 04.2**. Open Transaction Centre → Activity. Confirm a current heartbeat and full scan. Existing settings remain in place. If Automatic was already on, do not toggle it or repeatedly press Check now.
+4. In Automatic mode, eligible parked orders get a fresh check at the provider's normal rate. Look for **history recheck 042**. A historical refund needs two new matching failure checks at least five minutes apart, plus queue time. Verify the final status and the one matching wallet credit. Inspect remains read-only.
+
+## What changed
+- API 2FAST airtime: one matching original purchase log, network, beneficiary, reference and independently verified debit can establish a successful delivery even if the receipt has numeric volume and a different discounted supplier amount. A supplier price outside the guarded range, inconsistent identity or prior credit still holds. A failed local check now names the stage in the order timeline.
+- Website VTU 3 airtime enters the existing 30-day scan after two minutes. This uses the configured 2FAST history lookup, not another sale. A separate contract without a corresponding 2FAST receipt is not proof of delivery or failure. Keep the original account binding. This patch does not authorize refunds from a missing contract receipt.
+- Legacy 247API data: Automatic mode can now process API orders over 24 hours old with neither a journal entry nor a recorded purchase cost. It requires the generated order ID, matching original metadata, exactly one open debit, no linked credit, matching before/after movement and two fresh matching final failure receipts within a day. Accepted evidence is the existing strict 247API failed-order pair with matching transaction-failed text or the recognized paired server-error message. A generic server error alone is insufficient. Prior completed orders, authentication errors, ambiguous messages, timeouts and missing references do not qualify. The amount returned is the verified deduction, never the supplier price. Both old and new paths share the same transactional credit and unique return record.
+- Pending uncertain responses are rate limited. A repeated credential error needs the correct original provider account. Never share keys in screenshots or support messages.
+
+## Recovery
+Switch to Monitor, stop workers, restore your previous code, then reconcile the actual ledger before enabling settlement again. Do not restore stale wallet balances or manually repeat credits. Local test results in this folder used synthetic orders and provider responses, not live wallets.

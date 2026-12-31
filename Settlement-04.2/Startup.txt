@@ -1,0 +1,1 @@
+PASS server registration through all app routes
