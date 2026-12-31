@@ -10,15 +10,23 @@ const fail = (msg, status = 400) => {
 const need = (x, msg, status) => {
   if (!x) fail(msg, status);
 };
-const tidy = (v, n = 100, optional = false) => {
-  need(['string', 'number'].includes(typeof v) || (optional && v == null), 'Expected text');
+const tidy = (v, n = 100, optional = false, label = 'Value') => {
+  need(v == null || ['number', 'string'].includes(typeof v), `${label}: expected text.`);
   const s = String(v ?? '').trim();
-  need(
-    (s || optional) && s.length <= n && !/[\x00-\x1f\x7f]/.test(s),
-    'Check text fields (maximum ' + n + ' characters).',
-  );
+  need(optional || s, `${label} is required.`);
+  need(s.length <= n, `${label}: ${s.length} characters entered. Use at most ${n}.`);
+  need(!/[\x00-\x1f\x7f]/.test(s), `${label}: remove line breaks and control characters.`);
   return s;
 };
+function checked(label, fn) {
+  try {
+    return fn();
+  } catch (e) {
+    if (e.safe) fail(`${label}: ${e.message}`, e.safe);
+    throw e;
+  }
+}
+const labels = { user_price: 'User', api_user_price: 'API', vtu_owner_price: 'VTU owner' };
 const key = (p) => [p.provider, p.network_id, String(p.data_plan).trim()].join('|');
 const sha = (v) => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
 function minor(v) {
@@ -48,7 +56,7 @@ function method(spec, p) {
   return { price: amount(k / 100), spec: { mode: m, value: v / 100 } };
 }
 function code(p, id) {
-  const s = tidy(id, 60);
+  const s = tidy(id, 60, false, 'Vend code');
   need(
     p === 'VTU 3' ? /^[a-zA-Z0-9._-]+$/.test(s) : /^[1-9]\d{0,14}$/.test(s),
     'Invalid provider plan ID. 247API and RBS require a positive numeric code.',
@@ -69,12 +77,15 @@ function identity(p) {
 }
 function attributes(p) {
   return {
-    name: tidy(p.name, 140),
-    data_type: tidy(p.data_type, 48),
-    volume: tidy(p.volume, 40),
-    validity: tidy(p.validity, 48),
-    telecom_price: p.telecom_price == null || p.telecom_price === '' ? null : amount(p.telecom_price),
-    provider_price: amount(p.provider_price),
+    name: tidy(p.name, 300, false, 'Plan name'),
+    data_type: tidy(p.data_type, 120, false, 'Category / type'),
+    volume: tidy(p.volume, 200, true, 'Bundle size'),
+    validity: tidy(p.validity, 120, false, 'Validity'),
+    telecom_price:
+      p.telecom_price == null || p.telecom_price === '' || /^0+(\.0+)?$/.test(String(p.telecom_price))
+        ? null
+        : checked('Telecom list', () => amount(p.telecom_price)),
+    provider_price: checked('Provider cost', () => amount(p.provider_price)),
   };
 }
 const baseMethods = (p) =>
@@ -82,7 +93,7 @@ const baseMethods = (p) =>
 function priced(p, methods) {
   const specs = {};
   for (const t of tiers) {
-    const r = method(methods[t], p);
+    const r = checked(labels[t], () => method(methods[t], p));
     p[t] = r.price;
     specs[t] = r.spec;
   }
@@ -92,14 +103,19 @@ function priced(p, methods) {
 function validate(p) {
   if (!p.active) return;
   identity(p);
-  need(
-    p.provider_price > 0 &&
-      tiers.every((t) => p[t] > 0 && p[t] <= 200000 && minor(p[t]) >= minor(p.provider_price)),
-    `${p.name}: active plans need three selling prices at or above cost.`,
-  );
+  need(p.provider_price > 0, `${p.name}: enter the provider cost first.`);
+  for (const t of tiers) {
+    need(p[t] > 0 && p[t] <= 200000, `${p.name}: check the ${labels[t]} selling price.`);
+    const diff = minor(p.provider_price) - minor(p[t]);
+    need(
+      diff <= 0,
+      `${p.name}: ${labels[t]} would lose ₦${(diff / 100).toFixed(2)} per sale. Raise the price or disable this plan.`,
+    );
+  }
   need(!/^inactive$/i.test(p.provider_status), `${p.name}: provider marked this plan inactive.`);
 }
-function compare(feed, rows) {
+function compare(feed, rows, shared = false) {
+  const taken = new Set(shared ? rows.map((x) => x.network_id + '|' + x.data_plan) : []);
   const index = new Map();
   for (const p of rows) {
     const k = key(p);
@@ -111,7 +127,11 @@ function compare(feed, rows) {
       old === false
         ? 'Duplicate'
         : !old
-          ? 'New'
+          ? taken.has(x.network_id + '|' + x.data_plan)
+            ? 'Code conflict'
+            : x.provider_status === 'Inactive'
+              ? 'Inactive'
+              : 'New'
           : old.locked
             ? 'Locked'
             : x.provider_status === 'Inactive'
@@ -130,7 +150,7 @@ function compare(feed, rows) {
 function synced(item, prev, rule) {
   const offer = item.offer;
   need(
-    !['Duplicate', 'Locked'].includes(item.state),
+    !['Duplicate', 'Locked', 'Code conflict'].includes(item.state),
     'Resolve duplicates or unlock the plan before syncing.',
   );
   need(offer.provider_status !== 'Inactive' || prev, 'Cannot add a withdrawn plan.');
@@ -163,6 +183,25 @@ function preview(rows, op, extra = {}) {
   const byId = new Map(rows.map((p) => [p.id, p])),
     changes = [];
   function stage(old, p, restore = false) {
+    if (!restore) {
+      if (!old) {
+        need(
+          !extra.shared ||
+            !rows.some((x) => x.network_id === p.network_id && x.data_plan === p.data_plan),
+          `${p.network_name} code ${p.data_plan} is already used. Your database currently requires a unique code per network.`,
+        );
+        p.active = false;
+        p.methods = { ...p.methods, _draft: true };
+      } else if (old.methods?._draft) {
+        if (op.type === 'toggle' && op.value === true) {
+          p.methods = { ...p.methods };
+          delete p.methods._draft;
+        } else {
+          p.active = false;
+          p.methods = { ...p.methods, _draft: true };
+        }
+      }
+    }
     if (old && isDeepStrictEqual(old, p)) return;
     if (!restore && !['lock', 'category'].includes(op.type)) validate(p);
     if (!old || key(old) !== key(p) || (!old.active && p.active)) {
@@ -198,13 +237,13 @@ function preview(rows, op, extra = {}) {
       const old = byId.get(String(id));
       need(old, 'Plan changed. Reload.', 409);
       let p = { ...old };
-      if (op.type === 'category') p.data_type = tidy(op.category, 48);
+      if (op.type === 'category') p.data_type = tidy(op.category, 120, false, 'Category');
       else if (op.type === 'bulk') {
         need(op.methods && tiers.some((t) => op.methods[t]), 'Choose a tier.');
         const methods = { ...old.methods };
         for (const t of tiers)
           if (op.methods[t]) {
-            const r = method(op.methods[t], p);
+            const r = checked(`${p.name} · ${labels[t]}`, () => method(op.methods[t], p));
             p[t] = r.price;
             methods[t] = r.spec;
           }
@@ -220,7 +259,7 @@ function preview(rows, op, extra = {}) {
       Array.isArray(op.keys) && op.keys.length > 0 && op.keys.length <= 1000,
       'Select 1–1,000 offers.',
     );
-    const offers = new Map(compare(extra.feed, rows).map((m) => [m.key, m]));
+    const offers = new Map(compare(extra.feed, rows, extra.shared).map((m) => [m.key, m]));
     for (const k of new Set(op.keys)) {
       const m = offers.get(k);
       need(m, 'Offer changed. Refresh.', 409);

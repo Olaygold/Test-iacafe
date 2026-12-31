@@ -150,14 +150,98 @@
       );
     return data;
   }
-  const costProblem = (x) =>
-      !(x.provider_price > 0) ||
-      Object.keys(tiers).some((k) => !(x[k] > 0) || +x[k] < +x.provider_price),
+  const draft = (x) => !x.active && x.methods?._draft === true;
+  const offerKey = (x) => [x.provider, x.network_id, String(x.data_plan).trim()].join('|');
+  let quotes = new Map();
+  const missing = (x) => !(x.provider_price > 0) || Object.keys(tiers).some((k) => !(x[k] > 0));
+  const losses = (x, price = x.provider_price) =>
+    Object.keys(tiers)
+      .filter((k) => x[k] > 0 && x[k] < price)
+      .map((k) => `${tiers[k]}: ${money(price - x[k])} below cost`);
+  const loss = (x) => losses(x).length > 0;
+  const risk = (x) => {
+    const q = quotes.get(offerKey(x));
+    return q && q.provider_price !== x.provider_price && losses(x, q.provider_price).length > 0;
+  };
+  function details(x) {
+    const out = div('');
+    const quote = quotes.get(offerKey(x));
+    if (missing(x))
+      out.append(
+        small(
+          'Missing or zero: ' +
+            [
+              ...(!(x.provider_price > 0) ? ['cost'] : []),
+              ...Object.keys(tiers)
+                .filter((k) => !(x[k] > 0))
+                .map((k) => tiers[k]),
+            ].join(', '),
+        ),
+      );
+    if (loss(x)) out.append(el('small', 'pc-neg', losses(x).join(' · ')));
+    if (risk(x))
+      out.append(
+        el(
+          'small',
+          'pc-neg',
+          `Latest offer ${money(quote.provider_price)} · ${losses(x, quote.provider_price).join(' · ')}`,
+        ),
+      );
+    return out;
+  }
+  function choose(flag) {
+    page = 'Catalogue';
+    provider = '';
+    filters = { q: '', net: '', category: '', flag, order: 'name' };
+    cursor = 0;
+    chosen.clear();
+    notice();
+    render();
+    view.scrollIntoView({ block: 'start' });
+  }
+  const banner = div('');
+  banner.setAttribute('aria-live', 'polite');
+  $('pcNav').after(banner);
+  function notify() {
+    const live = state.rows.filter((x) => x.active);
+    const below = live.filter(loss).length,
+      unknown = live.filter(missing).length,
+      latest = live.filter(risk).length,
+      newCount = state.rows.filter(draft).length;
+    banner.replaceChildren(
+      line(
+        tools(
+          btn(
+            `New plans · ${newCount}`,
+            () => choose('draft'),
+            filters.flag === 'draft' && page === 'Catalogue',
+          ),
+          below ? btn(`Below cost · ${below}`, () => choose('loss')) : null,
+          latest ? btn(`Supplier price risk · ${latest}`, () => choose('risk')) : null,
+          unknown ? btn(`Missing prices · ${unknown}`, () => choose('missing')) : null,
+        ),
+      ),
+    );
+    if (below || latest)
+      banner.append(
+        el(
+          'p',
+          'pc-neg',
+          [below?'Some live prices are below your saved cost.':'',latest?'A supplier quote exceeds a live selling price.':'','Check the affected tiers before selling.'].filter(Boolean).join(' '),
+        ),
+      );
+    if (unknown)
+      banner.append(
+        small('Missing or zero prices need checking. They are not counted as confirmed losses.'),
+      );
+  }
+  const costProblem = (x) => missing(x) || loss(x) || risk(x),
     stat = (title, value, hint) => div('pc-stat', small(title), b(String(value)), small(hint));
   async function load(msg = '') {
     const next = await api();
     if (!Array.isArray(next.rows)) throw Error('Unexpected response. Check the deployment.');
     state = next;
+    quotes = new Map((next.quotes || []).map((x) => [offerKey(x), x]));
     chosen.clear();
     feed = null;
     offerSelection.clear();
@@ -188,6 +272,7 @@
       }),
     );
     view.replaceChildren();
+    notify();
     if (page === 'Catalogue') catalogue();
     else if (page === 'Provider sync') sync();
     else history();
@@ -232,7 +317,17 @@
         filters.category,
       ),
       flag = select(
-        { '': 'All plans', live: 'Live', disabled: 'Disabled', alert: 'Cost alerts', lock: 'Protected' },
+        {
+          '': 'All plans',
+          live: 'Live',
+          disabled: 'Disabled',
+          draft: 'New plans',
+          loss: 'Below cost',
+          risk: 'Supplier price risk',
+          missing: 'Missing prices',
+          alert: 'Cost alerts',
+          lock: 'Protected',
+        },
         filters.flag,
       ),
       order = select(
@@ -323,9 +418,16 @@
           (!filters.net || String(x.network_id) === filters.net) &&
           (!filters.category || x.data_type === filters.category) &&
           (!filters.flag ||
-            { live: x.active, disabled: !x.active, alert: x.active && costProblem(x), lock: x.locked }[
-              filters.flag
-            ]) &&
+            {
+              live: x.active,
+              disabled: !x.active,
+              draft: draft(x),
+              loss: x.active && loss(x),
+              risk: x.active && risk(x),
+              missing: x.active && missing(x),
+              alert: x.active && costProblem(x),
+              lock: x.locked,
+            }[filters.flag]) &&
           [
             x.name,
             x.volume,
@@ -363,10 +465,11 @@
           small(`${x.network_name} · ${x.volume || '—'} · ${x.validity || '—'}`),
           small(`${brands[x.provider]} · ${x.data_type || '—'} · Code ${x.data_plan} · ID ${x.id}`),
           tools(
-            badge(x.active ? 'Live' : 'Off', x.active ? 'pc-on' : ''),
+            badge(x.active ? 'Live' : draft(x) ? 'New · off' : 'Off', x.active ? 'pc-on' : ''),
             x.locked ? badge('Protected') : null,
             costProblem(x) ? badge('Check cost', 'pc-warn') : null,
           ),
+          details(x),
         );
         list.append(
           div(
@@ -418,12 +521,17 @@
     }
     card.append(
       line(
-        h('Plan catalogue'),
+        h(filters.flag === 'draft' ? 'New plans · awaiting activation' : 'Plan catalogue'),
         btn('Check provider prices', () => {
           page = 'Provider sync';
           render();
         }),
       ),
+      filters.flag === 'draft'
+        ? p(
+            'Only new plans saved since this update appear here. Set your prices, select the plans you want, then choose Enable and review. Imported plans start at cost with no profit.',
+          )
+        : '',
       tabs,
       div(
         'pc-filters',
@@ -477,7 +585,9 @@
               : div(
                   '',
                   el('b', cost > val ? 'pc-neg' : 'pc-mark', money(val)),
-                  small(`${money(val - cost)} gross · ${off(tele, val)}`),
+                  cost > val
+                    ? el('small', 'pc-neg', `Loss: ${money(cost - val)} per sale`)
+                    : small(`${money(val - cost)} gross · ${off(tele, val)}`),
                 ),
         );
       }
@@ -510,6 +620,10 @@
       disc = input('', 'e.g. 5', 'number'),
       active = select({ 0: 'Disabled', 1: 'Live' }, editing && old.active ? 1 : 0),
       locked = select({ 0: 'Review updates', 1: 'Protect from sync' }, old.locked ? 1 : 0);
+    if (!editing || draft(old)) {
+      active.disabled = true;
+      active.value = '0';
+    }
     if (editing) vendor.disabled = network.disabled = code.disabled = true;
     const types = el('datalist');
     types.id = 'pcTypes';
@@ -534,7 +648,7 @@
         div(
           'pc-grid',
           label('Category / type', type),
-          label('Bundle size', size),
+          label('Bundle size (optional)', size),
           label('Validity', duration),
         ),
         h('Cost and selling prices'),
@@ -575,7 +689,12 @@
     update();
     body.append(
       div('pc-pair', label('Visibility', active), label('Provider sync', locked)),
-      small('All three prices are saved. User and API rates feed the existing purchase services.'),
+      small(
+        active.disabled
+          ? 'Saved disabled. Use New plans → select → Enable after reviewing your prices.'
+          : 'All three prices are saved. User and API rates feed the existing purchase services.',
+      ),
+      editing ? details(old) : null,
     );
     const open = () =>
       modal(
@@ -722,7 +841,7 @@
             ),
           );
         }
-        row.append(grid);
+        row.append(grid, details(y));
         box.append(row);
       }
       box.append(
@@ -743,12 +862,31 @@
       'pc-note',
       `${changes.length} plan${changes.length === 1 ? '' : 's'} will change. A snapshot will be saved first.`,
     );
+    const atCost = changes.filter(
+      ({ before, after }) =>
+        after.active &&
+        !before?.active &&
+        Object.keys(tiers).some((k) => after[k] === after.provider_price),
+    ).length;
+    if (atCost)
+      note.append(
+        el('p', 'pc-neg', `${atCost} plans being enabled have at least one zero-profit tier.`),
+      );
+    for (const { after: y } of changes.slice(0, 1))
+      if (!y.active && draft(y))
+        note.append(small('New plans stay disabled until you explicitly enable them.'));
     const confirm = btn(
       op.type === 'restore' ? 'Restore catalogue' : 'Apply changes',
       async () => {
         const result = await api('/apply', { op, version, token });
         dialog.close();
-        const saved = `${result.count} plans updated. Undo from snapshot #${result.snapshot}.`;
+        const added = changes.filter((x) => !x.before).length;
+        if (added) {
+          page = 'Catalogue';
+          filters = { q: '', net: '', category: '', flag: 'draft', order: 'new' };
+          provider = '';
+        }
+        const saved = `${added ? added + ' new plans saved disabled. ' : ''}${result.count} plans updated. Undo from snapshot #${result.snapshot}.`;
         try {
           await load(saved);
         } catch {
@@ -768,7 +906,7 @@
       warnings
         ? div(
             'pc-warn pc-panel',
-            `${warnings} active plans would have a price alert. Check historical costs before restoring.`,
+            `${warnings} live plans have a price alert. Compare each tier with the latest cost.`,
           )
         : null,
       box,
@@ -934,6 +1072,14 @@
             f.note && f.note !== 'Ready' ? 'pc-neg' : 'pc-mark',
             f.busy ? 'Checking…' : f.note || 'No preview yet',
           ),
+          f.report
+            ? el(
+                'details',
+                '',
+                el('summary', 'pc-neg', `${f.report.skipped} rows skipped · details`),
+                ...f.report.examples.map((t) => small(t)),
+              )
+            : null,
           tools(get, inspect),
         ),
       );
@@ -965,7 +1111,7 @@
     const oldById = new Map(state.rows.map((x) => [x.id, x]));
     let matches = [];
     const canSelect = (x) =>
-      !['Duplicate', 'Locked'].includes(x.state) &&
+      !['Duplicate', 'Locked', 'Code conflict'].includes(x.state) &&
       !(x.offer.provider_status === 'Inactive' && !x.previous);
     function controls() {
       const targets = matches.filter(canSelect),
@@ -1069,7 +1215,12 @@
                   `${o.network_name} · ${o.data_plan} · ${o.volume} · ${o.validity} · ${o.data_type}`,
                 ),
               ),
-              badge(x.state, x.state === 'Inactive' || x.state === 'Duplicate' ? 'pc-warn' : 'pc-on'),
+              badge(
+                x.state,
+                x.state === 'Code conflict' || x.state === 'Inactive' || x.state === 'Duplicate'
+                  ? 'pc-warn'
+                  : 'pc-on',
+              ),
             ),
             line(
               info(
@@ -1080,6 +1231,20 @@
               info('Provider discount', off(o.telecom_price ?? prior?.telecom_price, o.provider_price)),
               info('Current user price', money(prior?.user_price)),
             ),
+            x.state === 'Code conflict'
+              ? el(
+                  'small',
+                  'pc-neg',
+                  'This network and vend code already belong to another provider. Cannot import under the current database constraint.',
+                )
+              : null,
+            prior && losses(prior, o.provider_price).length
+              ? el(
+                  'small',
+                  'pc-neg',
+                  'At current selling prices: ' + losses(prior, o.provider_price).join(' · '),
+                )
+              : null,
           ),
         );
       }
@@ -1101,6 +1266,29 @@
     };
     draw();
   }
+  // Recheck supplier quotes while this admin page is visible, without changing any selections.
+  let checking = false;
+  setInterval(async () => {
+    if (!state || document.hidden || busy || dialog.open || checking) return;
+    checking = true;
+    const current = state;
+    try {
+      const next = await api();
+      if (state !== current || busy || dialog.open) return;
+      if (next.version !== current.version) {
+        notice('Catalogue changed. Refresh to see current prices and alerts.', true);
+        return;
+      }
+      if (JSON.stringify(next.feeds) !== JSON.stringify(current.feeds)) {
+        quotes = new Map((next.quotes || []).map((x) => [offerKey(x), x]));
+        notify();
+        notice('Provider status changed. Refresh for current offers and margins.');
+      }
+    } catch {
+    } finally {
+      checking = false;
+    }
+  }, 120000);
   $('pcAdd').onclick = () => go(() => editor());
   $('pcReload').onclick = () => go(() => load('Catalogue refreshed.'), $('pcReload'));
   go(async () => {

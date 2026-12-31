@@ -169,13 +169,21 @@ async function save(c, cols, changes, restore) {
     );
   }
 }
+async function sharedCode(c) {
+  return (
+    await one(
+      c,
+      `SELECT EXISTS (SELECT FROM pg_index WHERE indrelid='public.api247_data_plans'::regclass AND indisunique AND indisvalid AND indpred IS NULL AND indnkeyatts=2 AND pg_get_indexdef(indexrelid,1,true)='network_id' AND pg_get_indexdef(indexrelid,2,true)='data_plan') AS enabled`,
+    )
+  ).enabled;
+}
 async function evaluate(c, b, commit, actor) {
   const cols = await columns(c),
     rows = await list(c, cols),
     op = b.op;
   need(b.version === digest(rows), 'Catalogue changed. Reload and review again.', 409);
   need(op && typeof op === 'object', 'Choose an operation.');
-  const extra = {};
+  const extra = { shared: ['sync', 'edit'].includes(op.type) && (await sharedCode(c)) };
   if (op.type === 'sync') {
     const f = await one(
       c,
@@ -252,14 +260,12 @@ module.exports = function mount(pool) {
       );
     } catch (e) {
       if (!e.safe) console.error('[Plan centre]', e.code || 'unexpected');
-      res
-        .status(e.safe || 409)
-        .json({
-          message: e.safe
-            ? e.message
-            : errors[e.code] ||
-              'Unable to complete this operation. Reload and check the catalogue before retrying.',
-        });
+      res.status(e.safe || 409).json({
+        message: e.safe
+          ? e.message
+          : errors[e.code] ||
+            'Unable to complete this operation. Reload and check the catalogue before retrying.',
+      });
     }
   };
   router.get(
@@ -270,10 +276,25 @@ module.exports = function mount(pool) {
         'SELECT id::text,actor,label,created_at,changes,jsonb_array_length(items) AS count FROM cafe_ops.pc_snapshots_v1 ORDER BY created_at DESC LIMIT 100',
       );
       const f = await pool.query(
-        `SELECT provider,fetched,attempted,CASE WHEN note='Ready' AND fetched<=now()-interval '24 hours' THEN 'Expired · fetch again' WHEN note='Fetching' AND lease<=now() THEN 'Interrupted · fetch again' ELSE note END AS note,jsonb_array_length(payload) AS count,coalesce(lease>now(),false) AS busy FROM cafe_ops.pc_feeds_v1 ORDER BY provider`,
+        `SELECT provider,fetched,attempted,payload,CASE WHEN note='Ready' AND fetched<=now()-interval '24 hours' THEN 'Expired · fetch again' WHEN note='Fetching' AND lease<=now() THEN 'Interrupted · fetch again' ELSE note END AS note,jsonb_array_length(payload) AS count,coalesce(lease>now(),false) AS busy FROM cafe_ops.pc_feeds_v1 ORDER BY provider`,
       );
       need(f.rows.length === 3, 'Manager not ready. Check the installation and database role.', 503);
-      return { rows, version: digest(rows), history: history.rows, feeds: f.rows };
+      const quotes = [];
+      for (const x of f.rows) {
+        if (x.note === 'Ready' && !x.busy) {
+          x.report = x.payload[0]?._report;
+          for (const o of x.payload)
+            quotes.push({
+              provider: x.provider,
+              network_id: o.network_id,
+              data_plan: o.data_plan,
+              provider_price: o.provider_price,
+              provider_status: o.provider_status,
+            });
+        }
+        delete x.payload;
+      }
+      return { rows, version: digest(rows), history: history.rows, feeds: f.rows, quotes };
     }),
   );
   router.post(
@@ -291,7 +312,10 @@ module.exports = function mount(pool) {
       need(f?.note === 'Ready' && f.fresh, 'Fetch a current catalogue first.');
       const rows = await list(pool, await columns(pool));
       need(digest(rows) === b.version, 'Catalogue changed. Reload first.', 409);
-      return { offers: compare(f.payload, rows), feedVersion: digest(f.payload) };
+      return {
+        offers: compare(f.payload, rows, await sharedCode(pool)),
+        feedVersion: digest(f.payload),
+      };
     }),
   );
   router.post(

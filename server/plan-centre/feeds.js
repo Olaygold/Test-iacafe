@@ -11,8 +11,17 @@ function network(v, fast = false) {
   return { mtn: 1, glo: 2, globacom: 2, '9mobile': 3, etisalat: 3, t2: 3, airtel: 4 }[n];
 }
 function duration(v) {
-  const t = tidy(v, 48);
+  const t = tidy(v, 120, false, 'Validity');
   return /^\d+$/.test(t) ? t + ' day' + (t === '1' ? '' : 's') : t;
+}
+function naira(value, optional = false) {
+  if (value == null || String(value).trim() === '') return optional ? null : '';
+  const v = String(value)
+    .trim()
+    .replace(/^(?:₦|NGN)\s*/i, '');
+  // Only strip commas that unambiguously group thousands. Do not round unknown costs.
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(v)) return v.replaceAll(',', '');
+  return v;
 }
 function convert(provider, r, forced) {
   need(r && typeof r === 'object', 'Invalid plan row.');
@@ -24,8 +33,8 @@ function convert(provider, r, forced) {
   if (r.network && r.network_id != null)
     need(network(r.network_id, fast) === id, 'Network identifiers disagree.');
   const core = identity({ provider, network_id: id, data_plan: r.plan_id ?? r.data_plan });
-  const volume = tidy(r.datasize ?? r.volume, 40),
-    type = tidy(r.type ?? r.data_type, 48),
+  const volume = tidy(r.datasize ?? r.volume, 200, false, 'Bundle size'),
+    type = tidy(r.type ?? r.data_type, 120, false, 'Category'),
     validity = duration(r.day ?? r.validity);
   const status = String(r.status ?? 'active')
     .trim()
@@ -52,8 +61,8 @@ function convert(provider, r, forced) {
       data_type: type,
       validity,
       volume,
-      provider_price: fast ? r.our_price : manual ? (r.provider_price ?? r.price) : r.price,
-      telecom_price: r.telecom_price,
+      provider_price: naira(fast ? r.our_price : manual ? (r.provider_price ?? r.price) : r.price),
+      telecom_price: naira(r.telecom_price, true),
     }),
     provider_status: ['inactive', 'disabled', 'unavailable', '0', 'false'].includes(status)
       ? 'Inactive'
@@ -65,20 +74,35 @@ function normalize(provider, source) {
     Array.isArray(source) && source.length && source.length <= 10000,
     'Empty or oversized feed. No plans changed.',
   );
-  const seen = new Set(),
-    plans = [],
+  const entries = [],
+    counts = new Map(),
     errors = [];
   for (const [i, x] of source.entries()) {
+    const r = x?.row;
+    let id;
     try {
-      const p = convert(provider, x.row, x.forced);
-      need(!seen.has(key(p)), `Duplicate ${key(p)}`);
-      seen.add(key(p));
-      plans.push(p);
+      const n = network(r.network ?? r.network_id, provider === 'VTU 3') || x.forced;
+      id = key(identity({ provider, network_id: n, data_plan: r.plan_id ?? r.data_plan }));
+      counts.set(id, (counts.get(id) || 0) + 1);
+    } catch {}
+    try {
+      const plan = convert(provider, r, x.forced);
+      entries.push({ i, plan });
     } catch (e) {
-      errors.push(`Row ${i + 1}: ${e.safe ? e.message : 'Invalid values'}`);
+      errors.push(`Row ${i + 1}: ${e.safe ? e.message : 'Invalid row'}`);
     }
   }
-  need(!errors.length, `${errors.length} invalid rows. ${errors.slice(0, 3).join(' ')}`);
+  const plans = [];
+  for (const { i, plan } of entries) {
+    if (counts.get(key(plan)) > 1) {
+      errors.push(`Row ${i + 1}: duplicate network and code. Both entries withheld.`);
+      continue;
+    }
+    plans.push(plan);
+  }
+  need(plans.length, `No usable offers. ${errors.length} skipped. ${errors.slice(0, 3).join(' ')}`);
+  // Keep the original JSON array format. Only sanitised diagnostics, never raw provider responses.
+  if (errors.length) plans[0]._report = { skipped: errors.length, examples: errors.slice(0, 12) };
   return plans;
 }
 async function request(url, auth, body) {
