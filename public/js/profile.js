@@ -185,6 +185,13 @@ async function initProfile() {
   await loadDevCounts();
   bindProfileActions();
   bindModalOpeners();
+  if (location.hash === '#developer') {
+    const card = document.getElementById('apiKeysCard');
+    const group = card?.closest('details');
+    if (group) group.open = true;
+    card?.scrollIntoView({block:'center'});
+    card?.click();
+  }
 }
 
 // ============================================

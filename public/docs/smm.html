@@ -1,994 +1,528 @@
+<!doctype html><html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Social boost · IA Café Developers</title><meta name="description" content="Find a service, submit an order and follow delivery or refill progress."><link rel="canonical" href="https://iacafe.com.ng/docs/smm"><link rel="stylesheet" href="/docs/portal.css"><script defer src="/docs/portal.js"></script></head><body><a class="skip" href="#main">Skip to content</a><header><div class="top"><button class="mobile" aria-label="Open navigation" id="menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12" />
+  <line x1="4" x2="20" y1="6" y2="6" />
+  <line x1="4" x2="20" y1="18" y2="18" />
+</svg></button><a class="brand" href="/developer"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4" />
+  <path d="m6 8-4 4 4 4" />
+  <path d="m14.5 4-5 16" />
+</svg></span>IA Café<small>Developers</small></a><button data-find class="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" />
+  <path d="m21 21-4.3-4.3" />
+</svg><span>Search documentation</span><kbd>⌘ K</kbd></button><a class="pricing" href="/pricing">Pricing <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg></a><button id="theme" aria-label="Toggle colour theme"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+</svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />
+  <path d="M12 2v2" />
+  <path d="M12 20v2" />
+  <path d="m4.93 4.93 1.41 1.41" />
+  <path d="m17.66 17.66 1.41 1.41" />
+  <path d="M2 12h2" />
+  <path d="M20 12h2" />
+  <path d="m6.34 17.66-1.41 1.41" />
+  <path d="m19.07 4.93-1.41 1.41" />
+</svg></button><a class="primary" href="/profile#developer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg> API keys</a></div></header>
+<div class="shell"><aside><nav><div class="over">Start here</div><a href="/developer" data-nav="overview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="14" rx="1" />
+  <rect width="7" height="7" x="3" y="14" rx="1" />
+</svg>Overview</a><a href="/docs/getting-started" data-nav="getting-started"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+  <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+  <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+  <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+</svg>Quickstart</a><a href="/docs/wallet" data-nav="wallet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+</svg>Wallet & history</a><a href="/docs/orders" data-nav="orders"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+  <path d="M14 8H8" />
+  <path d="M16 12H8" />
+  <path d="M13 16H8" />
+</svg>Orders & requery</a><div class="over">Services</div><a href="/docs/exam-pins" data-nav="exam-pins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+  <path d="M22 10v6" />
+  <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+</svg>Exam PINs<b class="new">NEW</b></a><a href="/docs/airtime" data-nav="airtime"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+  <path d="M12 18h.01" />
+</svg>Airtime</a><a href="/docs/budget-data" data-nav="budget-data"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>Budget Data</a><a href="/docs/data" data-nav="data"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01" />
+  <path d="M7 20v-4" />
+  <path d="M12 20v-8" />
+  <path d="M17 20V8" />
+  <path d="M22 4v16" />
+</svg>Standard Data</a><a href="/docs/electricity" data-nav="electricity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+</svg>Electricity</a><a href="/docs/cable" data-nav="cable"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
+  <polyline points="17 2 12 7 7 2" />
+</svg>Cable TV</a><a href="/docs/epins" data-nav="epins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+  <path d="M13 5v2" />
+  <path d="M13 17v2" />
+  <path d="M13 11v2" />
+</svg>Recharge PINs</a><a href="/docs/betting" data-nav="betting"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11" />
+  <line x1="8" x2="8" y1="9" y2="13" />
+  <line x1="15" x2="15.01" y1="12" y2="12" />
+  <line x1="18" x2="18.01" y1="10" y2="10" />
+  <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" />
+</svg>Betting</a><a href="/docs/a2c" data-nav="a2c"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4" />
+  <path d="M4 7h16" />
+  <path d="m16 21 4-4-4-4" />
+  <path d="M20 17H4" />
+</svg>Airtime to cash</a><a href="/docs/smm" aria-current="page" data-nav="smm"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z" />
+  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+</svg>Social boost</a><div class="over">Tools</div><a href="/docs/verify" data-nav="verify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>Providers & verification</a><a href="/docs/webhooks" data-nav="webhooks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2" />
+  <path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06" />
+  <path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8" />
+</svg>Webhooks</a><div class="more"><a href="/pricing"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+  <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+  <path d="M12 18V6" />
+</svg>Pricing</a><a href="/dashboard"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 9h18" />
+  <path d="M9 21V9" />
+</svg>Dashboard</a><a href="/support"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+  <path d="M12 17h.01" />
+</svg>Support</a></div></nav></aside><main tabindex="-1" id="main" class="smm"><div class="crumb"><a href="/developer">Docs</a><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" />
+</svg>Social boost</div><div class="row"><span class="mark msmm"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z" />
+  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+</svg></span><h1>Social boost</h1></div><p class="lead">Find a service, submit an order and follow delivery or refill progress.</p><div class="jump"><a href="#smm-services"><span class="verb GET">GET</span>Browse services</a><a href="#smm-order"><span class="verb POST">POST</span>Place a social order</a><a href="#smm-orders"><span class="verb GET">GET</span>List social orders</a><a href="#smm-status-id"><span class="verb GET">GET</span>Get one status</a><a href="#smm-status"><span class="verb POST">POST</span>Get multiple statuses</a><a href="#smm-refill"><span class="verb POST">POST</span>Request a refill</a><a href="#smm-refill-status"><span class="verb GET">GET</span>Check refill status</a><a href="#smm-cancel"><span class="verb POST">POST</span>Request cancellation</a></div><div class="note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg><div>Use the IA Café service ID, not provider_service_id. Inspect type, min, max and rate_ngn_per_1k before placing orders.</div></div><p class="disclaimer">Examples use sample values. Replace IDs and prices before sending. Purchases use your live wallet.</p><section class="operation" id="smm-services"><div class="between"><h2>Browse services</h2><a class="anchor" aria-label="Link to Browse services" href="#smm-services"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb GET">GET</span><code>/smm/services</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/smm/services"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Search active listings and check refill and cancellation support.</p><div class="field"><code>search</code><small>string · query · optional</small><p>Filter by name.</p></div><div class="field"><code>category</code><small>string · query · optional</small><p>Match a category.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/smm/services?search=views&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/smm/services?search=views&quot;;
+const res = await fetch(url, {
+  method: &quot;GET&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key
+  }
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-<!DOCTYPE html>
-<html class="atlas public-docs-smm ui-docs" lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SMM Panel API - IA-Café Documentation</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head>
-<body data-page="smm">
-
-  <!-- Sidebar injected by docs-layout.js -->
-  <div id="sidebarContainer"></div>
-
-  <main class="main">
-
-    <!-- Breadcrumb -->
-    <div class="breadcrumb">
-      <a href="/developer">Docs</a>
-      <span>/</span>
-      <a href="/developer#endpoints">Endpoints</a>
-      <span>/</span>
-      <span class="current">SMM Panel</span>
-    </div>
-
-    <!-- Page Header -->
-    <header class="page-header">
-      <h1 class="page-title">SMM Panel API</h1>
-      <p class="page-subtitle">
-        Social Media Marketing services — buy followers, likes, views, comments and more
-        for Instagram, TikTok, YouTube, Twitter, Facebook, Telegram, Spotify and more.
-        All prices are in <strong>Nigerian Naira (₦)</strong> and include your discount
-        as an API user.
-      </p>
-    </header>
-
-    <!-- ═══════════════════════════════════════════════════════
-         PRICING NOTE
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <div class="info-box" data-ui="sc2678795">
-        <div data-ui="s6ed8e93b">
-          <span data-ui="sf98bc17a">💰</span>
-          <div>
-            <div data-ui="sdbc8700d">
-              API User Pricing — You Pay Less
-            </div>
-            <div data-ui="se30753c7">
-              As an API user you get a <strong data-ui="s729d2fa4">special discounted price</strong>
-              on all SMM services. Prices are updated automatically every day using the
-              live NGN/USD exchange rate. The <code class="inline-code">rate_ngn_per_1k</code>
-              field in the services response already shows your discounted API price —
-              no need to calculate anything.
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════
-         ALL ENDPOINTS TABLE
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">Available Endpoints</h2>
-
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Method</th>
-              <th>Endpoint</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="method method-get">GET</span></td>
-              <td><code class="inline-code">/smm/services</code></td>
-              <td>Get all active SMM services with NGN prices</td>
-            </tr>
-            <tr>
-              <td><span class="method method-post">POST</span></td>
-              <td><code class="inline-code">/smm/order</code></td>
-              <td>Place a new SMM order</td>
-            </tr>
-            <tr>
-              <td><span class="method method-get">GET</span></td>
-              <td><code class="inline-code">/smm/orders</code></td>
-              <td>List your SMM orders (paginated)</td>
-            </tr>
-            <tr>
-              <td><span class="method method-get">GET</span></td>
-              <td><code class="inline-code">/smm/status/:id</code></td>
-              <td>Get live status of a single order</td>
-            </tr>
-            <tr>
-              <td><span class="method method-post">POST</span></td>
-              <td><code class="inline-code">/smm/status</code></td>
-              <td>Get status of multiple orders at once</td>
-            </tr>
-            <tr>
-              <td><span class="method method-post">POST</span></td>
-              <td><code class="inline-code">/smm/refill</code></td>
-              <td>Request a refill for a dropped order</td>
-            </tr>
-            <tr>
-              <td><span class="method method-get">GET</span></td>
-              <td><code class="inline-code">/smm/refill-status</code></td>
-              <td>Check status of a refill request</td>
-            </tr>
-            <tr>
-              <td><span class="method method-post">POST</span></td>
-              <td><code class="inline-code">/smm/cancel</code></td>
-              <td>Cancel one or more active orders</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════
-         STEP 1 — GET SERVICES
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">Step 1 — Get Available Services</h2>
-      <p class="section-desc">
-        Fetch all active SMM services. Use the optional filters to narrow down results.
-        The <code class="inline-code">rate_ngn_per_1k</code> is your API price per 1,000 units
-        in Naira — already discounted, updated daily with the live exchange rate.
-      </p>
-
-      <div class="endpoint-box">
-        <span class="method method-get">GET</span>
-        <span class="endpoint-url">/devapi/v1/smm/services</span>
-      </div>
-
-      <!-- Optional filters -->
-      <h3 data-ui="sa8144308">
-        Optional Query Parameters
-      </h3>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr><th>Parameter</th><th>Example</th><th>Description</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="inline-code">category</code></td>
-              <td><code class="inline-code">Instagram</code></td>
-              <td>Filter by exact category name</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">q</code></td>
-              <td><code class="inline-code">followers</code></td>
-              <td>Search by service name or category</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- cURL example -->
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL — Get All Services</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/services" \
-  -H "Authorization: Bearer YOUR_API_KEY"</pre>
-        </div>
-      </div>
-
-      <!-- cURL with filter -->
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL — Filter by Category</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/services?category=Instagram" \
-  -H "Authorization: Bearer YOUR_API_KEY"</pre>
-        </div>
-      </div>
-
-      <!-- cURL search -->
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL — Search Services</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/services?q=followers" \
-  -H "Authorization: Bearer YOUR_API_KEY"</pre>
-        </div>
-      </div>
-
-      <!-- Response -->
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Response</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">true</span>,
-  <span class="key">"message"</span>: <span class="string">"SMM services retrieved"</span>,
-  <span class="key">"count"</span>: <span class="number">3</span>,
-  <span class="key">"categories"</span>: [
-    <span class="string">"Facebook"</span>,
-    <span class="string">"Instagram"</span>,
-    <span class="string">"TikTok"</span>
+url = &quot;https://iacafe.com.ng/devapi/v1/smm/services?search=views&quot;
+res = requests.get(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/smm/services?search=views&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
   ],
-  <span class="key">"filters"</span>: {
-    <span class="key">"category"</span>: <span class="null">null</span>,
-    <span class="key">"search"</span>: <span class="null">null</span>
-  },
-  <span class="key">"data"</span>: {
-    <span class="key">"services"</span>: [
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div><div class="sample"><div class="tools"><span>Example response · excerpt</span><button class="copy" aria-label="Copy example" title="Copy example" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre><code>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;services&quot;: [
       {
-        <span class="key">"id"</span>: <span class="number">101</span>,
-        <span class="key">"provider_service_id"</span>: <span class="number">1</span>,
-        <span class="key">"category"</span>: <span class="string">"Instagram"</span>,
-        <span class="key">"name"</span>: <span class="string">"IG Followers [Real - 30 Days Refill]"</span>,
-        <span class="key">"type"</span>: <span class="string">"Default"</span>,
-        <span class="key">"min"</span>: <span class="number">100</span>,
-        <span class="key">"max"</span>: <span class="number">100000</span>,
-
-        <span class="comment">// Your API price per 1,000 units in Naira</span>
-        <span class="comment">// This is already discounted — updated daily with live FX rate</span>
-        <span class="key">"rate_ngn_per_1k"</span>: <span class="number">1040.00</span>,
-
-
-  <span class="key">"refill"</span>: <span class="boolean">true</span>,
-        <span class="key">"cancelable"</span>: <span class="boolean">true</span>,
-        <span class="key">"dripfeed"</span>: <span class="boolean">false</span>
+        &quot;id&quot;: 123,
+        &quot;type&quot;: &quot;Default&quot;,
+        &quot;min&quot;: 100,
+        &quot;max&quot;: 5000,
+        &quot;rate_ngn_per_1k&quot;: 900
       }
     ]
   }
-}</pre>
-        </div>
-      </div>
-
-      <!-- Field reference -->
-      <h3 data-ui="sa8144308">
-        Service Fields Explained
-      </h3>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr><th>Field</th><th>Type</th><th>Description</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="inline-code">id</code></td>
-              <td>number</td>
-              <td>Use this as <code class="inline-code">serviceId</code> when placing an order</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">rate_ngn_per_1k</code></td>
-              <td>number</td>
-              <td>
-                Your API price per 1,000 units in ₦ Naira.
-                Cost = <code class="inline-code">(quantity / 1000) × rate_ngn_per_1k</code>
-              </td>
-            </tr>
-
-            <tr>
-              <td><code class="inline-code">min</code></td>
-              <td>number</td>
-              <td>Minimum quantity you can order</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">max</code></td>
-              <td>number</td>
-              <td>Maximum quantity you can order</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">refill</code></td>
-              <td>boolean</td>
-              <td>
-                <code class="inline-code">true</code> = you can request a free refill
-                if count drops
-              </td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">cancelable</code></td>
-              <td>boolean</td>
-              <td>
-                <code class="inline-code">true</code> = you can cancel this order
-                while it is still active
-              </td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">dripfeed</code></td>
-              <td>boolean</td>
-              <td>
-                <code class="inline-code">true</code> = drip feed delivery is supported
-                (gradual delivery over time)
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════
-         STEP 2 — PLACE ORDER
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">Step 2 — Place an Order</h2>
-      <p class="section-desc">
-        Place a new SMM order. The cost in Naira is automatically calculated and
-        deducted from your wallet. You must send a unique
-        <code class="inline-code">request_id</code> with every order to prevent duplicates.
-      </p>
-
-      <div class="endpoint-box">
-        <span class="method method-post">POST</span>
-        <span class="endpoint-url">/devapi/v1/smm/order</span>
-      </div>
-
-      <!-- Required fields -->
-      <h3 data-ui="sa8144308">
-        Request Parameters
-      </h3>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr><th>Parameter</th><th>Required</th><th>Description</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="inline-code">request_id</code></td>
-              <td>✅ Always</td>
-              <td>
-                Unique ID you generate for this request.
-                Used to prevent duplicate orders.
-                Also accepted as: <code class="inline-code">requestId</code>,
-                <code class="inline-code">ref</code>
-              </td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">serviceId</code></td>
-              <td>✅ Always</td>
-              <td>
-                The <code class="inline-code">id</code> from GET /smm/services.
-                Also accepted as: <code class="inline-code">service_id</code>,
-                <code class="inline-code">service</code>
-              </td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">link</code></td>
-              <td>✅ Standard orders</td>
-              <td>
-                Full URL or @username of the target.
-                Also accepted as: <code class="inline-code">url</code>,
-                <code class="inline-code">target</code>
-              </td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">quantity</code></td>
-              <td>✅ Standard orders</td>
-              <td>
-                How many units to order. Must be between service
-                <code class="inline-code">min</code> and <code class="inline-code">max</code>.
-                Also accepted as: <code class="inline-code">qty</code>,
-                <code class="inline-code">count</code>
-              </td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">comments</code></td>
-              <td>✅ Custom Comments only</td>
-              <td>
-                One comment per line. Quantity = number of lines.
-                Also accepted as: <code class="inline-code">comment</code>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- How price is calculated -->
-      <div class="info-box" data-ui="se374fbf9">
-        <div data-ui="sa1bbc619">
-          💡 How Your Cost Is Calculated
-        </div>
-        <div data-ui="sfd8b6631">
-          <code class="inline-code">cost = (quantity / 1000) × rate_ngn_per_1k</code>
-          <br><br>
-          <strong>Example:</strong><br>
-          Service rate: ₦1,040 per 1,000<br>
-          Quantity: 1,500<br>
-          Cost = (1500 / 1000) × 1040 = <strong data-ui="s729d2fa4">₦1,560</strong>
-          <br><br>
-          This is deducted from your wallet automatically when the order is placed.
-          If the provider fails — your wallet is refunded immediately.
-        </div>
-      </div>
-
-      <!-- Standard order example -->
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL — Standard Order (Followers / Likes / Views)</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/order" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "request_id": "my_order_001",
-    "serviceId": 101,
-    "link": "https://instagram.com/yourpage",
-    "quantity": 1500
-  }'</pre>
-        </div>
-      </div>
-
-      <!-- Custom comments example -->
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL — Custom Comments Order</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/order" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "request_id": "my_order_002",
-    "serviceId": 205,
-    "link": "https://instagram.com/p/postid",
-    "comments": "Amazing post!\nLove this content!\nGreat work!"
-  }'</pre>
-        </div>
-      </div>
-
-      <!-- Success response -->
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Success Response</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"code"</span>: <span class="string">"success"</span>,
-  <span class="key">"message"</span>: <span class="string">"ORDER PROCESSING"</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"product_name"</span>: <span class="string">"SMM"</span>,
-    <span class="key">"service_name"</span>: <span class="string">"IG Followers [Real - 30 Days Refill]"</span>,
-    <span class="key">"status"</span>: <span class="string">"processing-api"</span>,
-    <span class="key">"order_id"</span>: <span class="number">98765</span>,
-    <span class="key">"link"</span>: <span class="string">"https://instagram.com/yourpage"</span>,
-    <span class="key">"quantity"</span>: <span class="number">1500</span>,
-    <span class="key">"amount"</span>: <span class="string">"1560.00"</span>,
-    <span class="key">"discount"</span>: <span class="string">"0.00"</span>,
-    <span class="key">"amount_charged"</span>: <span class="string">"1560.00"</span>,
-    <span class="key">"initial_balance"</span>: <span class="string">"10000.00"</span>,
-    <span class="key">"final_balance"</span>: <span class="string">"8440.00"</span>,
-    <span class="key">"request_id"</span>: <span class="string">"my_order_001"</span>
-  }
-}</pre>
-        </div>
-      </div>
-
-      <!-- Error responses -->
-      <h3 data-ui="sa8144308">
-        Common Error Responses
-      </h3>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Error — Quantity Out of Range</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">false</span>,
-  <span class="key">"error"</span>: {
-    <span class="key">"code"</span>: <span class="string">"invalid_quantity"</span>,
-    <span class="key">"message"</span>: <span class="string">"Quantity must be between 100 and 100000"</span>
+}</code></pre></div></div></div></section><section class="operation" id="smm-order"><div class="between"><h2>Place a social order</h2><a class="anchor" aria-label="Link to Place a social order" href="#smm-order"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb POST">POST</span><code>/smm/order</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/smm/order"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Example for a standard link-based service. For custom comments send comments. Subscriptions use username, subMin and subMax; options include posts, oldPosts, delay and expiry.</p><div class="field"><code>request_id</code><small>string · body · required</small><p>Unique reference generated on your server. Save before payment.</p></div><div class="field"><code>serviceId</code><small>number · body · required</small><p>Active IA Café service ID.</p></div><div class="field"><code>link</code><small>string · body · required</small><p>Public target for a link-based service.</p></div><div class="field"><code>quantity</code><small>number · body · required</small><p>Quantity within the selected service limits.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/smm/order&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  --data &#x27;{
+  &quot;request_id&quot;: &quot;shop-2026-5017&quot;,
+  &quot;serviceId&quot;: 123,
+  &quot;link&quot;: &quot;https://example.com/post&quot;,
+  &quot;quantity&quot;: 1000
+}&#x27;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/smm/order&quot;;
+const res = await fetch(url, {
+  method: &quot;POST&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key,
+    &quot;Content-Type&quot;: &quot;application/json&quot;
   },
-  <span class="key">"received"</span>: <span class="number">50</span>,
-  <span class="key">"min"</span>: <span class="number">100</span>,
-  <span class="key">"max"</span>: <span class="number">100000</span>
-}</pre>
-        </div>
-      </div>
+  body: JSON.stringify({
+    &quot;request_id&quot;: &quot;shop-2026-5017&quot;,
+    &quot;serviceId&quot;: 123,
+    &quot;link&quot;: &quot;https://example.com/post&quot;,
+    &quot;quantity&quot;: 1000
+  })
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Error — Insufficient Balance</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">false</span>,
-  <span class="key">"error"</span>: {
-    <span class="key">"code"</span>: <span class="string">"insufficient_balance"</span>,
-    <span class="key">"message"</span>: <span class="string">"Insufficient wallet balance"</span>
-  }
-}</pre>
-        </div>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">HTTP 202 — Awaiting provider confirmation</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"code"</span>: <span class="string">"success"</span>,
-  <span class="key">"message"</span>: <span class="string">"ORDER PROCESSING"</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"order_id"</span>: <span class="number">98765</span>,
-    <span class="key">"request_id"</span>: <span class="string">"my_order_001"</span>
-  }
-}</pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════
-         CHECK ORDER STATUS
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">Check Order Status</h2>
-      <p class="section-desc">
-        Get the live status of an order directly from the provider.
-        The local database is updated automatically with the latest status.
-      </p>
-
-      <div class="endpoint-box">
-        <span class="method method-get">GET</span>
-        <span class="endpoint-url">/devapi/v1/smm/status/:id</span>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/status/98765" \
-  -H "Authorization: Bearer YOUR_API_KEY"</pre>
-        </div>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Response</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">true</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"order"</span>: {
-      <span class="key">"id"</span>: <span class="number">98765</span>,
-      <span class="key">"service_name"</span>: <span class="string">"IG Followers [Real - 30 Days Refill]"</span>,
-      <span class="key">"link"</span>: <span class="string">"https://instagram.com/yourpage"</span>,
-      <span class="key">"quantity"</span>: <span class="number">1500</span>,
-      <span class="key">"amount_ngn"</span>: <span class="number">1560.00</span>,
-      <span class="key">"status"</span>: <span class="string">"in progress"</span>,
-      <span class="key">"start_count"</span>: <span class="number">4200</span>,
-      <span class="key">"remains"</span>: <span class="number">900</span>,
-      <span class="key">"can_refill"</span>: <span class="boolean">true</span>,
-      <span class="key">"can_cancel"</span>: <span class="boolean">true</span>,
-      <span class="key">"created_at"</span>: <span class="string">"2025-01-15T10:30:00Z"</span>,
-      <span class="key">"updated_at"</span>: <span class="string">"2025-01-15T11:00:00Z"</span>
+url = &quot;https://iacafe.com.ng/devapi/v1/smm/order&quot;
+res = requests.post(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    json={
+      &quot;request_id&quot;: &quot;shop-2026-5017&quot;,
+      &quot;serviceId&quot;: 123,
+      &quot;link&quot;: &quot;https://example.com/post&quot;,
+      &quot;quantity&quot;: 1000
     },
-    <span class="key">"provider"</span>: {
-      <span class="key">"status"</span>: <span class="string">"In progress"</span>,
-      <span class="key">"start_count"</span>: <span class="string">"4200"</span>,
-      <span class="key">"remains"</span>: <span class="string">"900"</span>,
-      <span class="key">"currency"</span>: <span class="string">"USD"</span>
-    }
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/smm/order&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
+    &quot;Content-Type: application/json&quot;,
+  ],
+  CURLOPT_POST =&gt; true,
+  CURLOPT_POSTFIELDS =&gt; &#x27;{&quot;request_id&quot;:&quot;shop-2026-5017&quot;,&quot;serviceId&quot;:123,&quot;link&quot;:&quot;https://example.com/post&quot;,&quot;quantity&quot;:1000}&#x27;,
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div></div></div></section><section class="operation" id="smm-orders"><div class="between"><h2>List social orders</h2><a class="anchor" aria-label="Link to List social orders" href="#smm-orders"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb GET">GET</span><code>/smm/orders</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/smm/orders"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Read the account’s order history.</p><div class="field"><code>page</code><small>number · query · optional</small><p>Page number.</p></div><div class="field"><code>limit</code><small>number · query · optional</small><p>Maximum 100.</p></div><div class="field"><code>status</code><small>string · query · optional</small><p>Filter by status.</p></div><div class="field"><code>service_id</code><small>string · query · optional</small><p>Filter by service.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/smm/orders?page=1&amp;limit=20&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/smm/orders?page=1&amp;limit=20&quot;;
+const res = await fetch(url, {
+  method: &quot;GET&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key
   }
-}</pre>
-        </div>
-      </div>
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-      <!-- Status values -->
-      <h3 data-ui="sa8144308">
-        Possible Status Values
-      </h3>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr><th>Status</th><th>Meaning</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="inline-code">pending</code></td>
-              <td>Order received, waiting to start</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">in progress</code></td>
-              <td>Order is currently being delivered</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">processing</code></td>
-              <td>Being processed by provider</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">completed</code></td>
-              <td>Order fully delivered ✅</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">partial</code></td>
-              <td>Partially delivered — some could not be completed</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">cancelled</code></td>
-              <td>Order was cancelled</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">failed</code></td>
-              <td>Order failed to deliver</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════
-         BULK STATUS
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">Bulk Order Status</h2>
-      <p class="section-desc">
-        Check the status of up to 100 orders in a single request.
-        Much faster than calling the single status endpoint repeatedly.
-      </p>
-
-      <div class="endpoint-box">
-        <span class="method method-post">POST</span>
-        <span class="endpoint-url">/devapi/v1/smm/status</span>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/status" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "orderIds": [98765, 98766, 98767]
-  }'</pre>
-        </div>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Response</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">true</span>,
-  <span class="key">"message"</span>: <span class="string">"Bulk status retrieved"</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"554433"</span>: {
-      <span class="key">"status"</span>: <span class="string">"In progress"</span>,
-      <span class="key">"remains"</span>: <span class="string">"900"</span>,
-      <span class="key">"currency"</span>: <span class="string">"USD"</span>
-    },
-    <span class="key">"554434"</span>: {
-      <span class="key">"status"</span>: <span class="string">"Completed"</span>,
-      <span class="key">"remains"</span>: <span class="string">"0"</span>,
-      <span class="key">"currency"</span>: <span class="string">"USD"</span>
-    }
+url = &quot;https://iacafe.com.ng/devapi/v1/smm/orders?page=1&amp;limit=20&quot;
+res = requests.get(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/smm/orders?page=1&amp;limit=20&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
+  ],
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div></div></div></section><section class="operation" id="smm-status-id"><div class="between"><h2>Get one status</h2><a class="anchor" aria-label="Link to Get one status" href="#smm-status-id"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb GET">GET</span><code>/smm/status/:id</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/smm/status/:id"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Read the progress of a social order.</p><div class="field"><code>id</code><small>number · path · required</small><p>Numeric social order ID.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/smm/status/123&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/smm/status/123&quot;;
+const res = await fetch(url, {
+  method: &quot;GET&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key
   }
-}</pre>
-        </div>
-      </div>
-    </section>
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-    <!-- ═══════════════════════════════════════════════════════
-         LIST YOUR ORDERS
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">List Your Orders</h2>
-      <p class="section-desc">
-        Get a paginated list of all your SMM orders.
-        Filter by status or service ID.
-      </p>
-
-      <div class="endpoint-box">
-        <span class="method method-get">GET</span>
-        <span class="endpoint-url">/devapi/v1/smm/orders</span>
-      </div>
-
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr><th>Parameter</th><th>Default</th><th>Description</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="inline-code">page</code></td>
-              <td>1</td>
-              <td>Page number</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">limit</code></td>
-              <td>20</td>
-              <td>Results per page (max 100)</td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">status</code></td>
-              <td>—</td>
-              <td>
-                Filter by status:
-                <code class="inline-code">pending</code>,
-                <code class="inline-code">processing</code>,
-                <code class="inline-code">completed</code>,
-                <code class="inline-code">partial</code>,
-                <code class="inline-code">cancelled</code>,
-                <code class="inline-code">failed</code>
-              </td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">service_id</code></td>
-              <td>—</td>
-              <td>Filter by service ID</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/orders?page=1&limit=20&status=processing" \
-  -H "Authorization: Bearer YOUR_API_KEY"</pre>
-        </div>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Response</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">true</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"orders"</span>: [
-      {
-        <span class="key">"id"</span>: <span class="number">98765</span>,
-        <span class="key">"service_name"</span>: <span class="string">"IG Followers [Real - 30 Days Refill]"</span>,
-        <span class="key">"category"</span>: <span class="string">"Instagram"</span>,
-        <span class="key">"link"</span>: <span class="string">"https://instagram.com/yourpage"</span>,
-        <span class="key">"quantity"</span>: <span class="number">1500</span>,
-        <span class="key">"amount_ngn"</span>: <span class="number">1560.00</span>,
-        <span class="key">"status"</span>: <span class="string">"processing"</span>,
-        <span class="key">"remains"</span>: <span class="number">900</span>,
-        <span class="key">"can_refill"</span>: <span class="boolean">true</span>,
-        <span class="key">"can_cancel"</span>: <span class="boolean">true</span>,
-        <span class="key">"created_at"</span>: <span class="string">"2025-01-15T10:30:00Z"</span>
-      }
-    ]
-  },
-  <span class="key">"pagination"</span>: {
-    <span class="key">"total"</span>: <span class="number">45</span>,
-    <span class="key">"count"</span>: <span class="number">20</span>,
-    <span class="key">"limit"</span>: <span class="number">20</span>,
-    <span class="key">"page"</span>: <span class="number">1</span>,
-    <span class="key">"pages"</span>: <span class="number">3</span>
-  }
-}</pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════
-         REFILL
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">Request a Refill</h2>
-      <p class="section-desc">
-        If your follower or like count drops after delivery, you can request a free
-        refill — as long as the service supports it
-        (<code class="inline-code">can_refill: true</code> in the order response).
-        Refills are free — no extra charge.
-      </p>
-
-      <div class="endpoint-box">
-        <span class="method method-post">POST</span>
-        <span class="endpoint-url">/devapi/v1/smm/refill</span>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/refill" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "orderId": 98765
-  }'</pre>
-        </div>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Response</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">true</span>,
-  <span class="key">"message"</span>: <span class="string">"Refill request submitted successfully"</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"refill"</span>: <span class="number">7821</span>
-  }
-}</pre>
-        </div>
-      </div>
-
-      <!-- Refill status -->
-      <h3 data-ui="sa8144308">
-        Check Refill Status
-      </h3>
-
-      <div class="endpoint-box">
-        <span class="method method-get">GET</span>
-        <span class="endpoint-url">/devapi/v1/smm/refill-status?refill=7821</span>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL — Single Refill</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/refill-status?refill=7821" \
-  -H "Authorization: Bearer YOUR_API_KEY"</pre>
-        </div>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL — Multiple Refills</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X GET "https://iacafe.com.ng/devapi/v1/smm/refill-status?refills=7821,7822,7823" \
-  -H "Authorization: Bearer YOUR_API_KEY"</pre>
-        </div>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Response</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">true</span>,
-  <span class="key">"message"</span>: <span class="string">"Refill status retrieved"</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"status"</span>: <span class="string">"Completed"</span>
-  }
-}</pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════
-         CANCEL
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">Cancel Orders</h2>
-      <p class="section-desc">
-        Cancel one or more active orders. Only works if the service supports cancellation
-        (<code class="inline-code">can_cancel: true</code>) and the order is not yet
-        completed or failed. A 202 response only acknowledges a request. Check order status before assuming cancellation. Refunds require confirmed failure or cancellation and full unfilled quantity. Partial results can remain pending for reconciliation.
-      </p>
-
-      <div class="endpoint-box">
-        <span class="method method-post">POST</span>
-        <span class="endpoint-url">/devapi/v1/smm/cancel</span>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">cURL</span>
-          <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-        </div>
-        <div class="code-content">
-<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/smm/cancel" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "orderIds": [98765, 98766]
-  }'</pre>
-        </div>
-      </div>
-
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Response</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">true</span>,
-  <span class="key">"message"</span>: <span class="string">"Cancellation requested; check status"</span>,
-  <span class="key">"accepted_count"</span>: <span class="number">2</span>,
-  <span class="key">"data"</span>: [
-    {
-      <span class="key">"order_id"</span>: <span class="number">554433</span>,
-      <span class="key">"success"</span>: <span class="boolean">true</span>
-    },
-    {
-      <span class="key">"order_id"</span>: <span class="number">554434</span>,
-      <span class="key">"success"</span>: <span class="boolean">true</span>
-    }
+url = &quot;https://iacafe.com.ng/devapi/v1/smm/status/123&quot;
+res = requests.get(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/smm/status/123&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
+  ],
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div></div></div></section><section class="operation" id="smm-status"><div class="between"><h2>Get multiple statuses</h2><a class="anchor" aria-label="Link to Get multiple statuses" href="#smm-status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb POST">POST</span><code>/smm/status</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/smm/status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Check a batch of social orders without submitting new work.</p><div class="field"><code>orderIds</code><small>array · body · required</small><p>Array of numeric social order IDs.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/smm/status&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  --data &#x27;{
+  &quot;orderIds&quot;: [
+    123,
+    124
   ]
-}</pre>
-        </div>
-      </div>
+}&#x27;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/smm/status&quot;;
+const res = await fetch(url, {
+  method: &quot;POST&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key,
+    &quot;Content-Type&quot;: &quot;application/json&quot;
+  },
+  body: JSON.stringify({
+    &quot;orderIds&quot;: [
+      123,
+      124
+    ]
+  })
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">Response — Order Not Cancelable</span>
-        </div>
-        <div class="code-content">
-<pre>{
-  <span class="key">"success"</span>: <span class="boolean">true</span>,
-  <span class="key">"message"</span>: <span class="string">"No cancelable orders found"</span>,
-  <span class="key">"data"</span>: [],
-  <span class="key">"note"</span>: <span class="string">"Orders must be cancelable, still active, and confirmed with provider"</span>
-}</pre>
-        </div>
-      </div>
-    </section>
+url = &quot;https://iacafe.com.ng/devapi/v1/smm/status&quot;
+res = requests.post(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    json={
+      &quot;orderIds&quot;: [
+        123,
+        124
+      ]
+    },
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/smm/status&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
+    &quot;Content-Type: application/json&quot;,
+  ],
+  CURLOPT_POST =&gt; true,
+  CURLOPT_POSTFIELDS =&gt; &#x27;{&quot;orderIds&quot;:[123,124]}&#x27;,
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div></div></div></section><section class="operation" id="smm-refill"><div class="between"><h2>Request a refill</h2><a class="anchor" aria-label="Link to Request a refill" href="#smm-refill"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb POST">POST</span><code>/smm/refill</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/smm/refill"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Only eligible services accept refill requests. Save the refill identifier.</p><div class="field"><code>orderId</code><small>number · body · required</small><p>Numeric social order ID.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/smm/refill&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  --data &#x27;{
+  &quot;orderId&quot;: 123
+}&#x27;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/smm/refill&quot;;
+const res = await fetch(url, {
+  method: &quot;POST&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key,
+    &quot;Content-Type&quot;: &quot;application/json&quot;
+  },
+  body: JSON.stringify({
+    &quot;orderId&quot;: 123
+  })
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-    <!-- ═══════════════════════════════════════════════════════
-         QUICK REFERENCE
-         ═══════════════════════════════════════════════════════ -->
-    <section class="section">
-      <h2 class="section-title">Quick Reference</h2>
+url = &quot;https://iacafe.com.ng/devapi/v1/smm/refill&quot;
+res = requests.post(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    json={
+      &quot;orderId&quot;: 123
+    },
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/smm/refill&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
+    &quot;Content-Type: application/json&quot;,
+  ],
+  CURLOPT_POST =&gt; true,
+  CURLOPT_POSTFIELDS =&gt; &#x27;{&quot;orderId&quot;:123}&#x27;,
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div></div></div></section><section class="operation" id="smm-refill-status"><div class="between"><h2>Check refill status</h2><a class="anchor" aria-label="Link to Check refill status" href="#smm-refill-status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb GET">GET</span><code>/smm/refill-status</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/smm/refill-status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Check one refill by its identifier.</p><div class="field"><code>refill</code><small>number · query · required</small><p>ID from a refill request.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/smm/refill-status?refill=456&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/smm/refill-status?refill=456&quot;;
+const res = await fetch(url, {
+  method: &quot;GET&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key
+  }
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr><th>Parameter</th><th>Alternative Names Accepted</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="inline-code">request_id</code></td>
-              <td><code class="inline-code">requestId</code>, <code class="inline-code">ref</code></td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">serviceId</code></td>
-              <td><code class="inline-code">service_id</code>, <code class="inline-code">service</code></td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">link</code></td>
-              <td><code class="inline-code">url</code>, <code class="inline-code">target</code></td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">quantity</code></td>
-              <td><code class="inline-code">qty</code>, <code class="inline-code">count</code></td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">comments</code></td>
-              <td><code class="inline-code">comment</code></td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">orderIds</code></td>
-              <td><code class="inline-code">order_ids</code>, <code class="inline-code">ids</code></td>
-            </tr>
-            <tr>
-              <td><code class="inline-code">orderId</code></td>
-              <td><code class="inline-code">order_id</code>, <code class="inline-code">id</code></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+url = &quot;https://iacafe.com.ng/devapi/v1/smm/refill-status?refill=456&quot;
+res = requests.get(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/smm/refill-status?refill=456&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
+  ],
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div></div></div></section><section class="operation" id="smm-cancel"><div class="between"><h2>Request cancellation</h2><a class="anchor" aria-label="Link to Request cancellation" href="#smm-cancel"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb POST">POST</span><code>/smm/cancel</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/smm/cancel"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Only supported orders can be cancelled. Check the outcome of each order separately.</p><div class="field"><code>orderIds</code><small>array · body · required</small><p>Array of numeric social order IDs.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/smm/cancel&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  --data &#x27;{
+  &quot;orderIds&quot;: [
+    123
+  ]
+}&#x27;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/smm/cancel&quot;;
+const res = await fetch(url, {
+  method: &quot;POST&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key,
+    &quot;Content-Type&quot;: &quot;application/json&quot;
+  },
+  body: JSON.stringify({
+    &quot;orderIds&quot;: [
+      123
+    ]
+  })
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-    <!-- Footer injected by docs-layout.js -->
-    <div id="footerContainer"></div>
-
-  </main>
-
-  <script src="/docs/js/docs-layout.js"></script>
-</body>
-</html>
+url = &quot;https://iacafe.com.ng/devapi/v1/smm/cancel&quot;
+res = requests.post(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    json={
+      &quot;orderIds&quot;: [
+        123
+      ]
+    },
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/smm/cancel&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
+    &quot;Content-Type: application/json&quot;,
+  ],
+  CURLOPT_POST =&gt; true,
+  CURLOPT_POSTFIELDS =&gt; &#x27;{&quot;orderIds&quot;:[123]}&#x27;,
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div></div></div></section><div class="endnav"><a href="/developer#reference">← API reference</a><a href="/docs/orders">Orders & requery →</a></div><footer>IA Café Developers <a href="/support">Contact support ↗</a></footer></main></div><dialog id="finder"><div class="searchfield"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" />
+  <path d="m21 21-4.3-4.3" />
+</svg><input type="search" id="query" placeholder="Search endpoints and guides…" aria-label="Search endpoints and guides"><button data-close>Esc</button></div><div id="results"><a data-keywords="" href="/developer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="14" rx="1" />
+  <rect width="7" height="7" x="3" y="14" rx="1" />
+</svg>Overview<small>Guide</small></a><a data-keywords="authentication api keys token authorization access setup errors" href="/docs/getting-started"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+  <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+  <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+  <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+</svg>Quickstart<small>Guide</small></a><a data-keywords="authentication api keys token authorization access setup errors Quickstart" href="/docs/getting-started#ping"><span class="verb GET">GET</span><span>Check connectivity<code>/ping</code></span></a><a data-keywords="authentication api keys token authorization access setup errors Quickstart" href="/docs/getting-started#whoami"><span class="verb GET">GET</span><span>Check your identity<code>/whoami</code></span></a><a data-keywords="balance payments" href="/docs/wallet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+</svg>Wallet & history<small>Guide</small></a><a data-keywords="balance payments Wallet & history" href="/docs/wallet#wallet"><span class="verb GET">GET</span><span>Get balance<code>/wallet</code></span></a><a data-keywords="balance payments Wallet & history" href="/docs/wallet#wallet-transactions"><span class="verb GET">GET</span><span>List transactions<code>/wallet/transactions</code></span></a><a data-keywords="balance payments Wallet & history" href="/docs/wallet#wallet-summary"><span class="verb GET">GET</span><span>Get wallet summary<code>/wallet/summary</code></span></a><a data-keywords="status refund pending history" href="/docs/orders"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+  <path d="M14 8H8" />
+  <path d="M16 12H8" />
+  <path d="M13 16H8" />
+</svg>Orders & requery<small>Guide</small></a><a data-keywords="status refund pending history Orders & requery" href="/docs/orders#order"><span class="verb GET">GET</span><span>Find an order<code>/order</code></span></a><a data-keywords="status refund pending history Orders & requery" href="/docs/orders#requery"><span class="verb POST">POST</span><span>Requery order status<code>/requery</code></span></a><a data-keywords="waec neco nabteb result checker exam card exampins exam pin" href="/docs/exam-pins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+  <path d="M22 10v6" />
+  <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+</svg>Exam PINs<small>Guide</small></a><a data-keywords="waec neco nabteb result checker exam card exampins exam pin Exam PINs" href="/docs/exam-pins#exam-pins-products"><span class="verb GET">GET</span><span>List products<code>/exam-pins/products</code></span></a><a data-keywords="waec neco nabteb result checker exam card exampins exam pin Exam PINs" href="/docs/exam-pins#exam-pins-purchase"><span class="verb POST">POST</span><span>Purchase Exam PINs<code>/exam-pins/purchase</code></span></a><a data-keywords="waec neco nabteb result checker exam card exampins exam pin Exam PINs" href="/docs/exam-pins#exam-pins-orders-id"><span class="verb GET">GET</span><span>Retrieve an order<code>/exam-pins/orders/:id</code></span></a><a data-keywords="" href="/docs/airtime"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+  <path d="M12 18h.01" />
+</svg>Airtime<small>Guide</small></a><a data-keywords=" Airtime" href="/docs/airtime#airtime"><span class="verb POST">POST</span><span>Buy airtime<code>/airtime</code></span></a><a data-keywords="vtu 4 internet bundles rbs" href="/docs/budget-data"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>Budget Data<small>Guide</small></a><a data-keywords="vtu 4 internet bundles rbs Budget Data" href="/docs/budget-data#budget-data-plans"><span class="verb GET">GET</span><span>List data plans<code>/budget-data/plans</code></span></a><a data-keywords="vtu 4 internet bundles rbs Budget Data" href="/docs/budget-data#budget-data"><span class="verb POST">POST</span><span>Buy a bundle<code>/budget-data</code></span></a><a data-keywords="vtu internet" href="/docs/data"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01" />
+  <path d="M7 20v-4" />
+  <path d="M12 20v-8" />
+  <path d="M17 20V8" />
+  <path d="M22 4v16" />
+</svg>Standard Data<small>Guide</small></a><a data-keywords="vtu internet Standard Data" href="/docs/data#data"><span class="verb POST">POST</span><span>Buy standard data<code>/data</code></span></a><a data-keywords="disco token meter" href="/docs/electricity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+</svg>Electricity<small>Guide</small></a><a data-keywords="disco token meter Electricity" href="/docs/electricity#electricity"><span class="verb POST">POST</span><span>Pay a meter<code>/electricity</code></span></a><a data-keywords="dstv gotv showmax startimes" href="/docs/cable"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
+  <polyline points="17 2 12 7 7 2" />
+</svg>Cable TV<small>Guide</small></a><a data-keywords="dstv gotv showmax startimes Cable TV" href="/docs/cable#cable"><span class="verb POST">POST</span><span>Buy a subscription<code>/cable</code></span></a><a data-keywords="epins e-pins airtime recharge cards" href="/docs/epins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+  <path d="M13 5v2" />
+  <path d="M13 17v2" />
+  <path d="M13 11v2" />
+</svg>Recharge PINs<small>Guide</small></a><a data-keywords="epins e-pins airtime recharge cards Recharge PINs" href="/docs/epins#epins"><span class="verb POST">POST</span><span>Generate recharge PINs<code>/epins</code></span></a><a data-keywords="" href="/docs/betting"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11" />
+  <line x1="8" x2="8" y1="9" y2="13" />
+  <line x1="15" x2="15.01" y1="12" y2="12" />
+  <line x1="18" x2="18.01" y1="10" y2="10" />
+  <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" />
+</svg>Betting<small>Guide</small></a><a data-keywords=" Betting" href="/docs/betting#betting"><span class="verb POST">POST</span><span>Fund an account<code>/betting</code></span></a><a data-keywords="otp airtime exchange conversion" href="/docs/a2c"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4" />
+  <path d="M4 7h16" />
+  <path d="m16 21 4-4-4-4" />
+  <path d="M20 17H4" />
+</svg>Airtime to cash<small>Guide</small></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-config"><span class="verb GET">GET</span><span>Read conversion rates<code>/a2c/config</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-check-session"><span class="verb POST">POST</span><span>Check a session<code>/a2c/check-session</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-request-otp"><span class="verb POST">POST</span><span>Request an OTP<code>/a2c/request-otp</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-verify-otp"><span class="verb POST">POST</span><span>Verify the OTP<code>/a2c/verify-otp</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-transfer"><span class="verb POST">POST</span><span>Transfer airtime<code>/a2c/transfer</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-recent"><span class="verb GET">GET</span><span>Read recent conversions<code>/a2c/recent</code></span></a><a data-keywords="smm panel social media" href="/docs/smm"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z" />
+  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+</svg>Social boost<small>Guide</small></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-services"><span class="verb GET">GET</span><span>Browse services<code>/smm/services</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-order"><span class="verb POST">POST</span><span>Place a social order<code>/smm/order</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-orders"><span class="verb GET">GET</span><span>List social orders<code>/smm/orders</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-status-id"><span class="verb GET">GET</span><span>Get one status<code>/smm/status/:id</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-status"><span class="verb POST">POST</span><span>Get multiple statuses<code>/smm/status</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-refill"><span class="verb POST">POST</span><span>Request a refill<code>/smm/refill</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-refill-status"><span class="verb GET">GET</span><span>Check refill status<code>/smm/refill-status</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-cancel"><span class="verb POST">POST</span><span>Request cancellation<code>/smm/cancel</code></span></a><a data-keywords="verify customer meter decoder catalogue variations" href="/docs/verify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>Providers & verification<small>Guide</small></a><a data-keywords="verify customer meter decoder catalogue variations Providers & verification" href="/docs/verify#providers"><span class="verb GET">GET</span><span>List providers<code>/providers</code></span></a><a data-keywords="verify customer meter decoder catalogue variations Providers & verification" href="/docs/verify#variations"><span class="verb GET">GET</span><span>Find variations<code>/variations</code></span></a><a data-keywords="verify customer meter decoder catalogue variations Providers & verification" href="/docs/verify#verify-customer"><span class="verb POST">POST</span><span>Verify customer<code>/verify-customer</code></span></a><a data-keywords="signature events callbacks" href="/docs/webhooks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2" />
+  <path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06" />
+  <path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8" />
+</svg>Webhooks<small>Guide</small></a><p hidden>No matches. Try “exam”, “airtime” or “wallet”.</p></div></dialog><dialog id="drawer"><div class="between"><b>Documentation</b><button aria-label="Close navigation" data-close><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg></button></div><nav></nav></dialog><div role="status" id="toast"></div></body></html>

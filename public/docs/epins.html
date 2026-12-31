@@ -1,204 +1,215 @@
+<!doctype html><html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recharge PINs · IA Café Developers</title><meta name="description" content="Generate mobile recharge vouchers in batches. For result checkers use Exam PINs instead."><link rel="canonical" href="https://iacafe.com.ng/docs/epins"><link rel="stylesheet" href="/docs/portal.css"><script defer src="/docs/portal.js"></script></head><body><a class="skip" href="#main">Skip to content</a><header><div class="top"><button class="mobile" aria-label="Open navigation" id="menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12" />
+  <line x1="4" x2="20" y1="6" y2="6" />
+  <line x1="4" x2="20" y1="18" y2="18" />
+</svg></button><a class="brand" href="/developer"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4" />
+  <path d="m6 8-4 4 4 4" />
+  <path d="m14.5 4-5 16" />
+</svg></span>IA Café<small>Developers</small></a><button data-find class="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" />
+  <path d="m21 21-4.3-4.3" />
+</svg><span>Search documentation</span><kbd>⌘ K</kbd></button><a class="pricing" href="/pricing">Pricing <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg></a><button id="theme" aria-label="Toggle colour theme"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+</svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />
+  <path d="M12 2v2" />
+  <path d="M12 20v2" />
+  <path d="m4.93 4.93 1.41 1.41" />
+  <path d="m17.66 17.66 1.41 1.41" />
+  <path d="M2 12h2" />
+  <path d="M20 12h2" />
+  <path d="m6.34 17.66-1.41 1.41" />
+  <path d="m19.07 4.93-1.41 1.41" />
+</svg></button><a class="primary" href="/profile#developer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg> API keys</a></div></header>
+<div class="shell"><aside><nav><div class="over">Start here</div><a href="/developer" data-nav="overview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="14" rx="1" />
+  <rect width="7" height="7" x="3" y="14" rx="1" />
+</svg>Overview</a><a href="/docs/getting-started" data-nav="getting-started"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+  <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+  <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+  <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+</svg>Quickstart</a><a href="/docs/wallet" data-nav="wallet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+</svg>Wallet & history</a><a href="/docs/orders" data-nav="orders"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+  <path d="M14 8H8" />
+  <path d="M16 12H8" />
+  <path d="M13 16H8" />
+</svg>Orders & requery</a><div class="over">Services</div><a href="/docs/exam-pins" data-nav="exam-pins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+  <path d="M22 10v6" />
+  <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+</svg>Exam PINs<b class="new">NEW</b></a><a href="/docs/airtime" data-nav="airtime"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+  <path d="M12 18h.01" />
+</svg>Airtime</a><a href="/docs/budget-data" data-nav="budget-data"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>Budget Data</a><a href="/docs/data" data-nav="data"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01" />
+  <path d="M7 20v-4" />
+  <path d="M12 20v-8" />
+  <path d="M17 20V8" />
+  <path d="M22 4v16" />
+</svg>Standard Data</a><a href="/docs/electricity" data-nav="electricity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+</svg>Electricity</a><a href="/docs/cable" data-nav="cable"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
+  <polyline points="17 2 12 7 7 2" />
+</svg>Cable TV</a><a href="/docs/epins" aria-current="page" data-nav="epins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+  <path d="M13 5v2" />
+  <path d="M13 17v2" />
+  <path d="M13 11v2" />
+</svg>Recharge PINs</a><a href="/docs/betting" data-nav="betting"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11" />
+  <line x1="8" x2="8" y1="9" y2="13" />
+  <line x1="15" x2="15.01" y1="12" y2="12" />
+  <line x1="18" x2="18.01" y1="10" y2="10" />
+  <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" />
+</svg>Betting</a><a href="/docs/a2c" data-nav="a2c"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4" />
+  <path d="M4 7h16" />
+  <path d="m16 21 4-4-4-4" />
+  <path d="M20 17H4" />
+</svg>Airtime to cash</a><a href="/docs/smm" data-nav="smm"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z" />
+  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+</svg>Social boost</a><div class="over">Tools</div><a href="/docs/verify" data-nav="verify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>Providers & verification</a><a href="/docs/webhooks" data-nav="webhooks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2" />
+  <path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06" />
+  <path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8" />
+</svg>Webhooks</a><div class="more"><a href="/pricing"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+  <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+  <path d="M12 18V6" />
+</svg>Pricing</a><a href="/dashboard"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 9h18" />
+  <path d="M9 21V9" />
+</svg>Dashboard</a><a href="/support"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+  <path d="M12 17h.01" />
+</svg>Support</a></div></nav></aside><main tabindex="-1" id="main" class="epins"><div class="crumb"><a href="/developer">Docs</a><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" />
+</svg>Recharge PINs</div><div class="row"><span class="mark mepins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+  <path d="M13 5v2" />
+  <path d="M13 17v2" />
+  <path d="M13 11v2" />
+</svg></span><h1>Recharge PINs</h1></div><p class="lead">Generate mobile recharge vouchers in batches. For result checkers use Exam PINs instead.</p><div class="jump"><a href="#epins"><span class="verb POST">POST</span>Generate recharge PINs</a></div><div class="note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg><div>Keep delivered PINs and serial numbers private. The load and balance instructions depend on the network.</div></div><p class="disclaimer">Examples use sample values. Replace IDs and prices before sending. Purchases use your live wallet.</p><section class="operation" id="epins"><div class="between"><h2>Generate recharge PINs</h2><a class="anchor" aria-label="Link to Generate recharge PINs" href="#epins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+</svg></a></div><div class="path"><span class="verb POST">POST</span><code>/epins</code><button class="copy" aria-label="Copy endpoint URL" title="Copy endpoint URL" data-copy="https://iacafe.com.ng/devapi/v1/epins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><div class="split"><div><div class="auth"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+</svg>X-API-Key</div><p>Use a valid network and denomination. Read data.pins only after confirmed delivery. Match the number of issued vouchers to the order.</p><div class="field"><code>request_id</code><small>string · body · required</small><p>Unique reference generated on your server. Save before payment.</p></div><div class="field"><code>service_id</code><small>string · body · required</small><p>Provider or network identifier.</p></div><div class="field"><code>value</code><small>number · body · required</small><p>Face value per voucher: 100, 200, 500 or 1,000 naira.</p></div><div class="field"><code>quantity</code><small>number · body · required</small><p>Whole number between 1 and 200.</p></div></div><div><div class="sample"><div class="tools"><button data-switch="cURL">cURL</button><button data-switch="Node.js">Node.js</button><button data-switch="Python">Python</button><button data-switch="PHP">PHP</button><button class="copy" aria-label="Copy request" title="Copy request" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre data-lang="cURL"><code>curl &#x27;https://iacafe.com.ng/devapi/v1/epins&#x27; \
+  -H &quot;X-API-Key: $IA_API_KEY&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  --data &#x27;{
+  &quot;request_id&quot;: &quot;shop-2026-5017&quot;,
+  &quot;service_id&quot;: &quot;mtn&quot;,
+  &quot;value&quot;: 100,
+  &quot;quantity&quot;: 5
+}&#x27;</code></pre><pre data-lang="Node.js"><code>const key = process.env.IA_API_KEY;
+const url = &quot;https://iacafe.com.ng/devapi/v1/epins&quot;;
+const res = await fetch(url, {
+  method: &quot;POST&quot;,
+  headers: {
+    &quot;X-API-Key&quot;: key,
+    &quot;Content-Type&quot;: &quot;application/json&quot;
+  },
+  body: JSON.stringify({
+    &quot;request_id&quot;: &quot;shop-2026-5017&quot;,
+    &quot;service_id&quot;: &quot;mtn&quot;,
+    &quot;value&quot;: 100,
+    &quot;quantity&quot;: 5
+  })
+});
+const result = await res.json();</code></pre><pre data-lang="Python"><code>import os, requests
 
-<!DOCTYPE html>
-<html class="atlas public-docs-epins ui-docs" lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ePINs API - IA-Café Documentation</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head>
-<body data-page="epins">
-    <!-- Sidebar Container -->
-    <div id="sidebarContainer"></div>
-
-    <!-- Main Content -->
-    <main class="main">
-        <!-- Breadcrumb -->
-        <div class="breadcrumb">
-            <a href="/developer">Docs</a>
-            <span>/</span>
-            <a href="/developer#endpoints">Endpoints</a>
-            <span>/</span>
-            <span class="current">ePINs</span>
-        </div>
-
-        <!-- Header -->
-        <header class="page-header">
-            <h1 class="page-title">ePINs API (Recharge Cards)</h1>
-            <p class="page-subtitle">
-                Generate recharge card PINs in bulk for all Nigerian networks.
-                Perfect for resellers, vendors, and businesses that sell recharge cards.
-            </p>
-        </header>
-
-        <section><h2>Delivery and recovery</h2><p>Send a POST request with the epins scope. Use a unique request ID of 1–100 letters, digits, underscores or hyphens. Use that ID to check an order rather than submitting again. HTTP 202 means the funds remain reserved and delivery needs confirmation, not success or refund.</p><p>For an issued API order, retrieve the saved cards with a key that has both read and epins scopes. The key must belong to the same account. Keep the returned PINs out of logs and browser storage.</p><pre>curl 'https://iacafe.com.ng/devapi/v1/epins/delivery/your-request-id' \
-  -H "Authorization: Bearer $IA_API_KEY"</pre><p>This endpoint returns 404 when no completed delivery is available to the caller. Check <a href="/docs/orders">order status</a> separately.</p></section>
-        <!-- Quick Overview -->
-        <section class="section">
-            <h2 class="section-title">Quick Overview</h2>
-
-            <div class="endpoint-box">
-                <span class="method method-post">POST</span>
-                <span class="endpoint-url">/devapi/v1/epins</span>
-            </div>
-
-            <div class="cards-grid mt-2">
-                <div class="info-card">
-                    <div class="info-card-icon">📦</div>
-                    <h3 class="info-card-title">Bulk Generation</h3>
-                    <p class="info-card-text">Generate up to 200 PINs per request</p>
-                </div>
-                <div class="info-card">
-                    <div class="info-card-icon">💰</div>
-                    <h3 class="info-card-title">2.5% Discount</h3>
-                    <p class="info-card-text">Default discount on all ePIN purchases</p>
-                </div>
-                <div class="info-card">
-                    <div class="info-card-icon">📞</div>
-                    <h3 class="info-card-title">All Networks</h3>
-                    <p class="info-card-text">MTN, Airtel, Glo, 9mobile</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Request Parameters -->
-        <section class="section">
-            <h2 class="section-title">Request Parameters</h2>
-
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Parameter</th>
-                            <th>Type</th>
-                            <th>Required</th>
-                            <th>Description</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code class="inline-code">request_id</code></td>
-                            <td>string</td>
-                            <td><span class="required">Yes</span></td>
-                            <td>Your unique transaction ID</td>
-                        </tr>
-                        <tr>
-                            <td><code class="inline-code">service_id</code></td>
-                            <td>string</td>
-                            <td><span class="required">Yes</span></td>
-                            <td><code class="inline-code">mtn</code>, <code class="inline-code">airtel</code>, <code class="inline-code">glo</code>, <code class="inline-code">9mobile</code></td>
-                        </tr>
-                        <tr>
-                            <td><code class="inline-code">value</code></td>
-                            <td>number</td>
-                            <td><span class="required">Yes</span></td>
-                            <td>Card denomination: 100, 200, 500, or 1000</td>
-                        </tr>
-                        <tr>
-                            <td><code class="inline-code">quantity</code></td>
-                            <td>number</td>
-                            <td><span class="required">Yes</span></td>
-                            <td>Number of PINs to generate (1-200)</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Code Example -->
-        <section class="section">
-            <h2 class="section-title">Code Example</h2>
-
-            <div class="code-block">
-                <div class="code-header">
-                    <span class="code-lang">cURL - Generate 5 MTN ₦500 PINs</span>
-                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-                </div>
-                <div class="code-content">
-<pre>curl -X POST "https://iacafe.com.ng/devapi/v1/epins" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "request_id": "epins_mtn_1704067200_abc",
-    "service_id": "mtn",
-    "value": 500,
-    "quantity": 5
-  }'</pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- Response Example -->
-        <section class="section">
-            <h2 class="section-title">Response Example</h2>
-
-            <div class="code-block">
-                <div class="code-header">
-                    <span class="code-lang">Success Response - ePINs Generated</span>
-                    <button class="code-copy"><i class="bi bi-clipboard"></i> Copy</button>
-                </div>
-                <div class="code-content">
-<pre>{
-  <span class="key">"code"</span>: <span class="string">"success"</span>,
-  <span class="key">"message"</span>: <span class="string">"ORDER COMPLETED"</span>,
-  <span class="key">"data"</span>: {
-    <span class="key">"product_name"</span>: <span class="string">"ePINs"</span>,
-    <span class="key">"service_name"</span>: <span class="string">"MTN"</span>,
-    <span class="key">"status"</span>: <span class="string">"completed-api"</span>,
-    <span class="key">"order_id"</span>: <span class="number">123456</span>,
-    <span class="key">"value"</span>: <span class="number">500</span>,
-    <span class="key">"quantity"</span>: <span class="number">5</span>,
-    <span class="key">"amount"</span>: <span class="string">"2500.00"</span>,
-    <span class="key">"discount"</span>: <span class="string">"62.50"</span>,
-    <span class="key">"amount_charged"</span>: <span class="string">"2437.50"</span>,
-    <span class="key">"request_id"</span>: <span class="string">"epins_mtn_1704067200_abc"</span>,
-
-    <span class="comment">// 🎫 THE PINS!</span>
-    <span class="key">"pins"</span>: [
-      { <span class="key">"pin"</span>: <span class="string">"1234-5678-9012-345"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-001"</span> },
-      { <span class="key">"pin"</span>: <span class="string">"2345-6789-0123-456"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-002"</span> },
-      { <span class="key">"pin"</span>: <span class="string">"3456-7890-1234-567"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-003"</span> },
-      { <span class="key">"pin"</span>: <span class="string">"4567-8901-2345-678"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-004"</span> },
-      { <span class="key">"pin"</span>: <span class="string">"5678-9012-3456-789"</span>, <span class="key">"serial"</span>: <span class="string">"MTN500-005"</span> }
-    ],
-
-    <span class="key">"load_pin"</span>: <span class="string">"*555*PIN#"</span>,
-    <span class="key">"check_balance"</span>: <span class="string">"*556#"</span>
+url = &quot;https://iacafe.com.ng/devapi/v1/epins&quot;
+res = requests.post(
+    url,
+    headers={&quot;X-API-Key&quot;: os.environ[&quot;IA_API_KEY&quot;]},
+    json={
+      &quot;request_id&quot;: &quot;shop-2026-5017&quot;,
+      &quot;service_id&quot;: &quot;mtn&quot;,
+      &quot;value&quot;: 100,
+      &quot;quantity&quot;: 5
+    },
+    timeout=45
+)
+result = res.json()</code></pre><pre data-lang="PHP"><code>&lt;?php
+$ch = curl_init(&quot;https://iacafe.com.ng/devapi/v1/epins&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_TIMEOUT =&gt; 45,
+  CURLOPT_HTTPHEADER =&gt; [
+    &quot;X-API-Key: &quot; . getenv(&quot;IA_API_KEY&quot;),
+    &quot;Content-Type: application/json&quot;,
+  ],
+  CURLOPT_POST =&gt; true,
+  CURLOPT_POSTFIELDS =&gt; &#x27;{&quot;request_id&quot;:&quot;shop-2026-5017&quot;,&quot;service_id&quot;:&quot;mtn&quot;,&quot;value&quot;:100,&quot;quantity&quot;:5}&#x27;,
+]);
+$raw = curl_exec($ch);
+if ($raw === false) throw new Exception(curl_error($ch));
+$result = json_decode($raw, true);</code></pre></div><div class="sample"><div class="tools"><span>Example response · excerpt</span><button class="copy" aria-label="Copy example" title="Copy example" data-snippet><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button></div><pre><code>{
+  &quot;code&quot;: &quot;success&quot;,
+  &quot;message&quot;: &quot;ORDER COMPLETED&quot;,
+  &quot;data&quot;: {
+    &quot;status&quot;: &quot;completed-api&quot;,
+    &quot;request_id&quot;: &quot;shop-2026-5017&quot;
   }
-}</pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- How to Load -->
-        <section class="section">
-            <h2 class="section-title">How to Load PINs</h2>
-
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Network</th>
-                            <th>Load Code</th>
-                            <th>Check Balance</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr><td><strong>MTN</strong></td><td><code class="inline-code">*555*PIN#</code></td><td><code class="inline-code">*556#</code></td></tr>
-                        <tr><td><strong>Airtel</strong></td><td><code class="inline-code">*126*PIN#</code></td><td><code class="inline-code">*123#</code></td></tr>
-                        <tr><td><strong>Glo</strong></td><td><code class="inline-code">*123*PIN#</code></td><td><code class="inline-code">*124#</code></td></tr>
-                        <tr><td><strong>9mobile</strong></td><td><code class="inline-code">*222*PIN#</code></td><td><code class="inline-code">*232#</code></td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Footer Container -->
-        <div id="footerContainer"></div>
-    </main>
-
-    <script src="/docs/js/docs-layout.js"></script>
-</body>
-</html>
+}</code></pre></div></div></div></section><div class="endnav"><a href="/developer#reference">← API reference</a><a href="/docs/orders">Orders & requery →</a></div><footer>IA Café Developers <a href="/support">Contact support ↗</a></footer></main></div><dialog id="finder"><div class="searchfield"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" />
+  <path d="m21 21-4.3-4.3" />
+</svg><input type="search" id="query" placeholder="Search endpoints and guides…" aria-label="Search endpoints and guides"><button data-close>Esc</button></div><div id="results"><a data-keywords="" href="/developer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="3" rx="1" />
+  <rect width="7" height="7" x="14" y="14" rx="1" />
+  <rect width="7" height="7" x="3" y="14" rx="1" />
+</svg>Overview<small>Guide</small></a><a data-keywords="authentication api keys token authorization access setup errors" href="/docs/getting-started"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+  <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+  <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+  <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+</svg>Quickstart<small>Guide</small></a><a data-keywords="authentication api keys token authorization access setup errors Quickstart" href="/docs/getting-started#ping"><span class="verb GET">GET</span><span>Check connectivity<code>/ping</code></span></a><a data-keywords="authentication api keys token authorization access setup errors Quickstart" href="/docs/getting-started#whoami"><span class="verb GET">GET</span><span>Check your identity<code>/whoami</code></span></a><a data-keywords="balance payments" href="/docs/wallet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+</svg>Wallet & history<small>Guide</small></a><a data-keywords="balance payments Wallet & history" href="/docs/wallet#wallet"><span class="verb GET">GET</span><span>Get balance<code>/wallet</code></span></a><a data-keywords="balance payments Wallet & history" href="/docs/wallet#wallet-transactions"><span class="verb GET">GET</span><span>List transactions<code>/wallet/transactions</code></span></a><a data-keywords="balance payments Wallet & history" href="/docs/wallet#wallet-summary"><span class="verb GET">GET</span><span>Get wallet summary<code>/wallet/summary</code></span></a><a data-keywords="status refund pending history" href="/docs/orders"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+  <path d="M14 8H8" />
+  <path d="M16 12H8" />
+  <path d="M13 16H8" />
+</svg>Orders & requery<small>Guide</small></a><a data-keywords="status refund pending history Orders & requery" href="/docs/orders#order"><span class="verb GET">GET</span><span>Find an order<code>/order</code></span></a><a data-keywords="status refund pending history Orders & requery" href="/docs/orders#requery"><span class="verb POST">POST</span><span>Requery order status<code>/requery</code></span></a><a data-keywords="waec neco nabteb result checker exam card exampins exam pin" href="/docs/exam-pins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+  <path d="M22 10v6" />
+  <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+</svg>Exam PINs<small>Guide</small></a><a data-keywords="waec neco nabteb result checker exam card exampins exam pin Exam PINs" href="/docs/exam-pins#exam-pins-products"><span class="verb GET">GET</span><span>List products<code>/exam-pins/products</code></span></a><a data-keywords="waec neco nabteb result checker exam card exampins exam pin Exam PINs" href="/docs/exam-pins#exam-pins-purchase"><span class="verb POST">POST</span><span>Purchase Exam PINs<code>/exam-pins/purchase</code></span></a><a data-keywords="waec neco nabteb result checker exam card exampins exam pin Exam PINs" href="/docs/exam-pins#exam-pins-orders-id"><span class="verb GET">GET</span><span>Retrieve an order<code>/exam-pins/orders/:id</code></span></a><a data-keywords="" href="/docs/airtime"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+  <path d="M12 18h.01" />
+</svg>Airtime<small>Guide</small></a><a data-keywords=" Airtime" href="/docs/airtime#airtime"><span class="verb POST">POST</span><span>Buy airtime<code>/airtime</code></span></a><a data-keywords="vtu 4 internet bundles rbs" href="/docs/budget-data"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>Budget Data<small>Guide</small></a><a data-keywords="vtu 4 internet bundles rbs Budget Data" href="/docs/budget-data#budget-data-plans"><span class="verb GET">GET</span><span>List data plans<code>/budget-data/plans</code></span></a><a data-keywords="vtu 4 internet bundles rbs Budget Data" href="/docs/budget-data#budget-data"><span class="verb POST">POST</span><span>Buy a bundle<code>/budget-data</code></span></a><a data-keywords="vtu internet" href="/docs/data"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01" />
+  <path d="M7 20v-4" />
+  <path d="M12 20v-8" />
+  <path d="M17 20V8" />
+  <path d="M22 4v16" />
+</svg>Standard Data<small>Guide</small></a><a data-keywords="vtu internet Standard Data" href="/docs/data#data"><span class="verb POST">POST</span><span>Buy standard data<code>/data</code></span></a><a data-keywords="disco token meter" href="/docs/electricity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+</svg>Electricity<small>Guide</small></a><a data-keywords="disco token meter Electricity" href="/docs/electricity#electricity"><span class="verb POST">POST</span><span>Pay a meter<code>/electricity</code></span></a><a data-keywords="dstv gotv showmax startimes" href="/docs/cable"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
+  <polyline points="17 2 12 7 7 2" />
+</svg>Cable TV<small>Guide</small></a><a data-keywords="dstv gotv showmax startimes Cable TV" href="/docs/cable#cable"><span class="verb POST">POST</span><span>Buy a subscription<code>/cable</code></span></a><a data-keywords="epins e-pins airtime recharge cards" href="/docs/epins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+  <path d="M13 5v2" />
+  <path d="M13 17v2" />
+  <path d="M13 11v2" />
+</svg>Recharge PINs<small>Guide</small></a><a data-keywords="epins e-pins airtime recharge cards Recharge PINs" href="/docs/epins#epins"><span class="verb POST">POST</span><span>Generate recharge PINs<code>/epins</code></span></a><a data-keywords="" href="/docs/betting"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11" />
+  <line x1="8" x2="8" y1="9" y2="13" />
+  <line x1="15" x2="15.01" y1="12" y2="12" />
+  <line x1="18" x2="18.01" y1="10" y2="10" />
+  <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" />
+</svg>Betting<small>Guide</small></a><a data-keywords=" Betting" href="/docs/betting#betting"><span class="verb POST">POST</span><span>Fund an account<code>/betting</code></span></a><a data-keywords="otp airtime exchange conversion" href="/docs/a2c"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4" />
+  <path d="M4 7h16" />
+  <path d="m16 21 4-4-4-4" />
+  <path d="M20 17H4" />
+</svg>Airtime to cash<small>Guide</small></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-config"><span class="verb GET">GET</span><span>Read conversion rates<code>/a2c/config</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-check-session"><span class="verb POST">POST</span><span>Check a session<code>/a2c/check-session</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-request-otp"><span class="verb POST">POST</span><span>Request an OTP<code>/a2c/request-otp</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-verify-otp"><span class="verb POST">POST</span><span>Verify the OTP<code>/a2c/verify-otp</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-transfer"><span class="verb POST">POST</span><span>Transfer airtime<code>/a2c/transfer</code></span></a><a data-keywords="otp airtime exchange conversion Airtime to cash" href="/docs/a2c#a2c-recent"><span class="verb GET">GET</span><span>Read recent conversions<code>/a2c/recent</code></span></a><a data-keywords="smm panel social media" href="/docs/smm"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z" />
+  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+</svg>Social boost<small>Guide</small></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-services"><span class="verb GET">GET</span><span>Browse services<code>/smm/services</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-order"><span class="verb POST">POST</span><span>Place a social order<code>/smm/order</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-orders"><span class="verb GET">GET</span><span>List social orders<code>/smm/orders</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-status-id"><span class="verb GET">GET</span><span>Get one status<code>/smm/status/:id</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-status"><span class="verb POST">POST</span><span>Get multiple statuses<code>/smm/status</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-refill"><span class="verb POST">POST</span><span>Request a refill<code>/smm/refill</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-refill-status"><span class="verb GET">GET</span><span>Check refill status<code>/smm/refill-status</code></span></a><a data-keywords="smm panel social media Social boost" href="/docs/smm#smm-cancel"><span class="verb POST">POST</span><span>Request cancellation<code>/smm/cancel</code></span></a><a data-keywords="verify customer meter decoder catalogue variations" href="/docs/verify"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>Providers & verification<small>Guide</small></a><a data-keywords="verify customer meter decoder catalogue variations Providers & verification" href="/docs/verify#providers"><span class="verb GET">GET</span><span>List providers<code>/providers</code></span></a><a data-keywords="verify customer meter decoder catalogue variations Providers & verification" href="/docs/verify#variations"><span class="verb GET">GET</span><span>Find variations<code>/variations</code></span></a><a data-keywords="verify customer meter decoder catalogue variations Providers & verification" href="/docs/verify#verify-customer"><span class="verb POST">POST</span><span>Verify customer<code>/verify-customer</code></span></a><a data-keywords="signature events callbacks" href="/docs/webhooks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2" />
+  <path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06" />
+  <path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8" />
+</svg>Webhooks<small>Guide</small></a><p hidden>No matches. Try “exam”, “airtime” or “wallet”.</p></div></dialog><dialog id="drawer"><div class="between"><b>Documentation</b><button aria-label="Close navigation" data-close><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg></button></div><nav></nav></dialog><div role="status" id="toast"></div></body></html>

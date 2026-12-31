@@ -672,14 +672,14 @@ app.get('/app', (req, res) => {
    ═══════════════════════════════════════════════════════════════════ */
 
 app.get('/developer', (_, res) =>
-  sendPageWithLoader(res, path.join(publicDir, 'developer.html')));
+  sendPageWithLoader(res, path.join(publicDir, 'developer.html'), null, false));
 
 [
-  'getting-started', 'airtime', 'data', 'budget-data', 'electricity',
+  'getting-started', 'wallet', 'airtime', 'data', 'budget-data', 'electricity',
   'cable', 'betting', 'epins', 'exam-pins', 'smm', 'verify', 'a2c', 'orders', 'webhooks',
 ].forEach(page => {
   app.get(`/docs/${page}`, (_, res) =>
-    sendPageWithLoader(res, path.join(docsDir, `${page}.html`)));
+    sendPageWithLoader(res, path.join(docsDir, `${page}.html`), null, false));
 });
 
 app.use('/docs/components', express.static(path.join(docsDir, 'components')));
