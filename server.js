@@ -99,16 +99,13 @@ const adminRoutes = {
   josseyfeyRefund: require('./server/jossyfey-refund.admin'),
   smm:             require('./server/smm.admin'),
   ck:              require('./server/ck.admin'),
-  api247Plans:     require('./server/api247-plans.admin'),
   notify:          require('./server/notify.admin'),
   usersSearch:     require('./server/users.search.admin'),
   manualFunding:   require('./server/manual-funding.admin'),
   spinChance:      require('./server/spin-chance.admin'),
   tokens:          require('./server/tokens.admin'),
 
-  // ── v4.0: Pricing + Provider Sync ────────────────────
-  pricingManager:  require('./server/pricing/routes/pricing.routes'),
-  providerSync:    require('./server/pricing/routes/provider-sync.routes'),
+  planCentre: require('./server/plan-centre'),
 };
 
 // ── Supporting modules ────────────────────────────────
@@ -562,6 +559,8 @@ routes.tickets.initCleanup();
 
 // Apply admin rate limiter to all /api/admin routes
 app.use('/api/admin', adminApiLimiter);
+app.use('/api/admin/plan-centre', requireAdmin, adminRoutes.planCentre(pool));
+app.use(['/api/admin/247api-plans','/api/admin/pricing','/api/admin/provider-sync'],requireAdmin,(_req,res)=>res.status(410).json({message:'Use /admin/plan-centre. This editor was retired.'}));
 
 app.use('/api/admin/data-plans',       adminRoutes.dataPlans);
 app.use('/api/admin/price-rules',      adminRoutes.priceRules);
@@ -580,7 +579,6 @@ app.use('/api/admin/jossyfey',         adminRoutes.josseyfeyRefund);
 app.use('/api/admin/email',            adminRoutes.email);
 app.use('/api/admin/smm',              adminRoutes.smm);
 app.use('/api/admin/ck',               adminRoutes.ck);
-app.use('/api/admin/247api-plans',     adminRoutes.api247Plans);
 app.use('/api/admin/notify',           adminRoutes.notify);
 app.use('/api/admin/users-search',     adminRoutes.usersSearch);
 app.use('/api/admin/manual-funding',   adminRoutes.manualFunding);
@@ -590,8 +588,6 @@ app.use('/api/admin/maintenance',      maintenanceRoutes);
 app.use('/api/admin/push',             pushAdmin);
 
 // ── v4.0: Pricing + Provider Sync ────────────────────
-app.use('/api/admin/pricing',          adminRoutes.pricingManager);
-app.use('/api/admin/provider-sync',    adminRoutes.providerSync);
 
 /* ═══════════════════════════════════════════════════════════════════
    SECTION 14.5: MAINTENANCE MIDDLEWARE
@@ -718,21 +714,15 @@ app.get('/admin', (req, res) => {
   'data-plans', 'price-rules', 'api-keys', 'webhooks', 'virtual-accounts',
   'referrals', 'terms', 'sessions', 'system-health', 'josseyfey-data',
   'josseyfey-refund', 'emails', 'smm-pricing', 'ck-plans', 'ck-transactions',
-  '247api-plans', 'maintenance', 'plan-centre', 'provider-balances',
+  'maintenance', 'plan-centre', 'provider-balances',
 ].forEach(page => {
   app.get(`/admin/${page}`, requireAdmin, (req, res) => {
     sendAdminPage(res, path.join(adminDir, `${page}.html`));
   });
 });
 
-// ── v4.0 admin pages ──────────────────────────────────
-app.get('/admin/pricing', requireAdmin, (req, res) => {
-  sendAdminPage(res, path.join(adminDir, 'pricing.html'));
-});
-
-app.get('/admin/provider-sync', requireAdmin, (req, res) => {
-  sendAdminPage(res, path.join(adminDir, 'provider-sync.html'));
-});
+// Old admin bookmarks lead to the one supported catalogue editor.
+app.get(['/admin/247api-plans','/admin/provider-sync','/admin/pricing'],requireAdmin,(_,res)=>res.redirect('/admin/plan-centre'));
 
 // ── v5.0 NEW: Campaign admin page ─────────────────────
 app.get('/admin/campaign', requireAdmin, (req, res) => {
@@ -1441,13 +1431,8 @@ require('./server/ck.autorequery')();
 require('./server/notify.cleanup')();
 automationEngine.init();
 
-// ── v4.0: Provider sync scheduler ────────────────────
-try {
-  require('./server/pricing/services/sync-scheduler');
-  console.log('🔄 [Sync] Provider sync scheduler started');
-} catch (err) {
-  console.warn('⚠️  [Sync] Scheduler not started:', err.message);
-}
+// Read-only provider fetches. Only an explicit admin approval writes plans.
+adminRoutes.planCentre.start(pool);
 
 // ── v5.0 NEW: Referral cron jobs ─────────────────────
 // Runs daily at midnight
@@ -1573,7 +1558,7 @@ app.listen(PORT, () => {
   ║   🔑 Build:   ${BUILD_HASH.padEnd(49)}║
   ║   🚫 Cache:   DISABLED                                       ║
   ║   🔒 Security: HARDENED                                      ║
-  ║   🔄 Sync:    Provider sync every 5h                         ║
+  ║   🔄 Sync:    Plan previews every 5h                         ║
   ║   💰 Pricing: Manager enabled                                ║
   ║   👥 Referral: System active                                 ║
   ║   🏆 Campaign: Leaderboard active                            ║
