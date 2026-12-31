@@ -140,7 +140,7 @@ async function callVtu1Api(request_id, phone, service_id, amount, funded) {
     raw      : data,
     code     : data?.code || 'error',
     message  : data?.message || 'VTU 1 error',
-    status   : mapVtu1Status(data?.message || ''),
+    status : response.ok && response.status!==202 ? require('../server/dispatch/vtu-check')(data,request_id) : 'pending',
     order_id : data?.data?.order_id || null,
     data     : data?.data || {}
   };
@@ -226,7 +226,7 @@ async function callAmaksubApi(request_id, phone, service_id, amount, funded) {
     throw err;
   }
 
-  const mappedStatus = response.status===202?'pending':mapAmaksubStatus(data);
+  const mappedStatus = response.status===202||!data?.status||require('../server/dispatch/attempt').missing(data)?'pending':mapAmaksubStatus(data);
 
   return {
     provider : PROVIDERS.AMAKSUB,
@@ -329,14 +329,14 @@ async function purchaseAirtimePhase(request_id, phone, service_id, amount, journ
       return reply({status:'success',provider:name,message:'Resolved via webhook',order_id:request_id,data:{}},'webhook_resolved');
     }
     let result,error;
-    try{result=await call();}catch(e){error=e;}
+    try{result=journal?await call():await require('../server/dispatch/attempt').run('web','airtime',request_id,name==='VTU 3'?'Contract airtime':name,call,amount,String(service_id).toLowerCase());}catch(e){error=e;}
     if(!journal && single){if(error)throw error;return reply(result,result.status);}
     if(!journal)await logProviderAttempt(request_id,name,error?'error':result.status,error?error.message:result.message,error?error.body||null:result.raw);
     // A failure to persist a result must never be mistaken for a failed purchase.
     const disposition=journal?await journal.record(name,result,error):null;
     if(journal && !disposition)return reply(null,'owner_changed');
     if(error){
-      const safe=error.isSafe===true||SAFE_FALLBACK_HTTP_CODES.has(error.httpStatus)||['ENOTFOUND','EAI_AGAIN','ECONNREFUSED'].includes(error.code)&&!!journal;
+      const safe=require('../server/dispatch/attempt').reason(error)!=='not_found'&&(error.isSafe===true||SAFE_FALLBACK_HTTP_CODES.has(error.httpStatus)||['ENOTFOUND','EAI_AGAIN','ECONNREFUSED'].includes(error.code)&&!!journal);
       errors.push({provider:name,reason:error.message,httpStatus:error.httpStatus,safe,ambiguous:!safe});
       if(safe&&(!journal||disposition.again))continue;
       return reply({status:'pending',provider:name,message:'Provider did not confirm delivery',order_id:request_id,data:{},ambiguous:true},'ambiguous');
@@ -496,8 +496,8 @@ router.post('/', auth, async (req, res) => {
       try {
         const result=await pool.query(`WITH claimed AS (
           UPDATE transactions SET status='failed',message=$1,extra=$2,balance_after=balance_before,provider=COALESCE(provider,$3)
-          WHERE request_id=$4 AND uid=$5 AND type='airtime' AND status='pending' RETURNING uid,amount_charged)
-          UPDATE users u SET balance=u.balance+c.amount_charged FROM claimed c WHERE u.uid=c.uid`,
+          WHERE request_id=$4 AND uid=$5 AND type='airtime' AND status='pending' AND amount_charged::numeric>0 AND balance_before::numeric-balance_after::numeric=amount_charged::numeric RETURNING uid,amount_charged)
+          UPDATE users u SET balance=u.balance+c.amount_charged::numeric FROM claimed c WHERE u.uid=c.uid`,
           [reason,JSON.stringify(extra),primaryProvider,request_id,uid]);
         return result.rowCount===1;
       } catch (e) {

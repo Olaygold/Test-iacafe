@@ -168,6 +168,29 @@ admin.post(
           b.verify || (!cfg.enabled && !cfg.scheduler),
           'Pause Bulk and Scheduler separately before turning off verification.',
         );
+        const services = b.services ?? cfg.engine_services,
+          retail = b.retail_refunds ?? false,
+          minutes = b.missing_minutes ?? cfg.missing_minutes,
+          checks = b.missing_checks ?? cfg.missing_checks;
+        need(
+          Array.isArray(services) &&
+            (!b.verify || services.length) &&
+            services.every((k) => ['airtime', 'data', 'epin', 'epins', 'cable', 'exampin'].includes(k)),
+          'Select supported services.',
+        );
+        need(
+          typeof retail === 'boolean' && (!retail || b.settle),
+          'Website and API reversals require completion enabled.',
+        );
+        need(
+          Number.isInteger(minutes) &&
+            minutes >= 5 &&
+            minutes <= 1440 &&
+            Number.isInteger(checks) &&
+            checks >= 3 &&
+            checks <= 15,
+          'Use 3–15 checks and 5–1440 minutes.',
+        );
         const sources = b.sources ?? cfg.sources,
           gateways = b.gateways ?? cfg.gateways;
         need(
@@ -191,8 +214,8 @@ admin.post(
           'Use a 1–60 second throttle and 2–20 delays of 5–86400 seconds.',
         );
         await c.query(
-          `UPDATE ${C} SET pace=$6,delays=$7,sources=$1,verify=$2,settle=$3,refunds=$4,gateways=$5,revision=revision+1`,
-          [sources, b.verify, b.settle, b.refunds, gateways, pace, delays],
+          `UPDATE ${C} SET engine_services=$8,retail_refunds=$9,missing_minutes=$10,missing_checks=$11,pace=$6,delays=$7,sources=$1,verify=$2,settle=$3,refunds=$4,gateways=$5,revision=revision+1`,
+          [sources, b.verify, b.settle, b.refunds, gateways, pace, delays, services, retail, minutes, checks],
         );
         await log(
           c,
@@ -206,6 +229,10 @@ admin.post(
             verify: b.verify,
             settle: b.settle,
             refunds: b.refunds,
+            services,
+            retail,
+            minutes,
+            checks,
           }),
           a,
         );
@@ -226,8 +253,8 @@ admin.post(
       if (b.action === 'check' || b.action === 'all') {
         need(cfg.verify, 'Turn on verification first.');
         const r = await c.query(
-          `WITH picks AS (SELECT id FROM ${Q} WHERE provider IN ('VTU 1','VTU 2','VTU 3','247 PIN') AND provider=ANY($2::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($3::text[]) AND state IN ('pending','waiting','matched','review') AND ($1::text IS NULL OR id::text=$1) AND (checked IS NULL OR checked<now()-interval '15 seconds') ORDER BY checked NULLS FIRST LIMIT 100 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picks WHERE picks.id=q.id`,
-          [b.action === 'all' ? null : String(b.id), cfg.gateways, cfg.sources],
+          `WITH picks AS (SELECT id FROM ${Q} WHERE kind=ANY($4::text[]) AND provider IN ('VTU 1','VTU 2','VTU 3','247 PIN') AND provider=ANY($2::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($3::text[]) AND state IN ('pending','waiting','matched','review') AND ($1::text IS NULL OR id::text=$1) AND (checked IS NULL OR checked<now()-interval '15 seconds') ORDER BY checked NULLS FIRST LIMIT 100 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picks WHERE picks.id=q.id`,
+          [b.action === 'all' ? null : String(b.id), cfg.gateways, cfg.sources, cfg.engine_services],
         );
         await log(c, String(b.id || 'all'), 'requested_lookup', String(r.rowCount), a);
         return { queued: r.rowCount };
@@ -250,8 +277,8 @@ admin.post(
         409,
       );
       need(
-        !((x.seen_success || x.state === 'matched') && b.action === 'refunded'),
-        'A successful receipt cannot be refunded here.',
+        !((x.blocked || x.seen_success || x.state === 'matched') && b.action === 'refunded'),
+        'Conflicting evidence or a successful receipt blocks this refund.',
         409,
       );
       await W.settle(c, x, b.action, 'verified_by_admin');

@@ -1,6 +1,7 @@
 'use strict';
 // A 2xx response or success envelope is not proof that a vend succeeded.
 module.exports = function direct(b, reference, phone) {
+  if (require('./attempt').missing(b)) return 'pending';
   const d = b?.data || {},
     fields = [b?.status, b?.Status, d.status, d.Status]
       .filter((v) => v != null)
@@ -26,9 +27,7 @@ module.exports = function direct(b, reference, phone) {
     refs.some((x) => String(x) !== reference) ||
     numbers.some((x) => norm(x) !== norm(phone)) ||
     [102, 202, 408, 409, 429].includes(Number(b?.code)) ||
-    /duplicate|already|pending|queued|processing|timeout|timed out|requery|unknown|in progress/i.test(
-      message,
-    )
+    /duplicate|already|pending|queued|processing|timeout|timed out|requery|unknown|in progress/i.test(message)
   )
     return 'pending';
   if (

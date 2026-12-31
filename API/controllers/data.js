@@ -74,7 +74,7 @@ async function requeryUntilFinal(providerRequestId, tries = 3, baseDelay = 700) 
     await sleep(baseDelay * Math.pow(2, i));
     try {
       const rq = await vtu.requery(providerRequestId);
-      const status = pickStatusFromVTU(rq);
+      const status = require('../../server/dispatch/vtu-check')(rq,providerRequestId);
       if (status === 'success' || status === 'failed') return { status, raw: rq };
     } catch (_) {}
   }
@@ -342,28 +342,12 @@ exports.create = async (req, res) => {
       });
     } catch (e) {
       console.error('[Data] Provider API error:', e.message);
-      const pe = parseProviderError(e);
-      await refund(uid, reqId, 'provider_error', {
-        provider: 'vtu',
-        provider_request_id: providerRequestId,
-        provider_error_code: pe.code,
-        provider_error_message: pe.displayMessage,
-        provider_http_status: pe.httpStatus
-      });
-      return res.status(pe.httpStatus || 422).json({
-        success: false,
-        error: {
-          code: pe.code || 'provider_error',
-          message: pe.displayMessage,
-          provider_status: pe.httpStatus || 422
-        },
-        order_id: r.order_id,
-        request_id: reqId
-      });
+      await updateStatus(uid,reqId,'processing-api',{note:'Awaiting supplier history'});
+ return res.status(202).json({success:true,status:'processing',request_id:reqId,order_id:r.order_id,message:'Delivery not confirmed. Check history; do not resend.'});
     }
 
     // Interpret response
-    let outcome = pickStatusFromVTU(provResp);
+    let outcome = require('../../server/dispatch/vtu-check')(provResp,providerRequestId);
     if (outcome === 'pending') {
       const rq = await requeryUntilFinal(providerRequestId, 3, 700);
       if (rq.status !== 'pending') {

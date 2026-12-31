@@ -342,7 +342,7 @@ exports.getByRequestId = async (req, res) => {
           const providerResponse = await vtu.requery(providerRequestId);
           const providerData = extractProviderData(providerResponse);
           const rawStatus = providerData.status || providerResponse?.status;
-          const newStatus = normalizeStatus(rawStatus);
+          const verified=require('../../server/dispatch/vtu-check')(providerResponse,providerRequestId);const newStatus=verified==='success'?'completed-api':'processing-api';
 
           // Only update if status actually changed to final
           if (isFinalStatus(newStatus) && newStatus !== currentStatus) {
@@ -491,7 +491,7 @@ exports.requery = async (req, res) => {
         const providerResponse = await vtu.requery(providerRequestId);
         const providerData = extractProviderData(providerResponse);
         const rawStatus = providerData.status || providerResponse?.status;
-        const newStatus = normalizeStatus(rawStatus);
+        const verified=require('../../server/dispatch/vtu-check')(providerResponse,providerRequestId);const newStatus=verified==='success'?'completed-api':'processing-api';
 
         console.log(`[Orders] Requery ${reqId}: provider=${rawStatus}, normalized=${newStatus}`);
 

@@ -4,7 +4,7 @@
     dialog = $('box'),
     mode = document.querySelector('#dispatch [data-mode]').dataset.mode,
     hub = mode === 'hub',
-    keys = ['verify', 'settle', 'refunds'],
+    keys = ['verify', 'settle', 'refunds', 'retail_refunds'],
     date = (v) =>
       v
         ? new Date(v).toLocaleString('en-GB', {
@@ -50,8 +50,7 @@
       source: $('source')?.value || '',
     });
     const r = await fetch(
-      '/api/admin/transaction-centre' +
-        (data ? (data.action === 'restore' ? '/restore' : '') : '?' + params),
+      '/api/admin/transaction-centre' + (data ? (data.action === 'restore' ? '/restore' : '') : '?' + params),
       {
         method: data ? 'POST' : 'GET',
         cache: 'no-store',
@@ -135,6 +134,7 @@
       verify: 'Check pending provider orders',
       settle: 'Complete orders with verified delivery',
       refunds: 'Refund verified bulk or scheduler reversals',
+      retail_refunds: 'Refund verified website and API reversals',
     },
     statuses = {
       success: 'Successful',
@@ -145,6 +145,11 @@
       recovered: 'Recovered',
       attention: 'Needs review',
       private: 'PIN or token checks',
+      queue: 'Verification queue',
+      missing: 'Not found history',
+      late: 'Late success after refund',
+      automatic: 'Engine refunds',
+      timeouts: 'Connection incidents',
     };
   const clean = (s) => String(s || '—').replaceAll('_', ' '),
     money = (n) => Number(n ?? 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }),
@@ -168,11 +173,11 @@
   function show(area) {
     pane = area;
     for (const b of $('tabs').children) b.toggleAttribute('aria-current', b.dataset.pane === area);
-    $('orders').hidden = !['orders', 'exceptions'].includes(area);
+    $('orders').hidden = ['settings', 'activity'].includes(area);
     $('settings').hidden = area !== 'settings';
     $('activity').hidden = area !== 'activity';
-    $('status').value = area === 'exceptions' ? 'attention' : '';
-    if (area === 'exceptions') $('days').value = '30';
+    $('status').value = area === 'exceptions' ? 'attention' : statuses[area] ? area : '';
+    if (!['orders', 'settings', 'activity'].includes(area)) $('days').value = '30';
     page = 0;
     news('');
     load(true);
@@ -232,14 +237,54 @@
         el(
           'div',
           x.issue
-            ? clean(x.issue) +
-                ' — confirm private delivery in the original service. Never resend a purchase.'
+            ? clean(x.issue) + ' — verify delivery in the original service. Never resend a purchase.'
             : x.check_id
               ? 'Check the original receipt before any action. A match alone is not a wallet settlement.'
               : 'Not in the central queue. Eligible provider orders enter after 2–3 minutes. Other services use their original resolver or manual review.',
           'd-note',
         ),
       );
+    if (x.misses) body.append(sm(`${x.misses} missing reference replies since ${date(x.missing_since)} WAT`));
+    if (x.transport) body.append(sm('Connection incident: ' + clean(x.transport)));
+    if (x.watch_due) body.append(sm('Post-refund check: ' + date(x.watch_due) + ' WAT'));
+    if (x.late_success)
+      body.append(
+        el(
+          'div',
+          'Delivery reported after refund. Compare the wallet and supplier ledger. No second debit was made.',
+          'd-note',
+        ),
+      );
+    if (x.check_id) {
+      const timeline = box('d-stack');
+      const loadEvents = btn('View timeline', async () => {
+        loadEvents.disabled = true;
+        try {
+          const r = await fetch('/api/admin/transaction-centre/timeline/' + encodeURIComponent(x.check_id), {
+            cache: 'no-store',
+          });
+          const v = await r.json();
+          if (!v.success) throw Error();
+          timeline.replaceChildren(
+            ...v.attempts.map((t) => sm(`${date(t.started)} · ${t.provider} · ${clean(t.outcome)}`)),
+            sm(date(v.created) + ' · Tracking started'),
+            ...v.events
+              .reverse()
+              .map((t) =>
+                sm(
+                  `${date(t.created)} · ${clean(t.event)} · ${clean(t.reason)}${t.http ? ' · HTTP ' + t.http : ''}`,
+                ),
+              ),
+          );
+          loadEvents.hidden = true;
+        } catch {
+          timeline.textContent = 'Timeline unavailable. Try again.';
+        } finally {
+          loadEvents.disabled = false;
+        }
+      });
+      body.append(loadEvents, timeline);
+    }
     const cmds = box('d-line');
     if (['review', 'matched', 'pending', 'waiting'].includes(x.verification) && gates[x.gateway])
       cmds.append(btn('Check now', () => act({ action: 'check', id: x.check_id })));
@@ -248,7 +293,7 @@
         ['delivered', 'Confirm delivery'],
         ['refunded', 'Refund'],
       ]) {
-        if (key === 'refunded' && (x.seen_success || x.verification === 'matched')) continue;
+        if (key === 'refunded' && (x.blocked || x.seen_success || x.verification === 'matched')) continue;
         cmds.append(
           btn(
             label,
@@ -361,6 +406,7 @@
       $('beat').textContent = 'Last heartbeat: ' + date(c.heartbeat) + ' WAT';
       if (hub) {
         const m = a.metrics;
+        if (c.verify) $('beat').textContent += ' · Last full scan: ' + date(c.engine_scan_ok) + ' WAT';
         metrics([
           ['Total transactions', m.total],
           ['Successful', m.success, null, 'success'],
@@ -370,6 +416,10 @@
           ['Needs review', m.attention, null, 'attention'],
           ['Recovered', m.recovered, money(m.money), 'recovered'],
           ['Refunded', m.refunded, money(m.returned), 'refunded'],
+          ['In verification', m.queue ?? 0, null, 'queue'],
+          ['Not found history', m.missing ?? 0, null, 'missing'],
+          ['Engine refunds', m.automatic ?? 0, money(m.credits), 'automatic'],
+          ['Late successes', m.late ?? 0, null, 'late'],
         ]);
         $('caption').textContent = statuses[$('status').value] || 'Transactions';
         $('providers').replaceChildren(
@@ -382,7 +432,9 @@
                 strong(name),
                 pill(a.ready.includes(id) ? 'Key present' : 'No key', !a.ready.includes(id)),
               ),
-              sm(`${h?.open || 0} open · ${h?.review || 0} review · Last check ${date(h?.checked)}`),
+              sm(
+                `${h?.open || 0} open · ${h?.review || 0} review · ${h?.missing || 0} not found · Last check ${date(h?.checked)}`,
+              ),
             );
           }),
         );
@@ -402,9 +454,12 @@
           for (const [id, allowed] of [
             ['flags', keys.filter((k) => c[k])],
             ['sources', c.sources],
+            ['services', c.engine_services || []],
             ['gates', c.gateways],
           ])
             for (const f of $(id).querySelectorAll('input')) f.checked = allowed.includes(f.value);
+          $('missingChecks').value = c.missing_checks ?? 5;
+          $('missingMinutes').value = c.missing_minutes ?? 15;
           $('pace').value = c.pace;
           $('delays').value = c.delays.join(', ');
         }
@@ -438,7 +493,13 @@
       $('pages').append(sm('Page ' + (page + 1)));
       if (a.more) $('pages').append(btn('Next', () => go(page + 1)));
     } catch (e) {
-      news(e.message, true);
+      if (n !== seq) return;
+      $('pulse').textContent = 'Status unavailable';
+      $('beat').textContent = 'Last refresh failed. Displayed rows may be stale.';
+      news(
+        'Cannot refresh transactions. Check your admin session and the server log. No purchase was submitted.',
+        true,
+      );
     }
   }
   if (hub) {
@@ -451,6 +512,14 @@
     for (const b of $('tabs').children) b.onclick = () => show(b.dataset.pane);
     $('control').onclick = () => show('settings');
     checkboxes('flags', flags);
+    checkboxes('services', {
+      airtime: 'Airtime',
+      data: 'Data',
+      cable: 'API cable TV',
+      epin: 'PIN checks',
+      epins: 'API PIN checks',
+      exampin: 'Restore verified exam PIN storage',
+    });
     checkboxes('sources', names);
     checkboxes('gates', gates);
     $('rules').onsubmit = (e) => {
@@ -460,6 +529,9 @@
         action: 'settings',
         revision: config.revision,
         sources: selected('sources'),
+        services: selected('services'),
+        missing_checks: Number($('missingChecks').value),
+        missing_minutes: Number($('missingMinutes').value),
         gateways: selected('gates'),
         pace: Number($('pace').value),
         delays: $('delays').value.split(',').map(Number),
@@ -470,6 +542,13 @@
         'Apply verification settings?',
         keys.map((k) => flags[k] + ': ' + (b[k] ? 'ON' : 'OFF')).join('\n') +
           '\n' +
+          'Services: ' +
+          b.services.join(', ') +
+          ' · Escalate after ' +
+          b.missing_checks +
+          ' checks and ' +
+          b.missing_minutes +
+          ' min\n' +
           b.sources.map((k) => names[k]).join(', ') +
           '\n' +
           b.gateways.map((k) => gates[k]).join(', ') +

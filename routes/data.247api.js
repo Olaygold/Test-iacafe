@@ -185,7 +185,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     let productName      = '';
     let providerName     = '';
     let providerPlanCode = '';
-    let netId            = 0;
+    let netId = 0,engineCost=null;
 
     try {
       await client.query('BEGIN');
@@ -224,7 +224,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
 
       // Look up plan
       const planRes = await client.query(
-        `SELECT id, name, user_price, network_id, data_plan, provider
+        `SELECT id, name, user_price, network_id, data_plan, provider,provider_price
            FROM api247_data_plans
           WHERE id=$1 AND active=TRUE
           LIMIT 1`,
@@ -235,7 +235,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       const plan       = planRes.rows[0];
       providerName     = plan.provider;
       providerPlanCode = plan.data_plan;
-      netId            = plan.network_id;
+      netId=plan.network_id; engineCost=plan.provider_price;
       amount           = safeMoney(plan.user_price);
       productName      = plan.name;
 
@@ -311,7 +311,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     // ══════════════════════════════════════════════════════
     //  PHASE 2: Call Provider with Timeout Protection
     // ══════════════════════════════════════════════════════
-    const {providerJson,httpStatus,providerMsg,finalStatus} = await purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId});
+    const {providerJson,httpStatus,providerMsg,finalStatus} = await require('../server/dispatch/attempt').run('web','data',request_id,providerName,()=>purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId}),engineCost,require('../server/dispatch/provider').nets[netId]);
 
     // ══════════════════════════════════════════════════════
     //  PHASE 3: Finalize Transaction
@@ -500,7 +500,7 @@ async function purchaseDataPhase({providerName,netId,phone,providerPlanCode,requ
       providerMsg = e?.message || 'Provider error';
 
       // Timeout — NEVER fail or refund on timeout
-      if (isTimeoutError(e, providerMsg)) {
+      if (isTimeoutError(e, providerMsg)||require('../server/dispatch/attempt').reason(e)==='not_found') {
         timedOut=true;
         if(!funded)console.warn(
           `[Data 247] TIMEOUT | request_id=${request_id} | ` +

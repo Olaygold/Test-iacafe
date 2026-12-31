@@ -54,9 +54,9 @@ async function call(p, ref, payload) {
       size: 262144,
       body: payload ? JSON.stringify(payload.body) : fast ? JSON.stringify({ reference: ref }) : undefined,
     });
-    return { http: r.status, b: await r.json() };
-  } catch {
-    return { http: 0 };
+    return { http: r.status, b: await r.json().catch(() => null) };
+  } catch (e) {
+    return { http: 0, transport: require('./attempt').reason(e) };
   } finally {
     clearTimeout(t);
   }
@@ -100,7 +100,8 @@ function classify(j, r, history = true) {
   const { b, http } = r || {},
     wait = (reason) => ({ state: 'pending', reason }),
     review = (reason) => ({ state: 'review', reason });
-  if (!http) return wait('no_response');
+  if (!http) return wait(r?.transport || 'no_response');
+  if (http === 404 || require('./attempt').missing(b)) return wait('reference_not_found');
   if ([401, 403].includes(http)) return review('check_credentials');
   if (http !== 200 && !(http === 201 && !history)) return wait('http_' + http);
   if (!b || typeof b !== 'object' || Array.isArray(b)) return wait('invalid_response');
@@ -167,19 +168,14 @@ function classify(j, r, history = true) {
   const bad =
     /pending|queue|processing|timeout|duplicate|not found|in progress|requery|uncertain|await/.test(text) ||
     [102, 202, 408, 409, 429].includes(+b.code);
-  if (
-    bad ||
-    !st ||
-    b.error ||
-    d.error ||
-    b.success === false ||
-    d.success === false ||
-    Number(b.code) >= 400
-  )
+  if (bad || !st || b.error || d.error || b.success === false || d.success === false || Number(b.code) >= 400)
     return wait('unconfirmed');
   if (
     ['refunded', 'reversed'].includes(st) &&
     history &&
+    !b.token &&
+    !d.token &&
+    !/partial|dispute|not |unable|unsuccess|failed|declin|reject/.test(text) &&
     who.length &&
     j.phone &&
     j.amount != null &&

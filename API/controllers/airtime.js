@@ -178,22 +178,19 @@ async function alreadySucceeded(request_id) {
 // PROVIDER CALLERS
 // ─────────────────────────────────────────────────────────────────────────────
 async function callVTU1(providerRequestId, phone, serviceId, amount) {
-  console.log(`[${PROVIDERS.VTU1}] phone=${phone}, network=${serviceId}, amount=${amount}`);
   const response = await vtu.airtime({
     request_id: providerRequestId, phone, service_id: serviceId, amount
   });
-  console.log(`[${PROVIDERS.VTU1}] Response:`, JSON.stringify(response));
   return {
     provider : PROVIDERS.VTU1,
     raw      : response,
-    status   : pickStatusFromVTU(response),
+    status : require('../../server/dispatch/vtu-check')(response,providerRequestId),
     message  : response?.message || response?.msg || 'VTU 1 response',
     order_id : response?.data?.order_id || null
   };
 }
 
 async function callVTU2(providerRequestId, phone, serviceId, amount) {
-  console.log(`[${PROVIDERS.VTU2}] phone=${phone}, network=${serviceId}, amount=${amount}`);
   const networkId = NETWORK_IDS_247[serviceId];
   const response  = await a247.airtime({
     network      : networkId,
@@ -203,7 +200,6 @@ async function callVTU2(providerRequestId, phone, serviceId, amount) {
     'request-id' : providerRequestId,
     bypass       : false
   });
-  console.log(`[${PROVIDERS.VTU2}] Response:`, JSON.stringify(response));
   return {
     provider : PROVIDERS.VTU2,
     raw      : response,
@@ -225,12 +221,9 @@ async function callAmaksubProvider(providerRequestId, phone, serviceId, amount) 
     type       : airtimeType
   };
 
-  console.log(`[${PROVIDERS.AMAKSUB}] phone=${phone}, network=${serviceId}, amount=${amount}, type=${airtimeType}`);
-  console.log(`[${PROVIDERS.AMAKSUB}] Request payload:`, JSON.stringify(payload));
 
   const response = await amaksub.airtime(payload);
 
-  console.log(`[${PROVIDERS.AMAKSUB}] Response:`, JSON.stringify(response));
 
   const status = direct(response,providerRequestId,phone);
   return {
@@ -250,7 +243,7 @@ async function requeryVTU1(providerRequestId, tries = 3, baseDelay = 700) {
     await sleep(baseDelay * Math.pow(2, i));
     try {
       const rq     = await vtu.requery(providerRequestId);
-      const status = pickStatusFromVTU(rq);
+      const status = require('../../server/dispatch/vtu-check')(rq,providerRequestId);
       if (status === 'success' || status === 'failed') return { status, raw: rq };
     } catch (e) {
       console.error(`[VTU 1] Requery attempt ${i + 1} failed:`, e.message);
@@ -305,7 +298,7 @@ async function callWithFallback(providerRequestId, phone, sid, amt) {
     }
 
     try {
-      let result = await call();
+      let result = await require('../../server/dispatch/attempt').run('api','airtime',providerRequestId,name,call,amt,String(sid).toLowerCase());
 
       // Log every attempt
       await logProviderAttempt(providerRequestId, name, result.status, result.message, result.raw);
@@ -395,7 +388,6 @@ exports.create = async (req, res) => {
     const input = getInput(req);
 
     if (process.env.DEBUG_API === 'true') {
-      console.log('[Airtime API] input:', input);
       console.log('[Airtime API] provider mode:', DEFAULT_PROVIDER);
       console.log('[Airtime API] amaksub airtime type:', AMAKSUB_AIRTIME_TYPE);
     }
@@ -646,9 +638,9 @@ exports.create = async (req, res) => {
     // ── Call single provider ───────────────────────────────────────────────
     let provResult;
     try {
-      provResult = selectedProvider === PROVIDERS.VTU1
-        ? await callVTU1(providerRequestId, ph, sid, amt)
-        : await callVTU2(providerRequestId, ph, sid, amt);
+      provResult = await require('../../server/dispatch/attempt').run('api','airtime',providerRequestId,selectedProvider,()=>selectedProvider === PROVIDERS.VTU1
+        ? callVTU1(providerRequestId, ph, sid, amt)
+        : callVTU2(providerRequestId, ph, sid, amt),amt,String(sid).toLowerCase());
 
       await logProviderAttempt(
         providerRequestId, selectedProvider,

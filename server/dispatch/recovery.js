@@ -1,0 +1,279 @@
+'use strict';
+const { pool, one, Q, N, log, P } = require('./core');
+const { missing } = require('./attempt');
+const A = 'cafe_ops.engine_attempts_v3',
+  E = 'cafe_ops.engine_events_v3';
+function history(x, r) {
+  const { http, b } = r,
+    d = b?.data || {};
+  if (http === 404 || ([200, 400, 422].includes(http) && missing(b))) {
+    const conflicting =
+      [d.status, d.Status, b?.Status].some((v) =>
+        /success|delivered|completed|approved|refunded|reversed/i.test(v),
+      ) ||
+      b?.token ||
+      d.token ||
+      [d.reference, d.request_id, b?.['request-id'], b?.reference, b?.request_id].some(
+        (v) => v != null && v !== x.ref,
+      );
+    return conflicting
+      ? { state: 'review', reason: 'conflicting_history' }
+      : { state: 'pending', reason: 'reference_not_found' };
+  }
+  if (!http) return { state: 'pending', reason: r.transport || 'no_response' };
+  if ([502, 503, 504].includes(http)) return { state: 'pending', reason: 'http_' + http };
+  if (x.provider !== 'VTU 1') return P.classify(x, r, true);
+  if (http === 401 || http === 403) return { state: 'review', reason: 'check_credentials' };
+  const match =
+    require('./vtu-check')(b, x.ref) === 'success' &&
+    http === 200 &&
+    d.request_id === x.ref &&
+    (!b.request_id || b.request_id === x.ref) &&
+    ['success', 'successful', 'completed', 'completed-api', 'delivered'].includes(
+      String(d.status).toLowerCase(),
+    ) &&
+    ['success', 'successful', 'completed', ''].includes(String(b.status || '').toLowerCase()) &&
+    !b.error &&
+    !d.error &&
+    b.success !== false &&
+    d.success !== false &&
+    !(+b.code >= 400) &&
+    !/fail|revers|pending|refund|unsuccess|not |processing|duplicate|timeout|error/i.test(
+      [b.message, d.message, b.response, d.response].join(' '),
+    ) &&
+    Number(x.amount) > 0 &&
+    Number(d.amount) === Number(x.amount);
+  const target =
+    x.kind === 'cable'
+      ? !!x.phone && String(d.customer_id) === x.phone
+      : !!P.phone(x.phone) && P.phone(d.phone || d.customer_id) === P.phone(x.phone);
+  if (match && target && (!d.Status || String(d.Status).toLowerCase() === String(d.status).toLowerCase()))
+    return { state: 'delivered', reason: 'verified_receipt' };
+  return { state: 'pending', reason: 'check_vtu_receipt' };
+}
+async function lookup(x) {
+  if (x.provider !== 'VTU 1') return P.call(x.provider, x.ref);
+  let t;
+  try {
+    const b = await Promise.race([
+      require('../../API/utils/provider_vtu').requery(x.ref),
+      new Promise((_, reject) => {
+        t = setTimeout(() => reject(Error('timeout')), 12000);
+      }),
+    ]);
+    return { http: 200, b };
+  } catch (e) {
+    return { http: Number(e.status) || 0, b: e.body, transport: require('./attempt').reason(e) };
+  } finally {
+    clearTimeout(t);
+  }
+}
+async function event(c, x, state, reason, r) {
+  await c.query(`INSERT INTO ${E}(check_id,event,reason,http,attempt) VALUES($1,$2,$3,$4,$5)`, [
+    x.id,
+    state,
+    reason,
+    Number(r?.http) || null,
+    x.tries,
+  ]);
+}
+async function retry(c, x, cfg, reason) {
+  if (reason !== 'reference_not_found') return cfg.delays[x.tries] || null;
+  const v = await one(
+    c,
+    `UPDATE ${Q} SET misses=misses+1,missing_since=coalesce(missing_since,now()) WHERE id=$1 RETURNING misses,extract(epoch FROM now()-missing_since)::int age`,
+    [x.id],
+  );
+  // Count and time are both required. They can ONLY trigger escalation, never a credit.
+  const limit = cfg.missing_minutes * 60;
+  if (v.misses >= cfg.missing_checks && v.age >= limit) return null;
+  if (v.misses >= cfg.missing_checks - 1) return Math.max(10, limit - v.age);
+  return Math.min(600, cfg.delays[Math.min(v.misses - 1, cfg.delays.length - 1)] || 60);
+}
+const cents = (v) => {
+  const m = String(v ?? '')
+    .trim()
+    .match(/^(\d{1,12})(?:\.(\d{1,2})0*)?$/);
+  return m ? Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0')) : NaN;
+};
+// Only one journalled invocation, one verified reversal, one unchanged matching debit.
+async function refund(c, x, r) {
+  if (
+    !['web', 'api'].includes(x.origin) ||
+    !['airtime', 'data'].includes(x.kind) ||
+    !['VTU 2', 'VTU 3'].includes(x.provider) ||
+    x.blocked ||
+    x.seen_success ||
+    !P.phone(x.phone) ||
+    !x.network ||
+    !(cents(x.amount) > 0)
+  )
+    return false;
+  const api = x.origin === 'api',
+    b = r.b,
+    d = b?.data || {};
+  if (
+    history(x, r).state !== 'reversed' ||
+    r.http !== 200 ||
+    b.token ||
+    d.token ||
+    b.pin ||
+    d.pin ||
+    b.units ||
+    d.units ||
+    b.partial ||
+    d.partial ||
+    !['refunded', 'reversed'].includes(String(d.status || b.Status || d.Status || '').toLowerCase()) ||
+    !String(d.network || b.network || '') ||
+    [b.amount, d.amount].filter((v) => v != null).some((v) => cents(v) !== cents(x.amount)) ||
+    [b.network, d.network].some((v) => v != null && String(v).toLowerCase() !== x.network.toLowerCase()) ||
+    [b.phone, d.phone, b.beneficiary, d.beneficiary, b.customer_id, d.customer_id].some(
+      (v) => v != null && P.phone(v) !== P.phone(x.phone),
+    )
+  )
+    return false;
+  if (x.kind === 'data') {
+    const size = (s) =>
+      String(s || '')
+        .toLowerCase()
+        .replace(/\s/g, '')
+        .match(/\d+(?:\.\d+)?[gm]b/)?.[0];
+    if (
+      !size(x.product) ||
+      size(x.product) !==
+        String(d.volume || b.volume || '')
+          .replace(/\s/g, '')
+          .toLowerCase()
+    )
+      return false;
+  }
+  const rows = (await c.query(`SELECT * FROM ${A} WHERE ref=$1 ORDER BY id LIMIT 2`, [x.ref])).rows,
+    a = rows[0];
+  if (
+    rows.length !== 1 ||
+    a.origin !== x.origin ||
+    a.kind !== x.kind ||
+    a.provider !== x.provider ||
+    ![
+      'timeout',
+      'connection_refused',
+      'connection_reset',
+      'dns_error',
+      'transport_error',
+      'pending',
+      'not_found',
+    ].includes(a.outcome) ||
+    !a.finished ||
+    Date.now() - Date.parse(a.finished) < 120000 ||
+    cents(a.cost) !== cents(x.amount) ||
+    a.network !== x.network
+  )
+    return false;
+  if ((await one(c, `SELECT count(*)::int n FROM ${Q} WHERE ref=$1`, [x.ref])).n !== 1) return false;
+  let order,
+    ref = x.ref;
+  if (api) {
+    order = await one(c, `SELECT * FROM public.api_transactions WHERE id=$1 AND uid=$2 FOR UPDATE`, [
+      x.source_id,
+      x.uid,
+    ]);
+    const m = order?.meta_data || {};
+    if (
+      order?.status !== 'processing-api' ||
+      order.category !== x.kind ||
+      m.provider !== x.provider ||
+      m.provider_request_id !== x.ref ||
+      P.phone(order.customer_id) !== P.phone(x.phone) ||
+      m.partial_refund ||
+      m.refunded ||
+      m.refund_reason ||
+      m.fallback_chain_tried?.length > 1 ||
+      cents(x.kind === 'data' ? m.dispatch_cost : order.amount) !== cents(x.amount)
+    )
+      return false;
+    ref = order.request_id;
+  }
+  const ledger = (
+      await c.query('SELECT * FROM public.transactions WHERE uid=$1 AND request_id=$2 FOR UPDATE', [
+        x.uid,
+        ref,
+      ])
+    ).rows,
+    t = ledger[0];
+  if (
+    ledger.length !== 1 ||
+    t.type !== (api ? x.kind + '_api_debit' : x.kind) ||
+    t.status !== (api ? 'processing-api' : x.kind === 'data' ? 'PROCESSING' : 'pending') ||
+    (!api &&
+      (String(t.id) !== x.source_id ||
+        t.provider !== x.provider ||
+        P.phone(t.phone) !== P.phone(x.phone) ||
+        t.extra?.tried_providers?.length > 1 ||
+        t.token ||
+        (x.kind === 'airtime' && cents(t.amount) !== cents(x.amount)) ||
+        (x.kind === 'data' && t.product !== x.product)))
+  )
+    return false;
+  const paid = cents(api ? order.amount_charged : x.kind === 'data' ? t.amount : t.amount_charged);
+  if (
+    !(paid > 0) ||
+    paid !== cents(t.balance_before) - cents(t.balance_after) ||
+    (api && (paid !== cents(t.amount) || paid !== cents(order.initial_balance) - cents(order.final_balance)))
+  )
+    return false;
+  if (await one(c, `SELECT 1 FROM cafe_ops.gift_claims_v4 WHERE request_id=$1`, [ref])) return false;
+  const value = (paid / 100).toFixed(2),
+    proof = await one(
+      c,
+      `INSERT INTO cafe_ops.engine_returns_v3(ledger,check_id,provider,ref,paid) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING ledger`,
+      [t.id, x.id, x.provider, x.ref, value],
+    );
+  if (!proof) return false;
+  const u = await one(
+    c,
+    `UPDATE public.users SET balance=balance+$1::numeric WHERE uid=$2 AND balance IS NOT NULL RETURNING balance,balance-$1::numeric AS prior`,
+    [value, x.uid],
+  );
+  if (!u) throw Error('wallet unavailable');
+  const status = api ? 'refunded-api' : 'refunded';
+  await c.query(
+    `UPDATE public.transactions SET status=$1,message='Verified supplier reversal',updated_at=now() WHERE id=$2`,
+    [status, t.id],
+  );
+  if (api)
+    await c.query(
+      `UPDATE public.api_transactions SET status='refunded-api',meta_data=meta_data||$1::jsonb,updated_at=now() WHERE id=$2`,
+      [
+        {
+          refund_reason: 'verified_provider_reversal',
+          refunded_amount: value,
+          resolved_via: 'engine',
+          resolved_at: new Date().toISOString(),
+        },
+        order.id,
+      ],
+    );
+  await c.query(
+    `INSERT INTO public.transactions(uid,request_id,transaction_ref,type,status,amount,balance_before,balance_after,message,created_at,updated_at) VALUES($1,$2::text,$2::text,$3,$4,$5,$6,$7,$8,now(),now())`,
+    [
+      x.uid,
+      'ia3_return_' + x.id,
+      api ? x.kind + '_api_credit' : 'engine_return',
+      api ? 'refunded-api' : 'success',
+      value,
+      u.prior,
+      u.balance,
+      'Provider reversal • debit ' + t.id,
+    ],
+  );
+  await c.query(`UPDATE ${Q} SET refund_value=$2 WHERE id=$1`, [x.id, value]);
+  await c.query(`INSERT INTO ${N}(uid,channel,ref,state,body,payload) VALUES($1,$2,$3,'refunded',$4,$5)`, [
+    x.uid,
+    x.origin,
+    'check' + x.id,
+    `Your ${x.kind} payment of ₦${value} was returned to your wallet. Check order history.`,
+    { request_id: ref, status, category: x.kind, refunded: true, refunded_amount: value },
+  ]);
+  return true;
+}
+module.exports = { history, lookup, event, retry, refund, A, E };

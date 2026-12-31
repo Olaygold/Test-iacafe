@@ -80,6 +80,7 @@ function makeProviderRequestId(uid, clientReqId, maxLen = 40) {
 }
 
 function pickStatusFromVTU(resp) {
+  if(require('../../server/dispatch/attempt').missing(resp))return 'pending';
   const parts = [
     resp?.status, resp?.message, resp?.msg,
     resp?.data?.status, resp?.data?.Status, resp?.data?.message
@@ -122,7 +123,7 @@ function buildWebhookFields({
 async function requeryOnce(providerRequestId) {
   try {
     const rq     = await vtu.requery(providerRequestId);
-    const status = pickStatusFromVTU(rq);
+    const status = require('../../server/dispatch/vtu-check')(rq,providerRequestId);
     return { status, raw: rq };
   } catch (err) {
     console.warn(`[Requery] Error for ${providerRequestId}: ${err.message}`);
@@ -738,7 +739,7 @@ exports.create = async (req, res) => {
       const pe = parseProviderError(e);
 
       // ── Safe 4xx → refund immediately ──────────────────────────────────
-      if (SAFE_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
+      if (require('../../server/dispatch/attempt').reason(e)!=='not_found'&&SAFE_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
         await refund(uid, reqId, 'provider_error',
           buildWebhookFields({
             sid, cleanCustomerId, verifiedCustomerName,

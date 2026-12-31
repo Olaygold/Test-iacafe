@@ -7,21 +7,44 @@ const book = `WITH raw(origin,sid,source,uid,ref,kind,provider,raw_state,amount,
  CASE WHEN t.type='electricity' AND lower(t.status)='success' AND lower(coalesce(t.variation_id::text,'')) NOT IN ('postpaid','post-paid','post_paid') AND lower(trim(coalesce(t.token::text,''))) IN ('','null','undefined','success','successful') THEN 'missing_power_token'
  WHEN t.type='exampin' AND e.state='review' AND e.reason='Storing cards' AND e.recovery IS NOT NULL THEN 'encrypted_delivery_ready' WHEN t.type IN ('epin','exampin') AND lower(t.status) IN ('pending','processing') THEN 'verify_private_delivery' END,null,coalesce(e.channel,'web')
  FROM public.transactions t LEFT JOIN cafe_ops.exam_orders_v1 e ON t.type='exampin' AND t.request_id=e.ref AND t.uid::text=e.uid::text
- WHERE t.created_at>=$1 AND coalesce(t.type,'') NOT IN ('bulk_airtime','bulk_data','bulk_return','giveaway_reserve','giveaway_return','smm_order') AND coalesce(t.type,'') !~ '_api_(debit|credit)$'
+ WHERE t.created_at>=$1 AND coalesce(t.type,'') NOT IN ('bulk_airtime','bulk_data','bulk_return','engine_return','giveaway_reserve','giveaway_return','smm_order') AND coalesce(t.type,'') !~ '_api_(debit|credit)$'
  UNION ALL SELECT 'api',a.id::text,'api',a.uid::text,a.request_id,a.category,a.meta_data->>'provider',regexp_replace(lower(a.status),'-api$',''),coalesce(nullif(a.amount_charged,0),${decimal('a.amount')}),a.created_at,a.customer_id::text,
- CASE WHEN a.category='epins' AND a.status='processing-api' THEN 'verify_private_delivery' WHEN a.category='electricity' AND a.status='completed-api' AND lower(coalesce(a.variation_id::text,''))='prepaid' AND coalesce(a.meta_data->>'token',a.meta_data#>>'{provider_response,data,token}','')='' THEN 'missing_power_token' END,null,'api' FROM public.api_transactions a WHERE a.created_at>=$1
+ CASE WHEN a.meta_data->>'review_reason'='verification_exhausted' AND a.status='processing-api' THEN 'verification_exhausted' WHEN a.category='epins' AND a.status='processing-api' THEN 'verify_private_delivery' WHEN a.category='electricity' AND a.status='completed-api' AND lower(coalesce(a.variation_id::text,''))='prepaid' AND coalesce(a.meta_data->>'token',a.meta_data#>>'{provider_response,data,token}','')='' THEN 'missing_power_token' END,null,'api' FROM public.api_transactions a WHERE a.created_at>=$1
  UNION ALL SELECT 'gift',g.entry_id::text,'gift',r.host_uid::text,g.request_id,CASE WHEN h.entry_id IS NULL THEN 'data' ELSE 'airtime' END,g.provider,g.stage,g.kobo/100.0,g.created_at,e.phone,NULL,NULL,'gift' FROM cafe_ops.gift_claims_v4 g JOIN cafe_ops.gift_reserves_v4 r USING(code) JOIN cafe_ops.entries e ON e.id=g.entry_id LEFT JOIN cafe_ops.gift_air_queue_v5 h USING(entry_id) WHERE g.created_at>=$1
  UNION ALL SELECT 'batch',i.ref,s.feature,s.uid,i.ref,s.spec->>'kind',coalesce(t.provider,s.price->>'provider'),i.state,(s.price->>'unit')::numeric/100,coalesce(i.started,i.updated),i.phone,NULL,s.id,s.channel FROM ${I} i JOIN ${S} s ON s.id=i.series LEFT JOIN public.transactions t ON t.id=i.ledger_id WHERE i.state NOT IN ('scheduled','cancelled','skipped') AND coalesce(i.started,i.updated)>=$1
  UNION ALL SELECT 'smm',m.id::text,'web',m.uid::text,coalesce(m.provider_order_id::text,'SMM-'||m.id),'smm','SMM',lower(m.status),m.amount_ngn,m.created_at,NULL,NULL,NULL,'web' FROM public.smm_orders m WHERE m.created_at>=$1 AND (m.request_id IS NULL OR NOT EXISTS(SELECT FROM public.api_transactions a WHERE a.uid::text=m.uid::text AND a.request_id::text=m.request_id::text))
-), mapped AS (SELECT r.*,q.id::text check_id,q.ref upstream,q.state verification,q.reason,q.tries,q.checked,q.due,q.route_history,q.seen_success,q.provider gateway,
+), mapped AS (SELECT r.*,q.id::text check_id,q.misses,q.missing_since,q.transport,q.watch_due,q.late_success,q.refund_value,q.blocked,q.ref upstream,q.state verification,q.reason,q.tries,q.checked,q.due,q.route_history,q.seen_success,q.provider gateway,
 CASE WHEN raw_state IN ('success','successful','delivered','completed','approved','paid','fulfilled') THEN 'success' WHEN raw_state IN ('refunded','reversed','returned') THEN 'refunded' WHEN raw_state IN ('failed','declined','cancelled','canceled','rejected','error','expired') THEN 'failed' WHEN raw_state IN ('pending','queued','initiated','waiting','on-hold') THEN 'pending' WHEN raw_state IN ('processing','sending','in progress','inprogress','running') THEN 'processing' ELSE 'review' END AS state
  FROM raw r LEFT JOIN ${Q} q ON q.origin=r.origin AND q.source_id=r.sid
  WHERE ($2='' OR source=$2) AND ($3='' OR strpos(lower(concat_ws(' ',r.ref,r.uid,r.kind,r.phone,r.provider,r.series,q.ref)),lower($3))>0)),
- tagged AS (SELECT *,coalesce(issue IS NOT NULL OR state='review' OR verification IN ('matched','review') OR (state IN ('pending','processing') AND created<now()-interval '30 minutes'),false) AS attention,coalesce(verification='delivered' AND reason='verified_receipt' AND state='success',false) recovered FROM mapped),
- filtered AS (SELECT * FROM tagged WHERE $4='' OR state=$4 OR ($4='attention' AND attention) OR ($4='recovered' AND recovered) OR ($4='private' AND issue IS NOT NULL))
- SELECT (SELECT json_build_object('total',count(*),'success',count(*) FILTER(WHERE state='success'),'failed',count(*) FILTER(WHERE state='failed'),'pending',count(*) FILTER(WHERE state='pending'),'processing',count(*) FILTER(WHERE state='processing'),'refunded',count(*) FILTER(WHERE state='refunded'),'attention',count(*) FILTER(WHERE attention),'recovered',count(*) FILTER(WHERE recovered),'money',coalesce(sum(amount) FILTER(WHERE recovered),0),'returned',coalesce(sum(amount) FILTER(WHERE state='refunded'),0)) FROM tagged) metrics,
- (SELECT json_agg(x) FROM (SELECT origin,sid,source,uid,ref,kind,provider,raw_state,amount,created,right(phone,4) suffix,issue,series,channel,check_id,upstream,verification,reason,tries,checked,due,route_history,seen_success,gateway,state,attention,recovered FROM filtered ORDER BY created DESC,origin,sid LIMIT 41 OFFSET $5) x) items`;
+ tagged AS (SELECT *,coalesce(late_success IS NOT NULL OR blocked OR issue IS NOT NULL OR state='review' OR verification IN ('matched','review') OR (state IN ('pending','processing') AND created<now()-interval '30 minutes'),false) AS attention,coalesce(verification='delivered' AND reason='verified_receipt' AND state='success',false) recovered FROM mapped),
+ filtered AS (SELECT * FROM tagged WHERE $4='' OR state=$4 OR ($4='queue' AND verification IN ('waiting','pending','checking','sending')) OR ($4='missing' AND misses>0) OR ($4='late' AND late_success IS NOT NULL) OR ($4='timeouts' AND transport IS NOT NULL) OR ($4='automatic' AND verification='refunded' AND reason='provider_reversal') OR ($4='attention' AND attention) OR ($4='recovered' AND recovered) OR ($4='private' AND issue IS NOT NULL))
+ SELECT (SELECT json_build_object('late',count(*) FILTER(WHERE late_success IS NOT NULL),'missing',count(*) FILTER(WHERE misses>0),'timeouts',count(*) FILTER(WHERE transport IS NOT NULL),'queue',count(*) FILTER(WHERE verification IN ('waiting','pending','checking','sending')),'automatic',count(*) FILTER(WHERE verification='refunded' AND reason='provider_reversal'),'credits',coalesce(sum(refund_value) FILTER(WHERE verification='refunded' AND reason='provider_reversal'),0),'total',count(*),'success',count(*) FILTER(WHERE state='success'),'failed',count(*) FILTER(WHERE state='failed'),'pending',count(*) FILTER(WHERE state='pending'),'processing',count(*) FILTER(WHERE state='processing'),'refunded',count(*) FILTER(WHERE state='refunded'),'attention',count(*) FILTER(WHERE attention),'recovered',count(*) FILTER(WHERE recovered),'money',coalesce(sum(amount) FILTER(WHERE recovered),0),'returned',coalesce(sum(amount) FILTER(WHERE state='refunded'),0)) FROM tagged) metrics,
+ (SELECT json_agg(x) FROM (SELECT origin,sid,source,uid,ref,kind,provider,raw_state,amount,created,right(phone,4) suffix,issue,series,channel,misses,missing_since,transport,watch_due,late_success,refund_value,blocked,check_id,upstream,verification,reason,tries,checked,due,route_history,seen_success,gateway,state,attention,recovered FROM filtered ORDER BY created DESC,origin,sid LIMIT 41 OFFSET $5) x) items`;
 module.exports = (admin, overview) => {
+  admin.get(
+    '/timeline/:id',
+    wrap(async (req) => {
+      need(/^\d{1,18}$/.test(req.params.id), 'Invalid verification ID');
+      const x = await one(pool, `SELECT origin,ref,created,route_history FROM ${Q} WHERE id=$1`, [
+        req.params.id,
+      ]);
+      need(x, 'Not found.', 404);
+      const events = (
+        await pool.query(
+          `SELECT created,event,reason,http,attempt FROM cafe_ops.engine_events_v3 WHERE check_id=$1 ORDER BY id DESC LIMIT 60`,
+          [req.params.id],
+        )
+      ).rows;
+      const attempts = (
+        await pool.query(
+          `SELECT started,provider,outcome,finished FROM cafe_ops.engine_attempts_v3 WHERE origin=$1 AND ref=$2 ORDER BY id LIMIT 20`,
+          [x.origin, x.ref],
+        )
+      ).rows;
+      return { events, attempts, created: x.created };
+    }),
+  );
   admin.post(
     '/restore',
     wrap(async (req) => {
@@ -97,16 +120,13 @@ module.exports = (admin, overview) => {
       ]);
       const health = (
         await pool.query(
-          `SELECT provider,count(*) FILTER(WHERE state IN ('review','matched'))::int review,count(*) FILTER(WHERE state IN ('waiting','checking','pending','sending'))::int open,max(checked) checked FROM ${Q} GROUP BY provider ORDER BY provider`,
+          `SELECT provider,count(*) FILTER(WHERE state IN ('review','matched'))::int review,count(*) FILTER(WHERE state IN ('waiting','checking','pending','sending'))::int open,count(*) FILTER(WHERE misses>0)::int missing,count(*) FILTER(WHERE late_success IS NOT NULL)::int late,max(checked) checked FROM ${Q} GROUP BY provider ORDER BY provider`,
         )
       ).rows;
       const logbook = (
         await pool.query(`SELECT ref,event,actor,created,detail FROM ${L} ORDER BY id DESC LIMIT 60`)
       ).rows;
-      const notices = await one(
-        pool,
-        `SELECT count(*)::int n FROM ${N} WHERE due IS NOT NULL AND tries>=8`,
-      );
+      const notices = await one(pool, `SELECT count(*)::int n FROM ${N} WHERE due IS NOT NULL AND tries>=8`);
       return {
         config: cfg,
         metrics: data.metrics,

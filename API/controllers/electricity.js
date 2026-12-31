@@ -271,7 +271,7 @@ function findLegacyField(obj, keys, parse, depth = 0) {
 }
 async function requeryVtu(providerRequestId) {
   try {
-    const raw = await vtu.requery(providerRequestId);
+    const raw = await vtu.requery(providerRequestId);if(require('../../server/dispatch/vtu-check')(raw,providerRequestId)!=='success')return {status:'processing'};
     const data = raw?.data || {}, meta = data.meta_data || {};
     return {
       status: normalizeStatus(data.status || raw?.status),
@@ -334,14 +334,11 @@ async function runApiRequeryWorker() {
         AND COALESCE(requery_attempts, 0) < $1 ORDER BY created_at DESC LIMIT 20`, [MAX_REQUERY_ATTEMPTS]);
     await requeryLegacyRows(missing.rows);
     await syncCompletedTokensToLedger();
-    const expired = await pool.query(`SELECT uid, request_id, meta_data FROM api_transactions
-      WHERE category = 'electricity' AND ${VTU_SUBMITTED_SQL}
+    // Exhaustion is not proof of non-delivery. The centre escalates aged orders.
+    await pool.query(`UPDATE api_transactions SET meta_data=meta_data||'{"review_reason":"verification_exhausted"}'::jsonb
+      WHERE category='electricity' AND ${VTU_SUBMITTED_SQL}
         AND (LOWER(status) LIKE '%processing%' OR LOWER(status) LIKE '%pending%')
-        AND COALESCE(requery_attempts, 0) >= $1`, [MAX_REQUERY_ATTEMPTS]);
-    for (const tx of expired.rows) {
-      try { await refund(tx.uid, tx.request_id, 'provider_failed', { provider_reference: asMeta(tx.meta_data).provider_reference || null, resolved_at: new Date().toISOString() }); }
-      catch (error) { console.error('[Electricity VTU expiry]', error?.code || error?.name || 'Error'); }
-    }
+        AND COALESCE(requery_attempts,0)>=$1 AND NOT (meta_data ? 'review_reason')`,[MAX_REQUERY_ATTEMPTS]);
   } catch (error) { console.error('[Electricity worker]', error?.code || error?.name || 'Error'); }
   finally { isApiWorkerRunning = false; }
 }

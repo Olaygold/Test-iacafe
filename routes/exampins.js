@@ -177,7 +177,7 @@ async function reserve(u, input) {
     );
     await c.query('UPDATE public.users SET balance=balance-$1 WHERE uid=$2', [total / 100, u.uid]);
     await c.query(
-      `INSERT INTO public.transactions(request_id,uid,provider,type,status,amount,amount_charged,discount,balance_before,balance_after,product,service_id,reference,message,units,created_at) VALUES($1::text,$2,'naijaresultpins','exampin','processing',$3,$3,0,$4,$5,$6,$7,$1::text,'Awaiting exam card delivery',$8,now())`,
+      `INSERT INTO public.transactions(request_id,uid,provider,type,status,amount,amount_charged,discount,balance_before,balance_after,product,service_id,reference,message,units,created_at) VALUES($1::text,$2,'naijaresultpins','exampin','processing',$3::numeric,($3::numeric)::text,0,$4,$5,$6,$7,$1::text,'Awaiting exam card delivery',$8,now())`,
       [ref, u.uid, total / 100, before / 100, (before - total) / 100, p.name, id, qty],
     );
     return { order, newOrder: true };
@@ -257,7 +257,7 @@ async function settle(o, result) {
     }
     const state = ok ? 'success' : 'refunded';
     await c.query(
-      `UPDATE public.transactions SET status=$2::text,amount_charged=CASE WHEN $2='refunded' THEN 0 ELSE amount_charged END,message=$3,reference=$4, balance_after=CASE WHEN $2='refunded' THEN balance_before ELSE balance_after END WHERE request_id=$1 AND uid=$5`,
+      `UPDATE public.transactions SET status=$2::text,amount_charged=CASE WHEN $2='refunded' THEN '0' ELSE amount_charged END,message=$3,reference=$4, balance_after=CASE WHEN $2='refunded' THEN balance_before ELSE balance_after END WHERE request_id=$1 AND uid=$5`,
       [o.ref, state, ok ? 'Exam PINs issued' : 'Exam PIN declined and refunded', ref || o.ref, o.uid],
     );
     await c.query(`UPDATE ${O} SET state=$2,recovery=NULL,reason=NULL WHERE ref=$1`, [o.ref, state]);

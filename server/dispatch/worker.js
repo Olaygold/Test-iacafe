@@ -1,4 +1,5 @@
 'use strict';
+const R = require('./recovery');
 const decimal = require('./amount-sql');
 const { P, pool, tx, one, need, C, S, I, Q, L, N, conf, joined, take, notice, log } = require('./core'),
   crypto = require('node:crypto');
@@ -6,16 +7,12 @@ const { P, pool, tx, one, need, C, S, I, Q, L, N, conf, joined, take, notice, lo
 // Never run the purchase again. A missing response, including a crash before send, goes through history only.
 async function settle(c, x, state, reason) {
   const j = await one(c, `${joined} WHERE i.ref=$1 FOR UPDATE OF i`, [x.source_id]);
-  need(
-    j && ['sending', 'pending', 'review'].includes(j.state) && x.uid === j.uid,
-    'Already resolved.',
-    409,
-  );
+  need(j && ['sending', 'pending', 'review'].includes(j.state) && x.uid === j.uid, 'Already resolved.', 409);
   const final = ['delivered', 'refunded'].includes(state);
   if (final) {
     const pay = await one(
       c,
-      `SELECT amount_charged,status FROM transactions WHERE id=$1 AND uid=$2 AND request_id=$3 AND type=$4 FOR UPDATE`,
+      `SELECT amount_charged,status,balance_before,balance_after FROM transactions WHERE id=$1 AND uid=$2 AND request_id=$3 AND type=$4 FOR UPDATE`,
       [j.ledger_id, j.uid, j.ref, 'bulk_' + j.spec.kind],
     );
     need(
@@ -24,6 +21,19 @@ async function settle(c, x, state, reason) {
       409,
     );
     if (state === 'refunded') {
+      need(
+        Number.isSafeInteger(j.price.unit) &&
+          j.price.unit > 0 &&
+          pay.balance_before != null &&
+          pay.balance_after != null &&
+          Math.round((Number(pay.balance_before) - Number(pay.balance_after)) * 100) === j.price.unit,
+        'Debit mismatch',
+        409,
+      );
+      await c.query(`UPDATE ${Q} SET refund_value=$2,watch_due=now()+interval '15 minutes' WHERE id=$1`, [
+        x.id,
+        j.price.unit / 100,
+      ]);
       const u = await one(c, 'UPDATE users SET balance=balance+$1 WHERE uid=$2 RETURNING balance', [
         j.price.unit / 100,
         j.uid,
@@ -51,16 +61,25 @@ async function settle(c, x, state, reason) {
 }
 async function resolveLegacy(c, x) {
   // Do not change past balances, issue vouchers, or convert a provider lookup into a replacement purchase.
-  if (x.origin === 'api' && ['airtime', 'data'].includes(x.kind) && x.amount != null && x.network) {
+  if (
+    x.origin === 'api' &&
+    ['airtime', 'data', 'cable'].includes(x.kind) &&
+    x.amount > 0 &&
+    (x.network || x.kind === 'cable')
+  ) {
     const a = await one(
       c,
-      `SELECT request_id,uid,status,category,meta_data FROM api_transactions WHERE id=$1 AND uid=$2 FOR UPDATE`,
+      `SELECT request_id,uid,status,category,meta_data,customer_id,amount FROM api_transactions WHERE id=$1 AND uid=$2 FOR UPDATE`,
       [x.source_id, x.uid],
     );
     if (!a || a.status !== 'processing-api') return 'closed';
     if (
       a.meta_data?.provider_request_id !== x.ref ||
-      a.meta_data?.provider !== x.provider ||
+      (a.meta_data?.provider !== x.provider &&
+        !(a.meta_data?.provider === 'vtu' && x.provider === 'VTU 1')) ||
+      String(a.customer_id) !== String(x.phone) ||
+      a.meta_data?.partial_refund ||
+      (x.kind !== 'data' && Number(a.amount) !== Number(x.amount)) ||
       a.category !== x.kind ||
       a.meta_data?.fallback_chain_tried?.length > 1
     )
@@ -119,8 +138,8 @@ async function resolveLegacy(c, x) {
   }
   if (x.origin === 'web' && x.kind === 'data' && x.phone) {
     const updated = await c.query(
-      `UPDATE transactions SET status='SUCCESS',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='data' AND provider=$4 AND status='PROCESSING'`,
-      [x.source_id, x.uid, x.ref, x.provider],
+      `UPDATE transactions SET status='SUCCESS',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='data' AND provider=$4 AND status='PROCESSING' AND phone=$5`,
+      [x.source_id, x.uid, x.ref, x.provider, x.phone],
     );
     if (!updated.rowCount) return 'closed';
     await signal(c, x, 'web', x.ref);
@@ -142,7 +161,13 @@ async function record(job, r, history, decision) {
   }
   await tx(async (c) => {
     const x = await one(c, `SELECT * FROM ${Q} WHERE id=$1 FOR UPDATE`, [job.id]);
-    if (!x || x.lease !== job.lease || x.state !== (history ? 'checking' : 'sending')) return;
+    if (
+      !x ||
+      (history && !job.lease) ||
+      x.lease !== job.lease ||
+      x.state !== (history ? 'checking' : 'sending')
+    )
+      return;
     const cfg = await conf(c, 'FOR SHARE');
     const source =
       x.origin === 'batch'
@@ -152,15 +177,44 @@ async function record(job, r, history, decision) {
             ])
           )?.feature
         : x.origin;
-    const allowed = cfg.verify && cfg.sources.includes(source) && cfg.gateways.includes(x.provider);
+    const allowed =
+      cfg.engine_services.includes(x.kind) &&
+      cfg.verify &&
+      cfg.sources.includes(source) &&
+      cfg.gateways.includes(x.provider);
     let delay = null;
+    if (x.blocked && ['delivered', 'reversed'].includes(state)) {
+      state = 'review';
+      reason = 'conflicting_history';
+    }
     if (x.seen_success && state !== 'delivered') {
       state = 'matched';
       reason = 'conflicting_history';
     }
     if (state === 'reversed') {
-      if (x.origin === 'batch' && cfg.refunds && cfg.settle && allowed) state = 'refunded';
-      else state = 'review';
+      if (
+        !x.blocked &&
+        x.origin === 'batch' &&
+        cfg.refunds &&
+        cfg.settle &&
+        allowed &&
+        x.route_history.length <= 1 &&
+        (await one(c, `SELECT count(*)::int n FROM ${Q} WHERE ref=$1`, [x.ref])).n === 1
+      )
+        state = 'refunded';
+      else if (
+        history &&
+        allowed &&
+        cfg.settle &&
+        cfg.retail_refunds &&
+        !x.blocked &&
+        (await R.refund(c, x, r))
+      )
+        state = 'refunded';
+      else {
+        state = 'review';
+        reason = 'reversal_needs_review';
+      }
     }
     if (state === 'delivered' && history && (!cfg.settle || !allowed)) {
       state = 'matched';
@@ -173,10 +227,15 @@ async function record(job, r, history, decision) {
       if (
         (await one(c, `SELECT count(*)::int n FROM ${Q} WHERE provider=$1 AND ref=$2`, [x.provider, x.ref]))
           .n !== 1 ||
-        !P.phone(x.phone) ||
-        P.phone(recipient) !== P.phone(x.phone) ||
-        !['airtime', 'data'].includes(x.kind) ||
+        (x.kind === 'cable'
+          ? x.origin !== 'api' || String(d.customer_id) !== x.phone
+          : !P.phone(x.phone) || P.phone(recipient) !== P.phone(x.phone)) ||
+        !['airtime', 'data', 'cable'].includes(x.kind) ||
         (x.kind === 'data' &&
+          x.provider === 'VTU 1' &&
+          (!d.variation_id || String(d.variation_id) !== x.product)) ||
+        (x.kind === 'data' &&
+          x.provider !== 'VTU 1' &&
           (!d.volume ||
             !x.product ||
             !String(x.product)
@@ -191,20 +250,73 @@ async function record(job, r, history, decision) {
         state = 'matched';
       else state = await resolveLegacy(c, x);
     }
+    if (
+      history &&
+      x.origin !== 'batch' &&
+      ['web', 'api'].includes(x.origin) &&
+      ['pending', 'review'].includes(state)
+    ) {
+      const src = x.origin === 'web' ? 'public.transactions' : 'public.api_transactions';
+      const current = await one(c, `SELECT lower(status) st FROM ${src} WHERE id=$1 AND uid=$2`, [
+        x.source_id,
+        x.uid,
+      ]);
+      if (
+        current &&
+        [
+          'success',
+          'successful',
+          'completed',
+          'completed-api',
+          'refunded',
+          'refunded-api',
+          'failed',
+          'failed-api',
+        ].includes(current.st)
+      ) {
+        state = 'closed';
+        reason = 'resolved_externally';
+      }
+    }
     if (state === 'pending') {
-      delay = cfg.delays[x.tries];
+      delay = history ? await R.retry(c, x, cfg, reason) : cfg.delays[0];
       if (!delay || x.provider === 'VTU 4') {
         state = 'review';
-        reason = x.provider === 'VTU 4' ? 'manual_provider_check' : 'checks_exhausted';
+        reason =
+          reason === 'reference_not_found'
+            ? 'not_found_review'
+            : x.provider === 'VTU 4'
+              ? 'manual_provider_check'
+              : 'checks_exhausted';
       }
     }
     if (x.origin === 'batch' && state === 'pending' && !allowed) {
       state = 'review';
       reason = 'history_checks_disabled';
     }
+    if (
+      (state === 'review' &&
+        [
+          'reference_mismatch',
+          'beneficiary_mismatch',
+          'network_mismatch',
+          'amount_mismatch',
+          'conflicting_history',
+          'type_mismatch',
+          'volume_mismatch',
+          'unexpected_volume',
+          'check_private_delivery',
+        ].includes(reason)) ||
+      (reason === 'conflicting_or_pending' &&
+        [r.b?.Status, r.b?.data?.status].some((t) => /success|deliver|complet/i.test(t)))
+    )
+      await c.query(`UPDATE ${Q} SET blocked=true WHERE id=$1`, [x.id]);
+    await R.event(c, x, state, reason, r);
+    if (state === 'refunded')
+      await c.query(`UPDATE ${Q} SET watched=0,watch_due=now()+interval '15 minutes' WHERE id=$1`, [x.id]);
     if (x.origin === 'batch') await settle(c, x, state === 'matched' ? 'review' : state, reason);
     await c.query(
-      `UPDATE ${Q} SET state=$2,reason=$3,seen_success=seen_success OR $2='matched',due=now()+$4::int*interval '1 second',lease=NULL,checked=now() WHERE id=$1`,
+      `UPDATE ${Q} SET state=$2,reason=$3,transport=CASE WHEN $3 IN ('timeout','no_response','connection_reset','connection_refused','dns_error','transport_error','http_502','http_503','http_504') THEN $3 ELSE transport END,seen_success=seen_success OR $2='matched',due=now()+$4::int*interval '1 second',lease=NULL,checked=now() WHERE id=$1`,
       [x.id, state, reason, delay ?? null],
     );
     await log(c, x.ref, state, reason);
@@ -214,10 +326,15 @@ async function check() {
   const x = await tx(async (c) => {
     const cfg = await conf(c, 'FOR UPDATE');
     if (!cfg?.verify) return;
+    // Previously escalated missing references get two more history-only opportunities.
+    await c.query(
+      `WITH retry AS (SELECT id FROM ${Q} WHERE state='review' AND reason='not_found_review' AND watched<2 AND checked<now()-CASE WHEN watched=0 THEN interval '2 hours' ELSE interval '22 hours' END AND NOT blocked AND kind=ANY($1::text[]) AND provider=ANY($2::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($3::text[]) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET watched=watched+1,state='waiting',due=now() FROM retry WHERE retry.id=q.id`,
+      [cfg.engine_services, cfg.gateways, cfg.sources],
+    );
     const job = await one(
       c,
-      `WITH selected AS (SELECT id FROM ${Q} WHERE due<=now() AND (provider=ANY($3::text[]) OR provider IN ('Contract airtime','VTU 4')) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND state IN ('sending','pending','waiting','checking') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY due LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=now()+interval '90 seconds',lease=$1,tries=tries+1,state='checking' FROM selected WHERE q.id=selected.id RETURNING q.*`,
-      [crypto.randomUUID(), cfg.cooldown, cfg.gateways, cfg.sources],
+      `WITH selected AS (SELECT id FROM ${Q} WHERE (due<=now() OR (state='refunded' AND watch_due<=now())) AND kind=ANY($5::text[]) AND (provider=ANY($3::text[]) OR provider IN ('Contract airtime','VTU 4')) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND state IN ('sending','pending','waiting','checking','refunded') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY coalesce(due,watch_due) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=CASE WHEN q.state<>'refunded' THEN now()+interval '90 seconds' END,watch_due=CASE WHEN q.state='refunded' THEN now()+interval '90 seconds' END,lease=$1,tries=tries+1,state=CASE WHEN q.state='refunded' THEN 'refunded' ELSE 'checking' END FROM selected WHERE q.id=selected.id RETURNING q.*`,
+      [crypto.randomUUID(), cfg.cooldown, cfg.gateways, cfg.sources, cfg.engine_services],
     );
     if (job)
       await c.query(
@@ -227,41 +344,26 @@ async function check() {
     return job;
   });
   if (!x) return false;
-  if (x.provider === 'VTU 1') {
-    let b, timer;
-    try {
-      b = await Promise.race([
-        require('../../API/utils/provider_vtu').requery(x.ref),
-        new Promise((resolve) => {
-          timer = setTimeout(resolve, 12000);
-        }),
-      ]);
-    } catch {
-    } finally {
-      clearTimeout(timer);
-    }
-    const d = b?.data || {};
-    const status = String(d.status || '').toLowerCase();
-    const identity = [d.request_id, b?.request_id].filter((v) => v != null);
-    const verified =
-      identity.length &&
-      identity.every((ref) => ref === x.ref) &&
-      ['successful', 'completed', 'delivered'].includes(status) &&
-      !b.error &&
-      ['success', 'successful', 'completed', ''].includes(String(b.status || '').toLowerCase()) &&
-      Number(d.amount) === Number(x.amount) &&
-      P.phone(d.phone || d.customer_id) === P.phone(x.phone) &&
-      P.phone(x.phone) &&
-      !/fail|revers|pending|refund|unsuccess|not |processing/i.test([b.message, d.message].join(' '));
-    await record(
-      x,
-      { b },
-      true,
-      verified
-        ? { state: 'delivered', reason: 'verified_receipt' }
-        : { state: 'pending', reason: 'check_vtu_receipt' },
-    );
-  } else await record(x, await P.call(x.provider, x.ref), true);
+  const receipt = await R.lookup(x),
+    decision = R.history(x, receipt);
+  if (x.state === 'refunded') {
+    await tx(async (c) => {
+      const row = await one(
+        c,
+        `SELECT * FROM ${Q} WHERE id=$1 AND lease=$2 AND state='refunded' FOR UPDATE`,
+        [x.id, x.lease],
+      );
+      if (!row) return;
+      const late = decision.state === 'delivered';
+      await c.query(
+        `UPDATE ${Q} SET lease=NULL,checked=now(),watched=watched+1,late_success=CASE WHEN $2 THEN now() END,watch_due=CASE WHEN NOT $2 AND watched<2 THEN now()+CASE WHEN watched=0 THEN interval '2 hours' ELSE interval '22 hours' END END WHERE id=$1`,
+        [x.id, late],
+      );
+      const label = late ? 'late_success' : 'post_refund_check';
+      await R.event(c, x, label, decision.reason, receipt);
+      await log(c, x.ref, label, decision.reason);
+    });
+  } else await record(x, receipt, true, decision);
   return true;
 }
 async function send() {
@@ -289,27 +391,31 @@ async function scan() {
     `UPDATE ${C} SET scan_at=now() WHERE singleton AND verify AND (scan_at IS NULL OR scan_at<now()-interval '60 seconds') RETURNING *`,
   );
   if (!cfg) return;
+  let healthy = true;
   const add = async (origin, sql) => {
     try {
       await pool.query(
         `INSERT INTO ${Q}(origin,source_id,uid,ref,provider,kind,phone,network,amount,product,due) SELECT '${origin}',a.*,now() FROM (${sql}) a WHERE a.ref IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ${Q} q WHERE q.origin='${origin}' AND q.source_id=a.sid) LIMIT 200 ON CONFLICT DO NOTHING`,
       );
     } catch (e) {
+      healthy = false;
       console.warn('[Dispatch] scan', origin, require('../sql-diagnostic')(e));
     }
   };
   await add(
     'web',
-    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) END,CASE WHEN type='airtime' THEN amount END,product FROM public.transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND lower(status) IN ('pending','processing') AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2')) OR (type='epin' AND provider='vmVtu 2'))`,
+    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) ELSE (SELECT a.network FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,CASE WHEN type='airtime' THEN amount ELSE (SELECT a.cost FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,product FROM public.transactions t WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND lower(status) IN ('pending','processing') AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2')) OR (type='epin' AND provider='vmVtu 2'))`,
   );
   await add(
     'api',
-    `SELECT id::text sid,uid::text,meta_data->>'provider_request_id' ref,CASE WHEN meta_data->>'provider'='247api' THEN 'VTU 2' ELSE meta_data->>'provider' END,category,customer_id,lower(meta_data->>'network'),CASE WHEN category='airtime' THEN ${decimal('amount')} ELSE ${decimal("meta_data->>'dispatch_cost'")} END,meta_data->>'plan_name' FROM api_transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND status='processing-api' AND meta_data->>'provider' IN ('VTU 2','VTU 3','247api') AND category IN ('airtime','data','epins','epin') AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%'`,
+    `SELECT id::text sid,uid::text,meta_data->>'provider_request_id' ref,CASE WHEN meta_data->>'provider'='vtu' THEN 'VTU 1' WHEN meta_data->>'provider'='247api' THEN 'VTU 2' ELSE meta_data->>'provider' END,category,customer_id,lower(meta_data->>'network'),CASE WHEN category IN ('airtime','cable') OR meta_data->>'provider'='vtu' THEN ${decimal('amount')} ELSE ${decimal("meta_data->>'dispatch_cost'")} END,CASE WHEN meta_data->>'provider'='vtu' THEN variation_id::text ELSE meta_data->>'plan_name' END FROM api_transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND status='processing-api' AND meta_data->>'provider' IN ('VTU 1','VTU 2','VTU 3','247api','vtu') AND (category IN ('airtime','data','epins','epin') OR (category='cable' AND meta_data->>'provider'='vtu')) AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%'`,
   );
   await add(
     'gift',
     `SELECT j.entry_id::text sid,r.host_uid::text,j.request_id ref,j.provider,CASE WHEN q.entry_id IS NULL THEN 'data' ELSE 'airtime' END,e.phone,q.network,q.face_value,NULL::text FROM cafe_ops.gift_claims_v4 j JOIN cafe_ops.gift_reserves_v4 r ON r.code=j.code JOIN cafe_ops.entries e ON e.id=j.entry_id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id WHERE j.created_at BETWEEN now()-interval '30 days' AND now()-interval '3 minutes' AND j.stage='sending' AND j.provider IN ('VTU 2','VTU 3') AND (q.entry_id IS NULL OR (q.state='held' AND q.channel IN ('vtu2','fast')))`,
   );
+  if (cfg.settle && cfg.engine_services.includes('exampin')) await require('./restore')();
+  if (healthy) await pool.query(`UPDATE ${C} SET engine_scan_ok=now()`);
 }
 async function deliver() {
   return tx(async (c) => {
@@ -361,7 +467,7 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
-  let startup=3600;
+  let startup = 3600;
   function run(fn, delay, more = delay) {
     const loop = async () => {
       let wait = delay;
@@ -373,7 +479,8 @@ function start() {
       }
       setTimeout(loop, wait).unref();
     };
-    setTimeout(loop, startup).unref(); startup+=850;
+    setTimeout(loop, startup).unref();
+    startup += 850;
   }
   run(async function heartbeat() {
     await pool.query(`UPDATE ${C} SET heartbeat=now()`);

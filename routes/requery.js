@@ -171,7 +171,7 @@ async function requeryAndSettleOne(uid, request_id) {
     const statusRaw=data.status||'';
     const messageRaw = apiJson.message || '';
     let newStatus=mapProviderStatus(statusRaw);
-    if(data.request_id!==request_id||apiJson.error||data.error||/pending|process|timeout|duplicate|not found|queued/i.test(messageRaw)||newStatus==='success'&&/failed|refund|reverse|unsuccessful/i.test(messageRaw)||newStatus==='failed'||newStatus==='refunded'&&(!Number(data.amount)||Number(data.amount)!==Number(tx.amount)||/success|completed/i.test(messageRaw)))newStatus='processing';
+    if(require('../server/dispatch/attempt').missing(apiJson)||data.request_id!==request_id||apiJson.error||data.error||/pending|process|timeout|duplicate|not found|queued/i.test(messageRaw)||newStatus==='success'&&/failed|refund|reverse|unsuccessful/i.test(messageRaw)||newStatus==='failed'||newStatus==='refunded'&&(!Number(data.amount)||Number(data.amount)!==Number(tx.amount)||/success|completed/i.test(messageRaw)))newStatus='processing';
 
     // Lock again after HTTP: never settle a stale outcome over another resolver.
     await client.query('BEGIN');

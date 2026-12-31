@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Transaction automation · IA Café</title>
+    <title>Transaction Centre · IA Café</title>
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/dispatch.css?v=2" />
     <script src="/js/atlas.js"></script>
     <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/dispatch.js?v=2"></script>
+    <script defer src="/admin/assets/js/dispatch.js?v=3"></script>
   </head>
   <body>
     <div id="adminMenu"></div>
@@ -16,24 +16,26 @@
       <div data-mode="hub" class="d-banner">
         <div>
           <small>IA CAFÉ &nbsp; / &nbsp; OPERATIONS</small>
-          <h1>Transaction automation</h1>
-          <p>Monitor website, API and giveaway orders alongside bulk and scheduled deliveries.</p>
+          <h1>Transaction Centre</h1>
+          <p>Track payments, verify delivery and reconcile wallet returns.</p>
         </div>
         <button id="refresh">Refresh</button>
       </div>
       <div id="rail">
-        <div><strong id="pulse">Connecting…</strong><small id="beat"></small></div>
-        <button class="d-primary" id="control">Automation settings</button>
+        <div><strong id="pulse">Checking worker…</strong><small id="beat"></small></div>
+        <button class="d-primary" id="control">Engine settings</button>
       </div>
       <div id="news" role="status"></div>
       <div class="d-tabs" id="tabs">
-        <button data-pane="orders" aria-current="page">All transactions</button
-        ><button data-pane="exceptions">Needs review</button><button data-pane="settings">Automation</button
-        ><button data-pane="activity">Audit log</button>
+        <button data-pane="orders" aria-current="page">Overview</button
+        ><button data-pane="queue">Verification queue</button><button data-pane="missing">Not found</button
+        ><button data-pane="recovered">Recovered</button><button data-pane="refunded">Refunds</button
+        ><button data-pane="late">Discrepancies</button><button data-pane="exceptions">Needs review</button
+        ><button data-pane="settings">Settings</button><button data-pane="activity">Engine activity</button>
       </div>
       <div id="orders">
         <div class="d-line">
-          <h2>Activity across IA Café</h2>
+          <h2>Resolution overview</h2>
           <select id="days" aria-label="Time window">
             <option value="1">Last 24 hours</option>
             <option value="7">Last 7 days</option>
@@ -62,7 +64,8 @@
           <div id="rows"></div>
           <div class="d-line" id="pages"></div>
           <small
-            >Counts follow the time window, source and search. Review and recovery can overlap other
+            >Refunded totals use the order amount when a charge is unavailable. Engine credits show actual
+            returns. Counts follow the time window, source and search. Review and recovery can overlap other
             statuses. Amounts are recorded order values, not wallet turnover. Future schedules appear in
             Scheduler.</small
           >
@@ -73,11 +76,22 @@
           <section>
             <h2>Verification &amp; recovery</h2>
             <p>
-              Start with history checks only. Turn on completion after comparing receipts with provider
-              records.
+              Start with verification only. Confirm provider receipts before allowing completion. Website and
+              API refunds require a new, single-attempt airtime or Budget Data order and a verified reversal.
             </p>
             <form id="rules">
               <div id="flags"></div>
+              <h3>Services in the central queue</h3>
+              <div id="services" class="d-pair"></div>
+              <h3>Missing reference policy</h3>
+              <small
+                >Retry the original reference. Both thresholds must pass before escalation. A missing record
+                is not permission to refund or buy again.</small
+              >
+              <div class="d-pair">
+                <label>Checks<input type="number" id="missingChecks" min="3" max="15" required /></label
+                ><label>Minutes<input type="number" id="missingMinutes" min="5" max="1440" required /></label>
+              </div>
               <h3>Sources to check</h3>
               <div id="sources" class="d-pair"></div>
               <h3>History providers</h3>
@@ -95,7 +109,7 @@
           </section>
           <div class="d-stack">
             <section>
-              <h2>Provider activity</h2>
+              <h2>Provider activity · all time</h2>
               <div id="providers"></div>
               <small
                 >Credentials do not guarantee connectivity. Unconfirmed payments must not be resent.</small
@@ -104,9 +118,10 @@
             <section>
               <h2>Specialist services</h2>
               <p>
-                Power, TV, social orders and other wallet services retain their own checks. Missing tokens,
-                PINs and unverified claims require reconciliation. These controls do not issue replacement
-                purchases.
+                Power, betting, website TV, social orders and funding retain their own workflows. Central
+                controls do not stop these jobs or checkout refunds. Exam PIN recovery only stores existing
+                verified encrypted cards; it never orders new PINs. Other missing items require
+                reconciliation. These controls do not issue replacement purchases.
               </p>
               <a href="/admin/transactions/pending">Pending transactions →</a
               ><a href="/admin/giveaways">Giveaway operations →</a>

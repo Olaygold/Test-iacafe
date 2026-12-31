@@ -571,13 +571,13 @@ exports.create = async (req, res) => {
     let upstreamHttpStatus = 200;
 
     try {
-      upstream = await provider.buyData({
+      upstream = await require('../../server/dispatch/attempt').run('api','data',providerRequestId,providerName,()=>provider.buyData({
         network    : providerNetworkId,
         phone      : ph,
         data_plan  : providerPlanCode,
         request_id : providerRequestId,
         bypass     : Boolean(bypassFlag),
-      });
+      }),plan.provider_price,service_name.toLowerCase());
 
       if (process.env.DEBUG_API === 'true') {
         console.log(`[Budget Data] Upstream raw response:`, JSON.stringify(upstream, null, 2));

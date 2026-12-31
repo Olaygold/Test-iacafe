@@ -517,12 +517,12 @@ async function requeryLegacyVtu(order) {
     const response = await vtu.requery(order.request_id);
     const data = response?.data || {};
 
-    if (data.request_id != null && String(data.request_id) !== String(order.request_id)) {
+    if (require('../server/dispatch/attempt').missing(response)||response?.error||data.error||!data.request_id||String(data.request_id) !== String(order.request_id)) {
       return { status: "processing" };
     }
 
     const status = (clean(data.status) || "").toLowerCase();
-    if (VTU_FAILURE.has(status)) return { status: "failed" };
+    if (VTU_FAILURE.has(status)) return ['refunded','reversed','refunded-api'].includes(status)&&Number(order.amount)>0&&Number(data.amount)===Number(order.amount)&&!data.token&&!data.meta_data?.token&&!/pending|successful|completed|duplicate|timeout|partial/i.test(response.message||'') ? {status:'failed'}:{status:'processing'};
     if (!VTU_SUCCESS.has(status)) return { status: "processing" };
 
     const meta = data.meta_data || {};
@@ -566,7 +566,7 @@ async function runRequeryWorker() {
     const { rows: pending } = await dbQuery(
       pool,
       "legacy pending orders",
-      `SELECT id, uid, request_id, provider
+      `SELECT id, uid, request_id, provider,amount
        FROM transactions
        WHERE ${LEGACY_FILTER} AND status = 'processing'
        ORDER BY last_requery_at ASC NULLS FIRST, created_at ASC
@@ -577,7 +577,7 @@ async function runRequeryWorker() {
     const { rows: missingTokens } = await dbQuery(
       pool,
       "legacy missing tokens",
-      `SELECT id, uid, request_id, provider
+      `SELECT id, uid, request_id, provider,amount
        FROM transactions
        WHERE ${LEGACY_FILTER}
          AND status = 'success'

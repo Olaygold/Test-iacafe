@@ -29,6 +29,7 @@ function verdict(j, v) {
   const b = v?.raw,
     d = b?.data || {},
     http = v?.http ?? 200;
+  if (http === 404 || require('./attempt').missing(b)) return 'pending';
   if (!b || typeof b !== 'object' || http === 202 || [102, 202, 408, 409, 429].includes(+b.code))
     return 'pending';
   const references = [
@@ -100,7 +101,7 @@ async function send(j) {
       v = await step.call();
     } catch (e) {
       if (e.shouldRefund === false || ![400, 401, 403, 422].includes(e.httpStatus || e.status))
-        return { state: 'pending', reason: 'no_response' };
+        return { state: 'pending', reason: require('./attempt').reason(e) };
       v = { raw: e.body, http: e.httpStatus || e.status, status: 'failed' };
     }
     const state = verdict(j, v);

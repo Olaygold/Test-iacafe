@@ -395,7 +395,7 @@ async function updateStatus(uid, request_id, status, fields = {}) {
        SET status = $1,
            meta_data = COALESCE(meta_data,'{}'::jsonb) || $2::jsonb,
            updated_at = NOW()
-       WHERE uid = $3 AND request_id = $4 AND (category NOT IN ('airtime','data') OR status NOT IN ('completed-api','refunded-api'))
+       WHERE uid = $3 AND request_id = $4 AND (category NOT IN ('airtime','data','cable') OR status NOT IN ('completed-api','refunded-api'))
        RETURNING id, category, service_id, product_name,
                  amount, amount_charged, discount,
                  customer_id, variation_id,
