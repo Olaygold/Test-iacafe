@@ -438,12 +438,6 @@ const sendPageWithLoader = async (res, filePath, data = null, showLoader = true)
 
     const cacheKiller = `<script id="ia-ck">(function(){
       var h='${BUILD_HASH}',s=localStorage.getItem('ia_bh');
-      if('serviceWorker' in navigator)
-        navigator.serviceWorker.getRegistrations().then(function(r){
-          r.forEach(function(x){x.unregister();});
-        });
-      if('caches' in window)
-        caches.keys().then(function(n){n.forEach(function(x){caches.delete(x);});});
       if(s&&s!==h){
         localStorage.setItem('ia_bh',h);
         sessionStorage.clear();
@@ -453,6 +447,10 @@ const sendPageWithLoader = async (res, filePath, data = null, showLoader = true)
       localStorage.setItem('ia_bh',h);
     })();</script>`;
 
+    // Complete a consented sign-in on custom return destinations as well.
+    if (res.req?.session?.user?.uid && !html.includes('/js/push-notifications.js')) {
+      html = html.replace('</head>', `<script defer src="/js/push-notifications.js?${ver}"></script></head>`);
+    }
     const bootScript = data
       ? `<script id="__BOOT__" type="application/json">${
           JSON.stringify(data).replace(/</g, '\\u003c')
@@ -494,17 +492,7 @@ const sendAdminPage = async (res, filePath) => {
       .replace(/(<script[^>]+src=["'])([^"'?#]+\.js)([^"']*["'])/gi,
         (m, a, u, b) => u.match(/^https?:|^\/\//) ? m : `${a}${u}?${ver}${b}`);
 
-    // Clear SW + caches on admin pages
-    const ck = `<script>(function(){
-      if('serviceWorker' in navigator)
-        navigator.serviceWorker.getRegistrations().then(function(r){
-          r.forEach(function(x){x.unregister();});
-        });
-      if('caches' in window)
-        caches.keys().then(function(n){n.forEach(function(x){caches.delete(x);});});
-    })();</script>`;
-
-    html = html.replace('<head>', '<head>' + ck);
+    // Do not unregister the root Web Push worker on admin navigation.
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
   } catch (err) {

@@ -1,316 +1,377 @@
-/**
- * IA-Café Push Notification Manager
- * Handles subscription, unsubscription, and permission management
- */
-
-class IACafePushManager {
-  constructor(apiBaseUrl = window.location.origin) {
-    this.apiBaseUrl = apiBaseUrl;
-    this.swRegistration = null;
-    this.isSubscribed = false;
-    this.subscription = null;
-  }
-
-  /**
-   * Initialize push manager - call on page load
-   */
-  async init() {
-    if (!this.isSupported()) {
-      console.log('Push notifications not supported in this browser');
-      return false;
-    }
-
+(() => {
+  'use strict';
+  if (window.IAPush) return;
+  const root = document.querySelector('#iaPush'),
+    mode = root?.dataset.mode,
+    ios =
+      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+    standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone,
+    platform = standalone
+      ? 'PWA'
+      : ios
+        ? 'iOS'
+        : /Android/i.test(navigator.userAgent)
+          ? 'Android'
+          : 'Desktop';
+  const store = (k, v) => {
     try {
-      // Wait for service worker to be ready
-      this.swRegistration = await navigator.serviceWorker.ready;
-
-      // Check existing subscription
-      const existingSub = await this.swRegistration.pushManager.getSubscription();
-
-      if (existingSub) {
-        this.isSubscribed = true;
-        this.subscription = existingSub;
-        console.log('Already subscribed to push notifications');
-
-        // Sync with server
-        await this.syncSubscriptionWithServer(existingSub);
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Push initialization failed:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Request permission and subscribe to push notifications
-   * @param {string} segment - User segment (e.g., 'customers', 'vendors', 'all')
-   */
-  async subscribe(segment = 'customers') {
+      if (v === undefined) return localStorage.getItem('ia-push2-' + k);
+      localStorage.setItem('ia-push2-' + k, v);
+    } catch {}
+  };
+  const pending = (v) => {
     try {
-      // Check permission
-      const permission = await Notification.requestPermission();
-
-      if (permission !== 'granted') {
-        throw new Error('Notification permission denied by user');
-      }
-
-      // Get VAPID public key from server
-      const vapidKey = await this.getVapidPublicKey();
-      const convertedKey = this.urlBase64ToUint8Array(vapidKey);
-
-      // Subscribe to push manager
-      const subscription = await this.swRegistration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: convertedKey
+      if (v === undefined) return Number(sessionStorage.getItem('ia-push2-allow')) > Date.now();
+      sessionStorage.setItem('ia-push2-allow', v ? Date.now() + 600000 : 0);
+    } catch {}
+  };
+  const supported =
+    window.isSecureContext &&
+    'Notification' in window &&
+    'serviceWorker' in navigator &&
+    'PushManager' in window;
+  const blocked = ios
+    ? 'Notifications are blocked. Open Settings → Notifications → IA Café and allow alerts.'
+    : 'Notifications are blocked. In Chrome, tap the site controls beside the address → Permissions → Notifications → Allow. Also check your phone’s notification settings, then return here.';
+  const unsupported =
+    ios && !standalone
+      ? 'Open this site in Safari, tap Share → Add to Home Screen and launch IA Café from its icon (iOS 16.4+).'
+      : 'Use a supported browser over HTTPS, outside private browsing or an in-app browser.';
+  function timed(task, ms = 15000) {
+    let timer;
+    return Promise.race([
+      task,
+      new Promise(
+        (_, no) =>
+          (timer = setTimeout(
+            () => no(Error('Connection timed out. Check your connection and try again.')),
+            ms,
+          )),
+      ),
+    ]).finally(() => clearTimeout(timer));
+  }
+  async function api(path, body) {
+    const r = await timed(
+      fetch('/api/' + path, {
+        method: body ? 'POST' : 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-IA-Push': '2' },
+        body: body ? JSON.stringify(body) : undefined,
+      }),
+      21000,
+    );
+    const d = await r.json().catch(() => null);
+    if (!r.ok || !d?.success)
+      throw Object.assign(Error(d?.msg || 'Could not verify push settings. Sign in and retry.'), {
+        http: r.status,
       });
-
-      // Save to backend
-      await this.saveSubscriptionToServer(subscription, segment);
-
-      this.isSubscribed = true;
-      this.subscription = subscription;
-
-      console.log('Successfully subscribed to push notifications');
-      return subscription;
-
-    } catch (error) {
-      console.error('Failed to subscribe:', error);
-      throw error;
+    return d;
+  }
+  function permit() {
+    if (!supported) return Promise.reject(Error(unsupported));
+    if (Notification.permission === 'denied') return Promise.reject(Error(blocked));
+    if (Notification.permission === 'granted') return Promise.resolve(true);
+    return Notification.requestPermission().then((v) => {
+      if (v !== 'granted')
+        throw Error(
+          v === 'denied' ? blocked : 'You dismissed the prompt. Try Enable notifications again.',
+        );
+      return true;
+    });
+  }
+  let registration;
+  async function worker() {
+    if (!supported) throw Error(unsupported);
+    if (!registration)
+      registration = timed(
+        navigator.serviceWorker
+          .register('/service-worker.js', { scope: '/', updateViaCache: 'none' })
+          .then(() => navigator.serviceWorker.ready),
+      ).catch((e) => {
+        registration = null;
+        throw e;
+      });
+    return registration;
+  }
+  async function connect(replace = true) {
+    const [r, { publicKey }] = await Promise.all([worker(), api('vapid-public-key')]);
+    const s = publicKey.replace(/-/g, '+').replace(/_/g, '/'),
+      key = Uint8Array.from(atob(s + '='.repeat((4 - (s.length % 4)) % 4)), (x) => x.charCodeAt(0));
+    let sub = await r.pushManager.getSubscription();
+    const old = sub?.options?.applicationServerKey;
+    if (old && new Uint8Array(old).join() !== key.join()) {
+      if (!replace) throw Error('Signing key changed. Re-enable in your customer profile first.');
+      await sub.unsubscribe();
+      sub = null;
+    }
+    return (
+      sub ||
+      (await timed(r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), 25000))
+    );
+  }
+  window.IAPush = { permit, connect, api, worker };
+  if (document.body.dataset.pushAdmin) return;
+  function node(t, cl, txt) {
+    const x = document.createElement(t);
+    x.className = cl;
+    if (txt) x.textContent = txt;
+    return x;
+  }
+  function button(label, fn, soft = false) {
+    const b = node('button', 'iaBtn' + (soft ? ' iaSoft' : ''), label);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+  function promptCard(login, done) {
+    if (!window.HTMLDialogElement || document.getElementById('iaPrompt')) return done(false);
+    const d = node('dialog', '');
+    d.id = 'iaPrompt';
+    d.setAttribute('aria-label', 'Allow IA Café notifications');
+    const img = node('img', '');
+    img.src = '/icons/icon-192x192.png';
+    img.alt = '';
+    const close = (ok) => {
+      if (!d.open) return;
+      d.close();
+      d.remove();
+      store('asked', '1');
+      done(ok);
+    };
+    d.append(
+      img,
+      node('span', 'iaTag', 'IA CAFÉ   /   DEVICE ALERTS'),
+      node('b', 'iaTitle', 'Stay in the loop'),
+      node(
+        'p',
+        'iaCopy',
+        'Get inbox reminders and offers on this device, even when IA Café is closed. You can turn them off in Profile. Only enable on a device you trust.',
+      ),
+      button(login ? 'Enable alerts & sign in' : 'Enable notifications', async () => {
+        if (!d.open) return;
+        try {
+          await permit();
+          pending(true);
+          close(true);
+        } catch {
+          close(false);
+        }
+      }),
+      button(login ? 'Sign in without alerts' : 'Not now', () => close(false), true),
+    );
+    d.oncancel = (e) => {
+      e.preventDefault();
+      close(false);
+    };
+    document.body.append(d);
+    try {
+      d.showModal();
+    } catch {
+      d.remove();
+      done(false);
     }
   }
-
-  /**
-   * Unsubscribe from push notifications
-   */
-  async unsubscribe() {
+  if (mode === 'login') {
+    const f = document.getElementById('accountForm');
+    if (
+      !supported ||
+      !f ||
+      store('asked') ||
+      Notification.permission === 'denied' ||
+      !window.HTMLDialogElement ||
+      !HTMLFormElement.prototype.requestSubmit ||
+      !HTMLDialogElement.prototype.showModal
+    )
+      return;
+    let pass = false;
+    f.addEventListener(
+      'submit',
+      (e) => {
+        if (pass) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        promptCard(true, () => {
+          pass = true;
+          f.requestSubmit();
+        });
+      },
+      true,
+    );
+    return;
+  }
+  if (!root && !pending()) return;
+  let sub,
+    working = false,
+    linked = false;
+  function paint(title, text, buttons = []) {
+    if (!root) return;
+    root.hidden = false;
+    root.setAttribute('aria-live', 'polite');
+    root.replaceChildren(
+      node('span', 'iaTag', 'DEVICE NOTIFICATIONS'),
+      node('b', 'iaTitle', title),
+      node('span', 'iaCopy', text),
+      ...buttons,
+    );
+  }
+  function show(msg) {
+    if (linked)
+      paint(
+        'Notifications enabled',
+        msg || 'This device is linked to your account. Try a test to check delivery.',
+        [button('Send test', () => run(test)), button('Disable', () => run(disable), true)],
+      );
+    else
+      paint('Notifications off', msg || 'Receive inbox reminders and offers on this device.', [
+        button('Enable notifications', () => run(enable)),
+      ]);
+  }
+  async function run(fn) {
+    if (working) return;
+    working = true;
     try {
-      const subscription = await this.swRegistration.pushManager.getSubscription();
-
-      if (!subscription) {
-        console.log('No active subscription found');
+      await fn();
+    } catch (e) {
+      show(e.name === 'NotAllowedError' ? blocked : e.message || 'Push setup failed. Try again.');
+    } finally {
+      working = false;
+    }
+  }
+  async function save(explicit) {
+    paint('Connecting…', 'Registering this device with IA Café.');
+    sub = await connect();
+    const result = await api('subscribe', { subscription: sub, platform, explicit });
+    linked = result.linked;
+    pending(false);
+    store('asked', '1');
+    store('off', '0');
+    show();
+  }
+  async function enable() {
+    await permit();
+    await save(true);
+  }
+  async function test() {
+    paint('Checking delivery…', 'Sending a test to this device only.');
+    let result;
+    try {
+      result = await api('push/test', { subscription: sub });
+    } catch (e) {
+      if (e.http === 410) {
+        linked = false;
+        try {
+          await sub.unsubscribe();
+        } catch {}
+        sub = null;
+      }
+      throw e;
+    }
+    paint('Test submitted', 'Push service accepted the test. Waiting for this device…');
+    for (let i = 0; i < 5; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if (!linked) return;
+      const ack = await api('push/test/' + result.id);
+      if (ack.shown) {
+        show(
+          'Test displayed on this device. If you did not see it, check system notifications and Do Not Disturb.',
+        );
         return;
       }
-
-      // Unsubscribe from browser
-      await subscription.unsubscribe();
-
-      // Remove from server
-      await this.deleteSubscriptionFromServer(subscription.endpoint);
-
-      this.isSubscribed = false;
-      this.subscription = null;
-
-      console.log('Successfully unsubscribed from push notifications');
-    } catch (error) {
-      console.error('Failed to unsubscribe:', error);
-      throw error;
     }
+    show('Push service accepted the test. Display not confirmed yet. Check your phone settings.');
   }
-
-  /**
-   * Get VAPID public key from server
-   */
-  async getVapidPublicKey() {
-    const response = await fetch(`${this.apiBaseUrl}/api/vapid-public-key`);
-
-    if (!response.ok) {
-      throw new Error('Failed to get VAPID key');
+  async function disable() {
+    paint('Turning off…', 'Removing this device.');
+    await api('unsubscribe', { subscription: sub });
+    linked = false;
+    store('off', '1');
+    pending(false);
+    try {
+      await sub.unsubscribe();
+    } catch {}
+    sub = null;
+    show('This device has been removed. Browser permission may still say Allow.');
+  }
+  async function inspect() {
+    if (!supported) {
+      paint('Device setup', unsupported);
+      return;
     }
-
-    const data = await response.json();
-    return data.publicKey;
+    if (Notification.permission === 'denied') {
+      linked = false;
+      paint('Notifications blocked', blocked, [button('Check again', () => run(inspect))]);
+      return;
+    }
+    if (Notification.permission !== 'granted') {
+      linked = false;
+      show();
+      if (mode === 'dashboard' && !store('asked'))
+        promptCard(false, (ok) => {
+          if (ok) run(() => save(true));
+          else
+            show(
+              Notification.permission === 'denied'
+                ? blocked
+                : 'You can enable notifications here at any time.',
+            );
+        });
+      return;
+    }
+    if (pending()) {
+      try {
+        await save(true);
+      } catch (e) {
+        pending(false);
+        if (
+          mode === 'dashboard' &&
+          document.getElementById('notifBtn')?.getAttribute('aria-expanded') === 'false'
+        )
+          document.getElementById('notifBtn').click();
+        throw e;
+      }
+      return;
+    }
+    const r = await worker();
+    sub = await r.pushManager.getSubscription();
+    if (!sub) {
+      linked = false;
+      show();
+      offerSetup();
+      return;
+    }
+    const status = await api('push/device', { subscription: sub });
+    linked = status.linked;
+    if (status.other) {
+      show('This device is linked to another account. Enable to move it to this account.');
+      return;
+    }
+    if (linked) {
+      try {
+        return await save(false);
+      } catch (e) {
+        linked = false;
+        throw e;
+      }
+    }
+    show('Browser permission is on. Tap Enable notifications to link this account.');
+    offerSetup();
   }
-
-  /**
-   * Save subscription to backend database
-   */
-  async saveSubscriptionToServer(subscription, segment) {
-    const response = await fetch(`${this.apiBaseUrl}/api/subscribe`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        subscription: subscription,
-        segment: segment,
-        userAgent: navigator.userAgent,
-        platform: this.detectPlatform(),
-        timestamp: new Date().toISOString()
-      })
+  function offerSetup() {
+    if (mode === 'dashboard' && !store('asked'))
+      promptCard(false, (ok) => {
+        if (ok) run(() => save(true));
+      });
+  }
+  if (mode === 'profile' && location.hash === '#push') {
+    root.closest('details').open = true;
+    window.addEventListener('load', () => root.scrollIntoView({ block: 'center' }));
+  }
+  if (supported) worker().catch(() => {});
+  run(inspect);
+  if (root)
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) run(inspect);
     });
-
-    if (!response.ok) {
-      throw new Error('Failed to save subscription to server');
-    }
-
-    return response.json();
-  }
-
-  /**
-   * Sync existing subscription with server (for re-verification)
-   */
-  async syncSubscriptionWithServer(subscription) {
-    return this.saveSubscriptionToServer(subscription, 'customers');
-  }
-
-  /**
-   * Delete subscription from server
-   */
-  async deleteSubscriptionFromServer(endpoint) {
-    const response = await fetch(`${this.apiBaseUrl}/api/unsubscribe`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        endpoint: endpoint
-      })
-    });
-
-    return response.json();
-  }
-
-  /**
-   * Check if push is supported
-   */
-  static isSupported() {
-    return 'serviceWorker' in navigator &&
-           'PushManager' in window &&
-           'Notification' in window;
-  }
-
-  /**
-   * Get current subscription status
-   */
-  getStatus() {
-    return {
-      isSubscribed: this.isSubscribed,
-      isSupported: IACafePushManager.isSupported(),
-      permission: Notification.permission
-    };
-  }
-
-  /**
-   * Detect platform for analytics
-   */
-  detectPlatform() {
-    const ua = navigator.userAgent;
-    if (/Android/i.test(ua)) return 'android';
-    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
-    if (/Windows/i.test(ua)) return 'windows';
-    if (/Mac/i.test(ua)) return 'mac';
-    return 'unknown';
-  }
-
-  /**
-   * Convert base64 to Uint8Array for VAPID key
-   */
-  urlBase64ToUint8Array(base64String) {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding)
-      .replace(/\-/g, '+')
-      .replace(/_/g, '/');
-
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-  }
-}
-
-// ==================== UI INTEGRATION ====================
-
-/**
- * Initialize push notifications on page load
- */
-let pushManager;
-
-document.addEventListener('DOMContentLoaded', async () => {
-  pushManager = new IACafePushManager();
-  await pushManager.init();
-
-  // Update UI based on status
-  updatePushUI();
-});
-
-/**
- * Update UI elements based on subscription status
- */
-function updatePushUI() {
-  const status = pushManager.getStatus();
-
-  // Find buttons (add these IDs to your HTML)
-  const enableBtn = document.getElementById('enable-notifications');
-  const disableBtn = document.getElementById('disable-notifications');
-  const statusText = document.getElementById('notification-status');
-
-  if (enableBtn) {
-    enableBtn.style.display = status.isSubscribed ? 'none' : 'block';
-    enableBtn.disabled = !status.isSupported || status.permission === 'denied';
-  }
-
-  if (disableBtn) {
-    disableBtn.style.display = status.isSubscribed ? 'block' : 'none';
-  }
-
-  if (statusText) {
-    if (status.permission === 'denied') {
-      statusText.textContent = 'Notifications blocked. Enable in browser settings.';
-      statusText.className = 'text-danger';
-    } else if (status.isSubscribed) {
-      statusText.textContent = 'Notifications enabled';
-      statusText.className = 'text-success';
-    } else {
-      statusText.textContent = 'Notifications disabled';
-      statusText.className = 'text-muted';
-    }
-  }
-}
-
-/**
- * Enable notifications (call from button click)
- */
-async function enableNotifications(segment = 'customers') {
-  try {
-    await pushManager.subscribe(segment);
-    updatePushUI();
-    showToast('Notifications enabled successfully!', 'success');
-  } catch (error) {
-    showToast('Failed to enable notifications: ' + error.message, 'error');
-  }
-}
-
-/**
- * Disable notifications (call from button click)
- */
-async function disableNotifications() {
-  try {
-    await pushManager.unsubscribe();
-    updatePushUI();
-    showToast('Notifications disabled', 'info');
-  } catch (error) {
-    showToast('Failed to disable notifications', 'error');
-  }
-}
-
-/**
- * Simple toast notification
- */
-function showToast(message, type = 'info') {
-  // Use your existing toast system or create one
-  if (window.showToast) {
-    window.showToast(message, type);
-  } else {
-    Atlas.toast(message);
-  }
-}
-
-// Expose globally for onclick handlers
-window.enableNotifications = enableNotifications;
-window.disableNotifications = disableNotifications;
-window.pushManager = pushManager;
+})();

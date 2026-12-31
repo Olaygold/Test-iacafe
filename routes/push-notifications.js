@@ -1,278 +1,142 @@
-/**
- * IA-Café Push Notification Routes
- * Handles VAPID keys, subscriptions, and sending notifications
- */
-
-const express = require('express');
-const router = express.Router();
-const webpush = require('web-push');
-const { pool } = require('../db');
-
-// Initialize VAPID with env vars
-webpush.setVapidDetails(
-  process.env.VAPID_SUBJECT || 'mailto:support@iacafe.com.ng',
-  process.env.VAPID_PUBLIC_KEY,
-  process.env.VAPID_PRIVATE_KEY
+'use strict';
+const router = require('express').Router();
+const { randomUUID } = require('node:crypto');
+const {
+  pool,
+  one,
+  tx,
+  wrap,
+  need,
+  configured,
+  key,
+  subscription,
+  D,
+  J,
+  S,
+  deliver,
+} = require('../server/push-core');
+const uid = (r) => String(r.session.user.uid);
+router.get(
+  '/vapid-public-key',
+  wrap('public', async () => {
+    configured();
+    need(await one(`SELECT singleton FROM ${S}`), 'Push storage unavailable.', 503);
+    return { publicKey: key };
+  }),
 );
-
-/**
- * GET /api/vapid-public-key
- * Returns VAPID public key for frontend subscription
- */
-router.get('/vapid-public-key', (req, res) => {
-  res.json({ 
-    publicKey: process.env.VAPID_PUBLIC_KEY 
-  });
-});
-
-/**
- * POST /api/subscribe
- * Save push subscription to database
- */
-router.post('/subscribe', async (req, res) => {
-  try {
-    const { subscription, segment, userAgent, platform, timestamp } = req.body;
-    
-    if (!subscription || !subscription.endpoint) {
-      return res.status(400).json({ 
-        success: false, 
-        msg: 'Invalid subscription object' 
-      });
-    }
-
-    const { endpoint, keys } = subscription;
-    const { p256dh, auth } = keys;
-
-    // Insert or update subscription
-    await pool.query(
-      `INSERT INTO push_subscriptions 
-       (endpoint, p256dh, auth, segment, user_agent, platform, created_at, uid)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       ON CONFLICT (endpoint) 
-       DO UPDATE SET 
-         p256dh = EXCLUDED.p256dh,
-         auth = EXCLUDED.auth,
-         segment = EXCLUDED.segment,
-         user_agent = EXCLUDED.user_agent,
-         platform = EXCLUDED.platform,
-         updated_at = CURRENT_TIMESTAMP`,
-      [
-        endpoint, 
-        p256dh, 
-        auth, 
-        segment || 'customers', 
-        userAgent || '', 
-        platform || 'unknown',
-        timestamp || new Date().toISOString(),
-        req.session?.user?.uid || null
-      ]
-    );
-
-    // Send welcome notification
-    try {
-      await webpush.sendNotification(subscription, JSON.stringify({
-        title: 'IA-Café',
-        body: 'You will now receive order updates and promotions!',
-        icon: '/icons/icon-192x192.png',
-        url: '/dashboard',
-        tag: 'welcome',
-        requireInteraction: false
-      }));
-    } catch (err) {
-      console.log('Welcome notification failed (non-critical):', err.message);
-    }
-
-    res.json({ 
-      success: true, 
-      msg: 'Subscribed successfully' 
-    });
-
-  } catch (error) {
-    console.error('Subscribe error:', error);
-    res.status(500).json({ 
-      success: false, 
-      msg: 'Failed to save subscription' 
-    });
-  }
-});
-
-/**
- * POST /api/unsubscribe
- * Remove push subscription from database
- */
-router.post('/unsubscribe', async (req, res) => {
-  try {
-    const { endpoint } = req.body;
-    
-    if (!endpoint) {
-      return res.status(400).json({ 
-        success: false, 
-        msg: 'Endpoint required' 
-      });
-    }
-
-    await pool.query(
-      'DELETE FROM push_subscriptions WHERE endpoint = $1',
-      [endpoint]
-    );
-
-    res.json({ 
-      success: true, 
-      msg: 'Unsubscribed successfully' 
-    });
-
-  } catch (error) {
-    console.error('Unsubscribe error:', error);
-    res.status(500).json({ 
-      success: false, 
-      msg: 'Failed to unsubscribe' 
-    });
-  }
-});
-
-/**
- * POST /api/send-notification
- * Send notification to specific segment or user
- * Body: { title, body, segment?, uid?, url?, icon?, actions? }
- */
-router.post('/send-notification', async (req, res) => {
-  try {
-    // Check if admin or system call
-    const isAdmin = req.session?.admin?.role === 'admin';
-    const isSystem = req.headers['x-api-key'] === process.env.PUSH_API_KEY;
-    
-    if (!isAdmin && !isSystem) {
-      return res.status(403).json({ 
-        success: false, 
-        msg: 'Unauthorized' 
-      });
-    }
-
-    const { 
-      title, 
-      body, 
-      segment = 'customers', 
-      uid, 
-      url = '/dashboard',
-      icon = '/icons/icon-192x192.png',
-      actions = [],
-      tag = 'general',
-      requireInteraction = false
-    } = req.body;
-
-    // Build query
-    let query = 'SELECT * FROM push_subscriptions WHERE 1=1';
-    const params = [];
-    let paramCount = 0;
-
-    if (uid) {
-      paramCount++;
-      query += ` AND uid = $${paramCount}`;
-      params.push(uid);
-    } else if (segment) {
-      paramCount++;
-      query += ` AND segment = $${paramCount}`;
-      params.push(segment);
-    }
-
-    const { rows: subscriptions } = await pool.query(query, params);
-
-    if (subscriptions.length === 0) {
-      return res.status(404).json({ 
-        success: false, 
-        msg: 'No subscribers found' 
-      });
-    }
-
-    const payload = JSON.stringify({
-      title,
-      body,
-      icon,
-      url,
-      actions,
-      tag,
-      requireInteraction
-    });
-
-    // Send to all subscribers
-    const results = await Promise.allSettled(
-      subscriptions.map(async (sub) => {
-        const pushSubscription = {
-          endpoint: sub.endpoint,
-          keys: {
-            p256dh: sub.p256dh,
-            auth: sub.auth
-          }
-        };
-
-        try {
-          await webpush.sendNotification(pushSubscription, payload);
-          return { success: true, endpoint: sub.endpoint };
-        } catch (err) {
-          // If subscription expired, remove it
-          if (err.statusCode === 404 || err.statusCode === 410) {
-            await pool.query(
-              'DELETE FROM push_subscriptions WHERE endpoint = $1',
-              [sub.endpoint]
-            );
-            return { success: false, endpoint: sub.endpoint, reason: 'expired' };
-          }
-          throw err;
+router.post(
+  '/push/device',
+  wrap('user', async (b, r) => {
+    const s = subscription(b.subscription);
+    const d = await one(`SELECT uid FROM ${D} WHERE endpoint=$1 AND auth=$2 AND p256dh=$3`, [
+      s.endpoint,
+      s.keys.auth,
+      s.keys.p256dh,
+    ]);
+    return { linked: d?.uid === uid(r), other: !!d && d.uid !== uid(r) };
+  }),
+);
+router.post(
+  '/subscribe',
+  wrap('user', async (b, r) => {
+    configured();
+    const s = subscription(b.subscription),
+      platform = ['Android', 'iOS', 'Desktop', 'PWA'].includes(b.platform) ? b.platform : 'Browser';
+    await tx(async (c) => {
+      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [uid(r)]);
+      const old = await one(
+        `SELECT id,uid,auth,p256dh FROM ${D} WHERE endpoint=$1 FOR UPDATE`,
+        [s.endpoint],
+        c,
+      );
+      if (old) {
+        need(
+          old.auth === s.keys.auth && old.p256dh === s.keys.p256dh,
+          'Device keys changed. Disable and enable again.',
+          409,
+        );
+        if (old.uid !== uid(r)) {
+          need(
+            b.explicit === true,
+            'This device belongs to another account. Choose Enable to switch.',
+            409,
+          );
+          await c.query(`DELETE FROM ${D} WHERE id=$1`, [old.id]);
+        } else {
+          await c.query(`UPDATE ${D} SET seen=now(),platform=$2 WHERE id=$1`, [old.id, platform]);
+          return;
         }
-      })
-    );
-
-    const successful = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
-    const failed = results.filter(r => r.status === 'rejected' || !r.value.success).length;
-
-    res.json({
-      success: true,
-      sent: successful,
-      failed: failed,
-      total: subscriptions.length
-    });
-
-  } catch (error) {
-    console.error('Send notification error:', error);
-    res.status(500).json({ 
-      success: false, 
-      msg: 'Failed to send notifications' 
-    });
-  }
-});
-
-/**
- * GET /api/subscription-stats
- * Get subscription statistics (admin only)
- */
-router.get('/subscription-stats', async (req, res) => {
-  try {
-    if (req.session?.admin?.role !== 'admin') {
-      return res.status(403).json({ success: false, msg: 'Admin only' });
-    }
-
-    const stats = await pool.query(`
-      SELECT 
-        segment,
+      }
+      const count = await one(`SELECT count(*)::int AS n FROM ${D} WHERE uid=$1`, [uid(r)], c);
+      need(count.n < 20, 'Device limit reached. Remove an old device first.', 409);
+      await c.query(`INSERT INTO ${D}(uid,endpoint,p256dh,auth,platform) VALUES($1,$2,$3,$4,$5)`, [
+        uid(r),
+        s.endpoint,
+        s.keys.p256dh,
+        s.keys.auth,
         platform,
-        COUNT(*) as count,
-        COUNT(CASE WHEN uid IS NOT NULL THEN 1 END) as logged_in_count
-      FROM push_subscriptions
-      GROUP BY segment, platform
-    `);
-
-    const total = await pool.query('SELECT COUNT(*) FROM push_subscriptions');
-
-    res.json({
-      success: true,
-      total: parseInt(total.rows[0].count),
-      breakdown: stats.rows
+      ]);
     });
-
-  } catch (error) {
-    console.error('Stats error:', error);
-    res.status(500).json({ success: false, msg: 'Server error' });
-  }
-});
-
+    return { linked: true };
+  }),
+);
+router.post(
+  '/unsubscribe',
+  wrap('user', async (b, r) => {
+    const s = subscription(b.subscription);
+    await pool.query(`DELETE FROM ${D} WHERE uid=$1 AND endpoint=$2 AND auth=$3 AND p256dh=$4`, [
+      uid(r),
+      s.endpoint,
+      s.keys.auth,
+      s.keys.p256dh,
+    ]);
+    return { linked: false };
+  }),
+);
+router.post(
+  '/push/test',
+  wrap('user', async (b, r) => {
+    configured();
+    const s = subscription(b.subscription);
+    const job = await one(
+      `WITH d AS (UPDATE ${D} SET last_test=now() WHERE uid=$1 AND endpoint=$2 AND auth=$3 AND p256dh=$4 AND (last_test IS NULL OR last_test<now()-interval '30 seconds') RETURNING *) INSERT INTO ${J}(device,uid,origin,state,started) SELECT id,uid,$5,'sending',now() FROM d RETURNING *`,
+      [uid(r), s.endpoint, s.keys.auth, s.keys.p256dh, 'test:' + randomUUID()],
+    );
+    need(job, 'Enable this device first or wait 30 seconds between tests.', 429);
+    const x = await deliver(job);
+    need(
+      x.state === 'accepted',
+      x.problem + '. Check settings and enable again.',
+      x.state === 'expired' ? 410 : 502,
+    );
+    return { accepted: true, id: job.id };
+  }),
+);
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+router.post(
+  '/push/receipt',
+  wrap('public', async (b) => {
+    need(uuid.test(b.receipt) && ['opened', 'shown'].includes(b.event), 'Invalid receipt.');
+    await pool.query(
+      `UPDATE ${J} SET shown=coalesce(shown,now()),opened=CASE WHEN $2 THEN coalesce(opened,now()) ELSE opened END WHERE receipt=$1 AND started IS NOT NULL`,
+      [b.receipt, b.event === 'opened'],
+    );
+    return {};
+  }),
+);
+router.get(
+  '/push/test/:id',
+  wrap('user', async (_, r) => {
+    need(uuid.test(r.params.id), 'Invalid test.');
+    return (
+      (await one(`SELECT shown,opened FROM ${J} WHERE uid=$1 AND id=$2 AND origin LIKE 'test:%'`, [
+        uid(r),
+        r.params.id,
+      ])) || {}
+    );
+  }),
+);
+router.post('/send-notification', (_r, res) =>
+  res.status(410).json({ msg: 'Use the authenticated Push Centre.' }),
+);
 module.exports = router;

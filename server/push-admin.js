@@ -1,428 +1,189 @@
-/**
- * IA-Café Admin Push Notification Routes
- * Advanced targeting, automation, and analytics
- */
-
-const express = require('express');
-const router = express.Router();
-const webpush = require('web-push');
-const { pool } = require('../db');
-
-// Initialize VAPID
-webpush.setVapidDetails(
-  process.env.VAPID_SUBJECT,
-  process.env.VAPID_PUBLIC_KEY,
-  process.env.VAPID_PRIVATE_KEY
-);
-
-// Middleware to check admin
-const requireAdmin = (req, res, next) => {
-  if (!req.session?.admin || req.session.admin.role !== 'admin') {
-    return res.status(403).json({ success: false, msg: 'Admin access required' });
-  }
-  next();
-};
-
-/**
- * GET /api/admin/push/dashboard
- * Get push notification dashboard stats
- */
-router.get('/dashboard', requireAdmin, async (req, res) => {
-  try {
-    // Total subscribers
-    const totalSub = await pool.query('SELECT COUNT(*) FROM push_subscriptions');
-    
-    // By segment
-    const bySegment = await pool.query(`
-      SELECT segment, COUNT(*) as count 
-      FROM push_subscriptions 
-      GROUP BY segment
-    `);
-    
-    // By platform
-    const byPlatform = await pool.query(`
-      SELECT platform, COUNT(*) as count 
-      FROM push_subscriptions 
-      GROUP BY platform
-    `);
-    
-    // Recent deliveries (last 24h)
-    const recent = await pool.query(`
-      SELECT COUNT(*) as count 
-      FROM push_logs 
-      WHERE created_at > NOW() - INTERVAL '24 hours'
-    `);
-    
-    // Automation rules count
-    const automations = await pool.query('SELECT COUNT(*) FROM push_automation_rules WHERE active = true');
-
-    res.json({
-      success: true,
-      stats: {
-        total: parseInt(totalSub.rows[0].count),
-        bySegment: bySegment.rows,
-        byPlatform: byPlatform.rows,
-        recentDeliveries: parseInt(recent.rows[0].count),
-        activeAutomations: parseInt(automations.rows[0].count)
-      }
-    });
-  } catch (error) {
-    console.error('Dashboard error:', error);
-    res.status(500).json({ success: false, msg: 'Server error' });
-  }
+'use strict';
+const router = require('express').Router(),
+  { createHash, randomUUID } = require('node:crypto');
+const {
+  D,
+  J,
+  C,
+  S,
+  T,
+  pool,
+  one,
+  tx,
+  wrap,
+  need,
+  ready,
+  configured,
+  drain,
+  transmit,
+  reason,
+} = require('./push-core');
+const get = (path, f) => router.get(path, wrap('admin', f)),
+  post = (path, f) => router.post(path, wrap('admin', f));
+const digest = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
+function message(b) {
+  const title = String(b.title || '').trim(),
+    body = String(b.body || '').trim(),
+    url = String(b.url || '/dashboard');
+  need(
+    title.length && title.length <= 70 && body.length && body.length <= 240,
+    'Add a title (1–70) and message (1–240).',
+  );
+  need(
+    [
+      '/dashboard',
+      '/dashboard#notifications',
+      '/fund',
+      '/transactions',
+      '/data',
+      '/airtime',
+      '/support',
+      '/profile',
+      '/refer',
+    ].includes(url),
+    'Choose a destination.',
+  );
+  return { title, body, url };
+}
+const uuid = (id) =>
+  need(
+    typeof id === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id),
+    'Invalid selection.',
+  );
+get('/dashboard', async () => {
+  const counts = await one(`SELECT count(*)::int devices,count(distinct uid)::int customers FROM ${D}`);
+  const settings = await one(`SELECT *, heartbeat>now()-interval '2 minutes' AS online FROM ${S}`);
+  need(settings, 'Check the private database role.', 503);
+  const metrics = await one(
+    `SELECT count(*) FILTER(WHERE shown IS NOT NULL)::int shown,count(*) FILTER(WHERE opened IS NOT NULL)::int opened,count(*) FILTER(WHERE state IN ('expired','failed','unknown'))::int failed FROM ${J} WHERE started>=now()-interval '24 hours'`,
+  );
+  const { rows: campaigns } = await pool.query(
+    `WITH recent AS (SELECT * FROM ${C} ORDER BY created_at DESC LIMIT 100) SELECT c.*,a.* FROM recent c CROSS JOIN LATERAL (SELECT count(*)::int AS total,count(*) FILTER(WHERE state='waiting')::int waiting,count(*) FILTER(WHERE state='sending')::int sending,count(*) FILTER(WHERE state='accepted')::int accepted,count(*) FILTER(WHERE shown IS NOT NULL)::int shown,count(*) FILTER(WHERE opened IS NOT NULL)::int opened,count(*) FILTER(WHERE state IN ('failed','expired','unknown'))::int failed,count(*) FILTER(WHERE state='cancelled')::int stopped,string_agg(distinct reason,' · ') AS issues FROM ${J} WHERE campaign=c.id) a ORDER BY c.created_at DESC`,
+  );
+  const { rows: templates } = await pool.query(`SELECT * FROM ${T} ORDER BY created_at DESC LIMIT 100`);
+  const { rows: platforms } = await pool.query(
+    `SELECT platform,count(*)::int AS total FROM ${D} GROUP BY platform ORDER BY total DESC`,
+  );
+  return { ready, settings, counts, metrics, campaigns, templates, platforms };
 });
-
-/**
- * GET /api/admin/push/users
- * Search users with push subscriptions
- */
-router.get('/users', requireAdmin, async (req, res) => {
-  try {
-    const { search, segment, limit = 50, offset = 0 } = req.query;
-    
-    let query = `
-      SELECT 
-        u.uid, 
-        u.full_name, 
-        u.email, 
-        u.phone,
-        u.balance,
-        ps.endpoint,
-        ps.segment as push_segment,
-        ps.platform,
-        ps.created_at as subscribed_at
-      FROM users u
-      LEFT JOIN push_subscriptions ps ON u.uid = ps.uid
-      WHERE ps.endpoint IS NOT NULL
-    `;
-    
-    const params = [];
-    let paramCount = 0;
-    
-    if (search) {
-      paramCount++;
-      query += ` AND (u.full_name ILIKE $${paramCount} OR u.email ILIKE $${paramCount} OR u.phone ILIKE $${paramCount})`;
-      params.push(`%${search}%`);
-    }
-    
-    if (segment) {
-      paramCount++;
-      query += ` AND ps.segment = $${paramCount}`;
-      params.push(segment);
-    }
-    
-    query += ` ORDER BY ps.created_at DESC LIMIT $${++paramCount} OFFSET $${++paramCount}`;
-    params.push(limit, offset);
-    
-    const { rows } = await pool.query(query, params);
-    
-    res.json({ success: true, users: rows });
-  } catch (error) {
-    console.error('Users search error:', error);
-    res.status(500).json({ success: false, msg: 'Server error' });
-  }
+get('/users', async (_, r) => {
+  const term = String(r.query.q || '')
+    .trim()
+    .slice(0, 80);
+  const { rows } = await pool.query(
+    `SELECT u.uid::text AS uid,u.full_name,u.email,count(*)::int AS devices FROM public.users u JOIN ${D} d ON u.uid::text=d.uid WHERE u.uid::text ILIKE $1 OR u.email ILIKE $1 OR u.full_name ILIKE $1 GROUP BY u.uid,u.full_name,u.email ORDER BY max(d.seen) DESC LIMIT 40`,
+    ['%' + term + '%'],
+  );
+  return { users: rows };
 });
-
-/**
- * POST /api/admin/push/send
- * Send notification with advanced targeting
- */
-router.post('/send', requireAdmin, async (req, res) => {
-  try {
-    const {
-      title,
-      body,
-      targetType, // 'all', 'segment', 'users', 'specific'
-      segment,
-      userIds,    // Array of uids
-      url = '/dashboard',
-      icon = '/icons/icon-192x192.png',
-      image,      // Large image for notification
-      actions = [], // [{action: 'open', title: 'View'}, {action: 'close', title: 'Dismiss'}]
-      tag = 'admin',
-      requireInteraction = false,
-      urgent = false, // High priority
-      schedule,     // ISO date for scheduled send
-      saveAsTemplate // Boolean
-    } = req.body;
-
-    // Validate
-    if (!title || !body) {
-      return res.status(400).json({ success: false, msg: 'Title and body required' });
-    }
-
-    // Save template if requested
-    if (saveAsTemplate) {
-      await pool.query(
-        `INSERT INTO push_templates (name, title, body, url, icon, actions, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [title, title, body, url, icon, JSON.stringify(actions), req.session.admin.email]
-      );
-    }
-
-    // If scheduled, save to queue
-    if (schedule) {
-      const scheduleTime = new Date(schedule);
-      await pool.query(
-        `INSERT INTO push_queue (title, body, target_type, segment, user_ids, url, icon, image, actions, tag, require_interaction, urgent, scheduled_at, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-        [title, body, targetType, segment, userIds ? JSON.stringify(userIds) : null, url, icon, image, JSON.stringify(actions), tag, requireInteraction, urgent, scheduleTime, req.session.admin.email]
-      );
-      
-      return res.json({
-        success: true,
-        msg: `Notification scheduled for ${scheduleTime.toLocaleString()}`,
-        scheduled: true
-      });
-    }
-
-    // Build target query
-    let targetQuery = 'SELECT * FROM push_subscriptions WHERE 1=1';
-    const targetParams = [];
-    let paramIdx = 0;
-
-    if (targetType === 'segment' && segment) {
-      paramIdx++;
-      targetQuery += ` AND segment = $${paramIdx}`;
-      targetParams.push(segment);
-    } else if (targetType === 'users' && userIds?.length > 0) {
-      paramIdx++;
-      targetQuery += ` AND uid = ANY($${paramIdx})`;
-      targetParams.push(userIds);
-    } else if (targetType === 'specific' && userIds?.length === 1) {
-      paramIdx++;
-      targetQuery += ` AND uid = $${paramIdx}`;
-      targetParams.push(userIds[0]);
-    }
-    // 'all' = no filter
-
-    const { rows: subscriptions } = await pool.query(targetQuery, targetParams);
-
-    if (subscriptions.length === 0) {
-      return res.status(404).json({ success: false, msg: 'No target subscribers found' });
-    }
-
-    const payload = JSON.stringify({
-      title,
-      body,
-      icon,
-      image,
-      url,
-      actions,
-      tag,
-      requireInteraction,
-      urgent,
-      sentAt: new Date().toISOString()
-    });
-
-    // Send notifications
-    const results = await Promise.allSettled(
-      subscriptions.map(async (sub) => {
-        const pushSub = {
-          endpoint: sub.endpoint,
-          keys: { p256dh: sub.p256dh, auth: sub.auth }
-        };
-
-        try {
-          await webpush.sendNotification(pushSub, payload);
-          
-          // Log successful delivery
-          await pool.query(
-            `INSERT INTO push_logs (endpoint, uid, title, body, status, sent_by)
-             VALUES ($1, $2, $3, $4, 'delivered', $5)`,
-            [sub.endpoint, sub.uid, title, body, req.session.admin.email]
-          );
-          
-          return { success: true, endpoint: sub.endpoint };
-        } catch (err) {
-          const status = err.statusCode;
-          
-          // Log failure
-          await pool.query(
-            `INSERT INTO push_logs (endpoint, uid, title, body, status, error, sent_by)
-             VALUES ($1, $2, $3, $4, 'failed', $5, $6)`,
-            [sub.endpoint, sub.uid, title, body, err.message, req.session.admin.email]
-          );
-
-          // Remove expired subscriptions
-          if (status === 404 || status === 410) {
-            await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [sub.endpoint]);
-            return { success: false, endpoint: sub.endpoint, reason: 'expired_removed' };
-          }
-          
-          return { success: false, endpoint: sub.endpoint, reason: err.message };
-        }
-      })
+async function plan(b, c) {
+  configured();
+  const m = message(b);
+  const audience = b.audience;
+  need(
+    ['Everyone', 'Selected', 'Android', 'iOS', 'Desktop', 'PWA'].includes(audience),
+    'Select an audience.',
+  );
+  let ids = [];
+  if (audience === 'Selected') {
+    need(
+      Array.isArray(b.ids) && b.ids.length > 0 && b.ids.length <= 200,
+      'Select at least one customer.',
     );
-
-    const successful = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
-    const failed = results.filter(r => r.status === 'rejected' || !r.value?.success).length;
-    const expired = results.filter(r => r.value?.reason === 'expired_removed').length;
-
-    res.json({
-      success: true,
-      sent: successful,
-      failed: failed,
-      expired_removed: expired,
-      total: subscriptions.length,
-      targetType,
-      segment: segment || null
-    });
-
-  } catch (error) {
-    console.error('Send error:', error);
-    res.status(500).json({ success: false, msg: 'Failed to send notifications' });
+    ids = [...new Set(b.ids.map(String))].sort();
   }
-});
-
-/**
- * GET /api/admin/push/templates
- * Get saved templates
- */
-router.get('/templates', requireAdmin, async (req, res) => {
-  try {
-    const { rows } = await pool.query(
-      'SELECT * FROM push_templates ORDER BY created_at DESC'
+  const due = b.due ? new Date(b.due) : null;
+  if (due)
+    need(
+      due.getTime() > Date.now() && due.getTime() < Date.now() + 90 * 86400000,
+      'Schedule within the next 90 days.',
     );
-    res.json({ success: true, templates: rows });
-  } catch (error) {
-    res.status(500).json({ success: false, msg: 'Server error' });
-  }
+  const { rows } = await c.query(
+    `SELECT d.id,d.uid FROM ${D} d JOIN public.users u ON u.uid::text=d.uid WHERE $1='Everyone' OR ($1='Selected' AND d.uid=ANY($2::text[])) OR d.platform=$1 ORDER BY d.id`,
+    [audience, ids],
+  );
+  need(rows.length, 'No registered devices in this audience.');
+  return { m, audience, due, rows, token: digest([m, audience, due, rows]) };
+}
+post('/review', async (b) => {
+  const p = await plan(b, pool);
+  return {
+    token: p.token,
+    id: randomUUID(),
+    devices: p.rows.length,
+    customers: new Set(p.rows.map((x) => x.uid)).size,
+  };
 });
-
-/**
- * GET /api/admin/push/logs
- * Get delivery logs with pagination
- */
-router.get('/logs', requireAdmin, async (req, res) => {
-  try {
-    const { limit = 100, offset = 0, status, dateFrom, dateTo } = req.query;
-    
-    let query = 'SELECT * FROM push_logs WHERE 1=1';
-    const params = [];
-    let paramCount = 0;
-    
-    if (status) {
-      paramCount++;
-      query += ` AND status = $${paramCount}`;
-      params.push(status);
-    }
-    
-    if (dateFrom) {
-      paramCount++;
-      query += ` AND created_at >= $${paramCount}`;
-      params.push(dateFrom);
-    }
-    
-    if (dateTo) {
-      paramCount++;
-      query += ` AND created_at <= $${paramCount}`;
-      params.push(dateTo);
-    }
-    
-    query += ` ORDER BY created_at DESC LIMIT $${++paramCount} OFFSET $${++paramCount}`;
-    params.push(limit, offset);
-    
-    const { rows } = await pool.query(query, params);
-    
-    // Get stats
-    const stats = await pool.query(`
-      SELECT 
-        status,
-        COUNT(*) as count
-      FROM push_logs
-      WHERE created_at > NOW() - INTERVAL '7 days'
-      GROUP BY status
-    `);
-    
-    res.json({ success: true, logs: rows, stats: stats.rows });
-  } catch (error) {
-    res.status(500).json({ success: false, msg: 'Server error' });
-  }
-});
-
-/**
- * POST /api/admin/push/automation
- * Create automation rule
- */
-router.post('/automation', requireAdmin, async (req, res) => {
-  try {
-    const {
-      name,
-      triggerType, // 'order_completed', 'order_failed', 'low_balance', 'first_purchase', 'abandoned_cart', 'scheduled'
-      triggerCondition, // JSON condition
-      title,
-      body,
-      url,
-      delayMinutes = 0,
-      active = true
-    } = req.body;
-
-    const { rows } = await pool.query(
-      `INSERT INTO push_automation_rules 
-       (name, trigger_type, trigger_condition, title, body, url, delay_minutes, active, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id`,
-      [name, triggerType, JSON.stringify(triggerCondition), title, body, url, delayMinutes, active, req.session.admin.email]
+post('/send', async (b, r) => {
+  uuid(b.id);
+  await tx(async (c) => {
+    const p = await plan(b, c);
+    need(p.token === b.token, 'Audience or message changed. Review again.', 409);
+    const saved = await one(
+      `INSERT INTO ${C}(id,title,body,url,audience,actor,due) VALUES($1,$2,$3,$4,$5,$6,coalesce($7,now())) ON CONFLICT DO NOTHING RETURNING id`,
+      [b.id, p.m.title, p.m.body, p.m.url, p.audience, String(r.session.admin.email || 'admin'), p.due],
+      c,
     );
-
-    res.json({ 
-      success: true, 
-      msg: 'Automation rule created',
-      ruleId: rows[0].id 
-    });
-  } catch (error) {
-    console.error('Automation create error:', error);
-    res.status(500).json({ success: false, msg: 'Server error' });
-  }
-});
-
-/**
- * GET /api/admin/push/automation
- * List automation rules
- */
-router.get('/automation', requireAdmin, async (req, res) => {
-  try {
-    const { rows } = await pool.query(
-      'SELECT * FROM push_automation_rules ORDER BY created_at DESC'
+    need(saved, 'Already submitted. Check history.', 409);
+    await c.query(
+      `INSERT INTO ${J}(campaign,device,uid,origin,due) SELECT $1::uuid,x.id,x.uid,$2,coalesce($3,now()) FROM jsonb_to_recordset($4::jsonb) AS x(id uuid,uid text)`,
+      [b.id, 'campaign:' + b.id, p.due, JSON.stringify(p.rows)],
     );
-    res.json({ success: true, rules: rows });
-  } catch (error) {
-    res.status(500).json({ success: false, msg: 'Server error' });
-  }
+  });
+  if (!b.due) void drain();
+  return { queued: true };
 });
-
-/**
- * PUT /api/admin/push/automation/:id/toggle
- * Enable/disable automation
- */
-router.put('/automation/:id/toggle', requireAdmin, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { active } = req.body;
-    
-    await pool.query(
-      'UPDATE push_automation_rules SET active = $1 WHERE id = $2',
-      [active, id]
+post('/cancel', async (b) => {
+  uuid(b.id);
+  await tx(async (c) => {
+    const p = await c.query(
+      `UPDATE ${J} SET state='cancelled',reason='Stopped by admin' WHERE campaign=$1 AND state='waiting'`,
+      [b.id],
     );
-    
-    res.json({ success: true, msg: `Automation ${active ? 'enabled' : 'disabled'}` });
-  } catch (error) {
-    res.status(500).json({ success: false, msg: 'Server error' });
-  }
+    need(p.rowCount, 'No waiting messages remain.');
+    await c.query(`UPDATE ${C} SET cancelled=true WHERE id=$1`, [b.id]);
+  });
+  return {};
 });
-
-/**
- * DELETE /api/admin/push/automation/:id
- * Delete automation rule
- */
-router.delete('/automation/:id', requireAdmin, async (req, res) => {
+post('/template', async (b) => {
+  const m = message(b);
+  await pool.query(`INSERT INTO ${T}(title,body,url) VALUES($1,$2,$3)`, [m.title, m.body, m.url]);
+  return {};
+});
+post('/remove-template', async (b) => {
+  uuid(b.id);
+  await pool.query(`DELETE FROM ${T} WHERE id=$1`, [b.id]);
+  return {};
+});
+post('/inbox', async (b) => {
+  need(typeof b.active === 'boolean', 'Invalid switch.');
+  await tx(async (c) => {
+    if (b.active)
+      await c.query('SELECT uid,id,read_at,created_at,expires_at FROM public.notifications LIMIT 0');
+    await c.query(
+      `UPDATE ${S} SET inbox_since=CASE WHEN $1 THEN now() ELSE NULL END,inbox_error=false`,
+      [b.active],
+    );
+    if (!b.active)
+      await c.query(`UPDATE ${J} SET state='cancelled' WHERE state='waiting' AND origin LIKE 'inbox:%'`);
+  });
+  return {};
+});
+post('/test', async (b, r) => {
+  configured();
+  const m = message(b);
+  need(
+    !r.session.pushTrial || Date.now() - r.session.pushTrial > 10000,
+    'Wait ten seconds between tests.',
+    429,
+  );
+  r.session.pushTrial = Date.now();
   try {
-    await pool.query('DELETE FROM push_automation_rules WHERE id = $1', [req.params.id]);
-    res.json({ success: true, msg: 'Automation deleted' });
-  } catch (error) {
-    res.status(500).json({ success: false, msg: 'Server error' });
+    await transmit(b.subscription, m);
+  } catch (e) {
+    if (e.safe) throw e;
+    need(false, reason(e) + '. Check site permissions and the signing keys.', 502);
   }
+  return { accepted: true };
 });
-
 module.exports = router;

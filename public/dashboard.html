@@ -11,7 +11,7 @@
     <link rel="icon" href="/images/cafe.svg" />
     <link rel="stylesheet" href="/style.css" />
   <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head>
+<link rel="stylesheet" href="/push-centre.css"><script defer src="/js/push-notifications.js"></script></head>
   <body class="harbour">
     <div class="bay home-navigation"><ia-navigation data-page="dashboard"></ia-navigation></div>
     <main class="desk">
@@ -81,7 +81,7 @@
           <h2>Notifications</h2>
           <button id="markAllRead">Mark all read</button>
         </div>
-        <div id="notifList"></div>
+        <div id="iaPush" data-mode="dashboard"></div><div id="notifList"></div>
       </section>
       <!-- Priority Banner -->
       <div id="priorityBanner" class="priority-banner hidden" role="region" aria-label="Announcement">
@@ -597,7 +597,7 @@
 
         notifBtn.addEventListener('click', () => togglePanel());
         document.addEventListener('click', (e) => {
-          if (!notifPanel.contains(e.target) && !notifBtn.contains(e.target)) togglePanel(false);
+          if (!e.composedPath().includes(notifPanel) && !e.composedPath().includes(notifBtn)) togglePanel(false);
         });
         markAllBtn?.addEventListener('click', async () => {
           try {
@@ -649,13 +649,5 @@
       })();
     </script>
 
-    <!-- SERVICE WORKER -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/service-worker.js').catch(() => {});
-        });
-      }
-    </script>
   <script>if(location.hash==='#notifications')addEventListener('load',()=>document.getElementById('notifBtn').click())</script></body>
 </html>

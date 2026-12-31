@@ -1,9 +1,10 @@
-const VERSION = 'iacafe-offline-17';
+const VERSION = 'iacafe-offline-push2';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     caches
       .open(VERSION)
       .then((cache) => cache.addAll(['/offline.html', '/style.css', '/fonts/dm-sans.woff2']))
+      .catch(() => undefined)
       .then(() => self.skipWaiting()),
   ),
 );
@@ -13,7 +14,9 @@ self.addEventListener('activate', (event) =>
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key.startsWith('iacafe-') && key !== VERSION).map((key) => caches.delete(key)),
+          keys
+            .filter((key) => key.startsWith('iacafe-offline-') && key !== VERSION)
+            .map((key) => caches.delete(key)),
         ),
       )
       .then(() => clients.claim()),
@@ -27,7 +30,9 @@ self.addEventListener('fetch', (event) => {
     url.origin === location.origin &&
     ['/style.css', '/fonts/dm-sans.woff2'].includes(url.pathname)
   ) {
-    event.respondWith(fetch(r).catch(() => caches.open(VERSION).then((cache) => cache.match(url.pathname))));
+    event.respondWith(
+      fetch(r).catch(() => caches.open(VERSION).then((cache) => cache.match(url.pathname))),
+    );
     return;
   }
   if (
@@ -37,66 +42,59 @@ self.addEventListener('fetch', (event) => {
     /^\/(admin|api|devapi|webhooks)(\/|$)/.test(url.pathname)
   )
     return;
-  event.respondWith(fetch(r).catch(() => caches.open(VERSION).then((cache) => cache.match('/offline.html'))));
-});
-// Handle incoming push messages
-self.addEventListener('push', (event) => {
-  if (!event.data) return;
-
-  const data = event.data.json();
-
-  const options = {
-    body: data.body || 'New notification',
-    icon: data.icon || '/icons/icon-192x192.png',
-    badge: data.badge || '/icons/icon-192x192.png',
-    tag: data.tag || 'default',
-    requireInteraction: data.requireInteraction || false,
-    renotify: data.renotify || false,
-    silent: data.silent || false,
-    actions: data.actions || [],
-    data: {
-      url: data.url || '/',
-      ...data.payload,
-    },
-  };
-
-  event.waitUntil(self.registration.showNotification(data.title || 'iACafe', options));
-});
-
-// Handle notification clicks
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-
-  const url = new URL(event.notification.data?.url || '/', location.origin);
-  const notificationData = { url: url.origin === location.origin ? url.href : location.origin };
-  const action = event.action;
-
-  // Handle action buttons
-  if (action === 'open') {
-    event.waitUntil(clients.openWindow(notificationData.url));
-    return;
-  }
-
-  if (action === 'close') {
-    return;
-  }
-
-  // Default: focus existing window or open new
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if (client.url === notificationData.url && 'focus' in client) {
-          return client.focus();
-        }
-      }
-      if (clients.openWindow) {
-        return clients.openWindow(notificationData.url);
-      }
-    }),
+  event.respondWith(
+    fetch(r).catch(() => caches.open(VERSION).then((cache) => cache.match('/offline.html'))),
   );
 });
-
-// Handle notification close (dismissed without clicking)
-self.addEventListener('notificationclose', (event) => {
-  console.log('Notification closed:', event.notification.tag);
+function localLink(path) {
+  try {
+    const u = new URL(path || '/dashboard', location.origin);
+    if (u.origin === location.origin && u.protocol === location.protocol && !u.username && !u.password)
+      return u.href;
+  } catch {}
+  return location.origin + '/dashboard';
+}
+async function receipt(id, event) {
+  if (!id) return;
+  try {
+    await fetch('/api/push/receipt', {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json', 'X-IA-Push': '2' },
+      body: JSON.stringify({ receipt: id, event }),
+    });
+  } catch {}
+}
+self.addEventListener('push', (event) =>
+  event.waitUntil(
+    (async () => {
+      let d;
+      try {
+        d = event.data.json();
+      } catch {}
+      if (!d || typeof d !== 'object') d = {};
+      await self.registration.showNotification(d.title || 'IA Café', {
+        body: d.body || 'Open your dashboard to view a new message.',
+        icon: '/icons/icon-192x192.png',
+        data: { url: localLink(d.url), receipt: d.receipt },
+      });
+      await receipt(d.receipt, 'shown');
+    })(),
+  ),
+);
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const { url, receipt: id } = event.notification.data || {};
+  const target = localLink(url);
+  event.waitUntil(
+    Promise.all([
+      receipt(id, 'opened'),
+      (async () => {
+        const tabs = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const same = tabs.find((t) => t.url === target);
+        if (same) return same.focus();
+        return clients.openWindow(target);
+      })(),
+    ]),
+  );
 });

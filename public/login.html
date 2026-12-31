@@ -11,14 +11,14 @@
     <script defer src="/js/account.js"></script>
     <link rel="stylesheet" href="/style.css">
 <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head>
+<link rel="stylesheet" href="/push-centre.css"><script defer src="/js/push-notifications.js"></script><link rel="manifest" href="/manifest.json"></head>
   <body class="studio access">
     <header class="frontbar"><div><a class="cafe-logo" href="/"><img width="36" height="36" alt="" src="/images/cafe.svg">IA Café</a><nav aria-label="Website"><a href="/#services">Services</a><a href="/pricing">Pricing</a><a href="/about">About us</a><a href="/developer">Developers</a></nav><a class="frontlogin" href="/login">Sign in</a><a class="frontcta" href="/register">Sign up</a><details><summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></summary><div><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/about">About us</a><a href="/developer">Developer API</a><a href="/terms">Terms &amp; privacy</a><a href="/dashboard">Open wallet →</a></div></details></div></header>
     <div class="access-wrap"><div class="access-art"><strong>Your wallet,<br>right where you left it.</strong></div><main class="account">
       <h1>Welcome back</h1>
       <p>Sign in to manage your wallet and purchases.</p>
       <p id="feedback" role="alert"></p>
-      <form method="post" id="accountForm" action="/login">
+      <div id="iaPush" data-mode="login" hidden></div><form method="post" id="accountForm" action="/login">
         <label
           >Email address<input
             name="email"
