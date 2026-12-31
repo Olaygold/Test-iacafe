@@ -234,6 +234,11 @@ function mapUpstreamHttp(status) {
 //  decideUpstream
 // ══════════════════════════════════════════════════════════════
 function decideUpstream(json, httpStatus) {
+  const signals=[json?.status,json?.Status,json?.data?.status,json?.data?.Status].filter(x=>x!=null).map(x=>String(x).trim().toLowerCase());
+  const caution=[json?.message,json?.msg,json?.response,json?.api_response,json?.data?.message,json?.data?.response].join(' ');
+  if(!signals.length||/pending|timeout|timed out|processing|queue|duplicate|already|unknown|not found/i.test(caution)||signals.some(x=>/pending|processing|queued/.test(x))||signals.some(x=>/^(success|successful|delivered|approved|completed)$/.test(x))&&(signals.some(x=>!/^(success|successful|delivered|approved|completed|done|ok)$/.test(x))||/fail|reject|unsuccess|error|not delivered|refund/i.test(caution)||json?.error||json?.success===false||json?.data?.success===false||Number(json?.code)>=400))return {decision:'PROCESSING',reason:'verification_needed',message:'Verification pending'};
+  const inner = String(json?.Status??json?.data?.status??json?.data?.Status??'').trim().toLowerCase();
+  if ([102,202,408,409,429].includes(Number(json?.code)) || [202,408,409,429].includes(Number(httpStatus)) || /pending|processing|queued|duplicate|timeout/.test(inner) || (String(json?.status).toLowerCase()==='success'&&inner&&!['successful','success','completed','delivered','approved','done','ok'].includes(inner))) return {decision:'PROCESSING',reason:'provider_uncertain',message:'Verification pending'};
   httpStatus = Number(httpStatus) || 200;
 
   const rawStatus = String(json?.status || json?.Status || json?.data?.status || json?.data?.Status || '').trim();
@@ -461,7 +466,7 @@ exports.create = async (req, res) => {
     }
 
     const planRes = await pool.query(
-      `SELECT id, network_id, data_plan, name, api_user_price, provider
+      `SELECT id, network_id, data_plan, name, api_user_price, provider_price, provider
          FROM api247_data_plans
         WHERE active = TRUE AND id = $1
         LIMIT 1`,
@@ -521,6 +526,7 @@ exports.create = async (req, res) => {
         plan_id             : plan.id,
         data_plan           : providerPlanCode,
         plan_name           : plan.name,
+        dispatch_cost       : plan.provider_price,
         provider            : providerName,
         provider_request_id : providerRequestId,
       },
@@ -617,7 +623,7 @@ exports.create = async (req, res) => {
       // ── HARD OVERRIDE: if provider util says shouldRefund=false,
       //    NEVER refund. Order may have actually been placed upstream.
       //    Leave in processing for admin manual verification.
-      const providerSaysNoRefund = upstreamErr?.isUpstream === true &&
+      const providerSaysNoRefund = ![400,401,403,422].includes(upstreamHttpStatus)||
                                    upstreamErr?.shouldRefund === false;
 
       if (providerSaysNoRefund) {
@@ -678,7 +684,8 @@ exports.create = async (req, res) => {
       });
     }
 
-    const { decision, reason, message: providerMsg } = decideUpstream(upstream, upstreamHttpStatus);
+    const direct=require('../../server/dispatch/direct')(upstream,providerRequestId,ph);
+    const { decision, reason, message: providerMsg } = providerName==='VTU 4'?decideUpstream(upstream, upstreamHttpStatus):{decision:({pending:'PROCESSING',success:'SUCCESS',failed:'FAILED'})[direct],reason:'direct_'+direct,message:upstream?.message||direct};
 
     console.log(
       `[Budget Data] Decision | request_id=${request_id} | decision=${decision} | ` +

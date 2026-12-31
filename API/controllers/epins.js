@@ -328,6 +328,7 @@ exports.create = async (req, res) => {
 
     // 3) Call 247 API — ALWAYS call provider, ALWAYS send card_name as 'IA CAFE'
     let provResp;
+    const pending=()=>res.status(202).json({success:true,status:'processing',request_id:reqId,order_id:r.order_id,message:'Checking voucher delivery. Do not resend.'});
     try {
       provResp = await a247.rechargeCard({
         network: networkId,
@@ -336,57 +337,8 @@ exports.create = async (req, res) => {
         card_name: cardNameInput,  // ✅ Always 'IA CAFE'
         request_id: providerRequestId
       });
-    } catch (e) {
-      console.error('[ePINs] Provider API error:', e.message);
-      const pe = parseProviderError(e);
-      await refund(uid, reqId, 'provider_error', {
-        provider: 'VTU2',
-        provider_request_id: providerRequestId,
-        provider_error_code: pe.code,
-        provider_error_message: pe.displayMessage,
-        provider_http_status: pe.httpStatus
-      });
-      return res.status(pe.httpStatus || 422).json({
-        success: false,
-        error: {
-          code: pe.code || 'provider_error',
-          message: pe.displayMessage,
-          provider_status: pe.httpStatus || 422
-        },
-        order_id: r.order_id,
-        request_id: reqId
-      });
-    }
-
-    // 4) Interpret provider response
-    const statusStr = String(
-      provResp?.status || provResp?.Status || ''
-    ).toLowerCase();
-
-    if (statusStr !== 'success') {
-      const msg =
-        provResp?.message ||
-        provResp?.msg ||
-        provResp?.error ||
-        'Provider declined';
-
-      await refund(uid, reqId, 'provider_failed', {
-        provider: '247api',
-        provider_request_id: providerRequestId,
-        provider_response: provResp
-      });
-      return res.status(422).json({
-        success: false,
-        error: {
-          code: 'provider_failed',
-          message: String(msg),
-          provider_status: statusStr || null
-        },
-        order_id: r.order_id,
-        request_id: reqId
-      });
-    }
-
+    } catch { return pending(); }
+    if(!require('../../server/dispatch/vouchers')(provResp,providerRequestId,qtyValue))return pending();
     // 5) Success – finalize order
     await updateStatus(uid, reqId, 'completed-api', {
       provider: '247api',

@@ -212,7 +212,7 @@ async function syncLedgerStatus(client, { uid, request_id, status }) {
   if (cols.includes('request_id')) {
     await client.query(
       `UPDATE transactions SET status = $1
-       WHERE uid = $2 AND request_id = $3`,
+       WHERE uid = $2 AND request_id = $3 AND coalesce(type,'') NOT LIKE 'bulk%'`,
       [status, uid, request_id]
     );
   } else if (cols.includes('transaction_ref')) {
@@ -395,7 +395,7 @@ async function updateStatus(uid, request_id, status, fields = {}) {
        SET status = $1,
            meta_data = COALESCE(meta_data,'{}'::jsonb) || $2::jsonb,
            updated_at = NOW()
-       WHERE uid = $3 AND request_id = $4
+       WHERE uid = $3 AND request_id = $4 AND (category NOT IN ('airtime','data') OR status NOT IN ('completed-api','refunded-api'))
        RETURNING id, category, service_id, product_name,
                  amount, amount_charged, discount,
                  customer_id, variation_id,

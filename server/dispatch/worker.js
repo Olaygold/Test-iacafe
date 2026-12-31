@@ -1,0 +1,324 @@
+'use strict';
+const { P, pool, tx, one, need, C, S, I, Q, L, N, conf, joined, take, notice, log } = require('./core'),
+  crypto = require('node:crypto');
+
+// Never run the purchase again. A missing response, including a crash before send, goes through history only.
+async function settle(c, x, state, reason) {
+  const j = await one(c, `${joined} WHERE i.ref=$1 FOR UPDATE OF i`, [x.source_id]);
+  need(
+    j && ['sending', 'pending', 'review'].includes(j.state) && x.uid === j.uid,
+    'Already resolved.',
+    409,
+  );
+  const final = ['delivered', 'refunded'].includes(state);
+  if (final) {
+    const pay = await one(
+      c,
+      `SELECT amount_charged,status FROM transactions WHERE id=$1 AND uid=$2 AND request_id=$3 AND type=$4 FOR UPDATE`,
+      [j.ledger_id, j.uid, j.ref, 'bulk_' + j.spec.kind],
+    );
+    need(
+      pay?.status === 'processing' && Math.round(pay.amount_charged * 100) === j.price.unit,
+      'Wallet record changed. Check the ledger.',
+      409,
+    );
+    if (state === 'refunded') {
+      const u = await one(c, 'UPDATE users SET balance=balance+$1 WHERE uid=$2 RETURNING balance', [
+        j.price.unit / 100,
+        j.uid,
+      ]);
+      need(u, 'Wallet missing.', 409);
+      await c.query(
+        `INSERT INTO transactions(uid,request_id,transaction_ref,type,status,amount,balance_before,balance_after,message,created_at,updated_at) VALUES($1,$2::text,$2::text,'bulk_return','success',$3,$4,$5,'Bulk delivery refund',now(),now())`,
+        [
+          j.uid,
+          'rt' + j.ref,
+          j.price.unit / 100,
+          (Math.round(u.balance * 100) - j.price.unit) / 100,
+          u.balance,
+        ],
+      );
+    }
+    await c.query(`UPDATE transactions SET status=$2, message=$3,updated_at=now() WHERE id=$1`, [
+      j.ledger_id,
+      state === 'delivered' ? 'success' : 'refunded',
+      reason,
+    ]);
+  }
+  await c.query(`UPDATE ${I} SET state=$2,reason=$3,updated=now() WHERE ref=$1`, [j.ref, state, reason]);
+  if (state !== j.state) await notice(c, j, state, reason);
+}
+async function resolveLegacy(c, x) {
+  // Do not change past balances, issue vouchers, or convert a provider lookup into a replacement purchase.
+  if (x.origin === 'api' && ['airtime', 'data'].includes(x.kind) && x.amount != null && x.network) {
+    const a = await one(
+      c,
+      `SELECT request_id,uid,status,category,meta_data FROM api_transactions WHERE id=$1 AND uid=$2 FOR UPDATE`,
+      [x.source_id, x.uid],
+    );
+    if (!a || a.status !== 'processing-api') return 'closed';
+    if (
+      a.meta_data?.provider_request_id !== x.ref ||
+      a.meta_data?.provider !== x.provider ||
+      a.category !== x.kind ||
+      a.meta_data?.fallback_chain_tried?.length > 1
+    )
+      return 'matched';
+    const ledger = await c.query(
+      "UPDATE transactions SET status='completed-api' WHERE uid=$1 AND request_id=$2 AND type=$3 AND status='processing-api'",
+      [x.uid, a.request_id, x.kind + '_api_debit'],
+    );
+    need(ledger.rowCount === 1, 'Ledger mismatch', 409);
+    await c.query("UPDATE api_transactions SET status='completed-api',updated_at=now() WHERE id=$1", [
+      x.source_id,
+    ]);
+    await signal(c, x, 'api', a.request_id);
+    return 'delivered';
+  }
+  if (x.origin === 'gift' && x.phone) {
+    const j = await one(
+      c,
+      `SELECT entry_id FROM cafe_ops.gift_claims_v4 WHERE entry_id::text=$1 AND stage='sending' AND request_id=$2 AND provider=$3 FOR UPDATE`,
+      [x.source_id, x.ref, x.provider],
+    );
+    if (!j) return 'closed';
+    if (x.kind === 'airtime') {
+      const a = await c.query(
+        "UPDATE cafe_ops.gift_air_queue_v5 SET state='delivered',changed=now(),reason='provider_verified' WHERE entry_id=$1 AND state='held' AND attempts=1",
+        [j.entry_id],
+      );
+      if (!a.rowCount) return 'matched';
+    }
+    await c.query(
+      "UPDATE cafe_ops.gift_claims_v4 SET stage='delivered',resolved_at=now(),evidence='provider_verified' WHERE entry_id=$1",
+      [j.entry_id],
+    );
+    const e = await c.query(
+      "UPDATE cafe_ops.entries SET state='delivered',updated_at=now() WHERE id=$1 AND state='checking'",
+      [j.entry_id],
+    );
+    need(e.rowCount === 1, 'Claim changed', 409);
+    return 'delivered';
+  }
+  if (
+    x.origin === 'web' &&
+    x.kind === 'airtime' &&
+    x.provider === 'VTU 2' &&
+    x.phone &&
+    x.amount > 0 &&
+    x.network
+  ) {
+    const a = await c.query(
+      `UPDATE transactions SET status='success',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='airtime' AND provider='VTU 2' AND status='pending' AND amount=$4 AND phone=$5`,
+      [x.source_id, x.uid, x.ref, x.amount, x.phone],
+    );
+    if (!a.rowCount) return 'closed';
+    await signal(c, x, 'web', x.ref);
+    return 'delivered';
+  }
+  if (x.origin === 'web' && x.kind === 'data' && x.phone) {
+    const updated = await c.query(
+      `UPDATE transactions SET status='SUCCESS',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='data' AND provider=$4 AND status='PROCESSING'`,
+      [x.source_id, x.uid, x.ref, x.provider],
+    );
+    if (!updated.rowCount) return 'closed';
+    await signal(c, x, 'web', x.ref);
+    return 'delivered';
+  }
+  return 'matched';
+}
+async function signal(c, x, channel, request_id) {
+  await c.query(
+    `INSERT INTO ${N}(uid,channel,ref,state,body,payload) VALUES($1,$2,$3,'delivered','Your order was confirmed by the provider. See transaction history.',$4) ON CONFLICT DO NOTHING`,
+    [x.uid, channel, 'check' + x.id, { request_id, status: 'completed-api', category: x.kind }],
+  );
+}
+async function record(job, r, history) {
+  let { state, reason } = P.classify(job, r, history);
+  await tx(async (c) => {
+    const x = await one(c, `SELECT * FROM ${Q} WHERE id=$1 FOR UPDATE`, [job.id]);
+    if (!x || x.lease !== job.lease || x.state !== (history ? 'checking' : 'sending')) return;
+    const cfg = await conf(c, 'FOR SHARE');
+    let delay = null;
+    if (x.seen_success && state !== 'delivered') {
+      state = 'matched';
+      reason = 'conflicting_history';
+    }
+    if (state === 'reversed') {
+      if (x.origin === 'batch' && cfg.refunds && cfg.settle && cfg.verify) state = 'refunded';
+      else state = 'review';
+    }
+    if (state === 'delivered' && history && (!cfg.settle || !cfg.verify)) {
+      state = 'matched';
+      reason = 'verification_only';
+    }
+    if (state === 'delivered' && x.origin !== 'batch') {
+      const d = r.b?.data || {},
+        recipient = d.beneficiary || d.phone || r.b?.phone;
+      // Legacy records lack a uniformly server-issued reference. Require independent recipient evidence too.
+      if (
+        (await one(c, `SELECT count(*)::int n FROM ${Q} WHERE provider=$1 AND ref=$2`, [x.provider, x.ref]))
+          .n !== 1 ||
+        !P.phone(x.phone) ||
+        P.phone(recipient) !== P.phone(x.phone) ||
+        !['airtime', 'data'].includes(x.kind) ||
+        (x.kind === 'data' &&
+          (!d.volume ||
+            !x.product ||
+            !String(x.product)
+              .toLowerCase()
+              .replace(/\s/g, '')
+              .includes(String(d.volume).toLowerCase().replace(/\s/g, ''))))
+      )
+        state = 'matched';
+      else state = await resolveLegacy(c, x);
+    }
+    if (state === 'pending') {
+      delay = cfg.delays[x.tries];
+      if (!delay || x.provider === 'VTU 4') {
+        state = 'review';
+        reason = x.provider === 'VTU 4' ? 'manual_provider_check' : 'checks_exhausted';
+      }
+    }
+    if (x.origin === 'batch') await settle(c, x, state === 'matched' ? 'review' : state, reason);
+    await c.query(
+      `UPDATE ${Q} SET state=$2,reason=$3,seen_success=seen_success OR $2='matched',due=now()+$4::int*interval '1 second',lease=NULL,checked=now() WHERE id=$1`,
+      [x.id, state, reason, delay ?? null],
+    );
+    await log(c, x.ref, state, reason);
+  });
+}
+async function check() {
+  const x = await tx(async (c) => {
+    const cfg = await conf(c, 'FOR UPDATE');
+    if (!cfg?.verify) return;
+    const job = await one(
+      c,
+      `WITH selected AS (SELECT id FROM ${Q} WHERE due<=now() AND state IN ('sending','pending','waiting','checking') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY due LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=now()+interval '90 seconds',lease=$1,tries=tries+1,state='checking' FROM selected WHERE q.id=selected.id RETURNING q.*`,
+      [crypto.randomUUID(), cfg.cooldown],
+    );
+    if (job)
+      await c.query(
+        `UPDATE ${C} SET cooldown=cooldown||jsonb_build_object($1::text,now()+pace*interval '1 second')`,
+        [job.provider],
+      );
+    return job;
+  });
+  if (!x) return false;
+  await record(x, await P.call(x.provider, x.ref), true);
+  return true;
+}
+async function send() {
+  const j = await take();
+  if (!j) return false;
+  if (j.skip) return true;
+  let r;
+  try {
+    r = await P.send(j);
+  } catch {
+    r = { http: 0 };
+  }
+  await record(j, r, false);
+  return true;
+}
+// Bounded backfill. Never use the retail price as provider cost or guess a 2FAST account for contract airtime.
+async function scan() {
+  const cfg = await one(
+    pool,
+    `UPDATE ${C} SET scan_at=now() WHERE singleton AND verify AND (scan_at IS NULL OR scan_at<now()-interval '60 seconds') RETURNING *`,
+  );
+  if (!cfg) return;
+  const add = async (origin, sql) => {
+    try {
+      await pool.query(
+        `INSERT INTO ${Q}(origin,source_id,uid,ref,provider,kind,phone,network,amount,product,due) SELECT '${origin}',a.*,now() FROM (${sql}) a WHERE a.ref IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ${Q} q WHERE q.origin='${origin}' AND q.source_id=a.sid) LIMIT 200 ON CONFLICT DO NOTHING`,
+      );
+    } catch (e) {
+      console.warn('[Dispatch] scan', origin, e.code);
+    }
+  };
+  await add(
+    'web',
+    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) END,CASE WHEN type='airtime' THEN amount END,product FROM public.transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND lower(status) IN ('pending','processing') AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider='VTU 2') OR (type='epin' AND provider='vmVtu 2'))`,
+  );
+  await add(
+    'api',
+    `SELECT id::text sid,uid::text,meta_data->>'provider_request_id' ref,CASE WHEN meta_data->>'provider'='247api' THEN 'VTU 2' ELSE meta_data->>'provider' END,category,customer_id,lower(meta_data->>'network'),CASE WHEN category='airtime' THEN amount ELSE NULLIF(meta_data->>'dispatch_cost','')::numeric END,meta_data->>'plan_name' FROM api_transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND status='processing-api' AND meta_data->>'provider' IN ('VTU 2','VTU 3','247api') AND category IN ('airtime','data','epins','epin') AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%'`,
+  );
+  await add(
+    'gift',
+    `SELECT j.entry_id::text sid,r.host_uid::text,j.request_id ref,j.provider,CASE WHEN q.entry_id IS NULL THEN 'data' ELSE 'airtime' END,e.phone,q.network,q.face_value,NULL::text FROM cafe_ops.gift_claims_v4 j JOIN cafe_ops.gift_reserves_v4 r ON r.code=j.code JOIN cafe_ops.entries e ON e.id=j.entry_id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id WHERE j.created_at BETWEEN now()-interval '30 days' AND now()-interval '3 minutes' AND j.stage='sending' AND j.provider IN ('VTU 2','VTU 3') AND (q.entry_id IS NULL OR (q.state='held' AND q.channel IN ('vtu2','fast')))`,
+  );
+}
+async function deliver() {
+  return tx(async (c) => {
+    const n = await one(
+      c,
+      `SELECT * FROM ${N} WHERE due<=now() AND tries<8 ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    );
+    if (!n) return false;
+    await c.query('SAVEPOINT notice');
+    try {
+      if (n.channel === 'api') {
+        const event = n.state === 'sending' ? 'transaction.created' : 'transaction.status_changed';
+        const u = await one(
+          c,
+          `SELECT to_jsonb(u)->'webhook_events' webhook_events FROM users u WHERE uid=$1`,
+          [n.uid],
+        );
+        if (!u?.webhook_events?.length || u.webhook_events.includes(event))
+          await c.query(
+            `INSERT INTO webhook_outbox(uid,event,payload,attempts,status,next_attempt_at,created_at,updated_at) VALUES($1,$2,$3,0,'queued',now(),now(),now())`,
+            [
+              n.uid,
+              event,
+              {
+                id: 'evt_dispatch_' + n.id,
+                type: event,
+                created_at: new Date().toISOString(),
+                data: n.payload,
+              },
+            ],
+          );
+      }
+      if (n.state !== 'sending')
+        await c.query(`INSERT INTO notifications(uid,title,body,created_at) VALUES($1,$2,$3,now())`, [
+          n.uid,
+          'IA Café · ' + n.state,
+          n.body,
+        ]);
+      await c.query(`UPDATE ${N} SET due=NULL WHERE id=$1`, [n.id]);
+    } catch (e) {
+      await c.query('ROLLBACK TO SAVEPOINT notice');
+      await c.query(`UPDATE ${N} SET tries=tries+1,due=now()+interval '60 seconds' WHERE id=$1`, [n.id]);
+      console.warn('[Dispatch] notice', e.code);
+    }
+    return true;
+  });
+}
+let started = false;
+function start() {
+  if (started) return;
+  started = true;
+  function run(fn, delay, more = delay) {
+    const loop = async () => {
+      let wait = delay;
+      try {
+        if (await fn()) wait = more;
+      } catch (e) {
+        console.warn('[Dispatch]', fn.name, e.code || 'check configuration');
+        wait = 15000;
+      }
+      setTimeout(loop, wait).unref();
+    };
+    setTimeout(loop, 1200).unref();
+  }
+  run(async () => {
+    await pool.query(`UPDATE ${C} SET heartbeat=now()`);
+    await scan();
+  }, 30000);
+  run(deliver, 5000, 150);
+  run(check, 2000, 550);
+  for (let i = 0; i < 2; i++) run(send, 5000, 650);
+}
+module.exports = { start, send, check, record, settle, scan, deliver };

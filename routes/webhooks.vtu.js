@@ -109,7 +109,7 @@ async function settleWebhook(rawBody, signature) {
 
     // lock tx
     const txRes = await client.query(
-      `SELECT * FROM transactions WHERE request_id=$1 FOR UPDATE`,
+      `SELECT * FROM transactions WHERE request_id=$1 AND coalesce(type,'') NOT LIKE 'bulk%' AND coalesce(provider,'') NOT IN ('VTU 2','VTU 3','VTU 4','vmVtu 2') FOR UPDATE`,
       [request_id]
     );
     const tx = txRes.rows[0];

@@ -52,7 +52,7 @@ const LEGACY_DISCOUNT_PERCENT = {
 // HTTP codes that mean provider DEFINITELY did NOT send airtime
 // Safe to fallback from these
 // ─────────────────────────────────────────────────────────────────────────────
-const SAFE_FALLBACK_HTTP_CODES = new Set([400, 401, 403, 404, 422, 429]);
+const SAFE_FALLBACK_HTTP_CODES = new Set([400, 401, 403, 422]);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS
@@ -135,27 +135,8 @@ function pickStatusFromVTU(resp) {
   return 'pending';
 }
 
-function pickStatusFrom247(resp) {
-  const status = String(resp?.status || '').toLowerCase();
-  if (status === 'success')                        return 'success';
-  if (status === 'failed' || status === 'error')   return 'failed';
-  if (status === 'pending' || status === 'processing') return 'pending';
-  const msg = String(resp?.message || resp?.response || '').toLowerCase();
-  if (msg.includes('success'))                     return 'success';
-  if (msg.includes('fail') || msg.includes('error')) return 'failed';
-  return 'pending';
-}
+const direct=require('../../server/dispatch/direct');
 
-function pickStatusFromAmaksub(resp) {
-  const status = String(resp?.status || '').toLowerCase();
-  if (status === 'success')                        return 'success';
-  if (status === 'failed' || status === 'error')   return 'failed';
-  if (status === 'pending' || status === 'processing') return 'pending';
-  const msg = String(resp?.message || '').toLowerCase();
-  if (msg.includes('gifted') || msg.includes('success'))         return 'success';
-  if (msg.includes('fail') || msg.includes('error') || msg.includes('insufficient')) return 'failed';
-  return 'pending';
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LOG PROVIDER ATTEMPT
@@ -226,7 +207,7 @@ async function callVTU2(providerRequestId, phone, serviceId, amount) {
   return {
     provider : PROVIDERS.VTU2,
     raw      : response,
-    status   : pickStatusFrom247(response),
+    status   : direct(response,providerRequestId,phone),
     message  : response?.message || response?.response || 'VTU 2 response',
     order_id : response?.['request-id'] || null
   };
@@ -251,7 +232,7 @@ async function callAmaksubProvider(providerRequestId, phone, serviceId, amount) 
 
   console.log(`[${PROVIDERS.AMAKSUB}] Response:`, JSON.stringify(response));
 
-  const status = pickStatusFromAmaksub(response);
+  const status = direct(response,providerRequestId,phone);
   return {
     provider : PROVIDERS.AMAKSUB,
     raw      : response,
@@ -377,7 +358,7 @@ async function callWithFallback(providerRequestId, phone, sid, amt) {
       );
 
       // ── Safe HTTP error (4xx) → try next ─────────────────────────────
-      if (SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
+      if (e.shouldRefund!==false && SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
         console.warn(`[Fallback] ❌ Safe error: ${name} HTTP ${e.httpStatus || pe.httpStatus} — trying next`);
         errors.push({
           provider  : name,
@@ -693,7 +674,7 @@ exports.create = async (req, res) => {
       const pe = parseProviderError(e);
 
       // ── Safe 4xx error → refund ────────────────────────────────────────
-      if (SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
+      if (e.shouldRefund!==false && SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
         await refund(uid, reqId, 'provider_error', {
           provider            : selectedProvider,
           provider_request_id : providerRequestId,

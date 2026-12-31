@@ -75,6 +75,7 @@ router.all('/electricity', auth, electricity.create);
 router.all('/cable',       auth, cable.create);
 router.all('/tv',          auth, cable.create);
 router.all('/betting',     auth, betting.create);
+router.use('/batches',auth,require('../server/dispatch').api);
 router.use('/exam-pins',auth,require('../routes/exampins').developer);
 router.all('/epins',       auth, epins.create);
 
@@ -148,7 +149,7 @@ router.use((req, res) => {
       '/orders/:request_id', '/requery', '/status',
 
       // Budget Data
-      '/budget-data/plans', '/budget-data',
+      '/budget-data/plans', '/budget-data', '/batches','/batches/quote','/batches/:id','/batches/:id/cancel',
 
       // SMM
       '/smm/services', '/smm/order', '/smm/orders',

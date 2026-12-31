@@ -287,7 +287,7 @@ function extractProviderData(providerResponse) {
  */
 exports.getByRequestId = async (req, res) => {
   try {
-    const input = getInput(req);
+    const input = {...getInput(req),...req.params};
 
     if (process.env.DEBUG_API === 'true') {
       console.log('[Orders] getByRequestId - Method:', req.method);
@@ -337,7 +337,7 @@ exports.getByRequestId = async (req, res) => {
     if (!isFinalStatus(currentStatus)) {
       const providerRequestId = row.meta_data?.provider_request_id;
 
-      if (providerRequestId) {
+      if (providerRequestId && ['vtu','vtu 1','vtu1'].includes(String(row.meta_data?.provider||'').toLowerCase())) {
         try {
           const providerResponse = await vtu.requery(providerRequestId);
           const providerData = extractProviderData(providerResponse);
@@ -421,7 +421,7 @@ exports.getByRequestId = async (req, res) => {
  */
 exports.requery = async (req, res) => {
   try {
-    const input = getInput(req);
+    const input = {...getInput(req),...req.params};
 
     if (process.env.DEBUG_API === 'true') {
       console.log('[Orders] requery - Method:', req.method);
@@ -486,7 +486,7 @@ exports.requery = async (req, res) => {
     }
 
     // 🔥 Try to sync with provider
-    if (providerRequestId) {
+    if (providerRequestId && ['vtu','vtu 1','vtu1'].includes(String(row.meta_data?.provider||'').toLowerCase())) {
       try {
         const providerResponse = await vtu.requery(providerRequestId);
         const providerData = extractProviderData(providerResponse);
@@ -573,7 +573,7 @@ exports.requery = async (req, res) => {
  */
 exports.list = async (req, res) => {
   try {
-    const input = getInput(req);
+    const input = {...getInput(req),...req.params};
 
     const uid = req.api?.uid || req.user?.uid;
     if (!uid) {

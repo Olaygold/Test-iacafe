@@ -299,7 +299,7 @@ app.use(session({
     pruneSessionInterval: 60 * 15,
   }),
   name:              'ia_cafe_sid',
-  secret:            process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+  secret:            process.env.SESSION_SECRET,
   resave:            false,
   saveUninitialized: false,
   rolling:           true,
@@ -508,6 +508,10 @@ const goneWeb = (_,res)=>res.status(410).json({success:false,msg:'This website s
 app.use(['/api/rbs','/api/jossyfey','/api/data/plans','/api/data/refresh-plans','/api/data/purchase','/api/data/ck/plans','/api/data/ck/fee-meta','/api/data/ck/buy','/betting/verify','/betting/fund','/api/airtime-cash/create','/api/pricing/vtu-data','/api/admin/ck/plans','/api/admin/ck/plan','/api/admin/data-plans','/api/admin/josseyfey-data'],goneWeb);
 // Load the price book before the corresponding checkout starts, outside wallet locks.
 app.use(['/api/tickets/purchase','/api/v2/airtime','/api/electricity/verify','/api/electricity/purchase','/api/tv','/api/epins/purchase','/api/withdrawal/request','/api/transfer/config','/api/transfer/send','/api/transfer/send-external','/api/a2c/config','/api/a2c/transfer','/api/pricing/meta','/devapi/v1/airtime','/devapi/v1/epins','/devapi/v1/cable','/devapi/v1/tv','/devapi/v1/electricity','/devapi/v1/data','/devapi/v1/betting','/devapi/v1/a2c/config','/devapi/v1/a2c/transfer'],require('./server/rate-book').load);
+const dispatch = require('./server/dispatch');
+app.use('/api/batches',dispatch.web);
+app.use('/api/admin/transaction-centre',requireAdmin,dispatch.admin);
+app.get('/schedules',requireAuth,(_,res)=>res.redirect('/bulk#history'));
 app.use('/api/v2/airtime',    routes.airtime);
 app.use('/api/transactions',  routes.transactions);
 app.use('/api/referral',      routes.referral);        // ← NEW v5.0
@@ -643,7 +647,7 @@ app.get('/dashboard', requireAuth, async (req, res) => {
   'data', 'spin', 'fund', 'airtime', 'transactions',
   'electricity', 'tv', 'epins', 'profile', 'support',
   'withdraw', 'task', 'airtime-to-cash', 'social-boost',
-  'data3', 'more', 'exam', 'transfer', 'refer',
+  'data3', 'bulk', 'more', 'exam', 'transfer', 'refer',
 ].forEach(page => {
   app.get(`/${page}`, requireAuth, (req, res) => {
     sendPageWithLoader(res, path.join(publicDir, `${page}.html`));
@@ -675,7 +679,7 @@ app.get('/developer', (_, res) =>
   sendPageWithLoader(res, path.join(publicDir, 'developer.html'), null, false));
 
 [
-  'getting-started', 'wallet', 'airtime', 'data', 'budget-data', 'electricity',
+  'getting-started', 'batches', 'wallet', 'airtime', 'data', 'budget-data', 'electricity',
   'cable', 'betting', 'epins', 'exam-pins', 'smm', 'verify', 'a2c', 'orders', 'webhooks',
 ].forEach(page => {
   app.get(`/docs/${page}`, (_, res) =>
@@ -698,7 +702,7 @@ app.get('/admin', (req, res) => {
 [
   'dashboard', 'analysis', 'user', 'transactions', 'airtime-cash',
   'smm-pannel', 'notifications', 'manual-funding', 'spin-chance',
-  'price-rules', 'api-keys', 'webhooks', 'virtual-accounts',
+  'price-rules', 'transaction-centre', 'api-keys', 'webhooks', 'virtual-accounts',
   'referrals', 'terms', 'sessions', 'system-health',
   'josseyfey-refund', 'emails', 'smm-pricing', 'ck-transactions',
   'maintenance', 'plan-centre', 'provider-balances',
@@ -1421,6 +1425,7 @@ automationEngine.init();
 
 // Read-only provider fetches. Only an explicit admin approval writes plans.
 adminRoutes.planCentre.start(pool);
+dispatch.start();
 
 // ── v5.0 NEW: Referral cron jobs ─────────────────────
 // Runs daily at midnight

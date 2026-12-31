@@ -469,7 +469,9 @@ async function generateCardStylePDF(options) {
  * POST /api/epins/purchase
  */
 router.post('/purchase', async (req, res) => {
-  let client = null;
+  let client = null,heldId;
+  const pending=()=>res.status(202).json({success:false,status:'processing',request_id:heldId,msg:'Checking voucher delivery. Do not buy again. See your history or contact support.'});
+  if(!API247_KEY)return res.status(503).json({success:false,msg:'Service unavailable.'});
   
   try {
     if (!req.session?.user) {
@@ -598,6 +600,7 @@ router.post('/purchase', async (req, res) => {
     client.release();
     client = null;
 
+    heldId=requestId;
     // Call provider API
     let apiResponse;
     try {
@@ -613,28 +616,16 @@ router.post('/purchase', async (req, res) => {
           'Content-Type': 'application/json',
           Accept: 'application/json'
         },
-        timeout: 30000
+        maxRedirects:0,timeout: 30000
       });
       
-      apiResponse = apiResult.data || {};
+      apiResponse = apiResult.data || {};if(apiResult.status===202)return pending();
       
       if (String(apiResponse.status || '').toLowerCase() !== 'success') {
         throw new Error(apiResponse.message || 'Provider error');
       }
     } catch (apiError) {
-      // Refund on failure
-      client = await pool.connect();
-      await client.query('BEGIN');
-      await client.query('UPDATE users SET balance = balance + $1 WHERE uid = $2', [holdAmount, uid]);
-      await client.query(`
-        UPDATE transactions SET status = 'refunded', message = $1, amount = 0, amount_charged = 0, balance_after = balance_before
-        WHERE request_id = $2 AND uid = $3 AND type = 'epin'
-      `, [apiError.response?.data?.message || apiError.message || 'Provider error', requestId, uid]);
-      await client.query('COMMIT');
-      client.release();
-      client = null;
-
-      return res.status(502).json({ success: false, msg: `Purchase failed: ${apiError.response?.data?.message || apiError.message}. Balance refunded.` });
+      return pending();
     }
 
     // Parse response
@@ -643,21 +634,7 @@ router.post('/purchase', async (req, res) => {
     const providerQty = Number(apiResponse.quantity) || pinsArray.length || quantity;
     const providerRef = apiResponse['request-id'] || apiResponse['request_id'] || requestId;
 
-    if (pinsArray.length === 0) {
-      client = await pool.connect();
-      await client.query('BEGIN');
-      await client.query('UPDATE users SET balance = balance + $1 WHERE uid = $2', [holdAmount, uid]);
-      await client.query(`
-        UPDATE transactions SET status = 'refunded', message = 'No PINs received', amount = 0, amount_charged = 0, balance_after = balance_before
-        WHERE request_id = $1 AND uid = $2 AND type = 'epin'
-      `, [requestId, uid]);
-      await client.query('COMMIT');
-      client.release();
-      client = null;
-
-      return res.status(502).json({ success: false, msg: 'No ePINs received from provider. Balance refunded.' });
-    }
-
+    if(!require('../server/dispatch/vouchers')(apiResponse,requestId,quantity))return pending();
     const unitDiscount = round2(denom * req.rates.web_recharge / 100);
     const unitChargeUser = toMoney(denom - unitDiscount);
 
@@ -666,9 +643,10 @@ router.post('/purchase', async (req, res) => {
     await client.query('BEGIN');
 
     const txResult = await client.query(
-      'SELECT balance_before FROM transactions WHERE uid = $1 AND request_id = $2 AND type = $3 FOR UPDATE',
+      'SELECT balance_before,status FROM transactions WHERE uid = $1 AND request_id = $2 AND type = $3 FOR UPDATE',
       [uid, requestId, 'epin']
     );
+    if(txResult.rows[0]?.status!=='processing')throw Error('Order already settled');
     const balance_before = toMoney(txResult.rows[0]?.balance_before || balanceBefore);
 
     const colsSet = await getVoucherCols(client);
@@ -721,19 +699,7 @@ router.post('/purchase', async (req, res) => {
       if (insertResult.rows.length > 0) insertedCount++;
     }
 
-    if (insertedCount === 0) {
-      await client.query('UPDATE users SET balance = balance + $1 WHERE uid = $2', [holdAmount, uid]);
-      await client.query(`
-        UPDATE transactions SET status = 'refunded', message = 'Failed to save PINs', amount = 0, amount_charged = 0, balance_after = balance_before
-        WHERE request_id = $1 AND uid = $2 AND type = 'epin'
-      `, [requestId, uid]);
-      await client.query('COMMIT');
-      client.release();
-      client = null;
-
-      return res.status(500).json({ success: false, msg: 'Failed to save ePINs. Balance refunded.' });
-    }
-
+    if(insertedCount!==Number(quantity)){await client.query('ROLLBACK');client.release();client=null;return pending()}
     const amountGross = toMoney(denom * insertedCount);
     const totalDiscount = round2(unitDiscount * insertedCount);
     const finalAmount = toMoney(unitChargeUser * insertedCount);
@@ -856,10 +822,11 @@ router.post('/purchase', async (req, res) => {
     });
 
   } catch (err) {
-    console.error('Purchase error:', err);
+    console.error('Purchase error:', err.code||'voucher storage');
     if (client) {
       try { await client.query('ROLLBACK'); client.release(); } catch (e) {}
     }
+    if(heldId)return pending();
     return res.status(500).json({ success: false, msg: 'An unexpected error occurred. Please try again.' });
   }
 });

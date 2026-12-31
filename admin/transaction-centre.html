@@ -1,0 +1,133 @@
+<!doctype html>
+<html class="atlas workspace staff" lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Transaction centre · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/dispatch.css" />
+    <script src="/js/atlas.js"></script>
+    <script defer src="/admin/assets/js/admin.js"></script>
+    <script defer src="/admin/assets/js/dispatch.js"></script>
+  </head>
+  <body>
+    <div id="adminMenu"></div>
+    <main class="main" id="dispatch">
+      <div class="d-banner">
+        <div>
+          <small>OPERATIONS &nbsp; / &nbsp; PAYMENTS</small>
+          <h1>Transaction centre</h1>
+          <p id="pulse">Checking the worker…</p>
+        </div>
+        <button id="refresh">Refresh</button>
+      </div>
+      <div class="d-stack">
+        <div class="d-metrics" id="metrics"></div>
+        <div class="d-tabs" id="tabs">
+          <button data-pane="queue">Verification</button><button data-pane="jobs">Schedules</button
+          ><button data-pane="settings">Automation</button><button data-pane="audit">Activity</button>
+        </div>
+      </div>
+      <div id="news" role="status"></div>
+      <section id="queue">
+        <div class="d-line">
+          <h2>Provider checks</h2>
+          <button id="export">Export page</button><button id="all">Check up to 100</button>
+        </div>
+        <form id="find" class="d-filter">
+          <input
+            id="search"
+            type="search"
+            placeholder="Reference, phone, account or batch"
+            aria-label="Search"
+          /><select id="status" aria-label="Filter state">
+            <option value="">All states</option>
+            <option>sending</option>
+            <option>waiting</option>
+            <option>pending</option>
+            <option>checking</option>
+            <option>matched</option>
+            <option>review</option>
+            <option>delivered</option>
+            <option>refunded</option>
+            <option>closed</option></select
+          ><button>Search</button>
+        </form>
+        <p class="d-light">
+          Checks never resend a purchase. Matched means the provider reported success, not that we settled
+          the wallet. Use the original service manager for non-batch exceptions.
+        </p>
+        <div id="rows"></div>
+        <div class="d-line" id="pages"></div>
+      </section>
+      <section id="jobs" hidden>
+        <h2>Recent batches</h2>
+        <p class="d-light">
+          Latest 100 series. Times are shown in Lagos time. Pausing new sends does not reverse payments in
+          progress.
+        </p>
+        <div id="recent"></div>
+      </section>
+      <section id="settings" hidden>
+        <h2>Automation controls</h2>
+        <div id="providers" class="d-note"></div>
+        <form id="rules">
+          <label
+            >Airtime provider for bulk &amp; schedules<select id="air">
+              <option value="VTU 2">247API · VTU 2</option>
+              <option value="VTU 3">2FAST · VTU 3</option>
+            </select></label
+          ><label
+            >Seconds between history requests per provider<input
+              id="pace"
+              type="number"
+              min="1"
+              max="60"
+              required /></label
+          ><label>Retry intervals in seconds, separated by commas<input id="delays" required /></label
+          ><label class="d-check"
+            ><input type="checkbox" id="verify" />Run history checks on pending orders</label
+          ><label class="d-check"
+            ><input type="checkbox" id="settle" />Complete eligible orders on a verified success</label
+          ><label class="d-check"
+            ><input type="checkbox" id="refunds" />Refund batch items on a verified reversal</label
+          ><label class="d-check"
+            ><input type="checkbox" id="enabled" />Accept and send live bulk &amp; scheduled orders</label
+          >
+          <div class="d-note">
+            Start with verification only. Live sends debit the wallet and can complete on an immediate
+            response. A pause stops new dispatches, not in-flight work. Runs over 15 minutes late are
+            skipped. Changing the provider invalidates existing airtime quotes.
+          </div>
+          <button class="d-primary">Review settings</button>
+        </form>
+        <button id="retry">Retry exhausted notifications</button
+        ><button id="hooks">Retry failed developer webhooks</button>
+      </section>
+      <section id="audit" hidden>
+        <h2>Recent activity</h2>
+        <div id="events"></div>
+      </section>
+      <dialog id="box">
+        <form id="confirmForm">
+          <div id="summary"></div>
+          <div id="manual">
+            <label>Provider reference<input id="confirmRef" autocomplete="off" /></label
+            ><label
+              >Evidence from provider ledger<textarea
+                id="proof"
+                maxlength="150"
+                placeholder="Confirmation ID and outcome. No PINs or credentials."
+              ></textarea>
+            </label>
+          </div>
+          <div id="alert"></div>
+          <div class="d-line">
+            <button type="button" id="back">Cancel</button
+            ><button class="d-primary" id="approve">Confirm</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+  </body>
+</html>

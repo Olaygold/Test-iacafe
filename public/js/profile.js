@@ -860,7 +860,7 @@ async function createKey() {
     const res = await fetch('/api/dev/api-keys', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({name,scopes:document.getElementById('examScope')?.checked?['exampins']:[]})
+      body: JSON.stringify({name,scopes:[...(document.getElementById('examScope')?.checked?['exampins']:[]),...(document.getElementById('batchScope')?.checked?['batches']:[])]})
     });
     const data = await res.json();
     setLoading(btn, false);
@@ -869,7 +869,7 @@ async function createKey() {
       if (data.key?.value) {
         showModalSuccess('modalApiKey',`Save this key now: ${data.key.value}`);
       }else showModalError('modalApiKey','Key not received. Check the key list before retrying.');
-      nameInput.value = '';document.getElementById('examScope').checked=false;
+      nameInput.value = '';document.getElementById('examScope').checked=false;document.getElementById('batchScope').checked=false;
       await loadKeys();
     } else {
       showModalError('modalApiKey', data.msg || 'Failed to create API key');

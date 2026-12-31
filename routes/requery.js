@@ -120,6 +120,7 @@ async function requeryAndSettleOne(uid, request_id) {
       return { ok: false, msg: 'Transaction not found' };
     }
 
+    if (['data_api_debit','airtime_api_debit','epins_api_debit'].includes(tx.type)||/^bulk_/.test(tx.type)||['VTU 2','VTU 3','VTU 4','vmVtu 2'].includes(tx.provider)) {await client.query('COMMIT');return {ok:true,msg:'Use provider-specific verification',tx}}
     const prevStatus = (tx.status || '').toLowerCase();
     if (['success','failed','refunded'].includes(prevStatus)) {
       await client.query(
@@ -405,6 +406,7 @@ async function autoRequeryBatch() {
           'processing','pending','processing-api','queued-api',
           'initiated-api','on-hold','pending-api'
         )
+          AND coalesce(type,'') NOT LIKE 'bulk%' AND coalesce(provider,'') NOT IN ('VTU 2','VTU 3','VTU 4','vmVtu 2') AND coalesce(type,'') NOT IN ('data_api_debit','airtime_api_debit','epins_api_debit')
           AND (requerying IS FALSE OR requerying IS NULL)
           AND created_at > NOW() - INTERVAL '14 days'
         ORDER BY last_requery_at NULLS FIRST, created_at ASC

@@ -303,7 +303,7 @@
         <h4 class="modal-title">Manage API Keys</h4>
         <p class="modal-subtitle">Create and manage API keys for your integrations. Save the key when it appears; it cannot be retrieved later.</p>
         <div class="modal-input-group" data-ui="sabc9d35c">
-          <input type="text" id="newKeyName" class="modal-input" placeholder="Key name (e.g., My Server)" data-ui="s97445a8d" /><label class="a-row"><input type="checkbox" id="examScope"> Allow Exam PIN purchases and retrieval (exampins)</label>
+          <input type="text" id="newKeyName" class="modal-input" placeholder="Key name (e.g., My Server)" data-ui="s97445a8d" /><label class="a-row"><input type="checkbox" id="examScope"> Allow Exam PIN purchases and retrieval (exampins)</label><label class="a-row"><input type="checkbox" id="batchScope"> Allow bulk purchases and scheduled wallet charges (batches)</label>
           <button class="modal-btn primary" id="btnCreateKey" data-ui="sf9e3b638"><i class="bi bi-plus-circle"></i> Create</button>
         </div>
         <div class="modal-error" id="keyError"><i class="bi bi-exclamation-circle-fill"></i><span id="keyErrorText"></span></div>
@@ -340,7 +340,7 @@
         <p class="modal-subtitle">Only requests from these IPs/CIDRs will be allowed</p>
         <div class="ip-list" id="ipList"></div>
         <div class="modal-input-group" data-ui="sabc9d35c">
-          <input type="text" id="newIP" class="modal-input" placeholder="Enter IP or CIDR (e.g., 192.168.1.1)" data-ui="s97445a8d" /><label class="a-row"><input type="checkbox" id="examScope"> Allow Exam PIN purchases and retrieval (exampins)</label>
+          <input type="text" id="newIP" class="modal-input" placeholder="Enter IP or CIDR (e.g., 192.168.1.1)" data-ui="s97445a8d" />
           <button class="modal-btn secondary" id="btnAddIP" data-ui="sf9e3b638"><i class="bi bi-plus"></i> Add</button>
         </div>
         <div class="modal-error" id="ipError"><i class="bi bi-exclamation-circle-fill"></i><span id="ipErrorText"></span></div>
