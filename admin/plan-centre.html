@@ -3,33 +3,37 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Data plan management · IA Café</title>
-    <link rel="stylesheet" href="/style.css" />
-    <script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
+    <title>Data plan manager · IA Café</title>
+    <link rel="stylesheet" href="/style.css?plans=1" />
+    <script src="/js/atlas.js"></script>
     <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/plan-centre.js"></script>
+    <script defer src="/admin/assets/js/plan-centre.js?v=1"></script>
   </head>
   <body>
     <div id="adminMenu"></div>
-    <main class="main" id="planDesk">
-      <header class="line">
+    <main id="pc" class="main">
+      <header class="pc-head">
         <div>
-          <a href="/admin/dashboard">Operations</a> / Owner
-          <h1>Data plan management</h1>
+          <div class="pc-over">SERVICES &nbsp; / &nbsp; BUDGET DATA</div>
+          <h1>Data plan manager</h1>
+          <p>Manage the bundles you sell and what you earn on each one.</p>
         </div>
-        <button id="reloadPlans">Reload saved view</button>
+        <div class="pc-flex">
+          <button id="pcReload">Refresh</button
+          ><button id="pcAdd" class="pc-primary" disabled>＋ Add plan</button>
+        </div>
       </header>
-      <section id="fetchHub" aria-label="Provider imports"></section>
-      <nav aria-label="Plan tools" id="planTabs"></nav>
-      <div id="planMessage" role="status"></div>
-      <section id="planPage" aria-live="polite">Loading catalogue…</section>
-      <dialog id="planDialog">
-        <div class="line">
-          <h2 id="planTitle"></h2>
-          <button id="dismissPlan">Close</button>
+      <div id="pcAlert" role="status" aria-live="polite"></div>
+      <div id="pcStats" class="pc-stats"></div>
+      <nav id="pcNav" aria-label="Plan manager"></nav>
+      <section id="pcView" aria-label="Plan workspace">Loading your catalogue…</section>
+      <dialog id="pcModal" aria-labelledby="pcTitle">
+        <div class="pc-line">
+          <h2 id="pcTitle"></h2>
+          <button id="pcClose" aria-label="Close dialog">Close</button>
         </div>
-        <div id="dialogBody"></div>
-        <p id="planError" role="alert"></p>
+        <div id="pcForm"></div>
+        <p id="pcError" role="alert"></p>
       </dialog>
     </main>
   </body>
