@@ -1,0 +1,169 @@
+<!doctype html>
+<html class="atlas workspace staff" lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Transaction Centre · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/dispatch.css?v=2" />
+    <link rel="stylesheet" href="/admin/assets/centre.css?v=033" />
+    <script src="/js/atlas.js"></script>
+    <script defer src="/admin/assets/js/admin.js"></script>
+    <script defer src="/admin/assets/js/dispatch.js?v=033"></script>
+  </head>
+  <body>
+    <div id="adminMenu"></div>
+    <main class="main" id="dispatch">
+      <div data-mode="hub" class="d-banner">
+        <div>
+          <small>IA CAFÉ &nbsp; / &nbsp; OPERATIONS</small>
+          <h1>Transaction Centre</h1>
+          <p>Successful orders are confirmed. Pending orders are checked again.</p>
+        </div>
+        <button id="refresh">Refresh</button>
+      </div>
+      <div id="rail">
+        <div><strong id="pulse">Checking worker…</strong><small id="beat"></small></div>
+        <button class="d-primary" id="control">Automation</button>
+      </div>
+      <div id="news" role="status"></div>
+      <div class="d-tabs" id="tabs">
+        <button data-pane="orders" aria-current="page">Transactions</button
+        ><button data-pane="exceptions">Needs review</button><button data-pane="activity">Activity</button>
+      </div>
+      <div id="orders">
+        <div class="d-line">
+          <h2>Overview</h2>
+          <select id="days" aria-label="Time window">
+            <option value="1">Last 24 hours</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </div>
+        <div id="metrics" class="d-metrics"></div>
+        <div id="outcomes"></div>
+        <section>
+          <div class="d-line">
+            <h2 id="caption">Orders</h2>
+            <button id="export">Export</button>
+          </div>
+          <form id="find" class="d-filter">
+            <input
+              id="search"
+              type="search"
+              aria-label="Search transactions"
+              placeholder="Reference, account or phone"
+            /><select id="source" aria-label="Source">
+              <option value="">All sources</option></select
+            ><select id="status" aria-label="Status">
+              <option value="">All statuses</option></select
+            ><button>Search</button>
+          </form>
+          <div id="rows"></div>
+          <div class="d-line" id="pages"></div>
+        </section>
+      </div>
+      <div id="settings" hidden>
+        <div class="d-columns">
+          <section>
+            <h2>Automation</h2>
+            <form id="rules">
+              <label
+                >Mode<select id="simpleMode">
+                  <option value="monitor">Monitor only</option>
+                  <option value="automatic">Automatic</option>
+                  <option value="custom">Custom</option>
+                </select></label
+              >
+              <div id="modeNote" class="d-note"></div>
+              <button class="d-primary" type="submit">Save mode</button>
+              <details id="advanced">
+                <summary>Advanced settings</summary>
+                <div class="d-stack">
+                  <div id="flags"></div>
+                  <h3>Services in the central queue</h3>
+                  <div id="services" class="d-pair"></div>
+                  <h3>Missing reference policy</h3>
+                  <small
+                    >Retry the original reference. Both thresholds must pass before escalation. A missing
+                    record is not permission to refund or buy again.</small
+                  >
+                  <div class="d-pair">
+                    <label>Checks<input type="number" id="missingChecks" min="3" max="15" required /></label
+                    ><label
+                      >Minutes<input type="number" id="missingMinutes" min="5" max="1440" required
+                    /></label>
+                  </div>
+                  <h3>Sources to check</h3>
+                  <div id="sources" class="d-pair"></div>
+                  <h3>History providers</h3>
+                  <div id="gates" class="d-pair"></div>
+                  <label
+                    >Minimum seconds between checks per provider<input
+                      id="pace"
+                      type="number"
+                      min="1"
+                      max="60"
+                      required /></label
+                  ><label>Retry intervals in seconds<input id="delays" required /></label>
+                </div>
+              </details>
+            </form>
+          </section>
+          <div class="d-stack">
+            <section>
+              <h2>Provider activity · all time</h2>
+              <div id="providers"></div>
+              <small
+                >Configured means detected, not authenticated. Open an order and select Inspect receipt to
+                check history without settling. Unconfirmed payments must not be resent.</small
+              >
+            </section>
+            <section>
+              <h2>Specialist services</h2>
+              <p>
+                Power, betting, website TV, social orders and funding retain their own workflows. Central
+                controls do not stop these jobs or checkout refunds. Exam PIN recovery only stores existing
+                verified encrypted cards; it never orders new PINs. Other missing items require
+                reconciliation. These controls do not issue replacement purchases.
+              </p>
+              <a href="/admin/transactions/pending">Pending transactions →</a
+              ><a href="/admin/giveaways">Giveaway operations →</a>
+            </section>
+            <section>
+              <h2>Tools</h2>
+              <button id="all">Recheck queue</button>
+              <p id="failures"></p>
+              <button id="retry">Retry notices</button><button id="hooks">Retry failed webhooks</button>
+            </section>
+          </div>
+        </div>
+      </div>
+      <section id="activity" hidden>
+        <h2>Recent activity</h2>
+        <div id="events"></div>
+      </section>
+      <dialog id="box">
+        <form id="confirmForm">
+          <div id="summary"></div>
+          <div id="manual">
+            <label>Provider reference<input id="confirmRef" autocomplete="off" /></label
+            ><label
+              >Evidence from provider ledger<textarea
+                id="proof"
+                maxlength="150"
+                placeholder="Confirmation ID and outcome. No PINs or credentials."
+              ></textarea>
+            </label>
+          </div>
+          <div id="alert"></div>
+          <div class="d-line">
+            <button type="button" id="back">Cancel</button
+            ><button class="d-primary" id="approve">Confirm</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+  </body>
+</html>
