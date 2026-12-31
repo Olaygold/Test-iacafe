@@ -1,4 +1,5 @@
 'use strict';
+const AirHistory = require('./airtime-history');
 const Confirmation = require('./confirmation');
 const States = require('./states');
 const R = require('./recovery');
@@ -124,8 +125,8 @@ async function resolveLegacy(c, x, bound = false) {
     if (!j) return 'closed';
     if (x.kind === 'airtime') {
       const a = await c.query(
-        "UPDATE cafe_ops.gift_air_queue_v5 SET state='delivered',changed=now(),reason='provider_verified' WHERE entry_id=$1 AND state='held' AND attempts=1",
-        [j.entry_id],
+        "UPDATE cafe_ops.gift_air_queue_v5 SET state='delivered',changed=now(),reason='provider_verified' WHERE entry_id=$1 AND state='held' AND (attempts=1 OR ($2::boolean AND attempts BETWEEN 2 AND 3))",
+        [j.entry_id, bound],
       );
       if (!a.rowCount) return 'matched';
     }
@@ -228,12 +229,21 @@ async function record(job, r, history, decision) {
       cfg.gateways.includes(x.provider);
     // A fresh positive response may resolve a legacy pricing/volume hold.
     // Do not clear blocked until the source and mirror actually commit.
-    const bound =
+    const checkAir = history && AirHistory.supports(x);
+    const inspectSuccess =
       history &&
       allowed &&
       cfg.settle &&
-      ['verified_receipt', 'amount_mismatch', 'amount_missing', 'unexpected_volume'].includes(reason) &&
-      (await Confirmation.bound(c, x, r));
+      ['verified_receipt', 'amount_mismatch', 'amount_missing', 'unexpected_volume'].includes(reason);
+    const airProof = checkAir && inspectSuccess ? await AirHistory.confirm(c, x, r) : null;
+    const bound = inspectSuccess && (checkAir ? airProof?.ok === true : await Confirmation.bound(c, x, r));
+    if (checkAir && inspectSuccess && !bound && (airProof || state === 'delivered')) {
+      state = 'matched';
+      reason = airProof?.reason || 'verify_airtime_receipt_fields';
+    }
+    if (history && r.orig404) await R.event(c, x, 'routing', 'contract_purchase_and_history_not_found', r);
+    if (history && r.checkedRef && r.checkedRef !== x.ref)
+      await R.event(c, x, 'lookup', 'stored_provider_reference', r);
     if (bound) {
       state = 'delivered';
       reason = 'verified_receipt';
@@ -257,7 +267,7 @@ async function record(job, r, history, decision) {
       cfg.settle &&
       x.provider === 'VTU 3' &&
       x.kind === 'airtime' &&
-      ['web', 'api'].includes(x.origin) &&
+      x.origin === 'api' &&
       !bound &&
       (state !== 'delivered' || x.origin === 'web' || x.blocked) &&
       Confirmation.candidate(x, r)
@@ -518,6 +528,7 @@ async function record(job, r, history, decision) {
             : history
               ? await R.retry(c, x, cfg, reason)
               : cfg.delays[0];
+      if (!delay && reason === 'reference_not_found' && r.refCount > 1 && x.tries < r.refCount) delay = 30;
       if (!delay || x.provider === 'VTU 4') {
         state = 'review';
         reason =
@@ -560,19 +571,31 @@ async function record(job, r, history, decision) {
     await log(c, x.ref, state, reason);
   });
 }
-async function check() {
+async function check(targetId = null, actor = 'worker') {
   const x = await tx(async (c) => {
     const cfg = await conf(c, 'FOR UPDATE');
     if (!cfg?.verify) return;
+    // An operator can target exactly one open check through the same worker.
+    // Acquire the normal DB lease first; never hold database locks during I/O.
+    if (targetId) {
+      const chosen = await one(
+        c,
+        `UPDATE ${Q} q SET state='waiting',due=now() WHERE id=$1 AND lease IS NULL AND state IN ('waiting','pending','review','matched') AND refund_value IS NULL AND late_success IS NULL AND kind=ANY($2::text[]) AND provider=ANY($3::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND (checked IS NULL OR checked<now()-interval '15 seconds') AND (reason IS DISTINCT FROM 'confirm_terminal_failure' OR due<=now()) AND coalesce(($5::jsonb->>provider)::timestamptz,'-infinity')<=now() RETURNING ref`,
+        [targetId, cfg.engine_services, cfg.gateways, cfg.sources, cfg.cooldown],
+      );
+      if (!chosen) return;
+      await log(c, chosen.ref, 'requested_lookup', 'Targeted history check', actor);
+    }
     // Previously escalated missing references get two more history-only opportunities.
-    await c.query(
-      `WITH retry AS (SELECT id FROM ${Q} WHERE state='review' AND reason='not_found_review' AND watched<2 AND checked<now()-CASE WHEN watched=0 THEN interval '2 hours' ELSE interval '22 hours' END AND NOT blocked AND kind=ANY($1::text[]) AND provider=ANY($2::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($3::text[]) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET watched=watched+1,state='waiting',due=now() FROM retry WHERE retry.id=q.id`,
-      [cfg.engine_services, cfg.gateways, cfg.sources],
-    );
+    if (!targetId)
+      await c.query(
+        `WITH retry AS (SELECT id FROM ${Q} WHERE state='review' AND reason='not_found_review' AND watched<2 AND checked<now()-CASE WHEN watched=0 THEN interval '2 hours' ELSE interval '22 hours' END AND NOT blocked AND kind=ANY($1::text[]) AND provider=ANY($2::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($3::text[]) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET watched=watched+1,state='waiting',due=now() FROM retry WHERE retry.id=q.id`,
+        [cfg.engine_services, cfg.gateways, cfg.sources],
+      );
     const job = await one(
       c,
-      `WITH selected AS (SELECT id FROM ${Q} WHERE (due<=now() OR (state='refunded' AND watch_due<=now())) AND kind=ANY($5::text[]) AND (provider=ANY($3::text[]) OR provider IN ('Contract airtime','VTU 4')) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND state IN ('sending','pending','waiting','checking','refunded') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY coalesce(due,watch_due) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=CASE WHEN q.state<>'refunded' THEN now()+interval '90 seconds' END,watch_due=CASE WHEN q.state='refunded' THEN now()+interval '90 seconds' END,lease=$1,tries=tries+1,state=CASE WHEN q.state='refunded' THEN 'refunded' ELSE 'checking' END FROM selected WHERE q.id=selected.id RETURNING q.*`,
-      [crypto.randomUUID(), cfg.cooldown, cfg.gateways, cfg.sources, cfg.engine_services],
+      `WITH selected AS (SELECT id FROM ${Q} WHERE ($6::bigint IS NULL OR id=$6) AND (due<=now() OR (state='refunded' AND watch_due<=now())) AND kind=ANY($5::text[]) AND (provider=ANY($3::text[]) OR provider IN ('Contract airtime','VTU 4')) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND state IN ('sending','pending','waiting','checking','refunded') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY coalesce(due,watch_due) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=CASE WHEN q.state<>'refunded' THEN now()+interval '90 seconds' END,watch_due=CASE WHEN q.state='refunded' THEN now()+interval '90 seconds' END,lease=$1,tries=tries+1,state=CASE WHEN q.state='refunded' THEN 'refunded' ELSE 'checking' END FROM selected WHERE q.id=selected.id RETURNING q.*`,
+      [crypto.randomUUID(), cfg.cooldown, cfg.gateways, cfg.sources, cfg.engine_services, targetId],
     );
     if (job)
       await c.query(
@@ -582,8 +605,8 @@ async function check() {
     return job;
   });
   if (!x) return false;
-  const receipt = await R.lookup(x),
-    decision = R.history(x, receipt);
+  const receipt = await AirHistory.lookup(x),
+    decision = AirHistory.classify(x, receipt);
   if (x.state === 'refunded') {
     await tx(async (c) => {
       const row = await one(
@@ -640,6 +663,7 @@ async function scan() {
     INSERT INTO cafe_ops.engine_events_v3(check_id,event,reason,attempt) SELECT id,'closed','already_refunded_in_ledger',0 FROM closed`);
   // First find open rows, but never replace an existing source binding or reuse a client ID.
   await Confirmation.revisit(pool, cfg);
+  await AirHistory.revisit(cfg);
   let healthy = true;
   const add = async (origin, sql) => {
     try {
@@ -668,7 +692,7 @@ async function scan() {
   );
   await add(
     'gift',
-    `SELECT j.entry_id::text sid,r.host_uid::text,j.request_id ref,j.provider,CASE WHEN q.entry_id IS NULL THEN 'data' ELSE 'airtime' END,e.phone,q.network,q.face_value,NULL::text FROM cafe_ops.gift_claims_v4 j JOIN cafe_ops.gift_reserves_v4 r ON r.code=j.code JOIN cafe_ops.entries e ON e.id=j.entry_id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id WHERE j.created_at BETWEEN now()-interval '30 days' AND now()-interval '3 minutes' AND j.stage='sending' AND j.provider IN ('VTU 2','VTU 3') AND (q.entry_id IS NULL OR (q.state='held' AND q.channel IN ('vtu2','fast')))`,
+    `SELECT j.entry_id::text sid,r.host_uid::text,j.request_id ref,j.provider,CASE WHEN q.entry_id IS NULL THEN 'data' ELSE 'airtime' END,e.phone,q.network,q.face_value,NULL::text FROM cafe_ops.gift_claims_v4 j JOIN cafe_ops.gift_reserves_v4 r ON r.code=j.code JOIN cafe_ops.entries e ON e.id=j.entry_id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id WHERE j.created_at BETWEEN now()-interval '30 days' AND now()-interval '3 minutes' AND j.stage='sending' AND j.provider IN ('VTU 2','VTU 3') AND (q.entry_id IS NULL OR (q.state='held' AND q.channel IN ('vtu2','fast','legacy')))`,
   );
   if (cfg.settle && cfg.engine_services.includes('exampin')) await require('./restore')();
   if (healthy) await pool.query(`UPDATE ${C} SET engine_scan_ok=now()`);
@@ -723,7 +747,7 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
-  console.log('[IA Cafe] Receipt confirmation 04.2 active');
+  console.log('[IA Cafe] Settlement 05 active');
   let startup = 3600;
   function run(fn, delay, more = delay) {
     const loop = async () => {

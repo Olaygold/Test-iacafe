@@ -1,5 +1,5 @@
 'use strict';
-// 04.1: proof of delivery only. Never authorize a credit or submit a sale.
+// API and data proof of delivery only. Never authorize a credit or submit a sale.
 const { one, Q, P } = require('./core');
 const { open, isOpen } = require('./states');
 const { canonical } = require('./gateways');
@@ -16,7 +16,8 @@ const positive = (v) => ['successful', 'success', 'completed', 'delivered', 'app
 function eligible(x) {
   return (
     (x.provider === 'VTU 2' && x.kind === 'data' && ['web', 'api'].includes(x.origin)) ||
-    (x.provider === 'VTU 3' && x.kind === 'airtime' && ['api', 'web'].includes(x.origin))
+    (x.provider === 'VTU 3' && x.kind === 'airtime' && x.origin === 'api') ||
+    require('./airtime-history').supports(x)
   );
 }
 function candidate(x, r) {
@@ -65,9 +66,9 @@ function candidate(x, r) {
   )
     return false;
   if ([b.Status, d.status, d.Status].some((v) => v != null && !positive(v))) return false;
-  if (fast) {
+  if (x.kind === 'airtime') {
     // 2FAST supplies a generic volume column on airtime receipts. Never accept a data product as airtime.
-    if (!x.network || !d.beneficiary || !prices.length || !Number(x.amount)) return false;
+    if (!x.network || (fast && !d.beneficiary) || !prices.length || !Number(x.amount)) return false;
     if (
       [b.volume, d.volume].some(
         (v) =>
@@ -85,7 +86,8 @@ function candidate(x, r) {
   }
   // Re-run the full status, contradiction, network and reference checks without
   // comparing the supplier's price to a catalogue price or interpreting airtime volume as data.
-  const receipt = fast ? { ...r, b: { ...b, volume: null, data: { ...d, volume: null } } } : r;
+  const receipt =
+    x.kind === 'airtime' ? { ...r, b: { ...b, volume: null, data: { ...d, volume: null } } } : r;
   return R.history({ ...x, amount: null }, receipt).state === 'delivered';
 }
 const k = (v) => (v == null || String(v).trim() === '' ? NaN : Math.round(Number(v) * 100));
@@ -122,7 +124,7 @@ function fastPrice(x, r, attempts, paid) {
   );
 }
 async function bound(c, x, r) {
-  if (!candidate(x, r)) return false;
+  if (require('./airtime-history').supports(x) || !candidate(x, r)) return false;
   // Transient only: expose the failed check, not the receipt, in the timeline.
   x.bindingIssue = 'verify_prior_history';
   if (x.late_success || x.refund_value != null) return false;
@@ -141,13 +143,7 @@ async function bound(c, x, r) {
       (a) =>
         a.origin !== x.origin ||
         a.kind !== x.kind ||
-        (canonical(a.provider) !== x.provider &&
-          !(
-            x.origin === 'web' &&
-            x.kind === 'airtime' &&
-            x.provider === 'VTU 3' &&
-            a.provider === 'Contract airtime'
-          )) ||
+        canonical(a.provider) !== x.provider ||
         !a.finished ||
         a.outcome === 'declined',
     )
@@ -211,22 +207,6 @@ async function bound(c, x, r) {
     t.extra?.partial_refund
   )
     return false;
-  if (x.origin === 'web' && x.kind === 'airtime' && x.provider === 'VTU 3') {
-    x.bindingIssue = 'verify_website_airtime_reference_or_charge';
-    const value = k(t.amount_charged);
-    return (
-      String(t.id) === String(x.source_id) &&
-      t.type === 'airtime' &&
-      t.provider === x.provider &&
-      P.phone(t.phone) === P.phone(x.phone) &&
-      str(t.service_id) === str(x.network) &&
-      k(t.amount) === k(x.amount) &&
-      debit(t, value) &&
-      fastPrice(x, r, attempts, value) &&
-      !(t.extra?.tried_providers?.length > 1) &&
-      [t.reference, t.extra?.provider_request_id, t.extra?.providerRequestId].every((v) => !v || v === x.ref)
-    );
-  }
   if (x.origin === 'api') return t.type === x.kind + '_api_debit' && k(t.amount) === paid && debit(t, paid);
   if (
     String(t.id) !== String(x.source_id) ||

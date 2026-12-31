@@ -50,7 +50,14 @@
       source: $('source')?.value || '',
     });
     const r = await fetch(
-      '/api/admin/transaction-centre' + (data ? (data.action === 'restore' ? '/restore' : '') : '?' + params),
+      '/api/admin/transaction-centre' +
+        (data
+          ? data.action === 'verify'
+            ? '/verify'
+            : data.action === 'restore'
+              ? '/restore'
+              : ''
+          : '?' + params),
       {
         method: data ? 'POST' : 'GET',
         cache: 'no-store',
@@ -78,9 +85,13 @@
       const r = await api(body);
       dialog.close();
       news(
-        r.queued != null
-          ? `${r.queued} queued. Only enabled sources and providers are eligible. Allow 15 seconds after a recent check.`
-          : 'Saved.',
+        r.current
+          ? r.ran
+            ? `Verification: ${clean(r.current.state)} · ${clean(r.current.reason)}${r.current.refund_value ? ' · ' + money(r.current.refund_value) : ''}`
+            : `No new check. Current status: ${clean(r.current.state)}. Check the schedule, provider cooldown and enabled services.`
+          : r.queued != null
+            ? `${r.queued} queued. Only enabled sources and providers are eligible. Allow 15 seconds after a recent check.`
+            : 'Saved.',
       );
       await load(true);
     } catch (e) {
@@ -218,6 +229,22 @@
     );
   }
   function explain(x) {
+    if (x.reason === 'not_found_review')
+      return 'No receipt found after repeated checks. Confirm the provider account and request ID. No refund issued by this check.';
+    if (x.reason === 'verify_supplier_price')
+      return 'Receipt amount is missing or outside the allowed range. No wallet change.';
+    if (x.reason === 'beneficiary_missing')
+      return 'The website receipt has no recipient to compare with this order.';
+    if (x.reason === 'verify_giveaway_claim')
+      return 'Check the original giveaway reservation, recipient and number of attempts.';
+    if (x.reason === 'verify_airtime_purchase_log')
+      return 'The purchase log has a different provider, amount or attempt history.';
+    if (
+      x.kind === 'electricity' &&
+      !x.check_id &&
+      ['vtu 5', 'autosync'].includes(String(x.provider).toLowerCase())
+    )
+      return 'AutoSync electricity: check the signed callback and token in the service record. Airtime history does not verify this order.';
     if (x.issue === 'check_debit')
       return 'Failed order with a recorded charge. Check for a separate credit before any action.';
     if (x.reason === 'verify_delivery_details')
@@ -239,10 +266,14 @@
     if (x.reason === 'wait_for_checkout') return 'Awaiting checkout confirmation. A follow-up is scheduled.';
     if (x.reason === 'provider_processing') return 'Pending — the provider is still processing this order.';
     if (x.reason === 'reference_not_found') return 'The provider has not found this reference yet.';
-    if (x.reason === 'legacy_order_needs_reconciliation') return 'Older order: the original order, purchase history or wallet debit could not be verified. No credit issued.';
-    if (x.reason === 'debit_amount_not_verified') return 'The recorded charge and wallet deduction disagree. No credit issued.';
-    if (x.reason === 'provider_uncertain') return 'The provider response is inconclusive. Waiting for a clear final result.';
-    if (x.reason === 'check_credentials') return 'The provider rejected the history lookup. Check the credentials for this account.';
+    if (x.reason === 'legacy_order_needs_reconciliation')
+      return 'Older order: the original order, purchase history or wallet debit could not be verified. No credit issued.';
+    if (x.reason === 'debit_amount_not_verified')
+      return 'The recorded charge and wallet deduction disagree. No credit issued.';
+    if (x.reason === 'provider_uncertain')
+      return 'The provider response is inconclusive. Waiting for a clear final result.';
+    if (x.reason === 'check_credentials')
+      return 'The provider rejected the history lookup. Check the credentials for this account.';
     if (x.reason === 'confirm_terminal_failure')
       return 'Failure reported. A second check is scheduled at least five minutes after the first.';
     if (x.reason === 'verification_only')
@@ -288,7 +319,13 @@
     );
     if (x.checked) body.append(sm('Last checked ' + date(x.checked) + ' WAT'));
     if (x.due) body.append(sm('Next check ' + date(x.due) + ' WAT'));
-    if (x.upstream) body.append(sm('Provider reference: ' + x.upstream));
+    if (x.upstream)
+      body.append(
+        sm(
+          (x.origin === 'web' && x.kind === 'airtime' ? 'Original request ID: ' : 'Provider reference: ') +
+            x.upstream,
+        ),
+      );
     if (x.issue) body.append(sm(clean(x.issue)));
     if (x.route_history?.length) body.append(sm('Providers: ' + x.route_history.join(' → ')));
     if (x.misses) body.append(sm(`${x.misses} missing reference replies since ${date(x.missing_since)} WAT`));
@@ -359,6 +396,7 @@
               `HTTP ${t.http || '—'} · Reference ${t.reference} · Envelope ${t.envelope} · Order ${t.order}`,
             ),
             sm(clean(t.decision)),
+            sm(t.lookup ? 'Lookup: ' + t.lookup : 'History only'),
           );
           if (l)
             note.append(
@@ -376,7 +414,17 @@
       body.append(note);
     }
     if (['review', 'matched', 'pending', 'waiting'].includes(x.verification) && gates[x.gateway])
-      cmds.append(btn('Check now', () => act({ action: 'check', id: x.check_id })));
+      cmds.append(
+        btn(config?.settle ? 'Verify & apply' : 'Verify now', () =>
+          ask(
+            { action: 'verify', id: x.check_id },
+            'Verify this order?',
+            config?.settle
+              ? 'Checks the original provider and applies your active settlement rules, including eligible refunds. No new purchase.'
+              : 'Monitor only: records the result without changing wallets or completing the order.',
+          ),
+        ),
+      );
     if (x.origin === 'batch' && ['review', 'matched', 'pending'].includes(x.verification)) {
       for (const [key, label] of [
         ['delivered', 'Confirm delivery'],
@@ -478,12 +526,12 @@
       if (n !== seq) return;
       const c = a.config;
       if (hub) {
-        const good = a.release === '04';
+        const good = a.release === '05';
         $('version').textContent = good
-          ? 'Settlement 04.2 · Connected'
+          ? 'Settlement 05 · Connected'
           : 'Version mismatch · Deploy the complete update before enabling settlement.';
         $('control').disabled = !good;
-        if (!good) throw Error('This server is not running Settlement 04.');
+        if (!good) throw Error('This server is not running Settlement 05.');
         const tasks = {
           'power-web': 'Website electricity',
           'power-api': 'API electricity',
@@ -544,15 +592,30 @@
       $('beat').textContent = 'Last heartbeat: ' + date(c.heartbeat) + ' WAT';
       if (hub) {
         const m = a.metrics;
+        if ($('reviewDesk')) {
+          $('reviewDesk').hidden = $('status').value !== 'attention';
+          $('groups').replaceChildren(
+            ...(a.breakdown || []).map((g) => {
+              const row = box(
+                'd-line',
+                sm(`${gates[g.via] || g.via} · ${clean(g.kind)} · ${clean(g.note)}`),
+                strong(String(g.n)),
+              );
+              row.style.cssText = 'padding:9px 0;border-top:1px solid #dce9e6;overflow-wrap:anywhere';
+              return row;
+            }),
+          );
+          $('sweep').disabled = !c.verify;
+        }
 
-        if (!c.verify) $('version').textContent = 'Settlement 04.2 · Connected · History checks paused';
+        if (!c.verify) $('version').textContent = 'Settlement 05 · Connected · History checks paused';
         if (
           !live ||
           (c.verify && (!c.engine_scan_ok || Date.now() - Date.parse(c.engine_scan_ok) > 120000))
         ) {
           $('version').textContent = !live
-            ? 'Settlement 04.2 · Worker heartbeat missing'
-            : 'Settlement 04.2 · No recent full scan';
+            ? 'Settlement 05 · Worker heartbeat missing'
+            : 'Settlement 05 · No recent full scan';
         }
         if (c.verify) $('beat').textContent += ' · Last full scan: ' + date(c.engine_scan_ok) + ' WAT';
         metrics([
@@ -795,8 +858,9 @@
       ask(
         { action: 'all' },
         'Recheck provider history?',
-        'Queue up to 100 unresolved checks across enabled sources and providers, regardless of filters. Current settlement rules apply. No purchase is repeated.',
+        'Queue up to 500 unresolved checks across enabled sources and providers, regardless of filters. Current settlement rules apply. No purchase is repeated.',
       );
+    if ($('sweep')) $('sweep').onclick = () => $('all').click();
     $('retry').onclick = () => act({ action: 'retry_notices' });
     $('hooks').onclick = () =>
       ask(

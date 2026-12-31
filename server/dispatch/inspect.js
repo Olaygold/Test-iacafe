@@ -1,5 +1,6 @@
 'use strict';
 const { pool, one, Q, C, conf, tx, need, wrap, log } = require('./core');
+const AirHistory = require('./airtime-history');
 const R = require('./recovery');
 function safe(v) {
   const s = String(v ?? '')
@@ -76,8 +77,20 @@ function install(admin, limit) {
         await log(c, job.ref, 'history_preview', 'No settlement', req.session.admin.email || 'admin');
         return job;
       });
-      const r = await R.lookup(x);
-      return { receipt: describe(x, r), ledger: await ledger(x) };
+      const r = await AirHistory.lookup(x);
+      const receipt = describe(AirHistory.target(x, r), r);
+      if (AirHistory.supports(x)) {
+        const proof = await tx((c) => AirHistory.confirm(c, x, r));
+        receipt.lookup =
+          (r.checkedRef && r.checkedRef !== x.ref ? 'stored provider reference' : 'original request ID') +
+          (r.orig404
+            ? ' · Contract submission and history both returned not found. Check the original contract.'
+            : '');
+        receipt.decision = proof?.ok
+          ? 'matched_delivery_ready_for_worker'
+          : proof?.reason || AirHistory.classify(x, r).reason;
+      }
+      return { receipt, ledger: await ledger(x) };
     }),
   );
 }

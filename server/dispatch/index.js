@@ -138,6 +138,18 @@ admin.use((req, res, next) => {
   next();
 });
 require('./inspect').install(admin, limiter(12));
+admin.post(
+  '/verify',
+  limiter(12),
+  wrap(async (req) => {
+    const id = String(req.body?.id || '');
+    need(/^[1-9]\d{0,17}$/.test(id), 'Select a tracked order.');
+    const ran = await W.check(id, req.session.admin.email || 'admin');
+    const current = await one(pool, `SELECT state,reason,refund_value,due FROM ${Q} WHERE id=$1`, [id]);
+    need(current, 'Order not found.', 404);
+    return { ran, current };
+  }),
+);
 require('./centre')(admin, overview);
 admin.post(
   '/',
@@ -287,7 +299,7 @@ admin.post(
       if (b.action === 'check' || b.action === 'all') {
         need(cfg.verify, 'Turn on verification first.');
         const r = await c.query(
-          `WITH picks AS (SELECT id FROM ${Q} WHERE kind=ANY($4::text[]) AND provider IN ('VTU 1','VTU 2','VTU 3','247 PIN') AND provider=ANY($2::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($3::text[]) AND state IN ('pending','waiting','matched','review') AND ($1::text IS NULL OR id::text=$1) AND (checked IS NULL OR checked<now()-interval '15 seconds') ORDER BY checked NULLS FIRST LIMIT 100 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picks WHERE picks.id=q.id`,
+          `WITH picks AS (SELECT id FROM ${Q} WHERE kind=ANY($4::text[]) AND provider IN ('VTU 1','VTU 2','VTU 3','247 PIN') AND provider=ANY($2::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($3::text[]) AND state IN ('pending','waiting','matched','review') AND ($1::text IS NULL OR id::text=$1) AND (checked IS NULL OR checked<now()-interval '15 seconds') AND lease IS NULL AND (reason IS DISTINCT FROM 'confirm_terminal_failure' OR due<=now()) AND (state<>'waiting' OR due>now()) ORDER BY checked NULLS FIRST LIMIT 500 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picks WHERE picks.id=q.id`,
           [b.action === 'all' ? null : String(b.id), cfg.gateways, cfg.sources, cfg.engine_services],
         );
         await log(c, String(b.id || 'all'), 'requested_lookup', String(r.rowCount), a);
