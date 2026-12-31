@@ -394,7 +394,7 @@ exports.create = async (req, res) => {
     }
 
     const serviceName = DISPLAY_NAMES[sid];
-    const discountPercent = DISCO_DISCOUNTS[sid] ?? DISCO_DISCOUNTS.default;
+    const discountPercent = sid==='jos-electric'?req.rates.api_jos:req.rates.api_power;
     const providerRequestId = makeProviderRequestId(uid, reqId);
     const orderMeta = {
       meter_number: cleanMeterId, meter_type: meterTypeValue, disco: sid, provider: 'vtu',

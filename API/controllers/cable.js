@@ -135,7 +135,7 @@ exports.create = async (req, res) => {
         }
 
         // Apply API Discount
-        const discountPercent = API_DISCOUNTS[sid] || API_DISCOUNTS['default'];
+        const discountPercent = req.rates['api_'+sid];
         const discountFactor = discountPercent / 100;
 
         const providerRequestId = makeProviderRequestId(uid, reqId);

@@ -159,7 +159,7 @@ function isFresh(tsMaybe) {
 }
 
 /* ------- Net deposit calculation ------- */
-function computeNet(event) {
+async function computeNet(event) {
   const et = (event.event_type || event.event || "").toLowerCase();
   const d = event.data || event;
 
@@ -173,10 +173,10 @@ function computeNet(event) {
   const sd = safeNum(d.stamp_duty ?? 0);
   if (sf || sd) return Math.max(0, paid - sf - sd);
 
-  // Fallbacks (with bump)
-  if (et.startsWith("bell_mfb")) return Math.max(0, paid - 40);
-  if (et.startsWith("paga")) return Math.max(0, paid - paid * (0.009 + EXTRA_PCT));
-  if (et.startsWith("nomba")) return Math.max(0, paid - paid * (0.011 + EXTRA_PCT));
+  const prices=(await require('../server/rate-book').book()).rates;
+  if (et.startsWith("bell_mfb")) return Math.max(0, paid - prices.web_bell);
+  if (et.startsWith("paga")) return Math.max(0, paid - paid * (prices.web_paga/100));
+  if (et.startsWith("nomba")) return Math.max(0, paid - paid * (prices.web_nomba/100));
   return paid;
 }
 
@@ -198,7 +198,7 @@ async function processEvent(event) {
 
     if (!acc || !ref || !paid) { console.warn("[PluzzPay] deposit missing fields"); return; }
 
-    const net = computeNet(event);
+    const net = await computeNet(event);
     const fee = Math.max(0, paid - net);
 
     // Find VA owner (store VA as TEXT to keep leading zeros)

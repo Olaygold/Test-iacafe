@@ -525,7 +525,7 @@ exports.create = async (req, res) => {
 
     // ── Select provider & discount ─────────────────────────────────────────
     const selectedProvider  = selectProvider(amt);
-    const discountPercent   = getDiscountPercent(sid);
+    const discountPercent   = req.rates['api_air_'+sid]??getDiscountPercent(sid);
     const discountFactor    = discountPercent / 100;
     const providerRequestId = makeProviderRequestId(uid, reqId);
 

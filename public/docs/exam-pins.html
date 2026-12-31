@@ -1,0 +1,82 @@
+<!doctype html>
+<html class="atlas public-docs-epins ui-docs" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Exam PIN API - IA-Café Documentation</title>
+
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/payment-state.js"></script>
+    <script src="/js/atlas.js"></script>
+  </head>
+  <body data-page="exam-pins">
+    <!-- Sidebar Container -->
+    <div id="sidebarContainer"></div>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div class="breadcrumb"><a href="/developer">Docs</a> / Exam PINs</div>
+      <h1>Exam PINs</h1>
+      <p>
+        Purchase result checker cards, not mobile recharge vouchers. Use your server only. Base path:
+        <code>/devapi/v1</code> on your IA Café HTTPS domain.
+      </p>
+      <section>
+        <h2>Authentication</h2>
+        <p>
+          In Profile, create a key with <strong>Allow Exam PIN purchases and retrieval</strong> checked. Send
+          <code>X-API-Key: YOUR_KEY</code> on every request. This permission gives access to your account’s
+          API exam orders, including previously issued PINs. Never put keys or PINs in URLs, client code or
+          logs.
+        </p>
+      </section>
+      <section>
+        <h2>1. GET /exam-pins/products</h2>
+        <p>
+          Only approved, in-stock products are listed. Prices are per card in NGN. An empty list means no
+          current offers. Examples below are illustrative.
+        </p>
+        <pre><code>{"success":true,"currency":"NGN","products":[
+  {"card_type_id":"1","card_name":"WAEC","price":3800,
+   "availability":"In stock","in_stock":true}
+]}</code></pre>
+      </section>
+      <section>
+        <h2>2. POST /exam-pins/purchase</h2>
+        <p>
+          Send JSON with a new request_id (8–64 letters, numbers, hyphens or underscores), the exact listed
+          card_type_id and unit_price, and a whole quantity from 1 to 100. Your wallet is debited at the API
+          rate. No wallet PIN needed.
+        </p>
+        <pre><code>curl -X POST "$BASE/devapi/v1/exam-pins/purchase" \
+  -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"request_id":"shop-5017","card_type_id":"1",
+       "quantity":1,"unit_price":3800}'</code></pre>
+        <p>HTTP 200 — deliver only after success with the full card count.</p>
+        <pre><code>{"success":true,"status":"success","request_id":"shop-5017",
+ "reference":"exam_…","card_type_id":"1","card_name":"WAEC",
+ "quantity":1,"unit_price":3800,"total_charged":3800,"stored":1,
+ "cards":[{"card_name":"WAEC","pin":"EXAMPLE_ONLY",
+           "serial_no":"SERIAL_ONLY","instruction":null}]}</code></pre>
+      </section>
+      <section>
+        <h2>3. GET /exam-pins/orders/shop-5017</h2>
+        <p>
+          Use the original request_id. The result uses the purchase response format. HTTP 202
+          processing/review means money may be held. Check again after 30 seconds, then back off. Contact
+          support with the reference if unresolved. After a timeout, check status first; retry only the
+          identical body with the same ID. Never submit another payment for a pending delivery.
+        </p>
+        <p>
+          400 invalid fields · 401 invalid key · 402 low balance · 403 scope or account · 404 unknown order ·
+          409 price/stock changed or ID conflict · 422 refunded · 429 slow down · 503 unavailable (check order
+          first). Keep delivered cards encrypted and show only to the intended buyer.
+        </p>
+      </section>
+      <!-- Footer Container -->
+      <div id="footerContainer"></div>
+    </main>
+
+    <script src="/docs/js/docs-layout.js"></script>
+  </body>
+</html>

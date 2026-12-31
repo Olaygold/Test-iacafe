@@ -81,7 +81,7 @@ function universalParser(req, res, next) {
   if (process.env.DEBUG_API === 'true') {
     console.log('[API] Method:', req.method);
     console.log('[API] Content-Type:', req.headers['content-type']);
-    console.log('[API] req.input:', req.input);
+    // Never log API keys or voucher requests.
   }
 
   next();

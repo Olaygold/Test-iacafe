@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const onlyDigits = s => String(s || '').replace(/\D+/g, '');
 
   let rates;
-  rates={flat:55,threshold:1000,percent:5};
+  try{rates=(await (await fetch('/api/pricing/meta',{cache:'no-store'})).json()).meta.withdrawal}catch{}
   if(!rates || ![rates.flat,rates.threshold,rates.percent].every(x=>x!=null && x!=='' && Number.isFinite(Number(x)) && Number(x)>=0)){rates=null;document.getElementById('feeSchedule').textContent='Rates unavailable. Reload before withdrawing.';if(amountInput)amountInput.disabled=true;}
   else document.getElementById('feeSchedule').textContent=`Fee: ${ngn(rates.flat)} up to ${ngn(rates.threshold)}, then ${rates.percent}% above that threshold.`;
   const calcFee = a=> !rates?NaN:a>rates.threshold ? Number((a*rates.percent/100).toFixed(2)):Number(rates.flat);
@@ -540,7 +540,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // YOUR EXACT API CALL
       const r = await api('/request', {
         method: 'POST',
-        body:   { amount, pin, account_id }
+        body:   { amount, pin, account_id,quoted:{web_cutoff:rates.threshold,web_small:rates.flat,web_withdraw:rates.percent} }
       });
 
       hideProcessing();

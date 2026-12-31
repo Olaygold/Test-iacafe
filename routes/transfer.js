@@ -49,7 +49,7 @@ function generateRef(prefix = 'TRF') {
   return `${prefix}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
 }
 
-function calculateFee(amount) {
+function calculateFee(amount,FEE_PERCENT) {
   const fee   = Number((amount * FEE_PERCENT / 100).toFixed(2));
   const total = Number((amount + fee).toFixed(2));
   return { feePercent: FEE_PERCENT, fee, total };
@@ -60,6 +60,7 @@ function calculateFee(amount) {
 // ═════════════════════════════════════════════════════════════════════════════
 
 router.get('/config', (req, res) => {
+  const FEE_PERCENT=req.rates.web_transfer;
   res.json({
     success: true,
     data: {
@@ -180,7 +181,7 @@ router.post('/send', auth, async (req, res) => {
       return res.status(400).json({ success: false, msg: 'Cannot transfer to yourself.' });
     }
 
-    const { feePercent, fee, total } = calculateFee(amt);
+    const { feePercent, fee, total } = calculateFee(amt,req.rates.web_transfer);
     const reference = generateRef('TRF');
 
     // Atomic transfer
@@ -360,7 +361,7 @@ router.post('/send-external', auth, async (req, res) => {
       return res.status(400).json({ success: false, msg: `Maximum is ₦${MAX_AMOUNT.toLocaleString()}` });
     }
 
-    const { feePercent, fee, total } = calculateFee(amt);
+    const { feePercent, fee, total } = calculateFee(amt,req.rates.web_transfer);
     const reference = generateRef('EXT');
 
     const client = await pool.connect();

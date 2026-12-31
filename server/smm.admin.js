@@ -103,7 +103,9 @@ async function runSync() {
 
     // 3. Mark all services inactive before sync
     // (ones not returned by provider will stay inactive)
-    await client.query(`UPDATE smm_services SET active = FALSE`);
+    if(!Array.isArray(data)||!data.length||data.some(x=>!x.service||!(+x.rate>0)))throw Error('Incomplete feed');
+    const {rates}=await require('./rate-book').book(client,'FOR SHARE');const ADMIN_PROFIT_PCT=rates.web_smm,API_USER_PROFIT_PCT=rates.api_smm;
+    await client.query('UPDATE smm_services SET active=false WHERE NOT(provider_service_id::text=ANY($1::text[]))',[data.map(x=>String(x.service))]);
 
     let inserted = 0;
     let updated  = 0;
@@ -147,7 +149,7 @@ async function runSync() {
           active,
           last_synced_at
         )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,TRUE,NOW())
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,FALSE,NOW())
 
         ON CONFLICT (provider_service_id) DO UPDATE SET
           category                 = EXCLUDED.category,
@@ -162,7 +164,7 @@ async function runSync() {
           fx_rate_used             = EXCLUDED.fx_rate_used,
           price_ngn_per_1k         = EXCLUDED.price_ngn_per_1k,
           price_ngn_per_1k_api     = EXCLUDED.price_ngn_per_1k_api,
-          active                   = TRUE,
+          active                   = smm_services.active,
           last_synced_at           = NOW(),
           updated_at               = NOW()
 

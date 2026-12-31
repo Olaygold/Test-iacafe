@@ -423,7 +423,7 @@ router.post('/purchase', requireLogin, async (req, res) => {
     const total = round2(Number(tt.price) * quantity);
     if (Number(buyer.balance) < total) throw new Error('Insufficient balance');
 
-    const platform_fee = round2(total * FEE_RATE);
+    const platform_fee = round2(total * req.rates.web_ticket/100);
     const organizer_net = round2(total - platform_fee);
 
     const orgRes = await client.query('SELECT uid, balance FROM users WHERE uid = $1 FOR UPDATE', [tt.owner_uid]);

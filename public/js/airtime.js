@@ -551,7 +551,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             request_id,
             phone: purchaseData.phone,
             service_id: purchaseData.network,
-            amount: purchaseData.amount
+            amount: purchaseData.amount, quoted_rate:quotedRate
           })
         });
 

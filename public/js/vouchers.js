@@ -88,8 +88,7 @@
     const box = $('productList');
     box.replaceChildren(make('div', 'a-loading', 'Loading products…'));
     try {
-      // The original recharge screen uses a 2% estimate; only the returned receipt is final.
-      let d = {rate:2};
+      let d=exam?{}:(await (await fetch('/api/pricing/meta',{cache:'no-store'})).json()).meta;
       if(exam){const res=await fetch('/exampins/products',{cache:'no-store'});if(!res.ok)throw Error();d=await res.json();}
       box.replaceChildren();
       if (exam) {
@@ -209,8 +208,8 @@
     const { field, input } = wallet();
     if (!exam && !$('emailCopy').reportValidity()) return;
     const plans = {mtn:[1010,1011,1012,1013],airtel:[1040,1041,1042,1043],glo:[1020,1021,1022,1023],'9mobile':[1030,1031,1032,1033]};
-    const body = exam ? {card_type_id:selected.card_type_id,quantity:p.q} : {
-      service_id:network,value:selected.price,plan_type:plans[network][[100,200,500,1000].indexOf(selected.price)],
+    const body = exam ? {request_id:crypto.randomUUID(),unit_price:selected.price,card_type_id:selected.card_type_id,quantity:p.q} : {
+      quoted_rate:rate,service_id:network,value:selected.price,plan_type:plans[network][[100,200,500,1000].indexOf(selected.price)],
       quantity:p.q,business_name:$('business').value.trim()||undefined,layout:'A4',pins_per_sheet:40,email:$('emailCopy').value.trim()||undefined
     };
     dialog({
@@ -354,7 +353,7 @@
         ['Amount', money(o.amount_charged || o.amount)],
       ]),
     );
-    if (available) {if(o.type==='epin')area.append(field);}
+    if (available) {area.append(field);}
     else
       area.append(
         note(
@@ -374,7 +373,7 @@
         const ref=encodeURIComponent(o.request_id);
         const cards=[];
         if(o.type==='exampin'){
-          const res=await fetch('/exampins/view/'+ref,{cache:'no-store'}),d=await res.json();
+          if(!input.reportValidity())return;const pin=input.value;input.value='';const res=await fetch('/exampins/view/'+ref,post({pin})),d=await res.json();
           if(!res.ok||!d.success||!d.cards?.length)return a.error(d.msg||'No cards available.');
           for(const c of d.cards)cards.push({...c,serial:c.serial_no});
         }else{
@@ -453,7 +452,7 @@
       }
       if(kind!=='epin'){
         const j=await get('/exampins/my-pins?limit=30');
-        for(const g of j.grouped||[])orders.push({type:'exampin',product:g.card_name,request_id:g.request_id,created_at:g.created_at,status:'success',units:g.quantity,issued:g.quantity});
+        for(const g of j.grouped||[])orders.push({type:'exampin',product:g.card_name,request_id:g.request_id,created_at:g.created_at,status:g.status,amount_charged:g.amount_charged,units:g.quantity,issued:g.issued});
       }
       const filtered=orders.filter(o=>[o.product,o.service_id,o.request_id,o.status].join(' ').toLowerCase().includes(term)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
       const d={orders:filtered.slice(page*10,page*10+10),more:filtered.length>(page+1)*10};

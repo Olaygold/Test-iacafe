@@ -570,7 +570,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         credentials: 'include',
         body: JSON.stringify({
           session_id: sessionData.session_id,
-          pin: pin,
+          quoted:{web_convert:CONFIG.charge_percent,web_limit:CONFIG.flat_fee_threshold,web_flat:CONFIG.flat_fee},pin: pin,
           amount: amt,
         })
       });

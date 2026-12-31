@@ -634,7 +634,7 @@ router.post("/verify", async (req, res) => {
   if (!input) return fail(res, 400, "Invalid input");
 
   try {
-    const data = await verifyMeter(input);
+    const data = await verifyMeter(input);data.discount_rate=req.rates.web_power;
     return res.json({ success: true, msg: "Verified", data });
   } catch (error) {
     return verificationError(res, error);
@@ -685,7 +685,7 @@ router.post("/purchase", async (req, res) => {
       return verificationError(res, error);
     }
 
-    const discountKobo = Number((BigInt(kobo) + 100n) / 200n); // 0.5%
+    const discountKobo = Number((BigInt(kobo)*BigInt(Math.round(req.rates.web_power*100))+5000n)/10000n);
     const amount = money(kobo);
     const discount = money(discountKobo);
     const charged = money(kobo - discountKobo);

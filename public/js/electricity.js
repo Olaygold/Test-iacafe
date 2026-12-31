@@ -544,7 +544,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           service_id,
           variation_id,
           customer_id,
-          amount,
+          quoted:{web_power:verifyData.discount_rate},amount,
           pin,
           
           

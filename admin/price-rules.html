@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en-NG" class="atlas workspace staff" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Service pricing · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/js/atlas.js"></script>
+    <script defer src="/admin/assets/js/admin.js"></script>
+    <script defer src="/admin/assets/js/service-pricing.js"></script>
+    <style>
+      #pc {
+        --ink: #122e37;
+        --green: #006852;
+        --line: #e0e8e6;
+        color: var(--ink);
+      }
+      #pc .tiles,
+      #pc .prices {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+        gap: 14px;
+        margin: 18px 0;
+      }
+      #pc .tiles {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      #pc .sr-tile,
+      #pc .sheet,
+      #pc .rate {
+        background: white;
+        border: 1px solid var(--line);
+        padding: 20px;
+        border-radius: 18px;
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      #pc .sr-tile:first-child {
+        background: #074a40;
+        color: white;
+      }
+      #pc .sr-tile b {
+        display: block;
+        font-size: 28px;
+        margin-top: 6px;
+        color: inherit;
+      }
+      #pc .sr-tile small {
+        font-size: 12px;
+        color: inherit;
+      }
+      #pc .bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 16px 0;
+      }
+      #pc .bar button[aria-pressed='true'],
+      #pc .save {
+        background: var(--green);
+        color: white;
+        border-color: var(--green);
+      }
+      #pc .rate {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+      }
+      #pc .rate strong {
+        font-size: 17px;
+      }
+      #pc .rate button {
+        margin-top: auto;
+      }
+      #pc .lineup {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      #pc .hint {
+        color: #526669;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      #pc .tag {
+        color: #04624a;
+        background: #e6f7ed;
+        border-radius: 10px;
+        padding: 5px 9px;
+        font-size: 12px;
+        width: fit-content;
+        font-weight: 700;
+      }
+      #pc .warn {
+        background: #fff3da;
+        color: #854900;
+        padding: 10px;
+        border-radius: 10px;
+      }
+      #pc .sheet {
+        margin-top: 14px;
+      }
+      #pc .sheet a {
+        color: var(--green);
+        font-weight: 650;
+      }
+      #pc dialog {
+        margin: auto;
+        border: none;
+        border-radius: 22px;
+        width: min(490px, 94vw);
+        max-height: 89dvh;
+        padding: 24px;
+        color: var(--ink);
+        background: white;
+        overflow: auto;
+      }
+      #pc dialog::backdrop {
+        background: rgba(8, 34, 38, 0.52);
+      }
+      #pc dialog label {
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 650;
+        margin-top: 12px;
+      }
+      #pc dialog label:has([type='checkbox']) {
+        display: flex;
+        align-items: center;
+      }
+      #pc dialog input[type='checkbox'] {
+        height: 18px;
+        width: 18px;
+        accent-color: var(--green);
+      }
+      #pc dialog :is(select, input:not([type='checkbox'])) {
+        width: 100%;
+        padding: 11px;
+        border: 1px solid #ccd9d6;
+        border-radius: 10px;
+        background: white;
+        color: var(--ink);
+        font-size: 16px;
+      }
+      #pc dialog .bar {
+        justify-content: end;
+        margin-bottom: 0;
+      }
+      #pc .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      #pc .split > * {
+        min-width: 0;
+      }
+      #pc .note {
+        font-size: 14px;
+        background: #ebf7f2;
+        padding: 14px;
+        border-radius: 12px;
+        margin: 12px 0;
+        line-height: 1.65;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+      #pc h2 {
+        font-size: 21px;
+        margin: 0 0 6px;
+      }
+      #pc .note:empty {
+        display: none;
+      }
+      #pc .bad {
+        background: #fff0ea;
+        color: #962e17;
+      }
+      #pc .sheet .lineup {
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      @media (max-width: 600px) {
+        #pc .tiles {
+          gap: 6px;
+        }
+        #pc .sr-tile {
+          padding: 11px;
+          border-radius: 12px;
+        }
+        #pc .sr-tile b {
+          font-size: 23px;
+        }
+        #pc .bar button {
+          padding: 8px 11px;
+          font-size: 13px;
+        }
+        #pc .prices {
+          grid-template-columns: 1fr;
+        }
+        #pc .sheet {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="adminMenu"></div>
+    <main id="pc" class="main">
+      <header class="pc-head">
+        <div>
+          <div class="pc-over">SERVICES &nbsp; / &nbsp; PRICING</div>
+          <h1>Service pricing</h1>
+          <p>Set customer and developer rates. Review each change before publishing.</p>
+        </div>
+        <div class="pc-flex">
+          <button id="refresh">Refresh</button
+          ><button id="fetchOffers" class="save" disabled>Fetch exam prices</button>
+        </div>
+      </header>
+      <div id="flash" role="status" class="note">Loading current rates…</div>
+      <div class="tiles" id="stats"></div>
+      <div id="tabs" class="bar" aria-label="Pricing tools"></div>
+      <section id="panel"></section>
+      <dialog id="editor">
+        <div id="form"></div>
+        <div class="note bad" id="problem" role="alert"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

@@ -23,7 +23,7 @@
   let eventData = null;
   let types = [];
 
-  async function loadEvent() {
+  let rate;async function loadEvent() {rate=(await (await fetch('/api/pricing/meta',{cache:'no-store'})).json()).meta.ticket;
     const r = await fetch(`/api/tickets/events/${eventId}`, { credentials: 'include' });
     if (r.status === 403) {
       lockedPanel.classList.remove('hidden');
@@ -89,9 +89,9 @@
     const price = Number(sel.dataset.price || 0);
     const count = Math.max(1, Number(qty.value));
     const total = price * count;
-    const fee = +(total * 0.02).toFixed(2);
+    const fee = +(total * rate/100).toFixed(2);
     const net = +(total - fee).toFixed(2);
-    feeLine.textContent = `Total: ₦${total.toFixed(2)} • Platform fee (2%): ₦${fee.toFixed(2)} • Organizer receives: ₦${net.toFixed(2)}`;
+    feeLine.textContent = `Total: ₦${total.toFixed(2)} • Platform fee (${rate}%): ₦${fee.toFixed(2)} • Organizer receives: ₦${net.toFixed(2)}`;
   }
 
   typeSelect.addEventListener('change', updateFeeLine);
@@ -115,10 +115,10 @@
     if(!sel||sel.disabled||!Number.isSafeInteger(quantity)||quantity<1)return Atlas.toast('Select an available ticket and enter a whole quantity.','warning');
     const total=quantity*Number(sel.dataset.price);
     if(!Number.isFinite(total)||total<0)return;
-    if(!await Atlas.confirm(`${eventData.name}\n${sel.textContent}\nQuantity: ${quantity}\nPlatform fee (included): ${Atlas.money(total*.02)}\nTotal debit: ${Atlas.money(total)}`,'Review ticket purchase'))return;
+    if(!await Atlas.confirm(`${eventData.name}\n${sel.textContent}\nQuantity: ${quantity}\nPlatform fee (included): ${Atlas.money(total*rate/100)}\nTotal debit: ${Atlas.money(total)}`,'Review ticket purchase'))return;
     buyBtn.disabled=true;buyMsg.textContent='Processing…';buyMsg.setAttribute('role','status');
     try{
-      const r=await fetch('/api/tickets/purchase',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({ticket_type_id,quantity})});
+      const r=await fetch('/api/tickets/purchase',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({ticket_type_id,quantity,quoted:{web_ticket:rate}})});
       const j=await r.json();
       if(r.ok&&r.status!==202&&j.success===true&&j.tickets?.length===quantity){buyMsg.replaceChildren(Atlas.link(`${quantity} ticket(s) issued. Open My Tickets →`,'/tickets/mine'));return}
       if(r.status>=400&&r.status<500){buyMsg.textContent=j.msg||'Check your ticket details.';buyBtn.disabled=false;return}

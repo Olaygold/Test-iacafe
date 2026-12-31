@@ -49,6 +49,7 @@ async function transaction(pool, fn) {
   }
 }
 async function prices(db, raw) {
+  let currentAirtime;
   must(
     Array.isArray(raw) && raw.length > 0 && raw.length <= 20,
     'Choose 1–20 prize groups.',
@@ -99,7 +100,7 @@ async function prices(db, raw) {
       p.amount = r.amount;
       p.title = prefix + '₦' + p.amount + ' airtime';
       p.price = Math.round(
-        airtime.purchasePrice(p.amount).amount_charged * 100,
+        airtime.purchasePrice(p.amount,currentAirtime??=(await require('../server/rate-book').book(db)).rates.web_airtime).amount_charged * 100,
       );
     }
     must(

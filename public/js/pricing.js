@@ -80,8 +80,8 @@
         return;
       }
       const m = data.meta;
-      if (key === 'Fees') {
-        const fees = [['Withdrawal', '₦55 up to ₦1,000; 5% above ₦1,000'], ['Airtime to cash','See your conversion quote'], ['Wallet transfer','See your transfer quote']];
+      if(key==='Cable'){view.append(display(['Service','Retail discount','API discount'],m.cable));return} if (key === 'Fees') {
+        const fees = [['Ticket platform fee',m.ticket+'%'],['Withdrawal', `${ngn(m.withdrawal.flat)} up to ${ngn(m.withdrawal.threshold)}; ${m.withdrawal.percent}% above`], ['Airtime to cash',`${m.conversion.rate}% plus ${ngn(m.conversion.flat)} below ${ngn(m.conversion.threshold)}`], ['Wallet transfer',`${m.transfer}%`]];
         view.append(display(['Service','Charge'],fees));return;
       }
       if (key === 'ePINs') {
@@ -141,7 +141,7 @@
       view.append(retry);
     }
   }
-  for (const label of ['Airtime', 'Data', 'Electricity', 'ePINs', 'Fees']) {
+  for (const label of ['Airtime', 'Data', 'Electricity', 'Cable', 'ePINs', 'Fees']) {
     const b = element('button', label);
     b.onclick = () => render(label);
     tabs.append(b);

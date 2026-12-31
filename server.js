@@ -52,7 +52,6 @@ const routes = {
   airtime:        require('./routes/airtime'),
   transactions:   require('./routes/transactions'),
   referral:       require('./routes/referral'),   // ← NEW v5.0 (replaces old referrals)
-  data:           require('./routes/data'),
   betting:        require('./routes/betting'),
   spin:           require('./routes/spin'),
   electricity:    require('./routes/electricity'),
@@ -75,7 +74,6 @@ const routes = {
   announcements:  require('./routes/announcements'),
   tickets:        require('./routes/tickets'),
   pricing:        require('./routes/pricing'),
-  rbs:            require('./routes/data.rbsapi'),
   a2c:            require('./routes/airtime-to-cash'),
   transfer:       require('./routes/transfer'),
   aspfiyWebhook:  require('./routes/aspfiy-webhook'),
@@ -85,8 +83,6 @@ const adminRoutes = {
   analysis:        require('./server/analysis'),
   users:           require('./server/user'),
   email:           require('./server/email.admin'),
-  dataPlans:       require('./server/data-plans.admin'),
-  priceRules:      require('./server/price-rules.admin'),
   apiKeys:         require('./server/api-keys.admin'),
   webhooks:        require('./server/webhooks.admin'),
   virtualAccounts: require('./server/virtual-accounts.admin'),
@@ -95,7 +91,6 @@ const adminRoutes = {
   sessions:        require('./server/sessions.admin'),
   system:          require('./server/system.admin'),
   transactions:    require('./server/transactions.admin'),
-  josseyfeyData:   require('./server/josseyfey-data.admin'),
   josseyfeyRefund: require('./server/jossyfey-refund.admin'),
   smm:             require('./server/smm.admin'),
   ck:              require('./server/ck.admin'),
@@ -275,6 +270,9 @@ const staticOpts = {
   },
 };
 
+// Retired web storefronts. Preserve the developer API, historical orders and callbacks.
+const retired = ['/data-standard','/data2','/data4','/datack','/betting','/airtime-cash','/admin/data-plans','/admin/ck-plans','/admin/josseyfey-data'];
+app.get(retired.flatMap(path=>[path,path+'.html']), (req,res)=>res.redirect(req.path.startsWith('/admin/')?'/admin/price-rules':'/more'));
 app.use(express.static('public', staticOpts));
 
 app.use('/admin/assets', express.static(
@@ -506,10 +504,13 @@ const sendAdminPage = async (res, filePath) => {
    ═══════════════════════════════════════════════════════════════════ */
 
 app.use('/api/fund',          routes.fund);
+const goneWeb = (_,res)=>res.status(410).json({success:false,msg:'This website service is retired.'});
+app.use(['/api/rbs','/api/jossyfey','/api/data/plans','/api/data/refresh-plans','/api/data/purchase','/api/data/ck/plans','/api/data/ck/fee-meta','/api/data/ck/buy','/betting/verify','/betting/fund','/api/airtime-cash/create','/api/pricing/vtu-data','/api/admin/ck/plans','/api/admin/ck/plan','/api/admin/data-plans','/api/admin/josseyfey-data'],goneWeb);
+// Load the price book before the corresponding checkout starts, outside wallet locks.
+app.use(['/api/tickets/purchase','/api/v2/airtime','/api/electricity/verify','/api/electricity/purchase','/api/tv','/api/epins/purchase','/api/withdrawal/request','/api/transfer/config','/api/transfer/send','/api/transfer/send-external','/api/a2c/config','/api/a2c/transfer','/api/pricing/meta','/devapi/v1/airtime','/devapi/v1/epins','/devapi/v1/cable','/devapi/v1/tv','/devapi/v1/electricity','/devapi/v1/data','/devapi/v1/betting','/devapi/v1/a2c/config','/devapi/v1/a2c/transfer'],require('./server/rate-book').load);
 app.use('/api/v2/airtime',    routes.airtime);
 app.use('/api/transactions',  routes.transactions);
 app.use('/api/referral',      routes.referral);        // ← NEW v5.0
-app.use('/api/data',          routes.data);
 app.use('/betting',           routes.betting);
 app.use('/spin',              routes.spin);
 app.use('/api/electricity',   routes.electricity);
@@ -518,7 +519,8 @@ app.use('/api/epins',         routes.epins);
 app.use('/api/requery',       routes.requery);
 app.use('/api/profile',       routes.profile);
 app.use('/api/dev',           routes.dev);
-app.use('/api/jossyfey',      routes.data2);
+// Load legacy reconciliation worker; no website routes.
+void routes.data2;
 app.use('/api/withdrawal',    routes.withdrawal);
 app.use('/api/smm',           routes.smm);
 app.use('/api/data/ck',       routes.clubkonnect);
@@ -529,7 +531,6 @@ app.use('/api/notifications', routes.notifications);
 app.use('/api/announcements', routes.announcements);
 app.use('/api/tickets',       routes.tickets.router);
 app.use('/api/pricing',       routes.pricing);
-app.use('/api/rbs',           routes.rbs);
 app.use('/exampins',          routes.exampins);
 app.use('/api/support',       supportRoutes);
 app.use('/api/maintenance',   maintenanceRoutes);
@@ -550,8 +551,7 @@ app.use('/api/admin', adminApiLimiter);
 app.use('/api/admin/plan-centre', requireAdmin, adminRoutes.planCentre(pool));
 app.use(['/api/admin/247api-plans','/api/admin/pricing','/api/admin/provider-sync'],requireAdmin,(_req,res)=>res.status(410).json({message:'Use /admin/plan-centre. This editor was retired.'}));
 
-app.use('/api/admin/data-plans',       adminRoutes.dataPlans);
-app.use('/api/admin/price-rules',      adminRoutes.priceRules);
+app.use('/api/admin/price-rules', requireAdmin,require('./server/commerce-admin'));
 app.use('/api/admin/api-keys',         adminRoutes.apiKeys);
 app.use('/api/admin/webhooks',         adminRoutes.webhooks);
 app.use('/api/admin/virtual-accounts', adminRoutes.virtualAccounts);
@@ -562,7 +562,6 @@ app.use('/api/admin/system',           adminRoutes.system);
 app.use('/api/admin/analysis',         adminRoutes.analysis);
 app.use('/api/admin/users',            adminRoutes.users);
 app.use('/api/admin/transactions',     adminRoutes.transactions);
-app.use('/api/admin/josseyfey-data',   adminRoutes.josseyfeyData);
 app.use('/api/admin/jossyfey',         adminRoutes.josseyfeyRefund);
 app.use('/api/admin/email',            adminRoutes.email);
 app.use('/api/admin/smm',              adminRoutes.smm);
@@ -641,10 +640,10 @@ app.get('/dashboard', requireAuth, async (req, res) => {
 
 // ── Protected pages list ──────────────────────────────
 [
-  'data', 'betting', 'spin', 'fund', 'airtime', 'transactions',
-  'electricity', 'tv', 'epins', 'profile', 'support', 'data2',
-  'withdraw', 'task', 'airtime-cash', 'airtime-to-cash', 'social-boost',
-  'data3', 'data4', 'more', 'exam', 'transfer', 'refer', 'data-standard', 'datack',
+  'data', 'spin', 'fund', 'airtime', 'transactions',
+  'electricity', 'tv', 'epins', 'profile', 'support',
+  'withdraw', 'task', 'airtime-to-cash', 'social-boost',
+  'data3', 'more', 'exam', 'transfer', 'refer',
 ].forEach(page => {
   app.get(`/${page}`, requireAuth, (req, res) => {
     sendPageWithLoader(res, path.join(publicDir, `${page}.html`));
@@ -677,7 +676,7 @@ app.get('/developer', (_, res) =>
 
 [
   'getting-started', 'airtime', 'data', 'budget-data', 'electricity',
-  'cable', 'betting', 'epins', 'smm', 'verify', 'a2c', 'orders', 'webhooks',
+  'cable', 'betting', 'epins', 'exam-pins', 'smm', 'verify', 'a2c', 'orders', 'webhooks',
 ].forEach(page => {
   app.get(`/docs/${page}`, (_, res) =>
     sendPageWithLoader(res, path.join(docsDir, `${page}.html`)));
@@ -699,9 +698,9 @@ app.get('/admin', (req, res) => {
 [
   'dashboard', 'analysis', 'user', 'transactions', 'airtime-cash',
   'smm-pannel', 'notifications', 'manual-funding', 'spin-chance',
-  'data-plans', 'price-rules', 'api-keys', 'webhooks', 'virtual-accounts',
-  'referrals', 'terms', 'sessions', 'system-health', 'josseyfey-data',
-  'josseyfey-refund', 'emails', 'smm-pricing', 'ck-plans', 'ck-transactions',
+  'price-rules', 'api-keys', 'webhooks', 'virtual-accounts',
+  'referrals', 'terms', 'sessions', 'system-health',
+  'josseyfey-refund', 'emails', 'smm-pricing', 'ck-transactions',
   'maintenance', 'plan-centre', 'provider-balances',
 ].forEach(page => {
   app.get(`/admin/${page}`, requireAdmin, (req, res) => {
@@ -709,8 +708,9 @@ app.get('/admin', (req, res) => {
   });
 });
 
+app.get('/admin/pricing',requireAdmin,(_,res)=>res.redirect('/admin/price-rules'));
 // Old admin bookmarks lead to the one supported catalogue editor.
-app.get(['/admin/247api-plans','/admin/provider-sync','/admin/pricing'],requireAdmin,(_,res)=>res.redirect('/admin/plan-centre'));
+app.get(['/admin/247api-plans','/admin/provider-sync'],requireAdmin,(_,res)=>res.redirect('/admin/plan-centre'));
 
 // ── v5.0 NEW: Campaign admin page ─────────────────────
 app.get('/admin/campaign', requireAdmin, (req, res) => {

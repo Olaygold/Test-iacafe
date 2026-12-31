@@ -1,110 +1,14 @@
+// Retired website shop. Historical operations only.
 // routes/airtime-cash.js
 const express = require("express");
 const router = express.Router();
 const { pool } = require("../db");
 const crypto = require("crypto");
-
-// CONFIG (env or default)
-const NETS = {
-  MTN: {
-    active: process.env.AIRCASH_MTN_ACTIVE === "false" ? false : true,
-    discount: Number(process.env.AIRCASH_MTN_DISCOUNT || 0.15), // 30% default
-    recipient: process.env.AIRCASH_MTN_RECIPIENT || "07040786433",
-  },
-  GLO: {
-    active: process.env.AIRCASH_GLO_ACTIVE === "false" ? false : true,
-    discount: Number(process.env.AIRCASH_GLO_DISCOUNT || 0.15),
-    recipient: process.env.AIRCASH_GLO_RECIPIENT || "08156108388",
-  },
-  AIRTEL: {
-    active: process.env.AIRCASH_AIRTEL_ACTIVE === "true",
-    discount: Number(process.env.AIRCASH_AIRTEL_DISCOUNT || 0.30),
-    recipient: process.env.AIRCASH_AIRTEL_RECIPIENT || "",
-  },
-  "9MOBILE": {
-    active: process.env.AIRCASH_9MOBILE_ACTIVE === "true",
-    discount: Number(process.env.AIRCASH_9MOBILE_DISCOUNT || 0.30),
-    recipient: process.env.AIRCASH_9MOBILE_RECIPIENT || "",
-  },
-};
-
-const MATCH_WINDOW_MIN = Number(process.env.AIRCASH_MATCH_WINDOW_MIN || 120); // 2 hours
-
 function auth(req, res, next) {
   if (!req.session?.user) return res.status(401).json({ success: false, msg: "Unauthorized" });
   next();
 }
 
-function normalizePhone(input) {
-  if (!input) return null;
-  const d = String(input).replace(/\D/g, "");
-  if (d.startsWith("234") && d.length >= 13) return "0" + d.slice(3, 13);
-  if (d.length >= 11) return d.slice(-11);
-  if (d.length === 10) return "0" + d;
-  return d || null;
-}
-
-function netCfg(network) {
-  const key = network?.toUpperCase();
-  return NETS[key] || null;
-}
-
-// USER: Create airtime sale request
-// POST /api/airtime-cash/create { network, amount, sender_phone }
-router.post("/create", auth, async (req, res) => {
-  try {
-    const { network, amount, sender_phone } = req.body || {};
-    const uid = req.session.user.uid;
-
-    if (!network) return res.status(400).json({ success: false, msg: "Select network" });
-    const cfg = netCfg(network);
-    if (!cfg || !cfg.active) return res.status(400).json({ success: false, msg: `${network} is not active for airtime-to-cash` });
-
-    const amt = Number(amount);
-    if (!Number.isFinite(amt) || amt < 50) return res.status(400).json({ success: false, msg: "Minimum amount is ₦50" });
-
-    const sender = normalizePhone(sender_phone);
-    if (!sender || sender.length !== 11) return res.status(400).json({ success: false, msg: "Enter a valid sender phone (11 digits)" });
-
-    const discount = cfg.discount; // e.g. 0.30
-    const payout = Math.max(0, +(amt * (1 - discount)).toFixed(2));
-    const requestId = `AIRCASH_${uid}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
-
-    await pool.query(
-      `INSERT INTO airtime_sales
-       (request_id, uid, network, expected_amount, discount_percent, payout_amount,
-        expected_sender, recipient_number, status, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'awaiting_transfer',NOW(),NOW())`,
-      [
-        requestId,
-        uid,
-        network.toUpperCase(),
-        amt,
-        discount,
-        payout,
-        sender,
-        cfg.recipient,
-      ]
-    );
-
-    res.json({
-      success: true,
-      request_id: requestId,
-      network: network.toUpperCase(),
-      expected_amount: amt,
-      discount_percent: discount,
-      payout_amount: payout,
-      recipient_number: cfg.recipient,
-      msg: "Create successful. Send airtime to the recipient number, then tap 'I have sent'.",
-    });
-  } catch (e) {
-    console.error("aircash create:", e.message);
-    res.status(500).json({ success: false, msg: "Server error" });
-  }
-});
-
-// USER: I have sent
-// POST /api/airtime-cash/i-sent { request_id }
 router.post("/i-sent", auth, async (req, res) => {
   try {
     const { request_id } = req.body || {};

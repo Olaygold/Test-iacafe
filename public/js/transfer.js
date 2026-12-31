@@ -549,7 +549,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         body: JSON.stringify({
           
           recipient_uid: intTransfer.recipient_uid,
-          amount:        intTransfer.amount,
+          quoted:{web_transfer:CFG.fee_percent},amount:        intTransfer.amount,
           pin,
           note:          intTransfer.note
         })
@@ -945,7 +945,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           
           site_key:   extTransfer.site_key,
           account_id: extTransfer.account_id,
-          amount:     amt,
+          quoted:{web_transfer:CFG.fee_percent},amount:     amt,
           pin
         })
       });

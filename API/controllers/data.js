@@ -273,7 +273,7 @@ exports.create = async (req, res) => {
       product_name: 'Data',
       service_id: sid,
       request_id: reqId,
-      baseAmount: Number(price),
+      baseAmount: Number(price), discountPercent:req.rates.api_standard/100,
       customer_id: ph,
       variation_id: cleanVariationId,
       meta_data: {

@@ -23,7 +23,7 @@
     const renew = method.value === 'renew';
     const p = plans[plan.selectedIndex];
     const amount = renew ? a.renewal_amount : p.price,
-      due = +(amount - +(amount * ($('Service').value === 'startimes' ? .01 : .006)).toFixed(2)).toFixed(2);
+      due = +(amount - +(amount * (a.discount_rate / 100)).toFixed(2)).toFixed(2);
     $('Total').textContent = `Price ${money(amount)} · Discount ${money(amount - due)}`;
     $('Pay').textContent = 'Pay ' + money(due);
     return amount;
@@ -76,7 +76,7 @@
     e.preventDefault();
     if (!a || fields.disabled) return;
     const b = {
-      service_id:a.service_id, customer_id:a.customer_id, ...(method.value==='renew'?{amount:total()}:{}),
+      quoted:{["web_"+a.service_id]:a.discount_rate},service_id:a.service_id, customer_id:a.customer_id, ...(method.value==='renew'?{amount:total()}:{}),
       subscription_type: method.value,
       variation_id: plan.value,
       pin: $('Pin').value,

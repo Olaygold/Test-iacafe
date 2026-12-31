@@ -15,6 +15,7 @@
     { id: 'budget-data', title: 'Budget Data', url: '/docs/budget-data' },
     { id: 'electricity', title: 'Electricity', url: '/docs/electricity' },
 
+    { id:'exam-pins',title:'Exam PINs',url:'/docs/exam-pins' },
     { id: 'epins', title: 'ePINs', url: '/docs/epins' },
     { id: 'smm', title: 'SMM Panel', url: '/docs/smm' },
     { id: 'airtime-to-cash', title: 'Airtime to Cash', url: '/docs/a2c' }, // ← NEW

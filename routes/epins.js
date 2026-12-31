@@ -535,6 +535,7 @@ router.post('/purchase', async (req, res) => {
       return res.status(400).json({ success: false, msg: `${formatMoney(denom)} cards not available for ${networkConfig.name}` });
     }
 
+    if(req.body.quoted_rate!=null && Number(req.body.quoted_rate)!==req.rates.web_recharge)return res.status(409).json({success:false,msg:'Rate changed. Refresh first.'});
     const holdAmount = toMoney(denom * quantity);
 
     // Database transaction
@@ -657,7 +658,7 @@ router.post('/purchase', async (req, res) => {
       return res.status(502).json({ success: false, msg: 'No ePINs received from provider. Balance refunded.' });
     }
 
-    const unitDiscount = round2(denom * DISCOUNT_PCT / 100);
+    const unitDiscount = round2(denom * req.rates.web_recharge / 100);
     const unitChargeUser = toMoney(denom - unitDiscount);
 
     // Store vouchers
@@ -962,7 +963,7 @@ router.post('/reveal', async (req, res) => {
 
     const voucherResult = await pool.query(`
       SELECT serial, load_pin, check_balance, pin_cipher, pin_iv, pin_tag
-      FROM epin_vouchers WHERE id = $1 AND uid = $2 LIMIT 1
+      FROM epin_vouchers WHERE id = $1 AND uid = $2 AND service_type IS DISTINCT FROM 'exampin' LIMIT 1
     `, [Number(voucher_id), uid]);
 
     if (!voucherResult.rows.length) {

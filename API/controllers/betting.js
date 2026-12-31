@@ -635,7 +635,7 @@ exports.create = async (req, res) => {
     }
 
     // ── Discount ───────────────────────────────────────────────────────────
-    const discountPercent   = BETTING_DISCOUNTS[sid] ?? 0;
+    const discountPercent   = req.rates.api_bet;
     const discountFactor    = discountPercent / 100;
     const providerRequestId = makeProviderRequestId(uid, reqId);
 

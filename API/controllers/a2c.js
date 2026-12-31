@@ -104,7 +104,8 @@ function generateRequestId(uid) {
   return `A2C_${String(uid).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
 }
 
-function calculatePayout(amount) {
+function calculatePayout(amount,R) {
+ const A2C_CHARGE_PERCENT=R.api_convert,A2C_FLAT_FEE=R.api_flat,A2C_FLAT_FEE_THRESHOLD=R.api_limit;
   const chargePercent = A2C_CHARGE_PERCENT;
   const percentCharge = Number((amount * chargePercent / 100).toFixed(2));
   const flatFee       = (A2C_FLAT_FEE > 0 && amount < A2C_FLAT_FEE_THRESHOLD) ? A2C_FLAT_FEE : 0;
@@ -434,6 +435,7 @@ async function logFailed({
 // GET /config
 // ─────────────────────────────────────────────────────────────────────────────
 exports.config = async (req, res) => {
+ const A2C_CHARGE_PERCENT=req.rates.api_convert,A2C_FLAT_FEE=req.rates.api_flat,A2C_FLAT_FEE_THRESHOLD=req.rates.api_limit;
   try {
     res.json({
       success: true,
@@ -756,7 +758,7 @@ exports.transfer = async (req, res) => {
       });
     }
 
-    const { chargePercent, flatFee, totalCharge, payout } = calculatePayout(parsedAmt);
+    const { chargePercent, flatFee, totalCharge, payout } = calculatePayout(parsedAmt,req.rates);
 
     if (payout <= 0) {
       return res.status(400).json({

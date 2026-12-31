@@ -84,7 +84,8 @@ function generateRequestId(uid) {
   return `A2C_${uid}_${ts}_${rand}`;
 }
 
-function calculateCharges(amount, isApi = false) {
+function calculateCharges(amount,R,isApi = false) {
+ const A2C_CHARGE_PERCENT_USER=R.web_convert,A2C_FLAT_FEE=R.web_flat,A2C_FLAT_FEE_THRESHOLD=R.web_limit;
   const chargePercent = isApi ? A2C_CHARGE_PERCENT_API : A2C_CHARGE_PERCENT_USER;
   const percentCharge = Number((amount * chargePercent / 100).toFixed(2));
   const flatFee = amount < A2C_FLAT_FEE_THRESHOLD ? A2C_FLAT_FEE : 0;
@@ -118,6 +119,7 @@ function pickStatus(resp) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 router.get('/config', (req, res) => {
+ const A2C_CHARGE_PERCENT_USER=req.rates.web_convert,A2C_FLAT_FEE=req.rates.web_flat,A2C_FLAT_FEE_THRESHOLD=req.rates.web_limit;
   res.json({
     success: true,
     data: {
@@ -449,7 +451,7 @@ router.post('/transfer', auth, async (req, res) => {
     }
 
     // ── Calculate charges ──────────────────────────────────────────────
-    const charges = calculateCharges(amt, false); // false = normal user
+    const charges = calculateCharges(amt,req.rates,false); // false = normal user
 
     if (charges.payout <= 0) {
       return res.status(400).json({

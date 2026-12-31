@@ -93,7 +93,7 @@ router.post("/verify", async (req, res) => {
         const text = await r.text();
         let json = {};
         try { json = JSON.parse(text); } catch {}
-        res.json({ success: r.ok, msg: json.message || "Done", data: json.data || {} });
+        res.json({ success: r.ok, msg: json.message || "Done", data: {...json.data, discount_rate:req.rates['web_'+service_id]} });
     } catch (e) {
         res.status(500).json({ success: false, msg: "Server error" });
     }
@@ -133,7 +133,7 @@ router.post("/purchase", async (req, res) => {
         if (basePrice <= 0) return res.status(400).json({ success: false, msg: "Invalid price" });
 
         // Apply specific User Discount
-        const discountPercent = USER_DISCOUNTS[service_id] || USER_DISCOUNTS['default'];
+        const discountPercent = req.rates['web_'+service_id];
         const discountAmount = toMoney(basePrice * (discountPercent / 100));
         const amountToDeduct = toMoney(basePrice - discountAmount);
 

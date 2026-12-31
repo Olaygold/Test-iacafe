@@ -308,8 +308,8 @@ function configuredChain(request_id,phone,service_id,amount,funded){
     return true;
   });
 }
-function purchasePrice(amount){
-  const discount=Number((amount*getDiscountFactor()).toFixed(2));
+function purchasePrice(amount,rate=getDiscountFactor()*100){
+  const discount=Math.round(amount*rate)/100;
   return {discount,amount_charged:Number((amount-discount).toFixed(2))};
 }
 async function purchaseAirtimePhase(request_id, phone, service_id, amount, journal) {
@@ -355,8 +355,8 @@ router.get('/config', (req, res) => {
     code: 'success',
     data: {
       active_provider : isAmaksub ? 'amaksub' : 'legacy',
-      discount_percent: isAmaksub ? 2.5 : 2,
-      discount_label  : isAmaksub ? '2.5%' : '2%',
+      discount_percent: req.rates.web_airtime,
+      discount_label  : req.rates.web_airtime+'%',
       min_amounts     : {
         mtn: isAmaksub ? 50 : 10, airtel: 50, glo: 50, '9mobile': 50
       },
@@ -426,7 +426,8 @@ router.post('/', auth, async (req, res) => {
 
     // ── Pricing ───────────────────────────────────────────────────────────
     const primaryProvider = selectProvider(amount);
-    const {discount,amount_charged}=purchasePrice(amount);
+    const {discount,amount_charged}=purchasePrice(amount,req.rates.web_airtime);
+    if(req.body.quoted_rate!=null && Number(req.body.quoted_rate)!==req.rates.web_airtime)return res.status(409).json({message:'Airtime rate changed. Refresh first.'});
 
     if (DEFAULT_PROVIDER !== 'amaksub') {
       if (!String(process.env[primaryProvider === PROVIDERS.VTU1 ? 'VTU_TOKEN' : 'A247_API_KEY'] || '').trim()) {

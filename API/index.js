@@ -40,23 +40,7 @@ router.use(limiter({
 // ============================================
 // STEP 3: Debug endpoint (no auth)
 // ============================================
-router.all('/debug', (req, res) => {
-  res.json({
-    success: true,
-    message: 'Debug endpoint - showing what was received',
-    method: req.method,
-    content_type: req.headers['content-type'] || 'none',
-    query:   req.query,
-    body:    req.body,
-    input:   req.input,
-    headers: {
-      'x-api-key':     req.headers['x-api-key']     || null,
-      'authorization': req.headers['authorization'] || null
-    }
-  });
-});
-
-// ============================================
+// Do not echo caller credentials in debug responses.
 // META ROUTES
 // ============================================
 router.all('/ping',   meta.ping);
@@ -91,6 +75,7 @@ router.all('/electricity', auth, electricity.create);
 router.all('/cable',       auth, cable.create);
 router.all('/tv',          auth, cable.create);
 router.all('/betting',     auth, betting.create);
+router.use('/exam-pins',auth,require('../routes/exampins').developer);
 router.all('/epins',       auth, epins.create);
 
 // ============================================
@@ -157,7 +142,7 @@ router.use((req, res) => {
 
       // VTU
       '/airtime', '/data', '/electricity',
-      '/cable', '/tv', '/betting', '/epins',
+      '/cable', '/tv', '/betting', '/epins', '/exam-pins/products','/exam-pins/purchase','/exam-pins/orders/:id',
 
       // Orders
       '/orders/:request_id', '/requery', '/status',

@@ -434,7 +434,7 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
     const pinOk = await bcrypt.compare(pin, uQ.rows[0].pin || "");
     if (!pinOk) return res.status(400).json({ success: false, msg: "Invalid PIN" });
 
-    const fee = calcFee(amt);
+    const fee = amt>req.rates.web_cutoff?+(amt*req.rates.web_withdraw/100).toFixed(2):req.rates.web_small;
     const total = +(amt + fee).toFixed(2);
 
     // Reserve funds first (atomic)

@@ -290,7 +290,7 @@ exports.create = async (req, res) => {
       request_id: reqId,
       baseAmount: price,
       customer_id: null,
-      discountPercent: EPINS_DISCOUNT_FACTOR,
+      discountPercent: req.rates.api_recharge/100,
       meta_data: {
         denomination: denomValue,
         quantity: qtyValue,
@@ -298,7 +298,7 @@ exports.create = async (req, res) => {
         provider_request_id: providerRequestId,
         plan_type: planTypeId,
         card_name: cardNameInput,  // ✅ Always 'IA CAFE'
-        discount_percent: EPINS_DISCOUNT_PERCENT
+        discount_percent: req.rates.api_recharge
       }
     });
 
