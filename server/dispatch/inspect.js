@@ -34,7 +34,7 @@ function describe(x, r) {
   };
 }
 async function ledger(x, client = pool) {
-  if (x.origin !== 'api' || !['data', 'airtime'].includes(x.kind)) return null;
+  if (x.origin !== 'api' || !['data', 'airtime', 'cable', 'betting'].includes(x.kind)) return null;
   return one(
     client,
     `SELECT count(t.id) FILTER(WHERE t.type=a.category||'_api_debit')::int debits,count(t.id) FILTER(WHERE t.type=a.category||'_api_credit')::int credits,coalesce(bool_and(t.amount=a.amount_charged AND t.balance_before IS NOT NULL AND t.balance_after IS NOT NULL AND t.balance_after::numeric-t.balance_before::numeric=t.amount AND t.amount>0 AND lower(t.status) IN ('refunded-api','success','completed-api')) FILTER(WHERE t.type=a.category||'_api_credit'),false) AS consistent FROM public.api_transactions a LEFT JOIN public.transactions t ON t.uid=a.uid AND (t.request_id=a.request_id OR t.request_id=$4) WHERE a.id=$1 AND a.uid=$2 AND a.meta_data->>'provider_request_id'=$3 AND a.category=$5 GROUP BY a.id`,

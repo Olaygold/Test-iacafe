@@ -70,9 +70,7 @@ function times(s, now = Date.now()) {
       day = d.getUTCDate();
     d.setUTCDate(1);
     d.setUTCMonth(d.getUTCMonth() + i);
-    d.setUTCDate(
-      Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()),
-    );
+    d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
     return new Date(d.getTime() - 3600000);
   });
 }
@@ -131,9 +129,7 @@ async function submit(u, b, commit, mode) {
   const feature = s.start || s.repeat !== 'once' ? 'schedule' : 'bulk';
   need(
     !mode || feature === mode,
-    mode === 'bulk'
-      ? 'Use Scheduler for future or repeating deliveries.'
-      : 'Choose a future date and time.',
+    mode === 'bulk' ? 'Use Scheduler for future or repeating deliveries.' : 'Choose a future date and time.',
   );
   if (mode === 'schedule') need(s.start, 'Choose a future date and time.');
   return tx(async (c) => {
@@ -228,10 +224,7 @@ async function take() {
     );
     if (!j) return;
     const skip = async (reason) => {
-      await c.query(`UPDATE ${I} SET state='skipped',reason=$2,updated=now() WHERE ref=$1`, [
-        j.ref,
-        reason,
-      ]);
+      await c.query(`UPDATE ${I} SET state='skipped',reason=$2,updated=now() WHERE ref=$1`, [j.ref, reason]);
       await notice(c, j, 'skipped', reason);
       await log(c, j.ref, 'skipped', reason);
       return { skip: true };

@@ -3,7 +3,8 @@
 const labels = Object.freeze({
   airtime: 'Airtime',
   data: 'Data',
-  cable: 'API cable TV',
+  cable: 'Cable TV',
+  betting: 'Betting (API)',
   epin: 'PIN checks',
   epins: 'API PIN checks',
   exampin: 'Restore verified exam PIN storage',

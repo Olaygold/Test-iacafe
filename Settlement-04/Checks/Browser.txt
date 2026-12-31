@@ -1,0 +1,5 @@
+PASS release 04, unsettled default, automatic/monitor dialogs, mocked Chromium: separate screens, bulk immediate only, list scheduling, approval, history, receipt preview + shared 247API settings, two managers at 390
+PASS Chromium at 1360 • Settlement 04 default list, receipt preview, Automatic and Monitor dialogs
+PASS Chromium at 1360 • bulk and schedule manager controls
+PASS Chromium at 1360 • bulk and schedule screens
+Combined desktop run stopped after a Chromium crash. Desktop checks passed in isolated runs. Screenshots are test data.

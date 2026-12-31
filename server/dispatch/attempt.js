@@ -46,7 +46,10 @@ async function run(origin, kind, ref, provider, fn, cost = null, network = null)
   try {
     const v = await fn();
     const b = v?.raw || v?.providerJson || v;
-    const state = String(v?.finalStatus || v?.status || '').toLowerCase();
+    const state =
+      provider === 'VTU 1' && origin === 'api' && ['data', 'cable', 'betting'].includes(kind)
+        ? require('./vtu-check')(v, ref)
+        : String(v?.finalStatus || v?.status || '').toLowerCase();
     outcome =
       missing(b) || v?.httpStatus === 404 || v?.http === 404
         ? 'not_found'

@@ -1,4 +1,5 @@
 'use strict';
+const States = require('./states');
 const R = require('./recovery');
 const decimal = require('./amount-sql');
 const { P, pool, tx, one, need, C, S, I, Q, L, N, conf, joined, take, notice, log } = require('./core'),
@@ -63,36 +64,55 @@ async function resolveLegacy(c, x) {
   // Do not change past balances, issue vouchers, or convert a provider lookup into a replacement purchase.
   if (
     x.origin === 'api' &&
-    ['airtime', 'data', 'cable'].includes(x.kind) &&
+    ['airtime', 'data', 'betting', 'cable'].includes(x.kind) &&
     x.amount > 0 &&
-    (x.network || x.kind === 'cable')
+    (x.network || ['cable', 'betting'].includes(x.kind))
   ) {
     const a = await one(
       c,
       `SELECT request_id,uid,status,category,meta_data,customer_id,amount FROM api_transactions WHERE id=$1 AND uid=$2 FOR UPDATE`,
       [x.source_id, x.uid],
     );
-    if (!a || a.status !== 'processing-api') return 'closed';
+    if (!a || !States.open(a.status)) return a && States.state(a.status) === 'success' ? 'closed' : 'matched';
     if (
       a.meta_data?.provider_request_id !== x.ref ||
-      (a.meta_data?.provider !== x.provider &&
-        !(a.meta_data?.provider === 'vtu' && x.provider === 'VTU 1')) ||
+      require('./gateways').canonical(a.meta_data?.provider) !== x.provider ||
       String(a.customer_id) !== String(x.phone) ||
       a.meta_data?.partial_refund ||
+      a.meta_data?.refunded ||
+      a.meta_data?.refund_reason ||
       (x.kind !== 'data' && Number(a.amount) !== Number(x.amount)) ||
       a.category !== x.kind ||
       a.meta_data?.fallback_chain_tried?.length > 1
     )
       return 'matched';
+    const debits = (
+      await c.query(`SELECT id,type,status FROM transactions WHERE uid=$1 AND request_id=$2 FOR UPDATE`, [
+        x.uid,
+        a.request_id,
+      ])
+    ).rows;
+    if (debits.length !== 1 || debits[0].type !== x.kind + '_api_debit' || !States.open(debits[0].status))
+      return 'matched';
     const ledger = await c.query(
-      "UPDATE transactions SET status='completed-api' WHERE uid=$1 AND request_id=$2 AND type=$3 AND status='processing-api'",
+      `UPDATE transactions SET status='completed-api' WHERE uid=$1 AND request_id=$2 AND type=$3 AND ${States.isOpen('status')}`,
       [x.uid, a.request_id, x.kind + '_api_debit'],
     );
     need(ledger.rowCount === 1, 'Ledger mismatch', 409);
-    await c.query("UPDATE api_transactions SET status='completed-api',updated_at=now() WHERE id=$1", [
-      x.source_id,
-    ]);
+    await c.query(
+      'UPDATE api_transactions SET status=\'completed-api\',meta_data=meta_data||\'{"engine_provider_status":"successful"}\'::jsonb,updated_at=now() WHERE id=$1',
+      [x.source_id],
+    );
     await signal(c, x, 'api', a.request_id);
+    return 'delivered';
+  }
+  if (x.origin === 'web' && x.kind === 'cable' && x.provider === 'VTU 1') {
+    const result = await c.query(
+      `UPDATE transactions SET status='success',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='tv' AND lower(provider)='vtu' AND ${States.isOpen('status')} AND amount=$4 AND customer_id=$5 AND variation_id::text=$6`,
+      [x.source_id, x.uid, x.ref, x.amount, x.phone, x.product],
+    );
+    if (!result.rowCount) return 'matched';
+    await signal(c, x, 'web', x.ref);
     return 'delivered';
   }
   if (x.origin === 'gift' && x.phone) {
@@ -129,19 +149,19 @@ async function resolveLegacy(c, x) {
     x.network
   ) {
     const a = await c.query(
-      `UPDATE transactions SET status='success',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='airtime' AND provider=$6 AND status='pending' AND amount=$4 AND phone=$5`,
+      `UPDATE transactions SET status='success',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='airtime' AND provider=$6 AND ${States.isOpen('status')} AND amount=$4 AND phone=$5`,
       [x.source_id, x.uid, x.ref, x.amount, x.phone, x.provider],
     );
-    if (!a.rowCount) return 'closed';
+    if (!a.rowCount) return 'matched';
     await signal(c, x, 'web', x.ref);
     return 'delivered';
   }
   if (x.origin === 'web' && x.kind === 'data' && x.phone) {
     const updated = await c.query(
-      `UPDATE transactions SET status='SUCCESS',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='data' AND provider=$4 AND status='PROCESSING' AND phone=$5`,
+      `UPDATE transactions SET status='SUCCESS',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='data' AND provider=$4 AND ${States.isOpen('status')} AND phone=$5`,
       [x.source_id, x.uid, x.ref, x.provider, x.phone],
     );
-    if (!updated.rowCount) return 'closed';
+    if (!updated.rowCount) return 'matched';
     await signal(c, x, 'web', x.ref);
     return 'delivered';
   }
@@ -169,6 +189,30 @@ async function record(job, r, history, decision) {
     )
       return;
     const cfg = await conf(c, 'FOR SHARE');
+    // Revalidate a locked queue binding before acting on any response. Failed and
+    // unfamiliar statuses never become evidence of an outstanding wallet debit.
+    if (history && ['web', 'api'].includes(x.origin)) {
+      const src = x.origin === 'api' ? 'public.api_transactions' : 'public.transactions';
+      const row = await one(c, `SELECT status FROM ${src} WHERE id=$1 AND uid=$2`, [x.source_id, x.uid]);
+      if (!row || !States.open(row.status)) {
+        const label = States.state(row?.status),
+          conflict =
+            (label === 'refunded' && state === 'delivered') ||
+            (label === 'success' && ['reversed', 'review'].includes(state));
+        const final = !conflict && ['success', 'refunded'].includes(label);
+        const why = conflict
+          ? 'conflicting_history'
+          : final
+            ? 'resolved_externally'
+            : 'verify_original_debit';
+        await c.query(
+          `UPDATE ${Q} SET state=$2,reason=$3,lease=NULL,due=NULL,checked=now(),blocked=blocked OR $4 WHERE id=$1`,
+          [x.id, final ? 'closed' : 'review', why, conflict],
+        );
+        await R.event(c, x, final ? 'closed' : 'review', why, r);
+        return;
+      }
+    }
     const source =
       x.origin === 'batch'
         ? (
@@ -183,15 +227,36 @@ async function record(job, r, history, decision) {
       cfg.sources.includes(source) &&
       cfg.gateways.includes(x.provider);
     let delay = null;
+    // A history response can land just before the journal becomes eligible.
+    // Delay rather than turning this small timing difference into permanent review.
+    if (
+      history &&
+      allowed &&
+      ['api', 'web'].includes(x.origin) &&
+      (state === 'reversed' ||
+        ['provider_failed_verify_refund', 'provider_failed_server_error_verify_refund'].includes(reason)) &&
+      (await one(
+        c,
+        `SELECT 1 FROM cafe_ops.engine_attempts_v3 WHERE ref=$1 HAVING count(*)=1 AND max(finished)>now()-interval '120 seconds'`,
+        [x.ref],
+      ))
+    ) {
+      state = 'pending';
+      reason = 'wait_for_checkout';
+    }
     // Registered extensions can observe and escalate, never settle via a generic receipt.
-    if (history && !['airtime', 'data', 'cable', 'epin', 'epins'].includes(x.kind) && state !== 'pending') {
+    if (
+      history &&
+      !['airtime', 'data', 'betting', 'cable', 'epin', 'epins'].includes(x.kind) &&
+      state !== 'pending'
+    ) {
       state = 'review';
       reason = 'service_adapter_required';
     }
     if (
       history &&
       x.origin === 'api' &&
-      ['data', 'airtime'].includes(x.kind) &&
+      ['data', 'airtime', 'cable', 'betting'].includes(x.kind) &&
       ['delivered', 'reversed', 'review'].includes(state)
     ) {
       const match = await require('./inspect').ledger(x, c);
@@ -224,23 +289,33 @@ async function record(job, r, history, decision) {
     }
     if (
       history &&
-      reason === 'provider_failed_verify_refund' &&
+      (reason === 'provider_failed_verify_refund' ||
+        (cfg.engine_services.includes('policy:direct') &&
+          x.origin === 'api' &&
+          reason === 'provider_failed_server_error_verify_refund')) &&
       state === 'review' &&
       allowed &&
       cfg.retail_refunds &&
       cfg.settle &&
-      cfg.engine_services.includes('policy:247-terminal') &&
-      R.terminalFailure(x, r)
+      cfg.engine_services.includes(x.provider === 'VTU 3' ? 'policy:fast-terminal' : 'policy:247-terminal') &&
+      R.terminalFailure(
+        x,
+        r,
+        cfg.engine_services.includes('policy:direct') && x.provider === 'VTU 2' && x.origin === 'api',
+      )
     ) {
-      const last = await one(
-        c,
-        `SELECT reason,created<=now()-interval '5 minutes' AS mature FROM cafe_ops.engine_events_v3 WHERE check_id=$1 ORDER BY id DESC LIMIT 1`,
-        [x.id],
-      );
-      if (last?.reason !== 'confirm_terminal_failure' || !last.mature) {
+      const direct = cfg.engine_services.includes('policy:direct') || x.provider === 'VTU 3';
+      const last = direct
+        ? null
+        : await one(
+            c,
+            `SELECT reason,created<=now()-interval '5 minutes' AS mature FROM cafe_ops.engine_events_v3 WHERE check_id=$1 ORDER BY id DESC LIMIT 1`,
+            [x.id],
+          );
+      if (!direct && (last?.reason !== 'confirm_terminal_failure' || !last.mature)) {
         state = 'pending';
         reason = 'confirm_terminal_failure';
-      } else if (await R.refund(c, x, r, true)) {
+      } else if (await R.refund(c, x, r, true, direct)) {
         state = 'refunded';
         reason = 'verified_terminal_failure';
       }
@@ -291,16 +366,19 @@ async function record(job, r, history, decision) {
       if (
         (await one(c, `SELECT count(*)::int n FROM ${Q} WHERE provider=$1 AND ref=$2`, [x.provider, x.ref]))
           .n !== 1 ||
-        (x.kind === 'cable'
-          ? x.origin !== 'api' || String(d.customer_id) !== x.phone
+        (['cable', 'betting'].includes(x.kind)
+          ? !x.phone ||
+            String(d.customer_id) !== x.phone ||
+            x.provider !== 'VTU 1' ||
+            (x.product && String(d.variation_id || '') !== x.product)
           : !P.phone(x.phone) || P.phone(recipient) !== P.phone(x.phone)) ||
-        !['airtime', 'data', 'cable'].includes(x.kind) ||
+        !['airtime', 'data', 'betting', 'cable'].includes(x.kind) ||
         (x.kind === 'data' &&
           x.provider === 'VTU 1' &&
           (!d.variation_id || String(d.variation_id) !== x.product)) ||
         (x.kind === 'data' &&
           x.provider !== 'VTU 1' &&
-          (!d.volume ||
+          (!(d.volume || r.b?.volume) ||
             !x.product ||
             !String(x.product)
               .toLowerCase()
@@ -309,10 +387,14 @@ async function record(job, r, history, decision) {
             String(x.product)
               .toLowerCase()
               .replace(/\s/g, '')
-              .match(/\d+(?:\.\d+)?[gm]b/)?.[0] !== String(d.volume).toLowerCase().replace(/\s/g, '')))
+              .match(/\d+(?:\.\d+)?[gm]b/)?.[0] !==
+              String(d.volume || r.b?.volume)
+                .toLowerCase()
+                .replace(/\s/g, '')))
       )
         state = 'matched';
       else state = await resolveLegacy(c, x);
+      if (state === 'matched') reason = 'verify_delivery_details';
     }
     if (
       history &&
@@ -329,28 +411,41 @@ async function record(job, r, history, decision) {
         reason !== 'conflicting_history' &&
         reason !== 'credit_needs_reconciliation' &&
         current &&
-        [
-          'success',
-          'successful',
-          'completed',
-          'completed-api',
-          'refunded',
-          'refunded-api',
-          'failed',
-          'failed-api',
-        ].includes(current.st)
+        ['success', 'refunded'].includes(States.state(current.st))
       ) {
         state = 'closed';
         reason = 'resolved_externally';
       }
     }
+    // Keep the existing native pending codes; checkout and the API depend on them.
+    if (
+      history &&
+      allowed &&
+      state === 'pending' &&
+      reason === 'provider_processing' &&
+      cfg.settle &&
+      ['airtime', 'data'].includes(x.kind)
+    ) {
+      if (x.origin === 'api')
+        await c.query(
+          `UPDATE public.api_transactions SET meta_data=meta_data||jsonb_build_object('engine_provider_status','pending','engine_checked_at',now()) WHERE id=$1 AND uid=$2 AND ${States.isOpen('status')} AND meta_data->>'provider_request_id'=$3 AND category=$4`,
+          [x.source_id, x.uid, x.ref, x.kind],
+        );
+      else if (x.origin === 'web')
+        await c.query(
+          `UPDATE public.transactions SET message='Provider is processing this order. We will check again.' WHERE id=$1 AND uid=$2 AND ${States.isOpen('status')} AND request_id=$3 AND type=$4 AND provider=$5`,
+          [x.source_id, x.uid, x.ref, x.kind, x.provider],
+        );
+    }
     if (state === 'pending') {
       delay =
-        reason === 'confirm_terminal_failure'
-          ? 305
-          : history
-            ? await R.retry(c, x, cfg, reason)
-            : cfg.delays[0];
+        reason === 'wait_for_checkout'
+          ? 125
+          : reason === 'confirm_terminal_failure'
+            ? 305
+            : history
+              ? await R.retry(c, x, cfg, reason)
+              : cfg.delays[0];
       if (!delay || x.provider === 'VTU 4') {
         state = 'review';
         reason =
@@ -459,7 +554,7 @@ async function send() {
 async function scan() {
   const cfg = await one(
     pool,
-    `UPDATE ${C} SET scan_at=now() WHERE singleton AND verify AND (scan_at IS NULL OR scan_at<now()-interval '60 seconds') RETURNING *`,
+    `UPDATE ${C} SET scan_at=now() WHERE singleton AND verify AND (scan_at IS NULL OR scan_at<now()-interval '15 seconds') RETURNING *`,
   );
   if (!cfg) return;
   // Close stale pending/review rows only when BOTH the API order and the linked
@@ -471,11 +566,12 @@ async function scan() {
     AND (SELECT count(*)=1 AND bool_and(coalesce(t.status IN ('refunded-api','success','completed-api') AND t.amount=a.amount_charged AND t.balance_after::numeric-t.balance_before::numeric=t.amount,false)) FROM public.transactions t WHERE t.uid=a.uid AND t.type=a.category||'_api_credit' AND (t.request_id=a.request_id OR t.request_id='ia3_return_'||q.id::text))
     LIMIT 100 FOR UPDATE OF q SKIP LOCKED), closed AS (UPDATE ${Q} q SET state='closed',reason='already_refunded_in_ledger',due=NULL FROM done WHERE done.id=q.id RETURNING q.id)
     INSERT INTO cafe_ops.engine_events_v3(check_id,event,reason,attempt) SELECT id,'closed','already_refunded_in_ledger',0 FROM closed`);
+  // First find open rows, but never replace an existing source binding or reuse a client ID.
   let healthy = true;
   const add = async (origin, sql) => {
     try {
       await pool.query(
-        `INSERT INTO ${Q}(origin,source_id,uid,ref,provider,kind,phone,network,amount,product,due) SELECT '${origin}',a.*,now() FROM (${sql}) a WHERE a.ref IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ${Q} q WHERE q.origin='${origin}' AND q.source_id=a.sid) LIMIT 200 ON CONFLICT DO NOTHING`,
+        `INSERT INTO ${Q}(origin,source_id,uid,ref,provider,kind,phone,network,amount,product,due) SELECT '${origin}',a.*,now() FROM (${sql}) a WHERE nullif(trim(a.ref),'') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ${Q} q WHERE q.origin='${origin}' AND q.source_id=a.sid) LIMIT 200 ON CONFLICT DO NOTHING`,
       );
     } catch (e) {
       healthy = false;
@@ -484,11 +580,18 @@ async function scan() {
   };
   await add(
     'web',
-    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) ELSE (SELECT a.network FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,CASE WHEN type='airtime' THEN amount ELSE (SELECT a.cost FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,product FROM public.transactions t WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND lower(status) IN ('pending','processing') AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2')) OR (type='epin' AND provider='vmVtu 2'))`,
+    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) ELSE (SELECT a.network FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,CASE WHEN type='airtime' THEN amount ELSE (SELECT a.cost FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,product FROM public.transactions t WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND ${States.isOpen('status')} AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2')) OR (type='epin' AND provider='vmVtu 2'))`,
+  );
+  await add(
+    'web',
+    `SELECT id::text sid,uid::text,request_id ref,'VTU 1'::text,'cable'::text,customer_id,lower(service_id),amount,variation_id::text FROM public.transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND type='tv' AND lower(provider)='vtu' AND ${States.isOpen('status')}`,
   );
   await add(
     'api',
-    `SELECT id::text sid,uid::text,meta_data->>'provider_request_id' ref,CASE WHEN meta_data->>'provider'='vtu' THEN 'VTU 1' WHEN meta_data->>'provider'='247api' THEN 'VTU 2' ELSE meta_data->>'provider' END,category,customer_id,lower(meta_data->>'network'),CASE WHEN category IN ('airtime','cable') OR meta_data->>'provider'='vtu' THEN ${decimal('amount')} ELSE ${decimal("meta_data->>'dispatch_cost'")} END,CASE WHEN meta_data->>'provider'='vtu' THEN variation_id::text ELSE meta_data->>'plan_name' END FROM api_transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND status='processing-api' AND meta_data->>'provider' IN ('VTU 1','VTU 2','VTU 3','247api','vtu') AND (category IN ('airtime','data','epins','epin') OR (category='cable' AND meta_data->>'provider'='vtu')) AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%'`,
+    `WITH candidates AS (
+ SELECT a.*,CASE upper(regexp_replace(trim(meta_data->>'provider'),'[[:space:]_-]','','g')) WHEN 'VTU' THEN 'VTU 1' WHEN 'VTU1' THEN 'VTU 1' WHEN 'VTU2' THEN 'VTU 2' WHEN '247API' THEN 'VTU 2' WHEN 'VTU3' THEN 'VTU 3' WHEN 'AMAKSUB' THEN 'VTU 3' WHEN '2FAST' THEN 'VTU 3' END gateway
+ FROM public.api_transactions a WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND ${States.isOpen('status')} AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%')
+ SELECT id::text sid,uid::text,meta_data->>'provider_request_id' ref,gateway,category,customer_id,lower(coalesce(meta_data->>'network',meta_data->>'betting_platform',c.service_id)),CASE WHEN category='airtime' OR gateway='VTU 1' THEN ${decimal('amount')} ELSE ${decimal("meta_data->>'dispatch_cost'")} END,CASE WHEN gateway='VTU 1' THEN variation_id::text ELSE meta_data->>'plan_name' END FROM candidates c WHERE gateway IS NOT NULL AND (category IN ('airtime','data','epins','epin') OR (category IN ('betting','cable') AND gateway='VTU 1'))`,
   );
   await add(
     'gift',
@@ -565,7 +668,7 @@ function start() {
   run(async function heartbeat() {
     await pool.query(`UPDATE ${C} SET heartbeat=now()`);
     await scan();
-  }, 30000);
+  }, 15000);
   run(async function reviewFlags() {
     const picked = await one(
       pool,

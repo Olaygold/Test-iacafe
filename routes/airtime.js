@@ -742,8 +742,7 @@ router.post('/webhook', express.json(), async (req, res) => {
 
     // Unsigned callbacks are hints, never authority to change a balance.
     // Only a provider-authenticated lookup can resolve these pending orders.
-    if(request_id) await pool.query(`UPDATE cafe_ops.dispatch_checks SET due=least(due,now())
-      WHERE origin='web' AND kind='airtime' AND provider='VTU 2' AND ref=$1 AND state='waiting'`,[request_id]);
+    if(request_id)await require('../server/dispatch/intake').wake(request_id,null,'VTU 2');
     res.json({ ok: true });
   } catch (err) {
     console.error('[Airtime webhook]', err);

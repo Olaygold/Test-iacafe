@@ -6,48 +6,49 @@
     <title>Transaction Centre · IA Café</title>
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/dispatch.css?v=2" />
+    <link rel="stylesheet" href="/admin/assets/centre.css" />
     <script src="/js/atlas.js"></script>
     <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/dispatch.js?v=032"></script>
+    <script defer src="/admin/assets/js/dispatch.js"></script>
   </head>
   <body>
     <div id="adminMenu"></div>
     <main class="main" id="dispatch">
       <div data-mode="hub" class="d-banner">
         <div>
-          <small>IA CAFÉ &nbsp; / &nbsp; OPERATIONS</small>
+          <small>IA CAFÉ &nbsp; / &nbsp; SETTLEMENT 04</small>
           <h1>Transaction Centre</h1>
-          <p>Track payments, verify delivery and reconcile wallet returns.</p>
+          <p>Successful orders are confirmed. Pending orders are checked again.</p>
         </div>
         <button id="refresh">Refresh</button>
       </div>
+      <div id="version" role="status">Settlement 04 · Connecting to the engine…</div>
       <div id="rail">
         <div><strong id="pulse">Checking worker…</strong><small id="beat"></small></div>
-        <button class="d-primary" id="control">Engine settings</button>
+        <button class="d-primary" id="control">Automation</button>
       </div>
       <div id="news" role="status"></div>
       <div class="d-tabs" id="tabs">
-        <button data-pane="orders" aria-current="page">Overview</button
-        ><button data-pane="queue">Verification queue</button><button data-pane="missing">Not found</button
-        ><button data-pane="recovered">Recovered</button><button data-pane="refunded">Refunds</button
-        ><button data-pane="late">Discrepancies</button><button data-pane="exceptions">Needs review</button
-        ><button data-pane="settings">Settings</button><button data-pane="activity">Engine activity</button>
+        <button data-pane="work" aria-current="page">Unsettled</button
+        ><button data-pane="orders">All orders</button><button data-pane="exceptions">Needs review</button
+        ><button data-pane="activity">Activity</button>
       </div>
       <div id="orders">
         <div class="d-line">
-          <h2>Resolution overview</h2>
+          <h2>Settlement overview</h2>
           <select id="days" aria-label="Time window">
             <option value="1">Last 24 hours</option>
             <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
+            <option value="30" selected>Last 30 days</option>
             <option value="90">Last 90 days</option>
           </select>
         </div>
         <div id="metrics" class="d-metrics"></div>
+        <div id="outcomes"></div>
         <section>
           <div class="d-line">
             <h2 id="caption">Orders</h2>
-            <button id="export">Export page</button><button id="all">Recheck queue</button>
+            <button id="export">Export</button>
           </div>
           <form id="find" class="d-filter">
             <input
@@ -63,48 +64,53 @@
           </form>
           <div id="rows"></div>
           <div class="d-line" id="pages"></div>
-          <small
-            >Refunded totals use the order amount when a charge is unavailable. Engine credits show actual
-            returns. Counts follow the time window, source and search. Review and recovery can overlap other
-            statuses. Amounts are recorded order values, not wallet turnover. Future schedules appear in
-            Scheduler.</small
-          >
         </section>
       </div>
       <div id="settings" hidden>
         <div class="d-columns">
           <section>
-            <h2>Verification &amp; recovery</h2>
-            <p>
-              Start with verification only. Confirm provider receipts before allowing completion. Website and
-              API refunds require a new, single-attempt airtime or Budget Data order and a verified reversal or separately enabled terminal-failure rule. A missing reference or server error is not sufficient.
-            </p>
+            <h2>Automation</h2>
             <form id="rules">
-              <div id="flags"></div>
-              <h3>Services in the central queue</h3>
-              <div id="services" class="d-pair"></div>
-              <h3>Missing reference policy</h3>
-              <small
-                >Retry the original reference. Both thresholds must pass before escalation. A missing record
-                is not permission to refund or buy again.</small
-              >
-              <div class="d-pair">
-                <label>Checks<input type="number" id="missingChecks" min="3" max="15" required /></label
-                ><label>Minutes<input type="number" id="missingMinutes" min="5" max="1440" required /></label>
-              </div>
-              <h3>Sources to check</h3>
-              <div id="sources" class="d-pair"></div>
-              <h3>History providers</h3>
-              <div id="gates" class="d-pair"></div>
               <label
-                >Minimum seconds between checks per provider<input
-                  id="pace"
-                  type="number"
-                  min="1"
-                  max="60"
-                  required /></label
-              ><label>Retry intervals in seconds<input id="delays" required /></label
-              ><button class="d-primary">Review settings</button>
+                >Mode<select id="simpleMode">
+                  <option value="monitor">Monitor only</option>
+                  <option value="automatic">Automatic</option>
+                  <option value="custom">Custom</option>
+                </select></label
+              >
+              <div id="modeNote" class="d-note"></div>
+              <button class="d-primary" type="submit">Save mode</button>
+              <details id="advanced">
+                <summary>Advanced settings</summary>
+                <div class="d-stack">
+                  <div id="flags"></div>
+                  <h3>Services in the central queue</h3>
+                  <div id="services" class="d-pair"></div>
+                  <h3>Missing reference policy</h3>
+                  <small
+                    >Retry the original reference. Both thresholds must pass before escalation. A missing
+                    record is not permission to refund or buy again.</small
+                  >
+                  <div class="d-pair">
+                    <label>Checks<input type="number" id="missingChecks" min="3" max="15" required /></label
+                    ><label
+                      >Minutes<input type="number" id="missingMinutes" min="5" max="1440" required
+                    /></label>
+                  </div>
+                  <h3>Sources to check</h3>
+                  <div id="sources" class="d-pair"></div>
+                  <h3>History providers</h3>
+                  <div id="gates" class="d-pair"></div>
+                  <label
+                    >Minimum seconds between checks per provider<input
+                      id="pace"
+                      type="number"
+                      min="1"
+                      max="60"
+                      required /></label
+                  ><label>Retry intervals in seconds<input id="delays" required /></label>
+                </div>
+              </details>
             </form>
           </section>
           <div class="d-stack">
@@ -112,22 +118,27 @@
               <h2>Provider activity · all time</h2>
               <div id="providers"></div>
               <small
-                >Configured means detected, not authenticated. Open an order and select Inspect receipt to check history without settling. Unconfirmed payments must not be resent.</small
+                >Configured means detected, not authenticated. Open an order and select Inspect receipt to
+                check history without settling. Unconfirmed payments must not be resent.</small
               >
             </section>
             <section>
-              <h2>Specialist services</h2>
+              <h2>Coverage</h2>
               <p>
-                Power, betting, website TV, social orders and funding retain their own workflows. Central
-                controls do not stop these jobs or checkout refunds. Exam PIN recovery only stores existing
-                verified encrypted cards; it never orders new PINs. Other missing items require
-                reconciliation. These controls do not issue replacement purchases.
+                Provider checks run here for eligible airtime, data, cable TV and betting orders. PIN orders
+                require private delivery evidence.
               </p>
+              <p>
+                Electricity, social orders and giveaways use specialist jobs. Their existing rules, checkout
+                and funding callbacks are separate from this mode.
+              </p>
+              <div id="adapters" class="d-stack"></div>
               <a href="/admin/transactions/pending">Pending transactions →</a
               ><a href="/admin/giveaways">Giveaway operations →</a>
             </section>
             <section>
-              <h2>Notifications</h2>
+              <h2>Tools</h2>
+              <button id="all">Recheck queue</button>
               <p id="failures"></p>
               <button id="retry">Retry notices</button><button id="hooks">Retry failed webhooks</button>
             </section>
@@ -135,7 +146,7 @@
         </div>
       </div>
       <section id="activity" hidden>
-        <h2>Latest 60 automation events</h2>
+        <h2>Recent activity</h2>
         <div id="events"></div>
       </section>
       <dialog id="box">

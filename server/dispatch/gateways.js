@@ -14,13 +14,22 @@ function credential(p) {
   const name = names.find((k) => env(k));
   if (p === 'VTU 3') {
     const base = env('TWOFAST_BASE') || env('AMAKSUB_BASE');
-    if (env('TWOFAST_BASE') && !official(env('TWOFAST_BASE'))) return { note: 'Check TWOFAST_BASE' };
+    if (base && !official(base) && !(name && base.includes('supabase.co')))
+      return { note: 'Check TWOFAST_BASE' };
     if (!name && env('AMAKSUB_CONTRACT_ID')) {
-      if (official(base)) return { name: 'AMAKSUB_CONTRACT_ID', value: env('AMAKSUB_CONTRACT_ID') };
+      if (!base || official(base)) return { name: 'AMAKSUB_CONTRACT_ID', value: env('AMAKSUB_CONTRACT_ID') };
       return { note: 'Legacy contract detected · confirm 2FAST API key' };
     }
   }
   return name ? { name, value: env(name) } : { note: 'Not configured' };
+}
+function canonical(provider) {
+  const p = String(provider || '')
+    .trim()
+    .toUpperCase()
+    .replace(/^VTU[ _-]?([123])$/, 'VTU $1');
+  if (['2FAST', 'VTU 3', 'AMAKSUB'].includes(p)) return 'VTU 3';
+  return { 'VTU 2': 'VTU 2', '247API': 'VTU 2', VTU: 'VTU 1', 'VTU 1': 'VTU 1' }[p] || provider;
 }
 function summary() {
   return ['VTU 1', 'VTU 2', '247 PIN', 'VTU 3'].map((id) => {
@@ -34,4 +43,4 @@ function summary() {
     };
   });
 }
-module.exports = { credential, summary };
+module.exports = { credential, summary, canonical };

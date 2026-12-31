@@ -1366,6 +1366,8 @@ app.locals.qualifyCampaignReferral   = qualifyCampaignReferral;
    SECTION 20: HEALTH & KEEP-ALIVE
    ═══════════════════════════════════════════════════════════════════ */
 
+// Public build marker only: no order, account, database or configuration data.
+app.get('/healthz/settlement',(_,res)=>res.set('Cache-Control','no-store').type('text/plain').send('IA Cafe • Settlement 04'));
 app.get('/healthz', (_, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).send('OK');
@@ -1421,13 +1423,14 @@ cron.schedule('0 0 */2 * *', async () => {
 });
 
 // ── Existing automation ───────────────────────────────
-require('./server/ck.autorequery')();
+// Legacy CK orders are reviewed centrally; no blind age-based returns.
 require('./server/notify.cleanup')();
 automationEngine.init();
 
 // Read-only provider fetches. Only an explicit admin approval writes plans.
 adminRoutes.planCentre.start(pool);
 dispatch.start();
+require('./server/dispatch/coordinator').start();
 
 // ── v5.0 NEW: Referral cron jobs ─────────────────────
 // Runs daily at midnight

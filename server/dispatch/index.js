@@ -169,7 +169,7 @@ admin.post(
           b.verify || (!cfg.enabled && !cfg.scheduler),
           'Pause Bulk and Scheduler separately before turning off verification.',
         );
-        const services = b.services ?? cfg.engine_services.filter((k) => k !== 'policy:247-terminal'),
+        const services = b.services ?? cfg.engine_services.filter((k) => !k.startsWith('policy:')),
           retail = b.retail_refunds ?? false,
           minutes = b.missing_minutes ?? cfg.missing_minutes,
           checks = b.missing_checks ?? cfg.missing_checks;
@@ -192,7 +192,11 @@ admin.post(
             checks <= 15,
           'Use 3–15 checks and 5–1440 minutes.',
         );
-        const terminal = b.terminal247 === true;
+        const direct = b.direct === true;
+        need(!direct || retail, 'Automatic mode needs wallet settlement.');
+        const terminal = b.terminal247 === true,
+          fastTerminal = b.terminalFast === true;
+        need(!fastTerminal || retail, 'Automatic failure refunds require retail settlement.');
         need(!terminal || retail, 'Terminal failure credits require verified retail refunds.');
         const sources = b.sources ?? cfg.sources,
           gateways = b.gateways ?? cfg.gateways;
@@ -226,7 +230,12 @@ admin.post(
             gateways,
             pace,
             delays,
-            terminal ? [...services, 'policy:247-terminal'] : services,
+            [
+              ...services,
+              ...(terminal ? ['policy:247-terminal'] : []),
+              ...(fastTerminal ? ['policy:fast-terminal'] : []),
+              ...(direct ? ['policy:direct'] : []),
+            ],
             retail,
             minutes,
             checks,
@@ -247,11 +256,20 @@ admin.post(
             services,
             retail,
             terminal,
+            fastTerminal,
+            direct,
             minutes,
             checks,
           }),
           a,
         );
+        if (direct && b.verify && b.settle) {
+          // A fresh lookup, not a settlement from stale cached evidence.
+          await c.query(
+            `WITH picked AS (SELECT id FROM ${Q} WHERE origin IN ('web','api') AND origin=ANY($1::text[]) AND provider=ANY($2::text[]) AND kind=ANY($3::text[]) AND kind IN ('airtime','data') AND NOT blocked AND lease IS NULL AND created>now()-interval '30 days' AND ((state='review' AND NOT seen_success AND reason IN ('checks_exhausted','provider_failed_verify_refund','provider_failed_server_error_verify_refund','credentials_unavailable','history_lookup_failed','reversal_needs_review')) OR (state='matched' AND reason='verification_only')) ORDER BY id DESC LIMIT 500 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picked WHERE picked.id=q.id`,
+            [sources, gateways, services],
+          );
+        }
         return { saved: true };
       }
       if (b.action === 'retry_hooks') {

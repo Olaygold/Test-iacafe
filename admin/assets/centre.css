@@ -1,0 +1,260 @@
+#dispatch .d-banner {
+  padding: 22px 26px;
+  margin-bottom: 14px;
+}
+#dispatch .d-banner p {
+  display: none;
+}
+#dispatch #rail {
+  padding-bottom: 12px;
+}
+#dispatch #rail small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+#dispatch #tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--dsoft);
+}
+#dispatch #tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--dsub);
+  padding: 8px 2px;
+  font-size: 14px;
+}
+#dispatch #tabs [aria-current] {
+  background: var(--dsurface);
+  box-shadow: 0 1px 5px #002c2419;
+  color: var(--dink);
+}
+#dispatch #metrics {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin: 10px 0;
+}
+#dispatch #metrics section {
+  padding: 16px;
+  gap: 7px;
+  border-radius: 16px;
+}
+#dispatch #metrics strong {
+  font-size: 26px;
+  letter-spacing: -0.6px;
+}
+#dispatch #outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 12px;
+}
+#dispatch #outcomes button {
+  padding: 2px;
+  background: transparent;
+  border: none;
+  min-height: 30px;
+  font-size: 13px;
+  color: var(--dsub);
+}
+#dispatch #outcomes button:hover {
+  text-decoration: underline;
+}
+#dispatch #advanced {
+  padding: 16px;
+  border: 1px solid var(--dline);
+  border-radius: 12px;
+}
+#dispatch #advanced summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+#dispatch #advanced[open] summary {
+  margin-bottom: 16px;
+}
+#dispatch #rows .d-item {
+  overflow-wrap: anywhere;
+}
+#dispatch .d-item small {
+  overflow-wrap: anywhere;
+}
+#dispatch #rules select {
+  width: 100%;
+}
+#dispatch #settings section h2 {
+  margin: 0;
+}
+@media (max-width: 1200px) {
+  #dispatch #metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  #dispatch .d-banner {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    padding: 16px 13px;
+  }
+  #dispatch .d-banner button {
+    width: auto;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  #dispatch .d-banner h1 {
+    font-size: 20px;
+  }
+  #dispatch .d-banner small {
+    font-size: 9px;
+  }
+  #dispatch #rail {
+    gap: 8px;
+  }
+  #dispatch #rail button {
+    min-height: 36px;
+    padding: 8px;
+  }
+  #dispatch #tabs button {
+    font-size: 12px;
+    min-height: 35px;
+  }
+  #dispatch #metrics section {
+    padding: 12px 8px;
+    gap: 6px;
+  }
+  #dispatch #metrics section small {
+    font-size: 11px;
+  }
+  #dispatch #metrics strong {
+    font-size: 22px;
+  }
+  #dispatch #outcomes {
+    gap: 2px 9px;
+  }
+  #dispatch #outcomes button {
+    font-size: 12px;
+  }
+  #dispatch #rows .mainline {
+    gap: 8px;
+  }
+  #dispatch .d-line #days {
+    width: auto;
+  }
+}
+@media (max-width: 350px) {
+  #dispatch #metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+#dispatch #metrics section:nth-child(3) strong {
+  color: #b57414;
+}
+#dispatch #metrics section:nth-child(4) strong {
+  color: #ce5248;
+}
+#dispatch #metrics section:nth-child(2) strong {
+  color: #18966f;
+}
+#dispatch #metrics section:nth-child(5) strong {
+  color: #4983c4;
+}
+#dispatch #metrics section:nth-child(6) strong {
+  color: #9b66c8;
+}
+#dispatch #rules {
+  display: grid;
+  gap: 14px;
+}
+#dispatch #rules .d-note {
+  line-height: 1.5;
+}
+#dispatch #rules label {
+  gap: 8px;
+}
+@media (max-width: 550px) {
+  #dispatch #orders .d-line h2 {
+    flex-basis: auto;
+  }
+  #dispatch #orders #days {
+    width: auto;
+    max-width: 58%;
+  }
+  #dispatch #orders #export {
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+  #dispatch #rail small {
+    font-size: 11px;
+  }
+}
+
+#dispatch #version {
+  font-size: 12px;
+  color: var(--dsub);
+  padding: 0 0 8px;
+  font-weight: 650;
+}
+#dispatch #tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#dispatch .reason04 {
+  color: var(--dsub);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+#dispatch #metrics section {
+  min-width: 0;
+}
+#dispatch #metrics section strong {
+  overflow-wrap: anywhere;
+}
+#dispatch #rows .d-id {
+  word-break: break-all;
+}
+#dispatch #adapters {
+  gap: 6px;
+  padding-bottom: 12px;
+}
+@media (max-width: 510px) {
+  #dispatch #tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #dispatch #days {
+    font-size: 13px;
+  }
+  #dispatch #orders h2 {
+    font-size: 16px;
+  }
+  #dispatch .d-banner small {
+    letter-spacing: 1px;
+  }
+}
+
+@media (max-width: 550px) {
+  #dispatch #orders #status,
+  #dispatch #orders #source {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px;
+    padding-left: 8px;
+  }
+  #dispatch #rail {
+    padding-bottom: 8px;
+  }
+  #dispatch #orders #days {
+    padding: 8px 11px;
+    min-height: 36px;
+  }
+  #dispatch .d-banner {
+    margin-bottom: 10px;
+  }
+  #dispatch #outcomes {
+    margin-bottom: 6px;
+  }
+}

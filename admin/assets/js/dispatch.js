@@ -4,7 +4,7 @@
     dialog = $('box'),
     mode = document.querySelector('#dispatch [data-mode]').dataset.mode,
     hub = mode === 'hub',
-    keys = ['verify', 'settle', 'refunds', 'retail_refunds', 'terminal247'],
+    keys = ['verify', 'settle', 'refunds', 'retail_refunds', 'terminal247', 'terminalFast'],
     date = (v) =>
       v
         ? new Date(v).toLocaleString('en-GB', {
@@ -14,7 +14,7 @@
           })
         : '—';
   let snapshot = [],
-    pane = 'orders',
+    pane = hub ? 'work' : 'orders',
     page = 0,
     config,
     action,
@@ -135,11 +135,14 @@
       settle: 'Complete orders with verified delivery',
       refunds: 'Refund verified bulk or scheduler reversals',
       retail_refunds: 'Refund verified website and API reversals',
-      terminal247: 'Also credit confirmed 247API terminal failures (two matched receipts, no server errors)',
+      terminal247: 'Refund verified 247API failures (two checks in Custom)',
+      terminalFast: 'Refund verified 2FAST failures',
     },
     statuses = {
+      work: 'Unsettled orders',
       success: 'Successful',
       pending: 'Pending',
+      outstanding: 'All pending',
       processing: 'Processing',
       failed: 'Failed',
       refunded: 'Refunded',
@@ -174,6 +177,7 @@
   function show(area) {
     pane = area;
     for (const b of $('tabs').children) b.toggleAttribute('aria-current', b.dataset.pane === area);
+    if (hub) $('control').textContent = area === 'settings' ? 'Back to transactions' : 'Automation';
     $('orders').hidden = ['settings', 'activity'].includes(area);
     $('settings').hidden = area !== 'settings';
     $('activity').hidden = area !== 'activity';
@@ -184,6 +188,14 @@
     load(true);
   }
   function go(n = 0) {
+    if (
+      hub &&
+      ((pane === 'exceptions' && $('status').value !== 'attention') ||
+        (pane === 'work' && $('status').value !== 'work'))
+    ) {
+      pane = 'orders';
+      for (const b of $('tabs').children) b.toggleAttribute('aria-current', b.dataset.pane === pane);
+    }
     page = n;
     news('');
     load();
@@ -196,7 +208,7 @@
         if (extra) t.append(sm(extra));
         if (filter) {
           const b = btn(label, () => {
-            $('status').value = filter;
+            $('status').value = filter === 'all' ? '' : filter;
             go();
           });
           t.append(b);
@@ -204,6 +216,46 @@
         return t;
       }),
     );
+  }
+  function explain(x) {
+    if (x.issue === 'check_debit')
+      return 'Failed order with a recorded charge. Check for a separate credit before any action.';
+    if (x.reason === 'verify_delivery_details')
+      return 'The provider reported delivery, but the order details or debit did not match.';
+    if (x.reason === 'verify_original_debit') return 'The source order changed. Verify its original debit.';
+    if (!x.check_id && ['pending', 'processing', 'review'].includes(x.state)) {
+      if (['electricity', 'smm', 'exampin'].includes(x.kind) || x.origin === 'gift')
+        return 'Specialist verification · check the service record.';
+      if (x.state === 'review') return 'Unrecognised order status. No automatic wallet change.';
+      if (Date.now() - Date.parse(x.created) < 120000) return 'New order · waiting for the first scan.';
+      if (x.origin === 'api' && !x.upstream)
+        return 'Missing provider reference. The customer reference will not be used instead.';
+      return 'Not picked up. Check the provider, enabled services and last scan.';
+    }
+    if (x.hold) return x.hold;
+    if (x.verification === 'waiting') return 'Queued for a provider check.';
+    if (x.verification === 'checking') return 'Checking the original provider now.';
+    if (x.late_success) return 'Delivery reported after refund. Check both records.';
+    if (x.reason === 'wait_for_checkout') return 'Awaiting checkout confirmation. A follow-up is scheduled.';
+    if (x.reason === 'provider_processing') return 'Pending — the provider is still processing this order.';
+    if (x.reason === 'reference_not_found') return 'The provider has not found this reference yet.';
+    if (x.reason === 'confirm_terminal_failure')
+      return 'Failure reported. Waiting for the final refund check.';
+    if (x.reason === 'verification_only')
+      return 'Delivery confirmed. Monitor mode has not changed the order.';
+    if (x.reason === 'provider_failed_server_error_verify_refund')
+      return 'Provider server error. Check whether the customer was credited.';
+    if (x.reason === 'provider_failed_verify_refund')
+      return 'Provider reported failure. Wallet refund not confirmed.';
+    if (x.reason === 'already_refunded_in_ledger' || x.reason === 'credit_already_recorded')
+      return 'Refund already recorded.';
+    if (x.verification === 'refunded')
+      return 'Refunded to wallet' + (x.refund_value ? ' · ' + money(x.refund_value) : '');
+    if (x.verification === 'delivered') return 'Delivery confirmed.';
+    if (['waiting', 'checking', 'pending'].includes(x.verification))
+      return 'Waiting for provider confirmation.';
+    if (['review', 'matched'].includes(x.verification)) return 'Needs review · ' + clean(x.reason);
+    return statuses[x.state] || 'Check order';
   }
   function record(x) {
     const d = el('details'),
@@ -215,36 +267,26 @@
         box(
           'pair',
           strong(clean(x.kind)),
-          sm(names[x.source] + ' · ' + (x.gateway || x.provider || 'Internal')),
+          sm(names[x.source] + ' · ' + (gates[x.gateway || x.provider] || x.provider || 'Internal')),
         ),
         box('pair', el('span', x.ref, 'd-id'), sm(date(x.created))),
         strong(x.amount == null ? '—' : money(x.amount)),
-        pill(x.recovered ? 'Recovered' : statuses[x.state] || 'Review', x.state !== 'success'),
+        pill(x.state === 'processing' ? 'Pending' : statuses[x.state] || 'Review', x.state !== 'success'),
         el('span', '⌄'),
       ),
     );
+    if (['pending', 'processing', 'review'].includes(x.state) || x.attention)
+      s.append(el('small', explain(x), 'reason04'));
     body.append(
-      el('div', `Account: ${x.uid} · ${x.raw_state} · ${x.channel}${x.suffix ? ' · …' + x.suffix : ''}`),
-      sm(`Provider reference: ${x.upstream || 'Not linked'}${x.series ? ' · ' + x.series : ''}`),
+      strong(explain(x)),
+      sm('Source status: ' + clean(x.raw_state || x.state)),
+      sm(`Account ${x.uid}${x.suffix ? ' · …' + x.suffix : ''}`),
     );
-    if (x.route_history?.length) body.append(sm('Attempt order: ' + x.route_history.join(' → ')));
-    if (x.verification)
-      body.append(
-        strong(`${clean(x.verification)} · ${clean(x.reason)} · ${x.tries} this cycle`),
-        sm(`Last: ${date(x.checked)} · Next: ${date(x.due)} WAT`),
-      );
-    if (x.issue || x.attention || (!x.check_id && ['processing', 'pending'].includes(x.state)))
-      body.append(
-        el(
-          'div',
-          x.issue
-            ? clean(x.issue) + ' — verify delivery in the original service. Never resend a purchase.'
-            : x.check_id
-              ? 'Check the original receipt before any action. A match alone is not a wallet settlement.'
-              : 'Not in the central queue. Eligible provider orders enter after 2–3 minutes. Other services use their original resolver or manual review.',
-          'd-note',
-        ),
-      );
+    if (x.checked) body.append(sm('Last checked ' + date(x.checked) + ' WAT'));
+    if (x.due) body.append(sm('Next check ' + date(x.due) + ' WAT'));
+    if (x.upstream) body.append(sm('Provider reference: ' + x.upstream));
+    if (x.issue) body.append(sm(clean(x.issue)));
+    if (x.route_history?.length) body.append(sm('Providers: ' + x.route_history.join(' → ')));
     if (x.misses) body.append(sm(`${x.misses} missing reference replies since ${date(x.missing_since)} WAT`));
     if (x.transport) body.append(sm('Connection incident: ' + clean(x.transport)));
     if (x.watch_due) body.append(sm('Post-refund check: ' + date(x.watch_due) + ' WAT'));
@@ -431,17 +473,66 @@
       const a = await api();
       if (n !== seq) return;
       const c = a.config;
+      if (hub) {
+        const good = a.release === '04';
+        $('version').textContent = good
+          ? 'Settlement 04 · Connected'
+          : 'Version mismatch · Deploy the complete update before enabling settlement.';
+        $('control').disabled = !good;
+        if (!good) throw Error('This server is not running Settlement 04.');
+        const tasks = {
+          'power-web': 'Website electricity',
+          'power-api': 'API electricity',
+          'gift-air': 'Giveaway airtime',
+          'gift-expiry': 'Giveaway expiry',
+          smm: 'Social orders',
+        };
+        $('adapters').replaceChildren(
+          ...Object.entries(tasks).map(([key, name]) => {
+            const j = c.cooldown?.['task:' + key];
+            return sm(
+              name +
+                ' · ' +
+                (j?.lease
+                  ? 'Running'
+                  : j?.finished
+                    ? (j.ok ? 'Last run ' : 'Check job ') + date(j.finished)
+                    : 'No run reported'),
+            );
+          }),
+        );
+      }
       snapshot = a.rows;
+      if (hub)
+        for (const x of snapshot) {
+          if (!['waiting', 'pending', 'checking'].includes(x.verification)) continue;
+          if (!c.verify) x.hold = 'History checks are off.';
+          else if (
+            !c.sources.includes(x.source) ||
+            !c.gateways.includes(x.gateway) ||
+            !c.engine_services.includes(x.kind === 'tv' ? 'cable' : x.kind)
+          )
+            x.hold = 'Outside the selected automation scope.';
+          else if (!c.heartbeat || Date.now() - Date.parse(c.heartbeat) > 100000)
+            x.hold = 'Worker not reporting. Do not resend.';
+        }
       const live = c.heartbeat && Date.now() - Date.parse(c.heartbeat) < 100000,
         on = mode === 'bulk' ? c.enabled : c.scheduler;
       $('pulse').textContent =
-        (live ? 'Worker online' : 'Worker not reporting') +
+        (live ? 'Online' : 'No recent heartbeat') +
         ' · ' +
         (hub
           ? c.verify
             ? c.settle
-              ? 'Verified completion on'
-              : 'Verification only'
+              ? c.engine_services?.includes('betting') &&
+                c.direct &&
+                c.terminalFast &&
+                c.terminal247 &&
+                c.refunds &&
+                c.retail_refunds
+                ? 'Automatic'
+                : 'Custom automation'
+              : 'Monitor only'
             : 'Verification off'
           : on
             ? 'Live'
@@ -449,21 +540,39 @@
       $('beat').textContent = 'Last heartbeat: ' + date(c.heartbeat) + ' WAT';
       if (hub) {
         const m = a.metrics;
+
+        if (!c.verify) $('version').textContent = 'Settlement 04 · Connected · History checks paused';
+        if (
+          !live ||
+          (c.verify && (!c.engine_scan_ok || Date.now() - Date.parse(c.engine_scan_ok) > 120000))
+        ) {
+          $('version').textContent = !live
+            ? 'Settlement 04 · Worker heartbeat missing'
+            : 'Settlement 04 · No recent full scan';
+        }
         if (c.verify) $('beat').textContent += ' · Last full scan: ' + date(c.engine_scan_ok) + ' WAT';
         metrics([
-          ['Total transactions', m.total],
+          ['Unsettled', m.work ?? 0, null, 'work'],
           ['Successful', m.success, null, 'success'],
-          ['Pending', m.pending, null, 'pending'],
-          ['Processing', m.processing, null, 'processing'],
+          ['Pending', Number(m.pending || 0) + Number(m.processing || 0), null, 'outstanding'],
           ['Failed', m.failed, null, 'failed'],
+          ['Refunded', m.refunded, null, 'refunded'],
           ['Needs review', m.attention, null, 'attention'],
-          ['Recovered', m.recovered, money(m.money), 'recovered'],
-          ['Refunded', m.refunded, money(m.returned), 'refunded'],
-          ['In verification', m.queue ?? 0, null, 'queue'],
-          ['Not found history', m.missing ?? 0, null, 'missing'],
-          ['Engine refunds', m.automatic ?? 0, money(m.credits), 'automatic'],
-          ['Late successes', m.late ?? 0, null, 'late'],
         ]);
+        $('outcomes').replaceChildren(
+          btn(`${m.total} total orders`, () => {
+            $('status').value = '';
+            go();
+          }),
+          btn(`${m.recovered || 0} recovered`, () => {
+            $('status').value = 'recovered';
+            go();
+          }),
+          btn(`${m.automatic || 0} automatic refunds · ${money(m.credits)}`, () => {
+            $('status').value = 'automatic';
+            go();
+          }),
+        );
         $('caption').textContent = statuses[$('status').value] || 'Transactions';
         if (a.serviceLabels && !$('services').dataset.built) {
           $('services').replaceChildren();
@@ -519,6 +628,13 @@
             ['gates', c.gateways],
           ])
             for (const f of $(id).querySelectorAll('input')) f.checked = allowed.includes(f.value);
+          $('simpleMode').value =
+            c.engine_services?.includes('betting') && c.direct && keys.every((k) => !!c[k])
+              ? 'automatic'
+              : c.verify && !c.settle
+                ? 'monitor'
+                : 'custom';
+          describeMode();
           $('missingChecks').value = c.missing_checks ?? 5;
           $('missingMinutes').value = c.missing_minutes ?? 15;
           $('pace').value = c.pace;
@@ -548,7 +664,16 @@
           );
       }
       $('rows').replaceChildren(...snapshot.map(hub ? record : job));
-      if (!snapshot.length) $('rows').append(el('p', 'No matching records.', 'd-note'));
+      if (!snapshot.length)
+        $('rows').append(
+          el(
+            'p',
+            hub && $('status').value === 'work'
+              ? 'No unsettled orders match this period and search.'
+              : 'No matching records.',
+            'd-note',
+          ),
+        );
       $('pages').replaceChildren();
       if (page) $('pages').append(btn('Previous', () => go(page - 1)));
       $('pages').append(sm('Page ' + (page + 1)));
@@ -563,15 +688,40 @@
       );
     }
   }
+  function describeMode() {
+    const mode = $('simpleMode').value;
+    $('modeNote').textContent =
+      mode === 'automatic'
+        ? 'Confirm successful payments, refund eligible failed orders once and keep checking pending orders. Applies to selected services, sources and providers, including existing orders.'
+        : mode === 'monitor'
+          ? 'Check provider history without changing orders or crediting wallets. Existing checkout and specialist services continue.'
+          : 'Choose rules in Advanced settings.';
+  }
   if (hub) {
+    $('simpleMode').onchange = () => {
+      const m = $('simpleMode').value;
+      if (m !== 'custom')
+        for (const input of $('flags').querySelectorAll('input'))
+          input.checked = m === 'automatic' || input.value === 'verify';
+      if (m === 'automatic')
+        for (const f of $('services').querySelectorAll('input'))
+          if (['betting', 'cable', 'data', 'airtime'].includes(f.value)) f.checked = true;
+      $('advanced').open = m === 'custom';
+      describeMode();
+    };
+    $('flags').onchange = () => {
+      $('simpleMode').value = 'custom';
+      describeMode();
+    };
     for (const [id, map] of [
       ['source', names],
       ['status', statuses],
     ])
       for (const [k, v] of Object.entries(map)) $(id).add(new Option(v, k));
+    $('status').value = 'work';
     for (const id of ['source', 'status', 'days']) $(id).onchange = () => go();
     for (const b of $('tabs').children) b.onclick = () => show(b.dataset.pane);
-    $('control').onclick = () => show('settings');
+    $('control').onclick = () => show(pane === 'settings' ? 'orders' : 'settings');
     checkboxes('flags', flags);
     checkboxes('services', {
       airtime: 'Airtime',
@@ -598,6 +748,24 @@
         delays: $('delays').value.split(',').map(Number),
       };
       for (const k of keys) b[k] = selected('flags').includes(k);
+      b.direct = $('simpleMode').value === 'automatic';
+      if ($('simpleMode').value !== 'custom') {
+        const auto = $('simpleMode').value === 'automatic';
+        ask(
+          b,
+          auto ? 'Enable automatic settlement?' : 'Use monitor mode?',
+          (auto
+            ? 'This can credit real wallets for verified failures and reversals, including eligible queued orders.'
+            : 'Central wallet credits and automatic completion will be disabled.') +
+            '\n' +
+            b.services.join(', ') +
+            ' · ' +
+            b.sources.map((k) => names[k]).join(', ') +
+            '\n' +
+            b.gateways.map((k) => gates[k]).join(', '),
+        );
+        return;
+      }
       ask(
         b,
         'Apply verification settings?',

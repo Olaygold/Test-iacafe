@@ -25,6 +25,18 @@ async function call(p, ref, payload) {
     ['..', '.'].includes(ref)
   )
     return { http: 0, transport: 'unsupported_reference' };
+  if (fast && !payload) {
+    // Share the Transactions page's lookup, never its wallet action.
+    try {
+      return await require('../../API/utils/provider_amaksub').verifyTransaction(ref, { envelope: true });
+    } catch (e) {
+      return {
+        http: e.isNetwork || e.isTimeout ? 0 : Number(e.httpStatus || e.status) || 0,
+        b: e.body,
+        transport: require('./attempt').reason(e),
+      };
+    }
+  }
   const url =
     (fast ? 'https://2fast.com.ng/api/' : 'https://247api.com.ng/api/') +
     (payload ? payload.path : fast ? 'transaction-history' : 'transaction/' + encodeURIComponent(ref));
@@ -90,8 +102,9 @@ function classify(j, r, history = true) {
     wait = (reason) => ({ state: 'pending', reason }),
     review = (reason) => ({ state: 'review', reason });
   if (!http) return wait(r?.transport || 'no_response');
-  if (http === 404 || require('./attempt').missing(b)) return wait('reference_not_found');
   if ([401, 403].includes(http)) return review('check_credentials');
+  if (http === 404 || ([200, 400, 422].includes(http) && require('./attempt').missing(b)))
+    return wait('reference_not_found');
   if (http !== 200 && !(http === 201 && !history)) return wait('http_' + http);
   if (!b || typeof b !== 'object' || Array.isArray(b)) return wait('invalid_response');
   const fast = j.provider === 'VTU 3',
@@ -112,6 +125,18 @@ function classify(j, r, history = true) {
     if (/authorization token|invalid (?:token|api key)|unauthori[sz]ed/.test(msg))
       return review('check_credentials');
     if (!j.ref || b['request-id'] !== j.ref) return wait('provider_request_id_missing');
+    const states = [b.status, b.Status, d.status, d.Status].filter((v) => v != null).map(clean);
+    if (states.some((v) => ['pending', 'processing', 'queued', 'in progress'].includes(v))) {
+      if (
+        b.token ||
+        d.token ||
+        states
+          .slice(1)
+          .some((v) => ['failed', 'refunded', 'reversed', 'successful', 'delivered', 'completed'].includes(v))
+      )
+        return review('conflicting_history');
+      return wait('provider_processing');
+    }
     if (['fail', 'failed'].includes(clean(b.status)) && clean(b.Status) === 'failed') {
       if (
         b.token ||
@@ -132,13 +157,33 @@ function classify(j, r, history = true) {
     if (clean(b.status) !== 'success') return wait('unrecognised_provider_status');
   }
   if (history && fast) {
+    if (
+      b.error ||
+      b.success === false ||
+      Number(b.code) >= 400 ||
+      /invalid (token|key)|unauthori[sz]ed/i.test(String(b.message))
+    )
+      return review('history_lookup_failed');
     if (!d.reference) return wait('history_reference_missing');
     if (d.reference !== j.ref) return review('reference_mismatch');
     if (['fail', 'failed', 'error'].includes(clean(b.status))) return review('history_lookup_failed');
     if (clean(b.status) !== 'success') return wait('unrecognised_provider_status');
-    if (['failed', 'fail', 'declined', 'rejected'].includes(clean(d.status)))
+    if (['failed', 'fail', 'declined', 'rejected', 'cancelled', 'error'].includes(clean(d.status))) {
+      if (
+        b.token ||
+        d.token ||
+        [b.Status, d.Status].some((v) => /successful|completed|delivered/i.test(v)) ||
+        /delivered|successful|completed/i.test([d.response, d.message].join(' '))
+      )
+        return review('conflicting_history');
       return review('provider_failed_verify_refund');
-    if (['pending', 'processing', 'queued'].includes(clean(d.status))) return wait('provider_processing');
+    }
+    if (['pending', 'processing', 'queued'].includes(clean(d.status)))
+      return b.token ||
+        d.token ||
+        [b.Status, d.Status].some((v) => /fail|success|deliver|complete|refund|revers/i.test(v))
+        ? review('conflicting_history')
+        : wait('provider_processing');
   }
   if (history && (clean(b.status) !== 'success' || (fast ? d.reference : b['request-id']) !== j.ref))
     return wait('no_matching_receipt');
@@ -172,6 +217,8 @@ function classify(j, r, history = true) {
         .match(/\d+(?:\.\d+)?[gm]b/)?.[0];
     if (size(j.product) && size(j.product) !== size(d.volume)) return review('volume_mismatch');
   }
+  if (j.kind === 'data' && b.volume && d.volume && clean(b.volume) !== clean(d.volume))
+    return review('volume_mismatch');
   if (j.kind === 'airtime' && (d.volume || b.volume)) return review('unexpected_volume');
   if (j.amount != null) {
     const amounts = [b.amount, d.amount].filter((v) => v != null);

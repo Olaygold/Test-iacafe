@@ -27,6 +27,53 @@ function history(x, r) {
   if ([502, 503, 504].includes(http)) return { state: 'pending', reason: 'http_' + http };
   if (x.provider !== 'VTU 1') return P.classify(x, r, true);
   if (http === 401 || http === 403) return { state: 'review', reason: 'check_credentials' };
+  const customer = ['cable', 'betting'].includes(x.kind);
+  const valueMatch =
+    http === 200 &&
+    !!x.ref &&
+    d.request_id === x.ref &&
+    (!b.request_id || b.request_id === x.ref) &&
+    Number(x.amount) > 0 &&
+    Number(d.amount) === Number(x.amount);
+  const recipient = customer
+    ? !!x.phone && String(d.customer_id) === x.phone
+    : !!P.phone(x.phone) && P.phone(d.phone || d.customer_id) === P.phone(x.phone);
+  if (
+    http === 200 &&
+    d.request_id === x.ref &&
+    ['pending', 'processing', 'processing-api', 'queued'].includes(String(d.status).toLowerCase())
+  )
+    return { state: 'pending', reason: 'provider_processing' };
+  if (
+    valueMatch &&
+    recipient &&
+    x.origin === 'api' &&
+    (!b.request_id || b.request_id === x.ref) &&
+    !(Number(b.code) >= 400) &&
+    ![102, 202, 408, 409, 429].includes(+b.code) &&
+    !d.meta_data?.token &&
+    ['refunded', 'reversed'].includes(String(d.status).toLowerCase()) &&
+    ['success', 'successful'].includes(String(b.status || b.code).toLowerCase()) &&
+    !b.error &&
+    !d.error &&
+    ![b, d].some(
+      (v) =>
+        v.success === false ||
+        v.token ||
+        v.units ||
+        v.pin ||
+        v.partial ||
+        v.delivered ||
+        (v.Status && String(v.Status).toLowerCase() !== String(d.status).toLowerCase()),
+    ) &&
+    !/pending|partial|processing|deliver|completed|duplicate|timeout|not |error/i.test(
+      [b.message, d.message, b.response, d.response].join(' '),
+    ) &&
+    x.network &&
+    String(d.service_id || '').toLowerCase() === x.network &&
+    (!['data', 'cable'].includes(x.kind) || (x.product && String(d.variation_id) === x.product))
+  )
+    return { state: 'reversed', reason: 'provider_reversal' };
   const match =
     require('./vtu-check')(b, x.ref) === 'success' &&
     http === 200 &&
@@ -46,11 +93,15 @@ function history(x, r) {
     ) &&
     Number(x.amount) > 0 &&
     Number(d.amount) === Number(x.amount);
-  const target =
-    x.kind === 'cable'
-      ? !!x.phone && String(d.customer_id) === x.phone
-      : !!P.phone(x.phone) && P.phone(d.phone || d.customer_id) === P.phone(x.phone);
-  if (match && target && (!d.Status || String(d.Status).toLowerCase() === String(d.status).toLowerCase()))
+  const target = customer
+    ? !!x.phone && String(d.customer_id) === x.phone
+    : !!P.phone(x.phone) && P.phone(d.phone || d.customer_id) === P.phone(x.phone);
+  if (
+    match &&
+    target &&
+    (!d.service_id || !x.network || !customer || String(d.service_id).toLowerCase() === x.network) &&
+    (!d.Status || String(d.Status).toLowerCase() === String(d.status).toLowerCase())
+  )
     return { state: 'delivered', reason: 'verified_receipt' };
   return { state: 'pending', reason: 'check_vtu_receipt' };
 }
@@ -81,6 +132,8 @@ async function event(c, x, state, reason, r) {
   ]);
 }
 async function retry(c, x, cfg, reason) {
+  if (reason === 'provider_processing' && Date.now() - new Date(x.created).getTime() < 7 * 86400000)
+    return cfg.delays[x.tries] || 3600;
   if (reason !== 'reference_not_found') return cfg.delays[x.tries] || null;
   const v = await one(
     c,
@@ -100,7 +153,88 @@ const cents = (v) => {
   return m ? Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0')) : NaN;
 };
 // Only one journalled invocation, one verified reversal, one unchanged matching debit.
-function terminalFailure(x, r) {
+// Some 247API responses omit the target. Only bind these to an API order
+// using the exact reference generator from budget_data/airtime, never a client-chosen web ID.
+function issuedRef(uid, id) {
+  const user =
+    String(uid)
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .slice(0, 12) || 'u';
+  const tag = require('crypto').createHash('sha1').update(`${uid}:${id}`).digest('hex').slice(0, 10);
+  return `${user}-${String(id)
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 28 - user.length)}-${tag}`.toLowerCase();
+}
+function pairedFailure(b) {
+  const text = 'SERVER ERROR. This provider system returned a server error.';
+  return b?.response === text && b?.api_response === text;
+}
+function terminalFailure(x, r, bound = false) {
+  if (x.provider === 'VTU 3') {
+    const b = r?.b,
+      d = b?.data;
+    if (
+      !['api', 'web'].includes(x.origin) ||
+      !['airtime', 'data'].includes(x.kind) ||
+      x.blocked ||
+      x.seen_success ||
+      r?.http !== 200 ||
+      b?.status !== 'success' ||
+      !x.ref ||
+      d?.reference !== x.ref ||
+      String(d?.status).toLowerCase() !== 'failed'
+    )
+      return false;
+    const message = [
+      b.message,
+      b.msg,
+      b.response,
+      b.api_response,
+      d.message,
+      d.response,
+      d.api_response,
+    ].join(' ');
+    if (
+      /pending|processing|partial|timed? ?out|server error|duplicate|not found|completed|delivered|unknown|revers|queued|cancel.*pending/i.test(
+        message,
+      ) ||
+      /success/i.test([d.message, d.response, d.api_response].join(' '))
+    )
+      return false;
+    if (x.kind === 'data' && /airtime|electric|cable|voucher|recharge/i.test(d.type)) return false;
+    if ([d.phoneNumber, b.phoneNumber].some((v) => v != null && P.phone(v) !== P.phone(x.phone)))
+      return false;
+    if (
+      [b, d].some(
+        (v) =>
+          v.error ||
+          (v.code != null && Number(v.code) !== 200) ||
+          v.pending ||
+          v.delivered ||
+          v.pin ||
+          v.token ||
+          v.units ||
+          v.partial ||
+          v.success === true ||
+          (v.Status && String(v.Status).toLowerCase() !== 'failed'),
+      )
+    )
+      return false;
+    if (
+      x.kind === 'airtime' &&
+      (d.volume || !['airtime', 'vtu', 'share & sell', 'awoof', 'sns'].includes(String(d.type).toLowerCase()))
+    )
+      return false;
+    return (
+      !!P.phone(x.phone) &&
+      P.phone(d.beneficiary) === P.phone(x.phone) &&
+      !!x.network &&
+      String(d.network).toLowerCase() === x.network &&
+      cents(x.amount) > 0 &&
+      cents(d.amount) === cents(x.amount) &&
+      history(x, r).reason === 'provider_failed_verify_refund'
+    );
+  }
   const b = r?.b;
   if (
     x.provider !== 'VTU 2' ||
@@ -110,7 +244,7 @@ function terminalFailure(x, r) {
     r.http !== 200 ||
     !x.ref ||
     b['request-id'] !== x.ref ||
-    b.status !== 'fail' ||
+    !['fail', 'failed'].includes(b.status) ||
     b.Status !== 'failed' ||
     b.error ||
     b.code != null ||
@@ -126,8 +260,8 @@ function terminalFailure(x, r) {
   )
     return false;
   if (
-    b.response !== 'TRANSACTION FAILED' ||
-    b.api_response !== 'TRANSACTION FAILED' ||
+    (!(bound && x.origin === 'api' && pairedFailure(b)) &&
+      (b.response !== 'TRANSACTION FAILED' || b.api_response !== 'TRANSACTION FAILED')) ||
     [b.message, b.msg, b.detail].some((t) => t != null && t !== 'TRANSACTION FAILED')
   )
     return false;
@@ -159,21 +293,28 @@ function terminalFailure(x, r) {
     cents(x.amount) > 0 &&
     cents(b.amount) === cents(x.amount) &&
     !!P.phone(x.phone) &&
-    P.phone(b.phone) === P.phone(x.phone) &&
+    ((bound && b.phone == null) || P.phone(b.phone) === P.phone(x.phone)) &&
     P.nets.includes(x.network) &&
     !!x.network &&
-    String(b.network).toLowerCase() === x.network &&
-    history(x, r).reason === 'provider_failed_verify_refund'
+    ((bound && b.network == null) || String(b.network).toLowerCase() === x.network) &&
+    history(x, r).reason ===
+      (pairedFailure(b) ? 'provider_failed_server_error_verify_refund' : 'provider_failed_verify_refund')
   );
 }
-async function refund(c, x, r, terminal = false) {
+async function refund(c, x, r, terminal = false, automatic = false) {
+  const vtu =
+    x.provider === 'VTU 1' &&
+    x.origin === 'api' &&
+    !terminal &&
+    ['airtime', 'data', 'cable', 'betting'].includes(x.kind);
+  const account = vtu && ['cable', 'betting'].includes(x.kind);
   if (
     !['web', 'api'].includes(x.origin) ||
-    !['airtime', 'data'].includes(x.kind) ||
-    !['VTU 2', 'VTU 3'].includes(x.provider) ||
+    (!vtu && !['airtime', 'data'].includes(x.kind)) ||
+    (!vtu && !['VTU 2', 'VTU 3'].includes(x.provider)) ||
     x.blocked ||
     x.seen_success ||
-    !P.phone(x.phone) ||
+    (!account && !P.phone(x.phone)) ||
     !x.network ||
     !(cents(x.amount) > 0)
   )
@@ -181,8 +322,14 @@ async function refund(c, x, r, terminal = false) {
   const api = x.origin === 'api',
     b = r.b,
     d = b?.data || {};
+  const sparse =
+    automatic &&
+    terminal &&
+    api &&
+    x.provider === 'VTU 2' &&
+    (pairedFailure(b) || !b.phone || !b.network || (x.kind === 'data' && !b.volume));
   if (
-    (terminal ? !terminalFailure(x, r) : history(x, r).state !== 'reversed') ||
+    (terminal ? !terminalFailure(x, r, sparse) : history(x, r).state !== 'reversed') ||
     r.http !== 200 ||
     b.token ||
     d.token ||
@@ -194,15 +341,16 @@ async function refund(c, x, r, terminal = false) {
     d.partial ||
     (!terminal &&
       !['refunded', 'reversed'].includes(String(d.status || b.Status || d.Status || '').toLowerCase())) ||
-    !String(d.network || b.network || '') ||
+    (!vtu && !sparse && !String(d.network || b.network || '')) ||
     [b.amount, d.amount].filter((v) => v != null).some((v) => cents(v) !== cents(x.amount)) ||
-    [b.network, d.network].some((v) => v != null && String(v).toLowerCase() !== x.network.toLowerCase()) ||
+    (!vtu &&
+      [b.network, d.network].some((v) => v != null && String(v).toLowerCase() !== x.network.toLowerCase())) ||
     [b.phone, d.phone, b.beneficiary, d.beneficiary, b.customer_id, d.customer_id].some(
-      (v) => v != null && P.phone(v) !== P.phone(x.phone),
+      (v) => v != null && (account ? String(v) !== x.phone : P.phone(v) !== P.phone(x.phone)),
     )
   )
     return false;
-  if (x.kind === 'data') {
+  if (!vtu && x.kind === 'data' && (!sparse || b.volume != null)) {
     const size = (s) =>
       String(s || '')
         .toLowerCase()
@@ -223,7 +371,7 @@ async function refund(c, x, r, terminal = false) {
     rows.length !== 1 ||
     a.origin !== x.origin ||
     a.kind !== x.kind ||
-    a.provider !== x.provider ||
+    require('./gateways').canonical(a.provider) !== x.provider ||
     ![
       'timeout',
       'connection_refused',
@@ -234,6 +382,7 @@ async function refund(c, x, r, terminal = false) {
       'not_found',
     ].includes(a.outcome) ||
     !a.finished ||
+    (sparse && !['pending', 'timeout', 'connection_reset'].includes(a.outcome)) ||
     Date.now() - Date.parse(a.finished) < 120000 ||
     cents(a.cost) !== cents(x.amount) ||
     a.network !== x.network
@@ -249,20 +398,45 @@ async function refund(c, x, r, terminal = false) {
     ]);
     const m = order?.meta_data || {};
     if (
-      order?.status !== 'processing-api' ||
+      !require('./states').open(order?.status) ||
       order.category !== x.kind ||
-      m.provider !== x.provider ||
+      require('./gateways').canonical(m.provider) !== x.provider ||
+      (sparse &&
+        (issuedRef(order.uid, order.request_id) !== x.ref ||
+          String(m.network).toLowerCase() !== x.network ||
+          P.phone(m.phone) !== P.phone(x.phone) ||
+          (x.kind === 'data' && (!m.plan_name || m.plan_name !== x.product || !m.data_plan)))) ||
       m.provider_request_id !== x.ref ||
-      P.phone(order.customer_id) !== P.phone(x.phone) ||
+      (account ? String(order.customer_id) !== x.phone : P.phone(order.customer_id) !== P.phone(x.phone)) ||
       m.partial_refund ||
+      m.refunded_amount ||
+      m.partial_refund_amount ||
+      m.refund_amount ||
       m.refunded ||
       m.refund_reason ||
       m.fallback_chain_tried?.length > 1 ||
-      cents(x.kind === 'data' ? m.dispatch_cost : order.amount) !== cents(x.amount)
+      cents(!vtu && x.kind === 'data' ? m.dispatch_cost : order.amount) !== cents(x.amount)
     )
       return false;
     ref = order.request_id;
+    if (
+      (
+        await one(
+          c,
+          `SELECT count(*)::int n FROM public.api_transactions WHERE meta_data->>'provider_request_id'=$1`,
+          [x.ref],
+        )
+      ).n !== 1
+    )
+      return false;
   }
+  if (
+    await one(c, `SELECT 1 FROM public.transactions WHERE uid=$1 AND request_id=$2`, [
+      x.uid,
+      'ia3_return_' + x.id,
+    ])
+  )
+    return false;
   const ledger = (
       await c.query('SELECT * FROM public.transactions WHERE uid=$1 AND request_id=$2 FOR UPDATE', [
         x.uid,
@@ -273,13 +447,16 @@ async function refund(c, x, r, terminal = false) {
   if (
     ledger.length !== 1 ||
     t.type !== (api ? x.kind + '_api_debit' : x.kind) ||
-    t.status !== (api ? 'processing-api' : x.kind === 'data' ? 'PROCESSING' : 'pending') ||
+    !require('./states').open(t.status) ||
     (!api &&
       (String(t.id) !== x.source_id ||
         t.provider !== x.provider ||
         P.phone(t.phone) !== P.phone(x.phone) ||
         t.extra?.tried_providers?.length > 1 ||
         t.token ||
+        t.extra?.refunded ||
+        t.extra?.partial_refund ||
+        t.extra?.auto_verify?.refunded ||
         (x.kind === 'airtime' && cents(t.amount) !== cents(x.amount)) ||
         (x.kind === 'data' && t.product !== x.product)))
   )
@@ -316,6 +493,7 @@ async function refund(c, x, r, terminal = false) {
       `UPDATE public.api_transactions SET status='refunded-api',meta_data=meta_data||$1::jsonb,updated_at=now() WHERE id=$2`,
       [
         {
+          engine_provider_status: terminal ? 'failed' : 'refunded',
           refund_reason: terminal ? 'verified_terminal_failure' : 'verified_provider_reversal',
           refunded_amount: value,
           resolved_via: 'engine',
