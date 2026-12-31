@@ -9,6 +9,8 @@
         timeStyle: 'short',
       }) + ' WAT',
     dialog = $('box');
+  const planning = !!$('date'),
+    frequency = () => (planning ? $('repeat').value : 'once');
   let current,
     busy = false,
     historyPage = 1,
@@ -39,7 +41,7 @@
     if (t) $('news').scrollIntoView({ block: 'nearest' });
   }
   async function api(path, body) {
-    const r = await fetch('/api/batches' + path, {
+    const r = await fetch((planning ? '/api/schedules' : '/api/bulk') + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json', 'X-IA-Batch': '1', Accept: 'application/json' },
       cache: 'no-store',
@@ -65,12 +67,13 @@
     const a = numbers(),
       n = new Set(a).size,
       bad = a.filter((p) => !/^0[789]\d{9}$/.test(p)).length,
-      r = $('repeat').value === 'once' ? 1 : Number($('runs').value) || 0;
+      r = frequency() === 'once' ? 1 : Number($('runs').value) || 0;
     $('count').textContent = a.length
       ? `${n} unique · ${a.length - n} repeated · ${bad} invalid`
       : 'Separate with commas or new lines.';
-    $('recap').textContent =
-      `${n} number${n === 1 ? '' : 's'} × ${r} run${r === 1 ? '' : 's'} · ${n * r} deliveries\n${$('repeat').value === 'monthly' ? 'Short months use the last day. ' : ''}Review the live wallet charge before confirming.`;
+    $('recap').textContent = !planning
+      ? `${n} recipient${n === 1 ? '' : 's'} · One-time purchase. Review the wallet charge before confirming.`
+      : `${n} number${n === 1 ? '' : 's'} × ${r} run${r === 1 ? '' : 's'} · ${n * r} deliveries\n${frequency() === 'monthly' ? 'Short months use the last day. ' : ''}Review the live wallet charge before confirming.`;
   }
   async function offers() {
     const rev = ++fetching,
@@ -119,9 +122,10 @@
     update();
   };
   function schedule() {
+    if (!planning) return update();
     for (const [id, visible] of [
-      ['date', $('when').value === 'later'],
-      ['runs', $('repeat').value !== 'once'],
+      ['date', true],
+      ['runs', frequency() !== 'once'],
     ]) {
       $(id + 'Box').hidden = !visible;
       $(id).disabled = !visible;
@@ -129,7 +133,7 @@
     }
     update();
   }
-  $('when').onchange = $('repeat').onchange = schedule;
+  if (planning) $('repeat').onchange = schedule;
   function ask(b, label, content, action) {
     current = { b, action };
     $('summary').replaceChildren(...content);
@@ -149,7 +153,7 @@
       a.length !== new Set(a).size
     )
       return report('Enter 1–50 valid numbers. Remove duplicates before review.', true);
-    const id = 'bulk_' + crypto.randomUUID(),
+    const id = (planning ? 'sched_' : 'bulk_') + crypto.randomUUID(),
       b = {
         request_id: id,
         kind: $('kind').value,
@@ -157,9 +161,9 @@
         amount: Number($('amount').value),
         data_plan: Number($('plan').value),
         phones: a,
-        repeat: $('repeat').value,
-        runs: $('runs').disabled ? 1 : Number($('runs').value),
-        start: $('date').disabled ? null : $('date').value,
+        repeat: frequency(),
+        runs: !planning || $('runs').disabled ? 1 : Number($('runs').value),
+        start: !planning || $('date').disabled ? null : $('date').value,
       };
     report('');
     busy = true;
@@ -175,13 +179,17 @@
           el('strong', `${r.product} · ${b.network.toUpperCase()}`),
           el(
             'div',
-            `${a.length} × ${money(r.unit_price)} = ${money(r.per_run)} per run\n${r.runs} run(s) · ${b.repeat}\nFirst: ${date(r.first)}${r.runs > 1 ? '\nLast: ' + date(r.last) : ''}\nMaximum total: ${money(r.total)}`,
+            !planning
+              ? `${a.length} × ${money(r.unit_price)} = ${money(r.total)}\nSend immediately after approval.`
+              : `${a.length} × ${money(r.unit_price)} = ${money(r.per_run)} per run\n${r.runs} run(s) · ${b.repeat}\nFirst: ${date(r.first)}${r.runs > 1 ? '\nLast: ' + date(r.last) : ''}\nMaximum total: ${money(r.total)}`,
             'd-note',
           ),
           el('div', a.join(' · '), 'd-receipt'),
           el(
             'p',
-            'Check each number and network. You authorise each scheduled debit when due. A sent order cannot be cancelled.',
+            planning
+              ? 'You authorise each debit when due. Cancel future deliveries in My schedules.'
+              : 'Check every number and network. Payments start immediately and cannot be recalled.',
             'd-light',
           ),
         ],
@@ -223,7 +231,7 @@
       report(
         action
           ? `${r.cancelled} unsent deliveries cancelled.`
-          : `Queued, not yet delivered. Track each number below. Reference: ${lastRequest}`,
+          : `${planning ? 'Schedule saved.' : 'Queued, not yet delivered.'} Track each number below. Reference: ${lastRequest}`,
       );
     } catch (e) {
       if (e.known) $('alert').textContent = e.message;
@@ -279,7 +287,7 @@
               {},
               'Cancel remaining',
               [
-                el('h2', 'Cancel this schedule?'),
+                el('h2', planning ? 'Cancel this schedule?' : 'Cancel unsent purchases?'),
                 el(
                   'p',
                   `${batch.scheduled} deliveries are still scheduled. Payments already started cannot be cancelled.`,
@@ -305,12 +313,12 @@
           title = el('summary'),
           slot = el('div');
         title.append(
-          el('strong', `${d.product} · ${d.channel.toUpperCase()} · ${d.repeat}`),
+          el('strong', `${d.product} · ${d.channel.toUpperCase()}${planning ? ' · ' + d.repeat : ''}`),
           box(
             'd-line',
             el(
               'small',
-              `${d.delivered}/${d.total} delivered · ${d.scheduled} scheduled · ${d.pending} checking · ${d.skipped} skipped · ${d.refunded} refunded · ${d.total - d.delivered - d.scheduled - d.pending - d.skipped - d.refunded} cancelled`,
+              `${d.delivered}/${d.total} delivered · ${d.scheduled} ${planning ? 'scheduled' : 'queued'} · ${d.pending} checking · ${d.skipped} skipped · ${d.refunded} refunded · ${d.total - d.delivered - d.scheduled - d.pending - d.skipped - d.refunded} cancelled`,
             ),
           ),
           el(

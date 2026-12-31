@@ -1,0 +1,148 @@
+'use strict';
+const { pool, one, conf, wrap, need, P, Q, S, I, L, N } = require('./core');
+// Operational records, not a sum of accounting movements. Suppress mirrored ledger rows.
+const book = `WITH raw(origin,sid,source,uid,ref,kind,provider,raw_state,amount,created,phone,issue,series,channel) AS (
+ SELECT 'web',t.id::text,coalesce(e.channel,'web'),t.uid::text,coalesce(t.request_id,t.transaction_ref,t.id::text),t.type::text,t.provider::text,lower(t.status::text),coalesce(nullif(t.amount_charged,0),t.amount),t.created_at,t.phone::text,
+ CASE WHEN t.type='electricity' AND lower(t.status)='success' AND lower(coalesce(t.variation_id::text,'')) NOT IN ('postpaid','post-paid','post_paid') AND lower(trim(coalesce(t.token::text,''))) IN ('','null','undefined','success','successful') THEN 'missing_power_token'
+ WHEN t.type='exampin' AND e.state='review' AND e.reason='Storing cards' AND e.recovery IS NOT NULL THEN 'encrypted_delivery_ready' WHEN t.type IN ('epin','exampin') AND lower(t.status) IN ('pending','processing') THEN 'verify_private_delivery' END,null,coalesce(e.channel,'web')
+ FROM public.transactions t LEFT JOIN cafe_ops.exam_orders_v1 e ON t.type='exampin' AND t.request_id=e.ref AND t.uid::text=e.uid::text
+ WHERE t.created_at>=$1 AND coalesce(t.type,'') NOT IN ('bulk_airtime','bulk_data','bulk_return','giveaway_reserve','giveaway_return','smm_order') AND coalesce(t.type,'') !~ '_api_(debit|credit)$'
+ UNION ALL SELECT 'api',a.id::text,'api',a.uid::text,a.request_id,a.category,a.meta_data->>'provider',regexp_replace(lower(a.status),'-api$',''),coalesce(nullif(a.amount_charged,0),a.amount),a.created_at,a.customer_id::text,
+ CASE WHEN a.category='epins' AND a.status='processing-api' THEN 'verify_private_delivery' WHEN a.category='electricity' AND a.status='completed-api' AND lower(coalesce(a.variation_id::text,''))='prepaid' AND coalesce(a.meta_data->>'token',a.meta_data#>>'{provider_response,data,token}','')='' THEN 'missing_power_token' END,null,'api' FROM public.api_transactions a WHERE a.created_at>=$1
+ UNION ALL SELECT 'gift',g.entry_id::text,'gift',r.host_uid::text,g.request_id,CASE WHEN h.entry_id IS NULL THEN 'data' ELSE 'airtime' END,g.provider,g.stage,g.kobo/100.0,g.created_at,e.phone,NULL,NULL,'gift' FROM cafe_ops.gift_claims_v4 g JOIN cafe_ops.gift_reserves_v4 r USING(code) JOIN cafe_ops.entries e ON e.id=g.entry_id LEFT JOIN cafe_ops.gift_air_queue_v5 h USING(entry_id) WHERE g.created_at>=$1
+ UNION ALL SELECT 'batch',i.ref,s.feature,s.uid,i.ref,s.spec->>'kind',coalesce(t.provider,s.price->>'provider'),i.state,(s.price->>'unit')::numeric/100,coalesce(i.started,i.updated),i.phone,NULL,s.id,s.channel FROM ${I} i JOIN ${S} s ON s.id=i.series LEFT JOIN public.transactions t ON t.id=i.ledger_id WHERE i.state NOT IN ('scheduled','cancelled','skipped') AND coalesce(i.started,i.updated)>=$1
+ UNION ALL SELECT 'smm',m.id::text,'web',m.uid::text,coalesce(m.provider_order_id::text,'SMM-'||m.id),'smm','SMM',lower(m.status),m.amount_ngn,m.created_at,NULL,NULL,NULL,'web' FROM public.smm_orders m WHERE m.created_at>=$1 AND (m.request_id IS NULL OR NOT EXISTS(SELECT FROM public.api_transactions a WHERE a.uid::text=m.uid::text AND a.request_id::text=m.request_id::text))
+), mapped AS (SELECT r.*,q.id::text check_id,q.ref upstream,q.state verification,q.reason,q.tries,q.checked,q.due,q.route_history,q.seen_success,q.provider gateway,
+CASE WHEN raw_state IN ('success','successful','delivered','completed','approved','paid','fulfilled') THEN 'success' WHEN raw_state IN ('refunded','reversed','returned') THEN 'refunded' WHEN raw_state IN ('failed','declined','cancelled','canceled','rejected','error','expired') THEN 'failed' WHEN raw_state IN ('pending','queued','initiated','waiting','on-hold') THEN 'pending' WHEN raw_state IN ('processing','sending','in progress','inprogress','running') THEN 'processing' ELSE 'review' END AS state
+ FROM raw r LEFT JOIN ${Q} q ON q.origin=r.origin AND q.source_id=r.sid
+ WHERE ($2='' OR source=$2) AND ($3='' OR strpos(lower(concat_ws(' ',r.ref,r.uid,r.kind,r.phone,r.provider,r.series,q.ref)),lower($3))>0)),
+ tagged AS (SELECT *,coalesce(issue IS NOT NULL OR state='review' OR verification IN ('matched','review') OR (state IN ('pending','processing') AND created<now()-interval '30 minutes'),false) AS attention,coalesce(verification='delivered' AND reason='verified_receipt' AND state='success',false) recovered FROM mapped),
+ filtered AS (SELECT * FROM tagged WHERE $4='' OR state=$4 OR ($4='attention' AND attention) OR ($4='recovered' AND recovered) OR ($4='private' AND issue IS NOT NULL))
+ SELECT (SELECT json_build_object('total',count(*),'success',count(*) FILTER(WHERE state='success'),'failed',count(*) FILTER(WHERE state='failed'),'pending',count(*) FILTER(WHERE state='pending'),'processing',count(*) FILTER(WHERE state='processing'),'refunded',count(*) FILTER(WHERE state='refunded'),'attention',count(*) FILTER(WHERE attention),'recovered',count(*) FILTER(WHERE recovered),'money',coalesce(sum(amount) FILTER(WHERE recovered),0),'returned',coalesce(sum(amount) FILTER(WHERE state='refunded'),0)) FROM tagged) metrics,
+ (SELECT json_agg(x) FROM (SELECT origin,sid,source,uid,ref,kind,provider,raw_state,amount,created,right(phone,4) suffix,issue,series,channel,check_id,upstream,verification,reason,tries,checked,due,route_history,seen_success,gateway,state,attention,recovered FROM filtered ORDER BY created DESC,origin,sid LIMIT 41 OFFSET $5) x) items`;
+module.exports = (admin, overview) => {
+  admin.post(
+    '/restore',
+    wrap(async (req) => {
+      const ref = req.body.ref;
+      need(typeof ref === 'string' && /^exam_[0-9a-f-]{36}$/.test(ref), 'Invalid exam reference.');
+      const e = await one(
+        pool,
+        `SELECT uid,client_ref,channel FROM cafe_ops.exam_orders_v1 WHERE ref=$1 AND state='review' AND reason='Storing cards' AND recovery IS NOT NULL`,
+        [ref],
+      );
+      need(e, 'No verified delivery awaiting storage.', 409);
+      const { log, tx } = require('./core');
+      const actor = req.session.admin.email || 'admin';
+      await log(pool, ref, 'restore_requested', 'Encrypted storage only', actor);
+      await require('../../routes/exampins').retryStorage(ref);
+      await tx(async (c) => {
+        await log(c, ref, 'storage_restored', 'Existing vouchers restored', actor);
+        await c.query(
+          `INSERT INTO ${N}(uid,channel,ref,state,body,payload) VALUES($1,$2,$3,'delivered','Your exam PIN delivery is available. View your secure order history.',$4) ON CONFLICT DO NOTHING`,
+          [
+            e.uid,
+            e.channel,
+            ref,
+            {
+              request_id: e.channel === 'api' ? e.client_ref : ref,
+              status: 'completed-api',
+              category: 'exampin',
+            },
+          ],
+        );
+      });
+      return { saved: true };
+    }),
+  );
+  admin.get(
+    '/',
+    wrap(async (req) => {
+      const cfg = await conf(),
+        f = req.query,
+        page = Math.max(0, Math.min(100000, parseInt(f.page) || 0)),
+        q = String(f.q || '')
+          .trim()
+          .slice(0, 100),
+        feature = f.feature;
+      if (['bulk', 'schedule'].includes(feature)) {
+        const rows = (
+          await pool.query(
+            overview
+              .replace('SELECT s.id', 'SELECT s.uid,s.id')
+              .replace(
+                ' FROM ' + S,
+                `,count(*) FILTER(WHERE i.state='cancelled')::int cancelled_items,count(*) FILTER(WHERE i.state='review')::int review FROM ` +
+                  S,
+              ) +
+              ` WHERE s.feature=$1 AND ($2='' OR strpos(lower(concat_ws(' ',s.id,s.request_id,s.uid,s.price->>'name')),lower($2))>0 OR EXISTS(SELECT 1 FROM ${I} x WHERE x.series=s.id AND (x.phone=$2 OR x.ref=$2))) GROUP BY s.id ORDER BY s.created DESC LIMIT 41 OFFSET $3`,
+            [feature, q, page * 40],
+          )
+        ).rows;
+        const totals = await one(
+          pool,
+          `SELECT count(distinct s.id)::int orders,count(*) FILTER(WHERE i.state='delivered')::int delivered,count(*) FILTER(WHERE i.state='scheduled')::int waiting,count(*) FILTER(WHERE i.state IN ('review','pending','sending'))::int checking,count(*) FILTER(WHERE i.state='skipped')::int skipped,count(*) FILTER(WHERE i.state='refunded')::int refunded,min(i.due) FILTER(WHERE i.state='scheduled') next FROM ${I} i JOIN ${S} s ON s.id=i.series WHERE s.feature=$1`,
+          [feature],
+        );
+        return { config: cfg, totals, rows: rows.slice(0, 40), more: rows.length > 40 };
+      }
+      const days = [1, 7, 30, 90].includes(+f.days) ? +f.days : 1;
+      const data = await one(pool, book, [
+        new Date(Date.now() - days * 86400000),
+        String(f.source || ''),
+        q,
+        String(f.state || ''),
+        page * 40,
+      ]);
+      const health = (
+        await pool.query(
+          `SELECT provider,count(*) FILTER(WHERE state IN ('review','matched'))::int review,count(*) FILTER(WHERE state IN ('waiting','checking','pending','sending'))::int open,max(checked) checked FROM ${Q} GROUP BY provider ORDER BY provider`,
+        )
+      ).rows;
+      const logbook = (
+        await pool.query(`SELECT ref,event,actor,created,detail FROM ${L} ORDER BY id DESC LIMIT 60`)
+      ).rows;
+      const notices = await one(
+        pool,
+        `SELECT count(*)::int n FROM ${N} WHERE due IS NOT NULL AND tries>=8`,
+      );
+      return {
+        config: cfg,
+        metrics: data.metrics,
+        health,
+        logbook,
+        failedNotices: notices.n,
+        rows: (data.items || []).slice(0, 40),
+        more: data.items?.length > 40,
+        ready: ['VTU 2', 'VTU 3', '247 PIN'].filter(P.ready).concat(process.env.VTU_TOKEN ? ['VTU 1'] : []),
+      };
+    }),
+  );
+  admin.get(
+    '/items/:id',
+    wrap(async (req) => {
+      const rows = (
+        await pool.query(
+          `SELECT i.ref,i.run,i.due,i.state,i.reason,right(i.phone,4) suffix,q.provider,q.ref upstream,q.route_history,(s.price->>'unit')::numeric/100 unit,CASE WHEN i.ledger_id IS NULL THEN 0 ELSE (s.price->>'unit')::numeric/100 END charged FROM ${I} i JOIN ${S} s ON s.id=i.series LEFT JOIN ${Q} q ON q.origin='batch' AND q.source_id=i.ref WHERE i.series=$1 ORDER BY i.run,i.phone`,
+          [req.params.id],
+        )
+      ).rows;
+      need(rows.length, 'Not found.', 404);
+      return { rows };
+    }),
+  );
+};
+
+// Aged or incomplete specialist records are flagged, not resubmitted. The source order stays authoritative.
+module.exports.flag = async function flag() {
+  const sql =
+    book.slice(0, book.indexOf(',\n filtered AS')) +
+    `
+ INSERT INTO cafe_ops.dispatch_log(ref,event,actor,detail)
+ SELECT concat(t.origin,':',t.sid),'review_flag','worker',concat(t.source,' · ',t.kind,' · ',coalesce(t.issue,t.reason,'Check order status'),' · ',left(t.ref,80)) FROM tagged t
+ WHERE t.attention AND t.source=ANY($4::text[]) AND NOT EXISTS (SELECT FROM cafe_ops.dispatch_log l WHERE l.ref=concat(t.origin,':',t.sid) AND l.event='review_flag')
+ ORDER BY t.created LIMIT 100 ON CONFLICT DO NOTHING`;
+  const c = await conf();
+  if (!c.verify) return;
+  await pool.query(sql, [new Date(Date.now() - 30 * 86400000), '', '', c.sources]);
+};

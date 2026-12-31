@@ -103,14 +103,14 @@ async function resolveLegacy(c, x) {
   if (
     x.origin === 'web' &&
     x.kind === 'airtime' &&
-    x.provider === 'VTU 2' &&
+    ['VTU 1', 'VTU 2'].includes(x.provider) &&
     x.phone &&
     x.amount > 0 &&
     x.network
   ) {
     const a = await c.query(
-      `UPDATE transactions SET status='success',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='airtime' AND provider='VTU 2' AND status='pending' AND amount=$4 AND phone=$5`,
-      [x.source_id, x.uid, x.ref, x.amount, x.phone],
+      `UPDATE transactions SET status='success',message='Delivery verified',updated_at=now() WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='airtime' AND provider=$6 AND status='pending' AND amount=$4 AND phone=$5`,
+      [x.source_id, x.uid, x.ref, x.amount, x.phone, x.provider],
     );
     if (!a.rowCount) return 'closed';
     await signal(c, x, 'web', x.ref);
@@ -133,28 +133,41 @@ async function signal(c, x, channel, request_id) {
     [x.uid, channel, 'check' + x.id, { request_id, status: 'completed-api', category: x.kind }],
   );
 }
-async function record(job, r, history) {
-  let { state, reason } = P.classify(job, r, history);
+async function record(job, r, history, decision) {
+  let { state, reason } = decision || P.classify(job, r, history);
+  if (state === 'pending' && ['Contract airtime', 'VTU 4'].includes(job.provider)) {
+    state = 'review';
+    reason = 'manual_provider_check';
+  }
   await tx(async (c) => {
     const x = await one(c, `SELECT * FROM ${Q} WHERE id=$1 FOR UPDATE`, [job.id]);
     if (!x || x.lease !== job.lease || x.state !== (history ? 'checking' : 'sending')) return;
     const cfg = await conf(c, 'FOR SHARE');
+    const source =
+      x.origin === 'batch'
+        ? (
+            await one(c, `SELECT s.feature FROM ${S} s JOIN ${I} i ON i.series=s.id WHERE i.ref=$1`, [
+              x.source_id,
+            ])
+          )?.feature
+        : x.origin;
+    const allowed = cfg.verify && cfg.sources.includes(source) && cfg.gateways.includes(x.provider);
     let delay = null;
     if (x.seen_success && state !== 'delivered') {
       state = 'matched';
       reason = 'conflicting_history';
     }
     if (state === 'reversed') {
-      if (x.origin === 'batch' && cfg.refunds && cfg.settle && cfg.verify) state = 'refunded';
+      if (x.origin === 'batch' && cfg.refunds && cfg.settle && allowed) state = 'refunded';
       else state = 'review';
     }
-    if (state === 'delivered' && history && (!cfg.settle || !cfg.verify)) {
+    if (state === 'delivered' && history && (!cfg.settle || !allowed)) {
       state = 'matched';
       reason = 'verification_only';
     }
     if (state === 'delivered' && x.origin !== 'batch') {
       const d = r.b?.data || {},
-        recipient = d.beneficiary || d.phone || r.b?.phone;
+        recipient = d.beneficiary || d.phone || d.customer_id || r.b?.phone || r.b?.beneficiary;
       // Legacy records lack a uniformly server-issued reference. Require independent recipient evidence too.
       if (
         (await one(c, `SELECT count(*)::int n FROM ${Q} WHERE provider=$1 AND ref=$2`, [x.provider, x.ref]))
@@ -168,7 +181,11 @@ async function record(job, r, history) {
             !String(x.product)
               .toLowerCase()
               .replace(/\s/g, '')
-              .includes(String(d.volume).toLowerCase().replace(/\s/g, ''))))
+              .match(/\d+(?:\.\d+)?[gm]b/)?.[0] ||
+            String(x.product)
+              .toLowerCase()
+              .replace(/\s/g, '')
+              .match(/\d+(?:\.\d+)?[gm]b/)?.[0] !== String(d.volume).toLowerCase().replace(/\s/g, '')))
       )
         state = 'matched';
       else state = await resolveLegacy(c, x);
@@ -179,6 +196,10 @@ async function record(job, r, history) {
         state = 'review';
         reason = x.provider === 'VTU 4' ? 'manual_provider_check' : 'checks_exhausted';
       }
+    }
+    if (x.origin === 'batch' && state === 'pending' && !allowed) {
+      state = 'review';
+      reason = 'history_checks_disabled';
     }
     if (x.origin === 'batch') await settle(c, x, state === 'matched' ? 'review' : state, reason);
     await c.query(
@@ -194,8 +215,8 @@ async function check() {
     if (!cfg?.verify) return;
     const job = await one(
       c,
-      `WITH selected AS (SELECT id FROM ${Q} WHERE due<=now() AND state IN ('sending','pending','waiting','checking') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY due LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=now()+interval '90 seconds',lease=$1,tries=tries+1,state='checking' FROM selected WHERE q.id=selected.id RETURNING q.*`,
-      [crypto.randomUUID(), cfg.cooldown],
+      `WITH selected AS (SELECT id FROM ${Q} WHERE due<=now() AND (provider=ANY($3::text[]) OR provider IN ('Contract airtime','VTU 4')) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND state IN ('sending','pending','waiting','checking') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY due LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=now()+interval '90 seconds',lease=$1,tries=tries+1,state='checking' FROM selected WHERE q.id=selected.id RETURNING q.*`,
+      [crypto.randomUUID(), cfg.cooldown, cfg.gateways, cfg.sources],
     );
     if (job)
       await c.query(
@@ -205,13 +226,52 @@ async function check() {
     return job;
   });
   if (!x) return false;
-  await record(x, await P.call(x.provider, x.ref), true);
+  if (x.provider === 'VTU 1') {
+    let b, timer;
+    try {
+      b = await Promise.race([
+        require('../../API/utils/provider_vtu').requery(x.ref),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, 12000);
+        }),
+      ]);
+    } catch {
+    } finally {
+      clearTimeout(timer);
+    }
+    const d = b?.data || {};
+    const status = String(d.status || '').toLowerCase();
+    const identity = [d.request_id, b?.request_id].filter((v) => v != null);
+    const verified =
+      identity.length &&
+      identity.every((ref) => ref === x.ref) &&
+      ['successful', 'completed', 'delivered'].includes(status) &&
+      !b.error &&
+      ['success', 'successful', 'completed', ''].includes(String(b.status || '').toLowerCase()) &&
+      Number(d.amount) === Number(x.amount) &&
+      P.phone(d.phone || d.customer_id) === P.phone(x.phone) &&
+      P.phone(x.phone) &&
+      !/fail|revers|pending|refund|unsuccess|not |processing/i.test([b.message, d.message].join(' '));
+    await record(
+      x,
+      { b },
+      true,
+      verified
+        ? { state: 'delivered', reason: 'verified_receipt' }
+        : { state: 'pending', reason: 'check_vtu_receipt' },
+    );
+  } else await record(x, await P.call(x.provider, x.ref), true);
   return true;
 }
 async function send() {
   const j = await take();
   if (!j) return false;
   if (j.skip) return true;
+  if (j.kind === 'airtime') {
+    const decision = await require('./air').send(j);
+    await record(j, {}, false, decision);
+    return true;
+  }
   let r;
   try {
     r = await P.send(j);
@@ -239,7 +299,7 @@ async function scan() {
   };
   await add(
     'web',
-    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) END,CASE WHEN type='airtime' THEN amount END,product FROM public.transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND lower(status) IN ('pending','processing') AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider='VTU 2') OR (type='epin' AND provider='vmVtu 2'))`,
+    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) END,CASE WHEN type='airtime' THEN amount END,product FROM public.transactions WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND lower(status) IN ('pending','processing') AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2')) OR (type='epin' AND provider='vmVtu 2'))`,
   );
   await add(
     'api',
@@ -317,6 +377,13 @@ function start() {
     await pool.query(`UPDATE ${C} SET heartbeat=now()`);
     await scan();
   }, 30000);
+  run(async () => {
+    const picked = await one(
+      pool,
+      `UPDATE ${C} SET flagged_at=now() WHERE singleton AND verify AND (flagged_at IS NULL OR flagged_at<now()-interval '5 minutes') RETURNING singleton`,
+    );
+    if (picked) await require('./centre').flag();
+  }, 60000);
   run(deliver, 5000, 150);
   run(check, 2000, 550);
   for (let i = 0; i < 2; i++) run(send, 5000, 650);

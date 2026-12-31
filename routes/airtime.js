@@ -226,7 +226,7 @@ async function callAmaksubApi(request_id, phone, service_id, amount, funded) {
     throw err;
   }
 
-  const mappedStatus = mapAmaksubStatus(data);
+  const mappedStatus = response.status===202?'pending':mapAmaksubStatus(data);
 
   return {
     provider : PROVIDERS.AMAKSUB,
@@ -765,6 +765,7 @@ router.post('/webhook', express.json(), async (req, res) => {
 // );
 
 // Internal exports only. No new public API and no second wallet debit.
+router.dispatchRoutes=(ref,phone,network,amount)=>configuredChain(ref,phone,network,amount,true);
 router.fundedRoutes = amount => configuredChain(null,null,null,amount,true).map(r=>r.name);
 router.purchaseAirtimePhase=purchaseAirtimePhase;
 router.purchasePrice=purchasePrice;

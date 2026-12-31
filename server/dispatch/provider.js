@@ -62,23 +62,21 @@ async function call(p, ref, payload) {
   }
 }
 async function send(j) {
-  const { provider: p, ref, phone: ph, network, kind, code, face } = j,
-    air = kind === 'airtime';
+  const { provider: p, ref, phone: ph, network, kind, code } = j;
+  if (kind !== 'data') throw Error('Use airtime route');
   const n = nets.indexOf(network);
   if (n < 1) throw Error('network');
-  if (p === 'VTU 4' && !air) {
+  if (p === 'VTU 4') {
     const r = require('../../API/utils/provider_registry');
     return {
       http: 200,
-      b: await r
-        .getProvider(p)
-        .buyData({
-          network: r.mapNetwork(p, n),
-          phone: ph,
-          data_plan: code,
-          request_id: ref,
-          bypass: false,
-        }),
+      b: await r.getProvider(p).buyData({
+        network: r.mapNetwork(p, n),
+        phone: ph,
+        data_plan: code,
+        request_id: ref,
+        bypass: false,
+      }),
     };
   }
   const body =
@@ -87,16 +85,14 @@ async function send(j) {
           networkId: [0, 1, 3, 4, 2][n],
           phoneNumber: ph,
           reference: ref,
-          ...(air
-            ? { amount: face, type: process.env.AMAKSUB_AIRTIME_TYPE || 'Share & Sell' }
-            : { planId: String(code) }),
+          planId: String(code),
         }
       : {
           network: n,
           phone: ph,
           'request-id': ref,
           bypass: false,
-          ...(air ? { amount: String(face), plan_type: 'VTU' } : { data_plan: Number(code) }),
+          data_plan: Number(code),
         };
   return call(p, ref, { path: kind, body });
 }

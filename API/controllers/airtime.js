@@ -276,21 +276,7 @@ async function requeryVTU1(providerRequestId, tries = 3, baseDelay = 700) {
 //     (means provider rejected BEFORE processing)
 // ─────────────────────────────────────────────────────────────────────────────
 async function callWithFallback(providerRequestId, phone, sid, amt) {
-  const chain = [
-    {
-      name   : PROVIDERS.AMAKSUB,
-      call   : () => callAmaksubProvider(providerRequestId, phone, sid, amt)
-    },
-    {
-      name   : PROVIDERS.VTU2,
-      call   : () => callVTU2(providerRequestId, phone, sid, amt)
-    },
-    {
-      name   : PROVIDERS.VTU1,
-      call   : () => callVTU1(providerRequestId, phone, sid, amt)
-    }
-  ];
-
+  const chain=airChain(providerRequestId, phone, sid, amt);
   const errors         = [];
   const triedProviders = [];
 
@@ -756,3 +742,25 @@ exports.create = async (req, res) => {
     });
   }
 };
+
+function airChain(providerRequestId,phone,sid,amt){
+  return [
+    {
+      name   : PROVIDERS.AMAKSUB,
+      call   : () => callAmaksubProvider(providerRequestId, phone, sid, amt)
+    },
+    {
+      name   : PROVIDERS.VTU2,
+      call   : () => callVTU2(providerRequestId, phone, sid, amt)
+    },
+    {
+      name   : PROVIDERS.VTU1,
+      call   : () => callVTU1(providerRequestId, phone, sid, amt)
+    }
+  ];
+
+}
+exports.dispatchRoutes=(ref,phone,network,amt)=>airChain(ref,phone,network,amt).filter(({name})=>{
+ if(DEFAULT_PROVIDER!=='amaksub'&&name!==selectProvider(amt))return false;
+ const e=process.env;return !!String((name===PROVIDERS.AMAKSUB?e.TWOFAST_API_KEY||e.AMAKSUB_API_KEY:name===PROVIDERS.VTU2?e.A247_API_KEY||e.API_247_API_KEY:e.VTU_TOKEN)||'').trim();
+});

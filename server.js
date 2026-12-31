@@ -511,7 +511,9 @@ app.use(['/api/tickets/purchase','/api/v2/airtime','/api/electricity/verify','/a
 const dispatch = require('./server/dispatch');
 app.use('/api/batches',dispatch.web);
 app.use('/api/admin/transaction-centre',requireAdmin,dispatch.admin);
-app.get('/schedules',requireAuth,(_,res)=>res.redirect('/bulk#history'));
+app.use('/api/bulk',dispatch.bulk);
+app.use('/api/schedules',dispatch.schedule);
+app.get('/scheduler',requireAuth,(_,res)=>res.redirect('/schedules'));
 app.use('/api/v2/airtime',    routes.airtime);
 app.use('/api/transactions',  routes.transactions);
 app.use('/api/referral',      routes.referral);        // ← NEW v5.0
@@ -647,7 +649,7 @@ app.get('/dashboard', requireAuth, async (req, res) => {
   'data', 'spin', 'fund', 'airtime', 'transactions',
   'electricity', 'tv', 'epins', 'profile', 'support',
   'withdraw', 'task', 'airtime-to-cash', 'social-boost',
-  'data3', 'bulk', 'more', 'exam', 'transfer', 'refer',
+  'data3', 'bulk', 'schedules', 'more', 'exam', 'transfer', 'refer',
 ].forEach(page => {
   app.get(`/${page}`, requireAuth, (req, res) => {
     sendPageWithLoader(res, path.join(publicDir, `${page}.html`));
@@ -679,7 +681,7 @@ app.get('/developer', (_, res) =>
   sendPageWithLoader(res, path.join(publicDir, 'developer.html'), null, false));
 
 [
-  'getting-started', 'batches', 'wallet', 'airtime', 'data', 'budget-data', 'electricity',
+  'getting-started', 'bulk', 'schedules', 'batches', 'wallet', 'airtime', 'data', 'budget-data', 'electricity',
   'cable', 'betting', 'epins', 'exam-pins', 'smm', 'verify', 'a2c', 'orders', 'webhooks',
 ].forEach(page => {
   app.get(`/docs/${page}`, (_, res) =>
@@ -702,7 +704,7 @@ app.get('/admin', (req, res) => {
 [
   'dashboard', 'analysis', 'user', 'transactions', 'airtime-cash',
   'smm-pannel', 'notifications', 'manual-funding', 'spin-chance',
-  'price-rules', 'transaction-centre', 'api-keys', 'webhooks', 'virtual-accounts',
+  'price-rules', 'transaction-centre', 'bulk-transactions', 'schedules', 'api-keys', 'webhooks', 'virtual-accounts',
   'referrals', 'terms', 'sessions', 'system-health',
   'josseyfey-refund', 'emails', 'smm-pricing', 'ck-transactions',
   'maintenance', 'plan-centre', 'provider-balances',

@@ -46,20 +46,20 @@ async function actor(req, api, secure) {
     hash: secure && !api ? row.pin : null,
   };
 }
-const overview = `SELECT s.id,s.request_id,s.channel,s.created,s.cancelled,s.spec->>'kind' AS kind,s.spec->>'network' AS network,s.spec->>'repeat' AS repeat,(s.spec->>'runs')::int AS runs,s.price->>'name' AS product,(s.price->>'unit')::int/100.0 AS unit_price,count(*)::int AS total,min(i.due) FILTER(WHERE i.state='scheduled') AS next_run,count(*) FILTER(WHERE i.state='scheduled')::int AS scheduled,count(*) FILTER(WHERE i.state='delivered')::int AS delivered,count(*) FILTER(WHERE i.state IN ('sending','pending','review'))::int AS pending,count(*) FILTER(WHERE i.state='skipped')::int AS skipped,count(*) FILTER(WHERE i.state='refunded')::int AS refunded FROM ${S} s JOIN ${I} i ON i.series=s.id`;
-function client(api) {
+const overview = `SELECT s.id,s.feature,s.request_id,s.channel,s.created,s.cancelled,s.spec->>'kind' AS kind,s.spec->>'network' AS network,s.spec->>'repeat' AS repeat,(s.spec->>'runs')::int AS runs,s.price->>'name' AS product,(s.price->>'unit')::int/100.0 AS unit_price,count(*)::int AS total,min(i.due) FILTER(WHERE i.state='scheduled') AS next_run,count(*) FILTER(WHERE i.state='scheduled')::int AS scheduled,count(*) FILTER(WHERE i.state='delivered')::int AS delivered,count(*) FILTER(WHERE i.state IN ('sending','pending','review'))::int AS pending,count(*) FILTER(WHERE i.state='skipped')::int AS skipped,count(*) FILTER(WHERE i.state='refunded')::int AS refunded FROM ${S} s JOIN ${I} i ON i.series=s.id`;
+function client(api, mode) {
   const router = express.Router(),
-    scope = api ? " AND s.channel='api' " : ' ';
+    scope = (api ? " AND s.channel='api' " : ' ') + (mode ? ` AND s.feature='${mode}' ` : '');
   router.post(
     '/quote',
     preview,
-    wrap(async (req) => submit(await actor(req, api, false), req.body, false)),
+    wrap(async (req) => submit(await actor(req, api, false), req.body, false, mode)),
   );
   router.post(
     '/',
     guard,
     wrap(async (req, res) => {
-      const x = await submit(await actor(req, api, true), req.body, true);
+      const x = await submit(await actor(req, api, true), req.body, true, mode);
       res.status(x.duplicate ? 200 : 202).json({ success: true, ...x });
     }),
   );
@@ -73,7 +73,12 @@ function client(api) {
         [u.uid, page * 25],
       );
       const cfg = await conf();
-      return { enabled: cfg.enabled, items: a.rows.slice(0, 25), more: a.rows.length > 25 };
+      return {
+        enabled: mode === 'schedule' ? cfg.scheduler : cfg.enabled,
+        scheduler: cfg.scheduler,
+        items: a.rows.slice(0, 25),
+        more: a.rows.length > 25,
+      };
     }),
   );
   router.get(
@@ -132,58 +137,7 @@ admin.use((req, res, next) => {
   }
   next();
 });
-admin.get(
-  '/',
-  wrap(async (req) => {
-    const cfg = await conf(),
-      filter = String(req.query.q || '')
-        .trim()
-        .slice(0, 120),
-      state = String(req.query.state || '').slice(0, 32),
-      page = Math.min(10000, Math.max(0, parseInt(req.query.page) || 0));
-    const rows = (
-      await pool.query(
-        `SELECT q.id::text,q.origin,q.source_id,q.ref,q.provider,q.kind,q.state,q.reason,q.seen_success,q.created,q.tries,q.due,q.checked,q.uid,(s.price->>'unit')::numeric/100 AS debit,right(q.phone,4) AS suffix,i.series,s.request_id FROM ${Q} q LEFT JOIN ${I} i ON q.origin='batch' AND i.ref=q.source_id LEFT JOIN ${S} s ON s.id=i.series WHERE ($1='' OR strpos(lower(concat_ws(' ',q.ref,q.uid,q.source_id,q.phone,i.series,s.request_id,q.provider)),lower($1))>0) AND ($2='' OR q.state=$2) ORDER BY q.id DESC LIMIT 51 OFFSET $3`,
-        [filter, state, page * 50],
-      )
-    ).rows;
-    const totals = (
-      await pool.query(
-        `SELECT state,count(*)::int n FROM ${I} WHERE updated>=now()-interval '24 hours' OR state IN ('scheduled','sending','pending','review') GROUP BY state`,
-      )
-    ).rows;
-    const attention = await one(
-      pool,
-      `SELECT count(*)::int n FROM ${Q} WHERE state IN ('matched','review') OR state IN ('pending','checking','sending') AND created<now()-interval '30 minutes'`,
-    );
-    const logbook = (
-      await pool.query(`SELECT ref,event,detail,actor,created FROM ${L} ORDER BY id DESC LIMIT 25`)
-    ).rows;
-    const notices = await one(pool, `SELECT count(*)::int n FROM ${N} WHERE due IS NOT NULL AND tries>=8`);
-    const recent = (
-      await pool.query(
-        `${overview.replace('SELECT s.id', 'SELECT s.uid,s.id')} GROUP BY s.id ORDER BY s.created DESC LIMIT 100`,
-      )
-    ).rows;
-    const health = (
-      await pool.query(
-        `SELECT provider,count(*) FILTER(WHERE state IN ('review','matched'))::int AS review,count(*) FILTER(WHERE state IN ('checking','pending','sending','waiting'))::int AS open,max(checked) AS checked FROM ${Q} GROUP BY provider ORDER BY provider`,
-      )
-    ).rows;
-    return {
-      health,
-      recent,
-      config: cfg,
-      ready: ['VTU 2', 'VTU 3', 'VTU 4'].filter(P.ready),
-      rows: rows.slice(0, 50),
-      more: rows.length > 50,
-      totals,
-      attention: attention.n,
-      failedNotices: notices.n,
-      logbook,
-    };
-  }),
-);
+require('./centre')(admin, overview);
 admin.post(
   '/',
   wrap(async (req) =>
@@ -191,19 +145,39 @@ admin.post(
       const b = req.body,
         a = req.session.admin.email || 'admin',
         cfg = await conf(c, 'FOR UPDATE');
+      if (b.action === 'switch') {
+        need(cfg.revision === b.revision, 'Refresh before saving.', 409);
+        need(['bulk', 'schedule'].includes(b.feature) && typeof b.on === 'boolean', 'Select a feature.');
+        need(!b.on || cfg.verify, 'Enable verification in Transaction Automation first.');
+        await c.query(
+          `UPDATE ${C} SET ${b.feature === 'bulk' ? 'enabled' : 'scheduler'}=$1,revision=revision+1`,
+          [b.on],
+        );
+        await log(c, b.feature, b.on ? 'enabled' : 'paused', '', a);
+        return { saved: true };
+      }
       if (b.action === 'settings') {
         need(cfg.revision === b.revision, 'Refresh before saving.', 409);
         need(
-          ['enabled', 'verify', 'settle', 'refunds'].every((k) => typeof b[k] === 'boolean') &&
-            ['VTU 2', 'VTU 3'].includes(b.air),
+          ['verify', 'settle', 'refunds'].every((k) => typeof b[k] === 'boolean'),
           'Check settings.',
         );
         need(!b.settle || b.verify, 'Enable verification before automatic settlement.');
-        need(!b.refunds || b.settle, 'Automatic reversals require settlement.');
+        need(!b.refunds || b.settle, 'Automatic reversals require verified completion.');
         need(
-          !b.enabled || (b.verify && P.ready(b.air)),
-          'Enable verification and configure the selected airtime provider first.',
+          b.verify || (!cfg.enabled && !cfg.scheduler),
+          'Pause Bulk and Scheduler separately before turning off verification.',
         );
+        const sources = b.sources ?? cfg.sources,
+          gateways = b.gateways ?? cfg.gateways;
+        need(
+          Array.isArray(sources) &&
+            sources.every((x) => ['web', 'api', 'gift', 'bulk', 'schedule'].includes(x)) &&
+            Array.isArray(gateways) &&
+            gateways.every((x) => ['VTU 1', 'VTU 2', 'VTU 3', '247 PIN'].includes(x)),
+          'Invalid verification scope.',
+        );
+        need(!b.verify || (sources.length && gateways.length), 'Select a source and a provider.');
         const pace = b.pace ?? cfg.pace,
           delays = b.delays ?? cfg.delays;
         need(
@@ -217,21 +191,21 @@ admin.post(
           'Use a 1–60 second throttle and 2–20 delays of 5–86400 seconds.',
         );
         await c.query(
-          `UPDATE ${C} SET pace=$6,delays=$7,enabled=$1,verify=$2,settle=$3,refunds=$4,air=$5,revision=revision+1`,
-          [b.enabled, b.verify, b.settle, b.refunds, b.air, pace, delays],
+          `UPDATE ${C} SET pace=$6,delays=$7,sources=$1,verify=$2,settle=$3,refunds=$4,gateways=$5,revision=revision+1`,
+          [sources, b.verify, b.settle, b.refunds, gateways, pace, delays],
         );
         await log(
           c,
           'settings',
           'settings',
           JSON.stringify({
-            sales: b.enabled,
+            sources,
+            gateways,
             pace,
             delays,
             verify: b.verify,
             settle: b.settle,
             refunds: b.refunds,
-            air: b.air,
           }),
           a,
         );
@@ -252,8 +226,8 @@ admin.post(
       if (b.action === 'check' || b.action === 'all') {
         need(cfg.verify, 'Turn on verification first.');
         const r = await c.query(
-          `WITH picks AS (SELECT id FROM ${Q} WHERE provider IN ('VTU 2','VTU 3','247 PIN') AND state IN ('pending','waiting','matched','review') AND ($1::text IS NULL OR id::text=$1) AND (checked IS NULL OR checked<now()-interval '15 seconds') ORDER BY checked NULLS FIRST LIMIT 100 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picks WHERE picks.id=q.id`,
-          [b.action === 'all' ? null : String(b.id)],
+          `WITH picks AS (SELECT id FROM ${Q} WHERE provider IN ('VTU 1','VTU 2','VTU 3','247 PIN') AND provider=ANY($2::text[]) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($3::text[]) AND state IN ('pending','waiting','matched','review') AND ($1::text IS NULL OR id::text=$1) AND (checked IS NULL OR checked<now()-interval '15 seconds') ORDER BY checked NULLS FIRST LIMIT 100 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET state='waiting',due=now(),tries=0 FROM picks WHERE picks.id=q.id`,
+          [b.action === 'all' ? null : String(b.id), cfg.gateways, cfg.sources],
         );
         await log(c, String(b.id || 'all'), 'requested_lookup', String(r.rowCount), a);
         return { queued: r.rowCount };
@@ -290,4 +264,13 @@ admin.post(
     }),
   ),
 );
-module.exports = { admin, api: client(true), web: client(false), start: W.start };
+module.exports = {
+  admin,
+  bulk: client(false, 'bulk'),
+  schedule: client(false, 'schedule'),
+  apiBulk: client(true, 'bulk'),
+  apiSchedule: client(true, 'schedule'),
+  api: client(true),
+  web: client(false),
+  start: W.start,
+};

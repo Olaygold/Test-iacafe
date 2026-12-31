@@ -3,109 +3,124 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Transaction centre · IA Café</title>
+    <title>Transaction automation · IA Café</title>
     <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/dispatch.css" />
+    <link rel="stylesheet" href="/dispatch.css?v=2" />
     <script src="/js/atlas.js"></script>
     <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/dispatch.js"></script>
+    <script defer src="/admin/assets/js/dispatch.js?v=2"></script>
   </head>
   <body>
     <div id="adminMenu"></div>
     <main class="main" id="dispatch">
-      <div class="d-banner">
+      <div data-mode="hub" class="d-banner">
         <div>
-          <small>OPERATIONS &nbsp; / &nbsp; PAYMENTS</small>
-          <h1>Transaction centre</h1>
-          <p id="pulse">Checking the worker…</p>
+          <small>IA CAFÉ &nbsp; / &nbsp; OPERATIONS</small>
+          <h1>Transaction automation</h1>
+          <p>Monitor website, API and giveaway orders alongside bulk and scheduled deliveries.</p>
         </div>
         <button id="refresh">Refresh</button>
       </div>
-      <div class="d-stack">
-        <div class="d-metrics" id="metrics"></div>
-        <div class="d-tabs" id="tabs">
-          <button data-pane="queue">Verification</button><button data-pane="jobs">Schedules</button
-          ><button data-pane="settings">Automation</button><button data-pane="audit">Activity</button>
-        </div>
+      <div id="rail">
+        <div><strong id="pulse">Connecting…</strong><small id="beat"></small></div>
+        <button class="d-primary" id="control">Automation settings</button>
       </div>
       <div id="news" role="status"></div>
-      <section id="queue">
+      <div class="d-tabs" id="tabs">
+        <button data-pane="orders" aria-current="page">All transactions</button
+        ><button data-pane="exceptions">Needs review</button><button data-pane="settings">Automation</button
+        ><button data-pane="activity">Audit log</button>
+      </div>
+      <div id="orders">
         <div class="d-line">
-          <h2>Provider checks</h2>
-          <button id="export">Export page</button><button id="all">Check up to 100</button>
+          <h2>Activity across IA Café</h2>
+          <select id="days" aria-label="Time window">
+            <option value="1">Last 24 hours</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
         </div>
-        <form id="find" class="d-filter">
-          <input
-            id="search"
-            type="search"
-            placeholder="Reference, phone, account or batch"
-            aria-label="Search"
-          /><select id="status" aria-label="Filter state">
-            <option value="">All states</option>
-            <option>sending</option>
-            <option>waiting</option>
-            <option>pending</option>
-            <option>checking</option>
-            <option>matched</option>
-            <option>review</option>
-            <option>delivered</option>
-            <option>refunded</option>
-            <option>closed</option></select
-          ><button>Search</button>
-        </form>
-        <p class="d-light">
-          Checks never resend a purchase. Matched means the provider reported success, not that we settled
-          the wallet. Use the original service manager for non-batch exceptions.
-        </p>
-        <div id="rows"></div>
-        <div class="d-line" id="pages"></div>
-      </section>
-      <section id="jobs" hidden>
-        <h2>Recent batches</h2>
-        <p class="d-light">
-          Latest 100 series. Times are shown in Lagos time. Pausing new sends does not reverse payments in
-          progress.
-        </p>
-        <div id="recent"></div>
-      </section>
-      <section id="settings" hidden>
-        <h2>Automation controls</h2>
-        <div id="providers" class="d-note"></div>
-        <form id="rules">
-          <label
-            >Airtime provider for bulk &amp; schedules<select id="air">
-              <option value="VTU 2">247API · VTU 2</option>
-              <option value="VTU 3">2FAST · VTU 3</option>
-            </select></label
-          ><label
-            >Seconds between history requests per provider<input
-              id="pace"
-              type="number"
-              min="1"
-              max="60"
-              required /></label
-          ><label>Retry intervals in seconds, separated by commas<input id="delays" required /></label
-          ><label class="d-check"
-            ><input type="checkbox" id="verify" />Run history checks on pending orders</label
-          ><label class="d-check"
-            ><input type="checkbox" id="settle" />Complete eligible orders on a verified success</label
-          ><label class="d-check"
-            ><input type="checkbox" id="refunds" />Refund batch items on a verified reversal</label
-          ><label class="d-check"
-            ><input type="checkbox" id="enabled" />Accept and send live bulk &amp; scheduled orders</label
-          >
-          <div class="d-note">
-            Start with verification only. Live sends debit the wallet and can complete on an immediate
-            response. A pause stops new dispatches, not in-flight work. Runs over 15 minutes late are
-            skipped. Changing the provider invalidates existing airtime quotes.
+        <div id="metrics" class="d-metrics"></div>
+        <section>
+          <div class="d-line">
+            <h2 id="caption">Orders</h2>
+            <button id="export">Export page</button><button id="all">Recheck queue</button>
           </div>
-          <button class="d-primary">Review settings</button>
-        </form>
-        <button id="retry">Retry exhausted notifications</button
-        ><button id="hooks">Retry failed developer webhooks</button>
-      </section>
-      <section id="audit" hidden>
-        <h2>Recent activity</h2>
+          <form id="find" class="d-filter">
+            <input
+              id="search"
+              type="search"
+              aria-label="Search transactions"
+              placeholder="Reference, account or phone"
+            /><select id="source" aria-label="Source">
+              <option value="">All sources</option></select
+            ><select id="status" aria-label="Status">
+              <option value="">All statuses</option></select
+            ><button>Search</button>
+          </form>
+          <div id="rows"></div>
+          <div class="d-line" id="pages"></div>
+          <small
+            >Counts follow the time window, source and search. Review and recovery can overlap other
+            statuses. Amounts are recorded order values, not wallet turnover. Future schedules appear in
+            Scheduler.</small
+          >
+        </section>
+      </div>
+      <div id="settings" hidden>
+        <div class="d-columns">
+          <section>
+            <h2>Verification &amp; recovery</h2>
+            <p>
+              Start with history checks only. Turn on completion after comparing receipts with provider
+              records.
+            </p>
+            <form id="rules">
+              <div id="flags"></div>
+              <h3>Sources to check</h3>
+              <div id="sources" class="d-pair"></div>
+              <h3>History providers</h3>
+              <div id="gates" class="d-pair"></div>
+              <label
+                >Minimum seconds between checks per provider<input
+                  id="pace"
+                  type="number"
+                  min="1"
+                  max="60"
+                  required /></label
+              ><label>Retry intervals in seconds<input id="delays" required /></label
+              ><button class="d-primary">Review settings</button>
+            </form>
+          </section>
+          <div class="d-stack">
+            <section>
+              <h2>Provider activity</h2>
+              <div id="providers"></div>
+              <small
+                >Credentials do not guarantee connectivity. Unconfirmed payments must not be resent.</small
+              >
+            </section>
+            <section>
+              <h2>Specialist services</h2>
+              <p>
+                Power, TV, social orders and other wallet services retain their own checks. Missing tokens,
+                PINs and unverified claims require reconciliation. These controls do not issue replacement
+                purchases.
+              </p>
+              <a href="/admin/transactions/pending">Pending transactions →</a
+              ><a href="/admin/giveaways">Giveaway operations →</a>
+            </section>
+            <section>
+              <h2>Notifications</h2>
+              <p id="failures"></p>
+              <button id="retry">Retry notices</button><button id="hooks">Retry failed webhooks</button>
+            </section>
+          </div>
+        </div>
+      </div>
+      <section id="activity" hidden>
+        <h2>Latest 60 automation events</h2>
         <div id="events"></div>
       </section>
       <dialog id="box">

@@ -1,0 +1,75 @@
+<!doctype html>
+<html class="atlas workspace staff" lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bulk purchases · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/dispatch.css?v=2" />
+    <script src="/js/atlas.js"></script>
+    <script defer src="/admin/assets/js/admin.js"></script>
+    <script defer src="/admin/assets/js/dispatch.js?v=2"></script>
+  </head>
+  <body>
+    <div id="adminMenu"></div>
+    <main class="main" id="dispatch">
+      <div data-mode="bulk" class="d-banner">
+        <div>
+          <small>IA CAFÉ &nbsp; / &nbsp; ORDER MANAGEMENT</small>
+          <h1>Bulk purchases</h1>
+          <p>Immediate list purchases • one network and one amount or plan per list.</p>
+        </div>
+        <button id="refresh">Refresh</button>
+      </div>
+      <div id="rail">
+        <div><strong id="pulse">Connecting…</strong><small id="beat"></small></div>
+        <button class="d-primary" id="control">Loading…</button>
+      </div>
+      <div id="news" role="status"></div>
+      <div id="orders">
+        <div class="d-line"><h2>All-time activity</h2></div>
+        <div id="metrics" class="d-metrics"></div>
+        <section>
+          <div class="d-line">
+            <h2 id="caption">Orders</h2>
+            <button id="export">Export page</button>
+          </div>
+          <form id="find" class="d-filter">
+            <input
+              id="search"
+              type="search"
+              aria-label="Search transactions"
+              placeholder="Reference, account or phone"
+            /><button>Search</button>
+          </form>
+          <div id="rows"></div>
+          <div class="d-line" id="pages"></div>
+          <small
+            >Open any order for recipient status and charges. Only unsent items can be cancelled by the
+            owner.</small
+          >
+        </section>
+      </div>
+      <dialog id="box">
+        <form id="confirmForm">
+          <div id="summary"></div>
+          <div id="manual">
+            <label>Provider reference<input id="confirmRef" autocomplete="off" /></label
+            ><label
+              >Evidence from provider ledger<textarea
+                id="proof"
+                maxlength="150"
+                placeholder="Confirmation ID and outcome. No PINs or credentials."
+              ></textarea>
+            </label>
+          </div>
+          <div id="alert"></div>
+          <div class="d-line">
+            <button type="button" id="back">Cancel</button
+            ><button class="d-primary" id="approve">Confirm</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html class="atlas bs ui-kit bay" lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Scheduler · IA Café</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/dispatch.css?v=2" />
+    <script src="/js/atlas.js"></script>
+  </head>
+  <body>
+    <ia-navigation data-page="schedules"></ia-navigation>
+    <script src="/js/navigation.js"></script>
+    <main class="baymain" id="dispatch">
+      <div class="d-banner">
+        <div>
+          <small>IA CAFÉ &nbsp; / &nbsp; PLANNED PAYMENTS</small>
+          <h1>Scheduler</h1>
+          <p>Choose when to send airtime or data to one number or a list.</p>
+        </div>
+        <svg class="d-art" viewBox="0 0 120 110" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(12 64 52)" stroke-width="3">
+            <rect x="21" y="17" width="80" height="76" rx="16" fill="#57d99c" />
+            <rect x="18" y="12" width="80" height="76" rx="16" fill="#d5ffb1" />
+            <path d="M20 36H96M38 7v16M78 7v16M41 59l11 10 22-21" stroke="#065949" stroke-width="6" />
+          </g>
+          <path d="M95 74v21m-10-10h20M12 55v12M6 61h12" stroke="white" stroke-width="4" />
+        </svg>
+      </div>
+      <div class="d-tabs">
+        <a href="#new" id="createTab">New schedule</a><a href="#history" id="historyTab">My schedules</a>
+      </div>
+      <div id="news" role="status"></div>
+      <form id="composer">
+        <div class="d-columns">
+          <div class="d-stack">
+            <section>
+              <h2><b>1</b> What are you sending?</h2>
+              <div class="d-pair">
+                <label
+                  >Service<select id="kind">
+                    <option value="airtime">Airtime</option>
+                    <option value="data">Budget Data</option>
+                  </select></label
+                ><label
+                  >Network<select id="net">
+                    <option value="mtn">MTN</option>
+                    <option value="glo">Glo</option>
+                    <option value="9mobile">9mobile</option>
+                    <option value="airtel">Airtel</option>
+                  </select></label
+                >
+              </div>
+              <label id="moneyBox"
+                >Amount per number (₦)<input
+                  id="amount"
+                  placeholder="50 – 50,000"
+                  min="50"
+                  max="50000"
+                  type="number"
+                  step="1"
+                  required /></label
+              ><label id="planBox" hidden>Data plan<select id="plan" disabled></select></label>
+            </section>
+            <section>
+              <h2><b>2</b> Recipients</h2>
+              <div class="d-line">
+                <span class="d-light">Up to 50 on the same network</span
+                ><button type="button" id="import">Import list</button>
+              </div>
+              <input type="file" id="file" accept=".csv,.txt,text/plain,text/csv" hidden /><label
+                >Mobile numbers<textarea
+                  id="phones"
+                  rows="5"
+                  required
+                  placeholder="08012345678&#10;08098765432"
+                ></textarea>
+              </label>
+              <div class="d-line">
+                <span class="d-light" id="count">Separate with commas or new lines.</span
+                ><button type="button" id="clean">Remove duplicates</button>
+              </div>
+            </section>
+          </div>
+          <div class="d-stack">
+            <section>
+              <h2><b>3</b> When to send</h2>
+              <label id="dateBox" hidden
+                >Lagos time (WAT)<input type="datetime-local" id="date" disabled /></label
+              ><label
+                >Frequency<select id="repeat">
+                  <option value="once">Once</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select></label
+              ><label id="runsBox" hidden
+                >Total runs, including the first<input
+                  id="runs"
+                  type="number"
+                  min="2"
+                  max="31"
+                  value="2"
+                  disabled
+              /></label>
+              <div id="recap" class="d-note"></div>
+              <p class="d-light">
+                Your wallet is charged per number when due. Price changes, low funds or a delay over 15
+                minutes skip that delivery. No automatic catch-up.
+              </p>
+              <button class="d-primary" id="review">Review schedule →</button>
+            </section>
+          </div>
+        </div>
+      </form>
+      <section id="history" hidden>
+        <div class="d-line">
+          <h2>My schedules</h2>
+          <button id="reload">Refresh</button>
+        </div>
+        <div id="orders"></div>
+        <div id="pages" class="d-line"></div>
+      </section>
+      <dialog id="box">
+        <form id="approval">
+          <div id="summary"></div>
+          <label
+            >Wallet PIN<input
+              id="pin"
+              type="password"
+              required
+              maxlength="4"
+              pattern="[0-9]{4}"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="4 digits"
+          /></label>
+          <div id="alert" role="alert"></div>
+          <div class="d-line">
+            <button id="back" type="button">Back</button
+            ><button id="confirm" class="d-primary">Confirm delivery</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+    <script src="/js/bulk.js?v=2"></script>
+  </body>
+</html>

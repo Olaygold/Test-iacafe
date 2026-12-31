@@ -120,7 +120,7 @@ async function requeryAndSettleOne(uid, request_id) {
       return { ok: false, msg: 'Transaction not found' };
     }
 
-    if (['data_api_debit','airtime_api_debit','epins_api_debit'].includes(tx.type)||/^bulk_/.test(tx.type)||['VTU 2','VTU 3','VTU 4','vmVtu 2'].includes(tx.provider)) {await client.query('COMMIT');return {ok:true,msg:'Use provider-specific verification',tx}}
+    if (tx.type==='electricity'||tx.type==='exampin'||/_api_(debit|credit)$/.test(tx.type)||tx.type==='airtime'&&tx.provider==='VTU 1'||['data_api_debit','airtime_api_debit','epins_api_debit'].includes(tx.type)||/^bulk_/.test(tx.type)||['VTU 2','VTU 3','VTU 4','vmVtu 2'].includes(tx.provider)) {await client.query('COMMIT');return {ok:true,msg:'Use provider-specific verification',tx}}
     const prevStatus = (tx.status || '').toLowerCase();
     if (['success','failed','refunded'].includes(prevStatus)) {
       await client.query(
@@ -168,12 +168,15 @@ async function requeryAndSettleOne(uid, request_id) {
     const data = apiJson.data || {};
     const meta = data.meta_data || {};
     const providerProd = data.product_name || tx.product || '';
-    const statusRaw = data.status || apiJson.status || '';
+    const statusRaw=data.status||'';
     const messageRaw = apiJson.message || '';
-    let newStatus = mapProviderStatus(statusRaw || messageRaw);
+    let newStatus=mapProviderStatus(statusRaw);
+    if(data.request_id!==request_id||apiJson.error||data.error||/pending|process|timeout|duplicate|not found|queued/i.test(messageRaw)||newStatus==='success'&&/failed|refund|reverse|unsuccessful/i.test(messageRaw)||newStatus==='failed'||newStatus==='refunded'&&(!Number(data.amount)||Number(data.amount)!==Number(tx.amount)||/success|completed/i.test(messageRaw)))newStatus='processing';
 
-    // Re-open txn to settle
+    // Lock again after HTTP: never settle a stale outcome over another resolver.
     await client.query('BEGIN');
+    const locked=(await client.query('SELECT * FROM transactions WHERE id=$1 AND uid=$2 AND request_id=$3 FOR UPDATE',[tx.id,uid,request_id])).rows[0];
+    if(!locked||locked.status!==tx.status||locked.provider!==tx.provider||locked.amount_charged!==tx.amount_charged){await client.query('UPDATE transactions SET requerying=false WHERE id=$1',[tx.id]);await client.query('COMMIT');return {ok:true,msg:'Order changed; refresh history.',tx:locked}}
 
     const uRes = await client.query(
       `SELECT balance FROM users WHERE uid=$1 FOR UPDATE`,
@@ -406,7 +409,7 @@ async function autoRequeryBatch() {
           'processing','pending','processing-api','queued-api',
           'initiated-api','on-hold','pending-api'
         )
-          AND coalesce(type,'') NOT LIKE 'bulk%' AND coalesce(provider,'') NOT IN ('VTU 2','VTU 3','VTU 4','vmVtu 2') AND coalesce(type,'') NOT IN ('data_api_debit','airtime_api_debit','epins_api_debit')
+          AND coalesce(type,'') NOT IN ('electricity','exampin') AND coalesce(type,'') !~ '_api_(debit|credit)$' AND NOT (coalesce(type,'')='airtime' AND coalesce(provider,'')='VTU 1') AND coalesce(type,'') NOT LIKE 'bulk%' AND coalesce(provider,'') NOT IN ('VTU 2','VTU 3','VTU 4','vmVtu 2') AND coalesce(type,'') NOT IN ('data_api_debit','airtime_api_debit','epins_api_debit')
           AND (requerying IS FALSE OR requerying IS NULL)
           AND created_at > NOW() - INTERVAL '14 days'
         ORDER BY last_requery_at NULLS FIRST, created_at ASC

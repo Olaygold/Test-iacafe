@@ -78,7 +78,7 @@ function times(s, now = Date.now()) {
 }
 async function price(c, s, channel, cfg) {
   const rates = (await book(c, 'FOR SHARE')).rates;
-  let provider = cfg.air,
+  let provider,
     unit,
     code = null,
     name = s.network.toUpperCase() + ' airtime',
@@ -103,12 +103,18 @@ async function price(c, s, channel, cfg) {
       409,
     );
   } else {
+    const routes = require('./air').routes(channel, s.amount);
+    need(routes.length, 'Normal airtime route unavailable. Check provider credentials.', 409);
+    provider = routes[0].name;
     const r = channel === 'api' ? rates['api_air_' + s.network] : rates.web_airtime;
-    unit = s.amount * 100 - Math.round(s.amount * r);
+    unit =
+      channel === 'web'
+        ? cents(require('../../routes/airtime').purchasePrice(s.amount, r).amount_charged)
+        : s.amount * 100 - Math.round(s.amount * r);
     const basis = rates[channel === 'api' ? 'cost_air_' + s.network : 'cost_airtime'];
     need(!basis || unit >= Math.ceil((s.amount * basis) / 10 - 1e-7), 'Airtime margin needs review.', 409);
   }
-  need(P.ready(provider), 'Provider is not configured for this service.', 409);
+  need(s.kind === 'airtime' || P.ready(provider), 'Provider is not configured for this service.', 409);
   need(
     Number.isSafeInteger(unit) && unit > 0 && unit * s.phones.length <= 100000000,
     'Run exceeds ₦1 million or has invalid pricing.',
@@ -118,10 +124,18 @@ async function price(c, s, channel, cfg) {
 const tag = (s, p) =>
   digest([s, ...['provider', 'unit', 'name', 'code', 'cost', 'validity'].map((k) => p[k])]);
 const compact = (p) => ({ product: p.name, unit_price: p.unit / 100, validity: p.validity });
-async function submit(u, b, commit) {
+async function submit(u, b, commit, mode) {
   const s = normalize(b),
     request = ref(b.request_id),
     signature = digest(s);
+  const feature = s.start || s.repeat !== 'once' ? 'schedule' : 'bulk';
+  need(
+    !mode || feature === mode,
+    mode === 'bulk'
+      ? 'Use Scheduler for future or repeating deliveries.'
+      : 'Choose a future date and time.',
+  );
+  if (mode === 'schedule') need(s.start, 'Choose a future date and time.');
   return tx(async (c) => {
     const user = await one(c, 'SELECT pin,is_locked FROM users WHERE uid=$1 FOR UPDATE', [u.uid]);
     need(user && !user.is_locked && (!u.hash || user.pin === u.hash), 'Account unavailable.', 403);
@@ -135,7 +149,11 @@ async function submit(u, b, commit) {
       return { id: prior.id, duplicate: true, request_id: request };
     }
     const cfg = await conf(c, 'FOR SHARE');
-    need(cfg.enabled, 'Bulk and scheduled purchases are paused.', 503);
+    need(
+      cfg.verify && (feature === 'bulk' ? cfg.enabled : cfg.scheduler),
+      feature === 'bulk' ? 'Bulk purchases are paused.' : 'Scheduler is paused.',
+      503,
+    );
     const dates = times(s),
       p = await price(c, s, u.channel, cfg),
       total = p.unit * s.phones.length,
@@ -178,6 +196,7 @@ async function notice(c, j, state, reason) {
   const charged = ['skipped', 'refunded', 'cancelled'].includes(state) ? 0 : j.price.unit / 100;
   const data = {
     batch_id: j.series,
+    feature: j.feature,
     request_id: j.request_id,
     item_id: j.ref,
     run: j.run,
@@ -197,14 +216,15 @@ async function notice(c, j, state, reason) {
     ],
   );
 }
-const joined = `SELECT i.*,s.uid,s.channel,s.key_id,s.request_id,s.price,s.spec,s.cancelled FROM ${I} i JOIN ${S} s ON s.id=i.series`;
+const joined = `SELECT i.*,s.uid,s.channel,s.key_id,s.request_id,s.price,s.spec,s.cancelled,s.feature FROM ${I} i JOIN ${S} s ON s.id=i.series`;
 async function take() {
   return tx(async (c) => {
     const cfg = await conf(c, 'FOR SHARE');
-    if (!cfg?.enabled || !cfg.verify) return;
+    if (!cfg?.verify || !(cfg.enabled || cfg.scheduler)) return;
     const j = await one(
       c,
-      `${joined} WHERE i.state='scheduled' AND i.due<=now() ORDER BY i.due,i.ref LIMIT 1 FOR UPDATE OF i SKIP LOCKED`,
+      `${joined} WHERE i.state='scheduled' AND i.due<=now() AND CASE WHEN s.feature='bulk' THEN $1::boolean ELSE $2::boolean END ORDER BY i.due,i.ref LIMIT 1 FOR UPDATE OF i SKIP LOCKED`,
+      [cfg.enabled, cfg.scheduler],
     );
     if (!j) return;
     const skip = async (reason) => {
@@ -243,7 +263,7 @@ async function take() {
       face = s.amount || charged;
     const row = await one(
       c,
-      `INSERT INTO transactions(request_id,transaction_ref,uid,type,status,amount,amount_charged,discount,balance_before,balance_after,phone,customer_id,product,service_id,provider,message,created_at,updated_at) VALUES($1::text,$1::text,$2,$3,'processing',$4,$5,$6,$7,$8,$9::text,$9::text,$10,$11,$12,'Scheduled delivery',now(),now()) RETURNING id`,
+      `INSERT INTO transactions(request_id,transaction_ref,uid,type,status,amount,amount_charged,discount,balance_before,balance_after,phone,customer_id,product,service_id,provider,message,created_at,updated_at) VALUES($1::text,$1::text,$2,$3,'processing',$4,$5,$6,$7,$8,$9::text,$9::text,$10,$11,$12,CASE WHEN $13::boolean THEN 'Scheduled delivery' ELSE 'Bulk purchase' END,now(),now()) RETURNING id`,
       [
         j.ref,
         j.uid,
@@ -257,6 +277,7 @@ async function take() {
         p.name,
         p.code || s.network,
         p.provider,
+        j.feature === 'schedule',
       ],
     );
     await c.query('UPDATE users SET balance=$1 WHERE uid=$2', [after, j.uid]);
@@ -268,11 +289,21 @@ async function take() {
     const check = await one(
       c,
       `INSERT INTO ${Q}(origin,source_id,uid,ref,provider,kind,phone,network,amount,product,state,due) VALUES('batch',$1,$2,$3,$4,$5,$6,$7,$8,$9,'sending',now()+interval '2 minutes') RETURNING *`,
-      [j.ref, j.uid, upstream, p.provider, s.kind, j.phone, s.network, p.cost, p.name],
+      [
+        j.ref,
+        j.uid,
+        upstream,
+        s.kind === 'airtime' ? require('./air').account(j.channel, p.provider) : p.provider,
+        s.kind,
+        j.phone,
+        s.network,
+        p.cost,
+        p.name,
+      ],
     );
     await log(c, j.ref, 'sending', p.provider);
     await notice(c, j, 'sending', 'payment_recorded');
-    return { ...check, code: p.code, face: s.amount };
+    return { ...check, code: p.code, face: s.amount, channel: j.channel, ledger: row.id };
   });
 }
 module.exports = {

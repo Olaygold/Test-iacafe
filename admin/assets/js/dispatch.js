@@ -2,7 +2,9 @@
   'use strict';
   const $ = (id) => document.getElementById(id),
     dialog = $('box'),
-    keys = ['verify', 'settle', 'refunds', 'enabled'],
+    mode = document.querySelector('#dispatch [data-mode]').dataset.mode,
+    hub = mode === 'hub',
+    keys = ['verify', 'settle', 'refunds'],
     date = (v) =>
       v
         ? new Date(v).toLocaleString('en-GB', {
@@ -12,7 +14,7 @@
           })
         : '—';
   let snapshot = [],
-    pane = 'queue',
+    pane = 'orders',
     page = 0,
     config,
     action,
@@ -39,13 +41,24 @@
     $('news').textContent = t;
   }
   async function api(data) {
-    const params = new URLSearchParams({ page, q: $('search').value, state: $('status').value });
-    const r = await fetch('/api/admin/transaction-centre' + (data ? '' : '?' + params), {
-      method: data ? 'POST' : 'GET',
-      cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', 'X-IA-Batch': '1', Accept: 'application/json' },
-      body: JSON.stringify(data),
+    const params = new URLSearchParams({
+      page,
+      q: $('search').value,
+      feature: mode,
+      state: $('status')?.value || '',
+      days: $('days')?.value || 1,
+      source: $('source')?.value || '',
     });
+    const r = await fetch(
+      '/api/admin/transaction-centre' +
+        (data ? (data.action === 'restore' ? '/restore' : '') : '?' + params),
+      {
+        method: data ? 'POST' : 'GET',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-IA-Batch': '1', Accept: 'application/json' },
+        body: JSON.stringify(data),
+      },
+    );
     const v = await r.json();
     if (!v.success) throw Error(v.msg || 'Sign in as administrator.');
     return v;
@@ -65,7 +78,11 @@
     try {
       const r = await api(body);
       dialog.close();
-      news(r.queued != null ? `${r.queued} queued. Recently checked items may need 15 seconds.` : 'Saved.');
+      news(
+        r.queued != null
+          ? `${r.queued} queued. Only enabled sources and providers are eligible. Allow 15 seconds after a recent check.`
+          : 'Saved.',
+      );
       await load(true);
     } catch (e) {
       if (dialog.open) $('alert').textContent = e.message;
@@ -83,156 +100,6 @@
     e.preventDefault();
     act({ ...action, confirm: $('confirmRef').value.trim(), proof: $('proof').value.trim() });
   };
-  async function load(reset = false) {
-    const n = ++seq;
-    try {
-      const a = await api();
-      if (n !== seq) return;
-      snapshot = a.rows;
-      const cfg = a.config,
-        live = cfg.heartbeat && Date.now() - new Date(cfg.heartbeat) < 100000;
-      $('pulse').textContent =
-        `${live ? 'Worker online' : 'Check worker'} · ${cfg.enabled ? 'Sends on' : 'Sends paused'} · ${cfg.verify ? 'Checking history' : 'Checks paused'} · ${date(cfg.heartbeat)} WAT`;
-      const totals = Object.fromEntries(a.totals.map((x) => [x.state, x.n]));
-      $('metrics').replaceChildren(
-        ...[
-          ['Scheduled', totals.scheduled],
-          ['Delivered · 24h', totals.delivered],
-          ['Refunded · 24h', totals.refunded],
-          ['Needs review', a.attention],
-        ].map(([t, v]) => {
-          const s = el('section');
-          s.append(el('small', t), el('strong', v || 0));
-          return s;
-        }),
-      );
-      $('rows').replaceChildren();
-      if (!a.rows.length) $('rows').append(el('p', 'No matching checks.'));
-      for (const x of a.rows) {
-        const commands = box('d-line');
-        if (['matched', 'review', 'pending', 'waiting'].includes(x.state) && x.provider !== 'VTU 4')
-          commands.append(btn('Check now', () => act({ action: 'check', id: x.id })));
-        if (x.origin === 'batch' && ['review', 'matched', 'pending'].includes(x.state)) {
-          for (const [label, v] of [
-            ['Confirm delivery', 'delivered'],
-            ['Refund', 'refunded'],
-          ]) {
-            if ((x.seen_success || x.state === 'matched') && v === 'refunded') continue;
-            commands.append(
-              btn(
-                label,
-                () =>
-                  ask(
-                    { action: v, id: x.id },
-                    label + '?',
-                    `${x.provider} · ${x.ref}\n${x.kind} · …${x.suffix} · ₦${x.debit}\nOnly proceed after independent verification with the provider. Re-enter the reference. Minimum age: 10 minutes.`,
-                    true,
-                  ),
-                v === 'refunded' ? 'd-danger' : '',
-              ),
-            );
-          }
-        }
-        $('rows').append(
-          box(
-            'd-item',
-            box(
-              'd-line',
-              el('strong', `${x.provider} · ${x.kind} · ${x.origin}`),
-              el(
-                'span',
-                x.state,
-                'd-pill ' + (['pending', 'matched', 'review'].includes(x.state) ? 'd-warn' : ''),
-              ),
-            ),
-            el('div', x.ref, 'd-id'),
-            el(
-              'small',
-              `Account ${x.uid} · …${x.suffix || '—'} · ${x.source_id}${x.series ? ' · ' + x.series + ' · ' + x.request_id : ''}`,
-            ),
-            el(
-              'small',
-              `${x.reason?.replaceAll('_', ' ') || 'Waiting for provider'} · ${x.tries} checks · ${date(x.checked || x.created)} WAT`,
-            ),
-            commands,
-          ),
-        );
-      }
-      $('pages').replaceChildren();
-      if (page)
-        $('pages').append(
-          btn('Previous', () => {
-            page--;
-            load();
-          }),
-        );
-      if (a.more)
-        $('pages').append(
-          btn('Next', () => {
-            page++;
-            load();
-          }),
-        );
-      $('recent').replaceChildren(
-        ...a.recent.map((x) =>
-          box(
-            'd-item',
-            box('d-line', el('strong', x.product), el('span', x.channel, 'd-pill')),
-            el('small', `${x.uid} · ${x.request_id} · ${x.id}`),
-            el(
-              'p',
-              `${x.repeat} · ${x.delivered}/${x.total} delivered · ${x.skipped} skipped · ${x.scheduled} scheduled`,
-            ),
-            el('small', 'Next: ' + date(x.next_run)),
-          ),
-        ),
-      );
-      $('events').replaceChildren(
-        ...a.logbook.map((x) =>
-          box(
-            'd-item',
-            el('strong', x.event),
-            el('small', `${x.actor} · ${date(x.created)} WAT · ${x.ref}`),
-            el('p', x.detail),
-          ),
-        ),
-      );
-      $('providers').textContent =
-        `Credentials detected: ${a.ready.join(', ') || 'none'}. Not a live balance or access check.\n${(a.health || []).map((x) => `${x.provider}: ${x.open} outstanding · ${x.review} to review · Last response/check: ${date(x.checked)}`).join('\n')}\n${a.failedNotices} notices need a retry.`;
-      if (reset || !config || pane !== 'settings') {
-        config = cfg;
-        $('pace').value = cfg.pace;
-        $('delays').value = cfg.delays.join(', ');
-        for (const k of keys) $(k).checked = cfg[k];
-        $('air').value = cfg.air;
-      }
-    } catch (e) {
-      news(e.message, true);
-    }
-  }
-  $('rules').onsubmit = (e) => {
-    e.preventDefault();
-    if (!config) return;
-    const b = {
-      action: 'settings',
-      pace: Number($('pace').value),
-      delays: $('delays').value.split(',').map(Number),
-      revision: config.revision,
-      air: $('air').value,
-    };
-    for (const k of keys) b[k] = $(k).checked;
-    ask(
-      b,
-      'Apply automation settings?',
-      `Bulk airtime: ${b.air}\nThrottle: ${b.pace}s · Delays: ${b.delays.join(', ')}\nVerification: ${b.verify ? 'On' : 'Off'}\nAutomatic success: ${b.settle ? 'On' : 'Off'}\nVerified batch reversals: ${b.refunds ? 'On' : 'Off'}\nLive sends: ${b.enabled ? 'On · real wallet charges' : 'Off'}`,
-    );
-  };
-  $('hooks').onclick = () =>
-    ask(
-      { action: 'retry_hooks' },
-      'Retry failed webhooks?',
-      'Requeue up to 100 exhausted Dispatch events. Subscribers must deduplicate by event ID.',
-    );
   $('export').onclick = () => {
     if (!snapshot.length) return news('No rows to export.');
     const cols = Object.keys(snapshot[0]);
@@ -256,31 +123,390 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   };
-  $('refresh').onclick = () => load(true);
-  $('retry').onclick = () => act({ action: 'retry_notices' });
-  $('all').onclick = () =>
-    ask(
-      { action: 'all' },
-      'Recheck outstanding orders?',
-      'Queues up to 100 eligible checks across all accounts, ignoring filters. No new purchase is sent. Current settlement rules apply.',
+  const names = {
+      web: 'Website',
+      api: 'Developer API',
+      gift: 'Giveaways',
+      bulk: 'Bulk purchases',
+      schedule: 'Scheduler',
+    },
+    gates = { 'VTU 1': 'VTU.ng', 'VTU 2': '247API', 'VTU 3': '2FAST', '247 PIN': '247 recharge PINs' },
+    flags = {
+      verify: 'Check pending provider orders',
+      settle: 'Complete orders with verified delivery',
+      refunds: 'Refund verified bulk or scheduler reversals',
+    },
+    statuses = {
+      success: 'Successful',
+      pending: 'Pending',
+      processing: 'Processing',
+      failed: 'Failed',
+      refunded: 'Refunded',
+      recovered: 'Recovered',
+      attention: 'Needs review',
+      private: 'PIN or token checks',
+    };
+  const clean = (s) => String(s || '—').replaceAll('_', ' '),
+    money = (n) => Number(n ?? 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }),
+    sm = (t) => el('small', t),
+    strong = (t) => el('strong', t),
+    pill = (t, warn) => el('span', t, 'd-pill ' + (warn ? 'd-warn' : ''));
+  function checkboxes(id, map) {
+    for (const [key, label] of Object.entries(map)) {
+      const n = el('label', null, 'd-check'),
+        c = el('input');
+      c.type = 'checkbox';
+      c.value = key;
+      c.id = id + key.replaceAll(' ', '');
+      n.append(c, el('span', label));
+      $(id).append(n);
+    }
+  }
+  function selected(id) {
+    return Array.from($(id).querySelectorAll('input:checked'), (x) => x.value);
+  }
+  function show(area) {
+    pane = area;
+    for (const b of $('tabs').children) b.toggleAttribute('aria-current', b.dataset.pane === area);
+    $('orders').hidden = !['orders', 'exceptions'].includes(area);
+    $('settings').hidden = area !== 'settings';
+    $('activity').hidden = area !== 'activity';
+    $('status').value = area === 'exceptions' ? 'attention' : '';
+    if (area === 'exceptions') $('days').value = '30';
+    page = 0;
+    news('');
+    load(true);
+  }
+  function go(n = 0) {
+    page = n;
+    news('');
+    load();
+  }
+  function metrics(items) {
+    $('metrics').replaceChildren(
+      ...items.map(([label, n, extra, filter]) => {
+        const t = el('section');
+        t.append(sm(label), strong(n));
+        if (extra) t.append(sm(extra));
+        if (filter) {
+          const b = btn(label, () => {
+            $('status').value = filter;
+            go();
+          });
+          t.append(b);
+        }
+        return t;
+      }),
     );
+  }
+  function record(x) {
+    const d = el('details'),
+      s = el('summary'),
+      body = box('d-item');
+    s.append(
+      box(
+        'mainline',
+        box(
+          'pair',
+          strong(clean(x.kind)),
+          sm(names[x.source] + ' · ' + (x.gateway || x.provider || 'Internal')),
+        ),
+        box('pair', el('span', x.ref, 'd-id'), sm(date(x.created))),
+        strong(x.amount == null ? '—' : money(x.amount)),
+        pill(x.recovered ? 'Recovered' : statuses[x.state] || 'Review', x.state !== 'success'),
+        el('span', '⌄'),
+      ),
+    );
+    body.append(
+      el('div', `Account: ${x.uid} · ${x.raw_state} · ${x.channel}${x.suffix ? ' · …' + x.suffix : ''}`),
+      sm(`Provider reference: ${x.upstream || 'Not linked'}${x.series ? ' · ' + x.series : ''}`),
+    );
+    if (x.route_history?.length) body.append(sm('Attempt order: ' + x.route_history.join(' → ')));
+    if (x.verification)
+      body.append(
+        strong(`${clean(x.verification)} · ${clean(x.reason)} · ${x.tries} checks`),
+        sm(`Last: ${date(x.checked)} · Next: ${date(x.due)} WAT`),
+      );
+    if (x.issue || x.attention || (!x.check_id && ['processing', 'pending'].includes(x.state)))
+      body.append(
+        el(
+          'div',
+          x.issue
+            ? clean(x.issue) +
+                ' — confirm private delivery in the original service. Never resend a purchase.'
+            : x.check_id
+              ? 'Check the original receipt before any action. A match alone is not a wallet settlement.'
+              : 'Not in the central queue. Eligible provider orders enter after 2–3 minutes. Other services use their original resolver or manual review.',
+          'd-note',
+        ),
+      );
+    const cmds = box('d-line');
+    if (['review', 'matched', 'pending', 'waiting'].includes(x.verification) && gates[x.gateway])
+      cmds.append(btn('Check now', () => act({ action: 'check', id: x.check_id })));
+    if (x.origin === 'batch' && ['review', 'matched', 'pending'].includes(x.verification)) {
+      for (const [key, label] of [
+        ['delivered', 'Confirm delivery'],
+        ['refunded', 'Refund'],
+      ]) {
+        if (key === 'refunded' && (x.seen_success || x.verification === 'matched')) continue;
+        cmds.append(
+          btn(
+            label,
+            () =>
+              ask(
+                { action: key, id: x.check_id },
+                label + '?',
+                `${x.upstream} · …${x.suffix} · ${money(x.amount)}\nOnly after independent provider confirmation and at least 10 minutes. Enter the provider reference and evidence.`,
+                true,
+              ),
+            key === 'refunded' ? 'd-danger' : '',
+          ),
+        );
+      }
+    }
+    if (x.issue === 'encrypted_delivery_ready')
+      cmds.append(
+        btn('Restore saved PINs', () =>
+          ask(
+            { action: 'restore', ref: x.ref },
+            'Restore existing vouchers?',
+            x.ref +
+              ' · Restore previously verified encrypted cards to secure storage. No new payment or provider purchase.',
+          ),
+        ),
+      );
+    if (x.attention) {
+      const a = el('a', x.source === 'gift' ? 'Giveaway manager →' : 'Transaction records →');
+      a.href = x.source === 'gift' ? '/admin/giveaways' : '/admin/transactions';
+      cmds.append(a);
+    }
+    body.append(cmds);
+    d.append(s, body);
+    return d;
+  }
+  function job(x) {
+    const d = el('details'),
+      s = el('summary'),
+      body = box('d-item');
+    s.append(
+      box(
+        'd-line',
+        strong(x.product + ' · ' + x.channel.toUpperCase()),
+        pill(`${x.delivered}/${x.total} delivered`, x.delivered !== x.total),
+      ),
+      sm(`${x.request_id} · ${x.uid} · ${date(x.created)}`),
+      sm(
+        `${x.scheduled} ${mode === 'bulk' ? 'queued' : 'scheduled'} · ${x.pending} checking · ${x.skipped} skipped · ${x.refunded} refunded · ${x.cancelled_items} cancelled`,
+      ),
+    );
+    if (mode === 'schedule') s.append(strong(`${x.repeat} · ${x.runs} run(s) · Next: ${date(x.next_run)}`));
+    d.append(s, body);
+    d.ontoggle = async () => {
+      if (!d.open) return;
+      body.textContent = 'Loading deliveries…';
+      try {
+        const r = await fetch('/api/admin/transaction-centre/items/' + encodeURIComponent(x.id), {
+          cache: 'no-store',
+        });
+        const v = await r.json();
+        if (!v.success) throw Error();
+        body.replaceChildren(
+          strong(x.id),
+          sm('Charged before refunds: ' + money(v.rows.reduce((a, i) => a + Number(i.charged), 0))),
+        );
+        const list = box('d-list');
+        for (const i of v.rows)
+          list.append(
+            box(
+              'd-item',
+              box(
+                'd-line',
+                strong('…' + i.suffix + ' · ' + money(i.unit)),
+                pill(i.state, i.state !== 'delivered'),
+              ),
+              sm(
+                `${mode === 'schedule' ? 'Run ' + i.run + ' · ' : ''}${date(i.due)} WAT · ${clean(i.reason || i.state)}`,
+              ),
+              sm(`${i.ref} · ${i.provider || 'Not sent'} · ${i.upstream || '—'}`),
+            ),
+          );
+        body.append(list);
+      } catch {
+        body.textContent = 'Could not load this order. Close and reopen to retry.';
+      }
+    };
+    return d;
+  }
+  async function load(reset = false) {
+    const n = ++seq;
+    try {
+      const a = await api();
+      if (n !== seq) return;
+      const c = a.config;
+      snapshot = a.rows;
+      const live = c.heartbeat && Date.now() - Date.parse(c.heartbeat) < 100000,
+        on = mode === 'bulk' ? c.enabled : c.scheduler;
+      $('pulse').textContent =
+        (live ? 'Worker online' : 'Worker not reporting') +
+        ' · ' +
+        (hub
+          ? c.verify
+            ? c.settle
+              ? 'Verified completion on'
+              : 'Verification only'
+            : 'Verification off'
+          : on
+            ? 'Live'
+            : 'Paused');
+      $('beat').textContent = 'Last heartbeat: ' + date(c.heartbeat) + ' WAT';
+      if (hub) {
+        const m = a.metrics;
+        metrics([
+          ['Total transactions', m.total],
+          ['Successful', m.success, null, 'success'],
+          ['Pending', m.pending, null, 'pending'],
+          ['Processing', m.processing, null, 'processing'],
+          ['Failed', m.failed, null, 'failed'],
+          ['Needs review', m.attention, null, 'attention'],
+          ['Recovered', m.recovered, money(m.money), 'recovered'],
+          ['Refunded', m.refunded, money(m.returned), 'refunded'],
+        ]);
+        $('caption').textContent = statuses[$('status').value] || 'Transactions';
+        $('providers').replaceChildren(
+          ...Object.entries(gates).map(([id, name]) => {
+            const h = a.health.find((x) => x.provider === id);
+            return box(
+              'd-item',
+              box(
+                'd-line',
+                strong(name),
+                pill(a.ready.includes(id) ? 'Key present' : 'No key', !a.ready.includes(id)),
+              ),
+              sm(`${h?.open || 0} open · ${h?.review || 0} review · Last check ${date(h?.checked)}`),
+            );
+          }),
+        );
+        $('failures').textContent = `${a.failedNotices} exhausted dispatch notices.`;
+        $('events').replaceChildren(
+          ...a.logbook.map((x) =>
+            box(
+              'd-item',
+              strong(clean(x.event)),
+              sm(`${x.ref} · ${date(x.created)} WAT · ${x.actor}`),
+              el('div', x.detail),
+            ),
+          ),
+        );
+        if (!config || reset || pane !== 'settings') {
+          config = c;
+          for (const [id, allowed] of [
+            ['flags', keys.filter((k) => c[k])],
+            ['sources', c.sources],
+            ['gates', c.gateways],
+          ])
+            for (const f of $(id).querySelectorAll('input')) f.checked = allowed.includes(f.value);
+          $('pace').value = c.pace;
+          $('delays').value = c.delays.join(', ');
+        }
+      } else {
+        config = c;
+        const t = a.totals;
+        metrics([
+          ['Orders', t.orders],
+          ['Delivered', t.delivered],
+          [mode === 'bulk' ? 'Queued' : 'Upcoming', t.waiting],
+          ['Checking', t.checking],
+          ['Skipped', t.skipped],
+          ['Refunded', t.refunded],
+        ]);
+        $('control').textContent = (on ? 'Pause ' : 'Enable ') + names[mode];
+        $('caption').textContent =
+          mode === 'schedule' ? 'Next delivery: ' + date(t.next) : 'Purchase history';
+        $('control').onclick = () =>
+          ask(
+            { action: 'switch', feature: mode, on: !on, revision: c.revision },
+            $('control').textContent + '?',
+            on
+              ? 'New orders and unsent items pause. Started payments continue. Deliveries more than 15 minutes late will be skipped on resume.'
+              : 'This enables real wallet charges for this feature only. Airtime follows your regular checkout routes. Existing due items can run immediately.',
+          );
+      }
+      $('rows').replaceChildren(...snapshot.map(hub ? record : job));
+      if (!snapshot.length) $('rows').append(el('p', 'No matching records.', 'd-note'));
+      $('pages').replaceChildren();
+      if (page) $('pages').append(btn('Previous', () => go(page - 1)));
+      $('pages').append(sm('Page ' + (page + 1)));
+      if (a.more) $('pages').append(btn('Next', () => go(page + 1)));
+    } catch (e) {
+      news(e.message, true);
+    }
+  }
+  if (hub) {
+    for (const [id, map] of [
+      ['source', names],
+      ['status', statuses],
+    ])
+      for (const [k, v] of Object.entries(map)) $(id).add(new Option(v, k));
+    for (const id of ['source', 'status', 'days']) $(id).onchange = () => go();
+    for (const b of $('tabs').children) b.onclick = () => show(b.dataset.pane);
+    $('control').onclick = () => show('settings');
+    checkboxes('flags', flags);
+    checkboxes('sources', names);
+    checkboxes('gates', gates);
+    $('rules').onsubmit = (e) => {
+      e.preventDefault();
+      if (!config) return;
+      const b = {
+        action: 'settings',
+        revision: config.revision,
+        sources: selected('sources'),
+        gateways: selected('gates'),
+        pace: Number($('pace').value),
+        delays: $('delays').value.split(',').map(Number),
+      };
+      for (const k of keys) b[k] = selected('flags').includes(k);
+      ask(
+        b,
+        'Apply verification settings?',
+        keys.map((k) => flags[k] + ': ' + (b[k] ? 'ON' : 'OFF')).join('\n') +
+          '\n' +
+          b.sources.map((k) => names[k]).join(', ') +
+          '\n' +
+          b.gateways.map((k) => gates[k]).join(', ') +
+          '\nSpacing: ' +
+          b.pace +
+          's · Retry intervals: ' +
+          b.delays.join(', '),
+      );
+    };
+    $('all').onclick = () =>
+      ask(
+        { action: 'all' },
+        'Recheck provider history?',
+        'Queue up to 100 unresolved checks across enabled sources and providers, regardless of filters. Current settlement rules apply. No purchase is repeated.',
+      );
+    $('retry').onclick = () => act({ action: 'retry_notices' });
+    $('hooks').onclick = () =>
+      ask(
+        { action: 'retry_hooks' },
+        'Retry failed webhooks?',
+        'Retry up to 100 exhausted dispatch events. Receivers should deduplicate by event ID.',
+      );
+  }
+  $('refresh').onclick = () => load(true);
   $('find').onsubmit = (e) => {
     e.preventDefault();
-    page = 0;
-    load();
+    go();
   };
-  for (const b of $('tabs').children)
-    b.onclick = () => {
-      pane = b.dataset.pane;
-      for (const t of $('tabs').children) {
-        $(t.dataset.pane).hidden = t !== b;
-        t.toggleAttribute('aria-current', t === b);
-      }
-      news('');
-      load(true);
-    };
-  $('tabs').firstElementChild.click();
+  load(true);
   setInterval(() => {
-    if (pane !== 'settings' && !document.hidden && !dialog.open && !busy) load();
+    if (
+      !busy &&
+      !document.hidden &&
+      !dialog.open &&
+      pane !== 'settings' &&
+      !document.querySelector('#rows details[open]')
+    )
+      load();
   }, 30000);
 })();
