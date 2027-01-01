@@ -34,7 +34,7 @@
   heading(
     'Settlement centre',
     'Wallet and developer orders · West Africa Time',
-    `<button id="special">Service ledgers</button><button id="workers">${i('settings')} Providers</button><button id="refresh" class="primary">${i('refresh-cw')} Refresh</button>`,
+    `<button id="special">Service ledgers</button><button id="finance" disabled>Refund settings</button><button id="workers">${i('settings')} Providers</button><button id="refresh" class="primary">${i('refresh-cw')} Refresh</button>`,
   );
   root.insertAdjacentHTML(
     'beforeend',
@@ -54,7 +54,7 @@
     const n = ++serial;
     $('orders').textContent = 'Reading ledger…';
     $('setup').replaceChildren();
-    $('workers').disabled = $('back').disabled = $('more').disabled = true;
+    $('finance').disabled = $('workers').disabled = $('back').disabled = $('more').disabled = true;
     try {
       const d = await api(
         'settlement?' + new URLSearchParams(new FormData($('query'))) + '&page=' + page,
@@ -66,7 +66,11 @@
       const pending = d.configuration === 'restart';
       const setup = $('setup');
       const action =
-        d.configuration === 'off' ? 'enable' : d.active && !d.pilot && ctr.length ? 'pause' : '';
+        d.configuration === 'off'
+          ? 'enable'
+          : d.active && (!d.pilot || d.configuration === 'running') && ctr.length
+            ? 'pause'
+            : '';
       const title = pending
         ? 'Saved · restart required'
         : !d.active
@@ -82,6 +86,15 @@
             ? 'Manage each worker under Providers. Pausing does not cancel checks already in progress.'
             : 'The centre scans orders. Open Providers to enable checks for a verified account.';
       setup.innerHTML = `<div><strong>${title}</strong><small>${note}</small></div>${action ? `<button id="engineAction" class="${action === 'enable' ? 'primary' : ''}">${action === 'enable' ? 'Enable verification' : 'Pause all workers'}</button>` : d.active ? '<button id="chooseWorkers">Choose providers</button>' : ''}`;
+      if (d.money.pending) {
+        setup.querySelector('strong').textContent = 'New routes saved · restart required';
+        setup.querySelector('small').textContent =
+          'Stop old workers and restart all backend instances before accepting purchases.';
+      } else if (d.money.routes.length && !d.money.settle) {
+        setup.querySelector('strong').textContent = 'Settlement paused';
+        setup.querySelector('small').textContent =
+          'Managed checkout is blocked. Review pending orders before resuming in Refund settings.';
+      }
       if ($('chooseWorkers')) $('chooseWorkers').onclick = () => $('workers').click();
       if (action)
         $('engineAction').onclick = () => {
@@ -90,7 +103,7 @@
             enable ? 'Enable verification?' : 'Pause all six workers?',
             enable
               ? '<p>On the next backend restart, the centre takes over scheduled checks from legacy workers. Use an isolated test database. Confirm old processes are stopped before restarting.</p><p>Providers start paused. This does not enable automatic refunds or stop other payment activity.</p>'
-              : '<p>This pauses new provider and specialist checks. Ledger scans, payments, callbacks and in-flight work can continue. Resume individual workers in Providers.</p>',
+              : '<p>This pauses new provider and specialist checks. Ledger scans, payments, callbacks and in-flight work can continue. Refund permissions are revoked. Resume individual workers in Providers.</p>',
             enable ? 'Save setting' : 'Pause workers',
             async () => {
               await api('settlement/settings', { action, confirmed: true });
@@ -99,7 +112,7 @@
           );
         };
       $('signal').innerHTML =
-        `<div><small>SETTLEMENT MODE</small><strong>${d.pilot ? 'Managed routes' : d.active ? 'Verification' : pending ? 'Restart needed' : 'Worker off'}</strong></div><div><small>WORKERS ENABLED</small><strong>${ctr.length} / ${d.providers.filter((x) => x.method || x.native).length}</strong></div><div><small>ENGINE REFUNDS</small><strong>${d.refunds ? 'Selected routes' : 'Disabled'}</strong></div>`;
+        `<div><small>SETTLEMENT MODE</small><strong>${d.money.routes.length && !d.money.settle ? 'Paused' : d.pilot ? 'Managed routes' : d.active ? 'Verification' : pending ? 'Restart needed' : 'Worker off'}</strong></div><div><small>WORKERS ENABLED</small><strong>${ctr.length} / ${d.providers.filter((x) => x.method || x.native).length}</strong></div><div><small>ENGINE REFUNDS</small><strong>${d.refunds ? 'Selected routes' : 'Disabled'}</strong></div>`;
       $('totals').innerHTML = [
         ['awaiting', 'In queue', d.stats.queued],
         ['attempted', 'Attempts', d.stats.attempts],
@@ -127,7 +140,7 @@
       $('position').textContent = 'Page ' + page;
       $('more').disabled = !d.more;
       $('back').disabled = page === 1;
-      $('workers').disabled = false;
+      $('finance').disabled = $('workers').disabled = false;
     } catch (err) {
       $('orders').textContent = err.message;
     }
@@ -177,6 +190,132 @@
     } catch (err) {
       toast(err.message, true);
     }
+  };
+  $('finance').onclick = () => {
+    const m = data.money;
+    const hasGrants = m.workers.some((w) => w.approved);
+    const summary =
+      m.blocked ||
+      'Choose where the engine can settle new purchases. Refunds require two verified declines at least 10 minutes apart. A timeout or ordinary “not found” is never enough.';
+    const toggle = (name, title, on, locked = false) =>
+      `<label class="money-line"><span>${e(title)}</span><input type="checkbox" name="${e(name)}" ${on ? 'checked' : ''} ${locked ? 'disabled' : ''}></label>`;
+    const d = dialog(
+      'Refund settings',
+      `<div class="money-panel"><p class="money-info">${e(summary)}</p>
+      ${hasGrants || m.settle ? `<div class="money-stops">${hasGrants ? '<button data-stop="stop-refunds">Stop all refunds</button>' : ''}${m.settle ? '<button data-stop="stop-settlement">Pause settlement</button>' : ''}</div>` : ''}
+      <section class="money-master">${toggle('settle', 'Automatic settlement', m.settle, !!m.blocked)}${toggle('refunds', 'Automatic refunds', hasGrants, !!m.blocked)}</section>
+      <small>Refund only the original wallet charge. Choose eligible services below.</small>
+      ${m.workers
+        .map(
+          (
+            w,
+          ) => `<section class="money-card" data-merchant="${w.id}"><div class="spread"><strong>${e(w.label)}</strong><small>${e(w.issue || (w.live ? 'Refunds on' : w.approved ? 'Saved' : 'Ready'))}</small></div>
+        <div class="money-services">${w.services.map((t) => `<label><input type="checkbox" value="${t.code}" data-route ${m.routes.includes(t.code) ? 'checked disabled' : ''}>${e(t.label)}</label>`).join('')}</div>
+        ${toggle('allow-' + w.id, 'Allow refunds', w.approved)}</section>`,
+        )
+        .join('')}
+      <small>New routes require a backend restart. Once assigned, a service stays with this engine. Pausing settlement blocks its new checkouts, not other payments.</small>
+      <p role="alert" class="warn"></p><div class="formend"><button data-close>Close</button>${m.blocked ? '' : '<button class="primary" data-review>Review changes</button>'}</div></div>`,
+      'money-modal',
+    );
+    const q = (sel) => d.querySelector(sel),
+      all = (sel) => [...d.querySelectorAll(sel)];
+    const settle = q('[name=settle]'),
+      master = q('[name=refunds]');
+    q('[data-close]').onclick = () => d.close();
+    const sync = () => {
+      if (!m.blocked) {
+        master.disabled = !settle.checked;
+        if (!settle.checked) master.checked = false;
+      }
+      for (const w of m.workers) {
+        const card = q(`[data-merchant="${w.id}"]`),
+          allow = q(`[name="allow-${w.id}"]`);
+        for (const box of card.querySelectorAll('[data-route]'))
+          box.disabled = !!(m.blocked || w.issue || !settle.checked || m.routes.includes(box.value));
+        allow.disabled = !!(
+          m.blocked ||
+          w.issue ||
+          !master.checked ||
+          !card.querySelector('[data-route]:checked')
+        );
+        if (!m.blocked && (!master.checked || !card.querySelector('[data-route]:checked')))
+          allow.checked = false;
+      }
+    };
+    d.onchange = sync;
+    sync();
+    const send = async (values) => {
+      const result = await api('settlement/finance', { rev: m.rev, ...values });
+      d.close();
+      await load();
+      toast(
+        result.restart
+          ? 'Saved. Restart the backend to activate new routes.'
+          : 'Financial settings saved.',
+      );
+    };
+    function stop(action) {
+      const pause = action === 'stop-settlement';
+      form(
+        pause ? 'Pause settlement?' : 'Stop all engine refunds?',
+        `<p>${pause ? 'New managed purchases will be blocked. Pending outcomes may need review. ' : ''}Existing approvals will be revoked. Re-enabling only applies to future purchases. This does not undo committed credits.</p>`,
+        pause ? 'Pause settlement' : 'Stop refunds',
+        () => send({ action }),
+      );
+    }
+    all('[data-stop]').forEach((b) => (b.onclick = () => stop(b.dataset.stop)));
+    if (m.blocked) return;
+    q('[data-review]').onclick = () => {
+      const notice = q('[role=alert]');
+      notice.textContent = '';
+      if (!settle.checked) {
+        if (m.settle) return stop('stop-settlement');
+        notice.textContent = 'Turn on automatic settlement first.';
+        return;
+      }
+      const routes = all('[data-route]:checked').map((x) => x.value);
+      if (!routes.length) {
+        notice.textContent = 'Select at least one available service.';
+        return;
+      }
+      const refunds = master.checked
+        ? m.workers.filter((w) => q(`[name="allow-${w.id}"]`).checked).map((w) => w.id)
+        : [];
+      if (master.checked && !refunds.length) {
+        notice.textContent = 'Choose a provider for refunds.';
+        return;
+      }
+      if (!master.checked && hasGrants && routes.length === m.routes.length) return stop('stop-refunds');
+      const phrase = refunds.length ? 'ENABLE REFUNDS' : 'ENABLE SETTLEMENT';
+      const summary = m.workers
+        .map((w) => {
+          const items = w.services.filter((t) => routes.includes(t.code));
+          return items.length
+            ? `<p><strong>${e(w.label)} · ${refunds.includes(w.id) ? 'Settlement + refunds' : 'Settlement only'}</strong><br>${items.map((t) => e(t.label)).join(', ')}</p>`
+            : '';
+        })
+        .join('');
+      form(
+        'Confirm financial permissions',
+        `<div class="money-confirm">${summary}<p>Only new managed purchases qualify. Disabling removes approval for pending orders too. Review those orders separately.</p>
+        <label><input type="checkbox" required name="isolated">I am using an isolated test database, not customer funds.</label>
+        <label><input type="checkbox" required name="singleWriter">I stopped competing workers and verified this engine is the only settlement writer.</label>
+        <label><input type="checkbox" required name="reviewed">I checked the merchant accounts, receipt rules and database triggers for these services.</label></div>
+        <label>Type <strong>${phrase}</strong> to confirm<input name="confirm" autocomplete="off" required></label>`,
+        'Save permissions',
+        (values) =>
+          send({
+            action: 'save',
+            routes,
+            refunds,
+            confirm: values.confirm,
+            isolated: values.isolated === 'on',
+            singleWriter: values.singleWriter === 'on',
+            reviewed: values.reviewed === 'on',
+          }),
+      );
+    };
   };
   $('special').onclick = async () => {
     try {
@@ -250,7 +389,7 @@
             enabled = b.textContent === 'Enable';
           form(
             b.textContent + ' ' + id,
-            `<p>${enabled ? 'This can send real lookup requests. Confirm the merchant account and worker ownership first.' : 'New pilot checkouts for this route will be blocked.'}</p>`,
+            `<p>${enabled ? 'This can send real lookup requests. Confirm the merchant account and worker ownership first.' : 'New managed checkouts for this route will be blocked. Its dashboard refund permission will be revoked.'}</p>`,
             'Confirm',
             async () => {
               await api('settlement/worker', { id, enabled });

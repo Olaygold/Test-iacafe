@@ -1,7 +1,10 @@
 'use strict';
 const p = require('./providers');
-const active = () => require('./settings').enabled() || ['observe', 'pilot'].includes(process.env.IA_SETTLEMENT);
-const pilot = () => process.env.IA_SETTLEMENT === 'pilot' && process.env.IA_SINGLE_WRITER === 'verified';
+const active = () =>
+  require('./settings').enabled() || ['observe', 'pilot'].includes(process.env.IA_SETTLEMENT);
+const pilot = () =>
+  require('./finance').pinned() ||
+  (process.env.IA_SETTLEMENT === 'pilot' && process.env.IA_SINGLE_WRITER === 'verified');
 const owns = (name) => require('./policy').enabled({ 'VTU 2': '247', 'VTU 3': 'fast' }[name], 'budget');
 const open = (s) =>
   /^(processing|pending|queued|unsettled|initiated|on-hold|unconfirmed|awaiting|in_progress)(-api)?$/i.test(
@@ -269,6 +272,7 @@ async function bind(c, x) {
   };
   if (!bound.debit || !bound.cost || !bound.network || !bound.volume)
     throw Error('Plan verification unavailable');
+  await require('./finance').authorize(c, provider, bound);
   const j = await one(
     c,
     `insert into ia_settle.jobs(source,origin_id,uid,client_ref,ref,provider,service,bound,reason,due) values($1,$2,$3,$4,$5,$6,'data',$7,'dispatching',now()+interval '4 minutes') returning *`,

@@ -81,6 +81,7 @@ async function reserve(c, x) {
     serviceId: String(x.serviceId),
     variation: String(x.variation || ''),
   };
+  await require('./finance').authorize(c, provider, bound);
   const j = await s.one(
     c,
     `insert into ia_settle.jobs(source,origin_id,uid,client_ref,ref,provider,service,bound,reason,due) values($1,$2,$3,$4,$5,$6,$7,$8,'dispatching',now()+interval '4 minutes') returning *`,
@@ -105,16 +106,14 @@ async function send(source, id, purchase) {
 }
 async function api(res, r, request_id, purchase) {
   await send('api', r.order_id, purchase);
-  return res
-    .status(202)
-    .json({
-      success: true,
-      status: 'processing',
-      request_id,
-      order_id: r.order_id,
-      data: { request_id, order_id: r.order_id, amount_charged: r.amount_charged },
-      message: 'Checking delivery. Do not repurchase.',
-      next_action: 'check_status',
-    });
+  return res.status(202).json({
+    success: true,
+    status: 'processing',
+    request_id,
+    order_id: r.order_id,
+    data: { request_id, order_id: r.order_id, amount_charged: r.amount_charged },
+    message: 'Checking delivery. Do not repurchase.',
+    next_action: 'check_status',
+  });
 }
 module.exports = { routes, selected, reserve, send, api };

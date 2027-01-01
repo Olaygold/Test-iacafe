@@ -93,6 +93,7 @@ async function finish(pool, job, raw) {
       !j.positive &&
       control?.enabled &&
       s.pilot() &&
+      !j.bound?.dashboard && // Admin approval never includes a missing-transaction contract.
       policy.absence(j, raw.http, raw.b);
     const streak = await s.one(
       c,
@@ -148,10 +149,12 @@ async function finish(pool, job, raw) {
       (!absence && !money.receipt(j, raw.b))
     )
       return hold('receipt_or_scope_unverified');
+    const permissions = await require('./finance').permissions(c, j);
+    if (!permissions.settle) return hold('settlement_paused');
     if (out.state === 'failed') {
       if (!j.bound.dispatch_returned) return hold('dispatch_unknown');
       if (j.positive || s.hint(raw.b)) return hold('previous_positive_signal');
-      if (!policy.refunds(j.provider)) return hold('refund_gate_closed');
+      if (!permissions.refund) return hold('refund_gate_closed');
       if (!j.mature && !absence) {
         await c.query(
           'update ia_settle.jobs set first_failure=coalesce(first_failure,now()) where source=$1 and origin_id=$2',

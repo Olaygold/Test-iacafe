@@ -5,10 +5,11 @@ const name = 'settings:verification';
 let savedAtBoot = false;
 const environment = () => ['observe', 'pilot'].includes(process.env.IA_SETTLEMENT);
 async function boot(pool) {
-  if (environment()) return;
+  if (environment()) return require('./finance').boot(pool, false);
   // This patch is for a migrated backend. A failed read must not silently start old refund workers.
   const { rows } = await pool.query('select enabled from ia_settle.controls where name=$1', [name]);
   savedAtBoot = rows[0]?.enabled === true;
+  await require('./finance').boot(pool, savedAtBoot);
   if (savedAtBoot) await require('./worker').init(pool);
 }
 function state(rows) {
@@ -50,6 +51,7 @@ async function configure(c, action, check, audit, actor) {
     `update ia_settle.controls set enabled=false where enabled and name=any($1::text[]) returning name`,
     [routes],
   );
+  await require('./finance').revoke(c, null, audit, actor);
   await audit(
     c,
     null,

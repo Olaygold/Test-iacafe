@@ -97,17 +97,23 @@ module.exports = (pool) => {
           ...(['fast', '247'].includes(id) ? ['budget'] : []),
           ...Object.keys(profiles).filter((k) => profiles[k].includes(id)),
         ].filter((k) => policy.enabled(id, k));
-      const controls = (await pool.query('select * from ia_settle.controls')).rows;
+      const finance = require('./finance');
+      const controls = (
+        await pool.query('select * from ia_settle.controls where name<>$1', [finance.key])
+      ).rows;
+      const money = await finance.describe(pool, s.active());
+      const armed = (id) =>
+        finance.pinned() ? money.workers.some((w) => w.id === id && w.live) : policy.refunds(id);
       await s.audit(pool, null, 'list', { page, status: status.slice(0, 25) }, actor);
       return {
+        money,
         configuration: settings.state(controls),
         active: s.active(),
         pilot: s.pilot(),
         stats,
         lifecycle: require('./lifecycle').summary(),
         refunds: Object.keys(p.registry).some(
-          (id) =>
-            scopes(id).length && policy.refunds(id) && controls.some((c) => c.name === id && c.enabled),
+          (id) => scopes(id).length && armed(id) && controls.some((c) => c.name === id && c.enabled),
         ),
         page,
         more: rows.length > 30,
@@ -123,7 +129,7 @@ module.exports = (pool) => {
           id,
           label,
           scopes: scopes(id),
-          refunds: !!scopes(id).length && policy.refunds(id),
+          refunds: !!scopes(id).length && armed(id),
           mode,
           method,
           services,
@@ -133,11 +139,19 @@ module.exports = (pool) => {
     }),
   );
   r.post(
+    '/finance',
+    wrap((req, actor) =>
+      s.tx(pool, (c) => require('./finance').change(c, req.body, check, s.audit, actor)),
+    ),
+  );
+  r.post(
     '/settings',
     wrap((req, actor) => {
       const { action, confirmed } = req.body || {};
-      check(confirmed === true && ['enable', 'pause'].includes(action) && Object.keys(req.body).length === 2);
-      return s.tx(pool, c => settings.configure(c, action, check, s.audit, actor));
+      check(
+        confirmed === true && ['enable', 'pause'].includes(action) && Object.keys(req.body).length === 2,
+      );
+      return s.tx(pool, (c) => settings.configure(c, action, check, s.audit, actor));
     }),
   );
   r.post(
@@ -158,6 +172,7 @@ module.exports = (pool) => {
           [id, enabled],
         );
         check(x, 'Refresh worker state.');
+        if (!enabled) await require('./finance').revoke(c, id, s.audit, actor);
         await s.audit(c, null, enabled ? 'enabled' : 'paused', { id }, actor);
         return { success: true };
       }),

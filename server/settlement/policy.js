@@ -4,6 +4,8 @@ const { isDeepStrictEqual } = require('node:util');
 const { createHash } = require('node:crypto');
 const read = (name) => (process.env[name] || '').split(',').map((x) => x.trim());
 function enabled(provider, profile) {
+  const finance = require('./finance');
+  if (finance.pinned()) return finance.owns(provider, profile);
   if (process.env.IA_SETTLEMENT !== 'pilot' || process.env.IA_SINGLE_WRITER !== 'verified') return false;
   if (profile === 'budget')
     return ['247', 'fast'].includes(provider) && read('IA_DATA_ROUTES').includes(provider);

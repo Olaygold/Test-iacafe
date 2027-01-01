@@ -225,3 +225,130 @@
     gap: 10px;
   }
 }
+#finance {
+  background: #f2f0ff;
+  border: 1px solid #d9d2ff;
+  color: #5041bf;
+}
+.popup.money-modal {
+  width: min(560px, 94vw);
+}
+.money-panel,
+.money-confirm {
+  display: grid;
+  gap: 12px;
+  line-height: 1.45;
+  color: #292543;
+  min-width: 0;
+}
+.money-panel small {
+  font-size: 12px;
+  color: #615f78;
+}
+.money-panel .money-info {
+  border-radius: 12px;
+  background: #f3f2ff;
+  padding: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: #453e78;
+}
+.money-stops,
+.money-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 18px;
+}
+.money-stops button {
+  color: #a32c36;
+  border: 1px solid #f3cdd1;
+  background: #fff8f8;
+}
+.money-master,
+.money-card {
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid #e5e4f0;
+  display: grid;
+  gap: 8px;
+}
+.money-master {
+  background: #fafaff;
+  font-weight: 650;
+}
+.money-panel label.money-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-direction: row;
+  font-size: 14px;
+  margin: 0;
+}
+.money-panel .money-card .money-line {
+  font-size: 13px;
+  border-top: 1px solid #eeedf5;
+  padding-top: 8px;
+}
+.money-services label,
+.money-confirm label {
+  display: flex !important;
+  align-items: flex-start;
+  flex-direction: row !important;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.money-services input[type='checkbox'],
+.money-confirm input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  flex: none;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: #5744d7;
+}
+.money-panel .money-line input[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  background: #cccbd9;
+  border: 0;
+  width: 40px;
+  height: 23px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  border-radius: 24px;
+  cursor: pointer;
+}
+.money-panel .money-line input:checked {
+  background: #5946dd;
+}
+.money-panel .money-line input:before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 17px;
+  height: 17px;
+  box-shadow: 0 1px 3px #25204a26;
+  border-radius: 50%;
+  background: white;
+}
+.money-panel .money-line input:checked:before {
+  left: 20px;
+}
+.money-panel input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.money-panel .warn:empty {
+  display: none;
+}
+.money-confirm p {
+  margin: 0;
+  font-size: 13px;
+}
