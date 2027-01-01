@@ -3,7 +3,6 @@
 // Multi-provider Data – session user flow
 
 require('dotenv').config();
-const centre = require('../server/settlement/store');
 const express   = require('express');
 const router    = express.Router();
 const rateLimit = require('express-rate-limit');
@@ -79,7 +78,6 @@ function classifyResponse(json, httpStatus) {
   const msg     = (json?.message     || json?.msg            || json?.data?.message || '').toString().trim().toLowerCase();
   const codeNum = Number(json?.code);
 
-  if([102,202,408,409,429].includes(codeNum)||[202,408,409,429].includes(httpStatus)||/server error|timed? out|pending|processing|timeout|try again|not found|duplicate|already|laplace/i.test([s,msg,json?.Status,json?.api_response,json?.response,json?.data?.status].join(' ')))return 'PROCESSING';
   if (httpStatus >= 400 && httpStatus < 500) return 'FAILED';
   if (httpStatus >= 500 && httpStatus < 600) return 'PROCESSING';
 
@@ -96,7 +94,7 @@ function classifyResponse(json, httpStatus) {
   if (/(pending|process(ing)?|queue|in[-_\s]?progress|await|verif)/.test(msg))                  return 'PROCESSING';
   if (/\b(fail(ed|ure)?|error|declined|rejected|cancel(led)?|invalid)\b/.test(s))               return 'FAILED';
   if (/(fail|error|declin|reject|invalid|not\s*found|insufficient|expired|mismatch)/.test(msg)) return 'FAILED';
-  if (httpStatus >= 200 && httpStatus < 300) return 'PROCESSING';
+  if (httpStatus >= 200 && httpStatus < 300) return 'FAILED';
 
   return 'PROCESSING';
 }
@@ -177,7 +175,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     //  PHASE 1: Validate + PIN + Debit + Create TX
     // ══════════════════════════════════════════════════════
     const client = await pool.connect();
-    let txId=null, settlementKey=null;
+    let txId             = null;
     let amount           = 0;
     let productName      = '';
     let providerName     = '';
@@ -221,7 +219,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
 
       // Look up plan
       const planRes = await client.query(
-        `SELECT id, name, user_price, network_id, data_plan, provider, to_jsonb(api247_data_plans)->>'volume' volume,to_jsonb(api247_data_plans)->>'provider_price' provider_price
+        `SELECT id, name, user_price, network_id, data_plan, provider
            FROM api247_data_plans
           WHERE id=$1 AND active=TRUE
           LIMIT 1`,
@@ -231,9 +229,6 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
 
       const plan       = planRes.rows[0];
       providerName     = plan.provider;
-      if(centre.owns(providerName)&&!centre.eligiblePlan(plan)){
-        await client.query('ROLLBACK');client.release();return res.status(409).json({success:false,msg:'Plan awaiting provider verification. No debit made.'});
-      }
       providerPlanCode = plan.data_plan;
       netId            = plan.network_id;
       amount           = safeMoney(plan.user_price);
@@ -286,10 +281,6 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
         [balance_after, uid]
       );
 
-      if(centre.owns(providerName)) {
-        if(!isProviderConfigured(providerName))throw Error('Provider unavailable');
-        settlementKey=(await centre.bind(client,{source:'web',plan,id:txId,uid,client:request_id,ref:request_id,amount,phone,before:balance_before,after:balance_after})).origin_id;
-      }
       await client.query('COMMIT');
 
     } catch (e) {
@@ -315,15 +306,9 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     // ══════════════════════════════════════════════════════
     //  PHASE 2: Call Provider with Timeout Protection
     // ══════════════════════════════════════════════════════
-    let {providerJson,httpStatus,providerMsg,finalStatus} = await purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId});
+    const {providerJson,httpStatus,providerMsg,finalStatus} = await purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId});
 
     // ══════════════════════════════════════════════════════
-    //  The pilot never writes a final result from a purchase response.
-    if(centre.owns(providerName)) {
-      await centre.sent(pool,'web',settlementKey,centre.hint(providerJson)).catch(()=>console.error('[Settlement] pending dispatch journal'));
-      return res.json({success:true,msg:'Delivery is being verified.',request_id,status:'PROCESSING'});
-    }
-    if(centre.active()&&finalStatus==='FAILED')finalStatus='PROCESSING';
     //  PHASE 3: Finalize Transaction
     // ══════════════════════════════════════════════════════
     const client2 = await pool.connect();
@@ -331,11 +316,10 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       await client2.query('BEGIN');
 
       const txRowRes = await client2.query(
-        `SELECT id, uid, amount,status FROM public.transactions WHERE id=$1 AND uid=$2 AND request_id=$3 AND type='data' FOR UPDATE`,
-        [txId,uid,request_id]
+        'SELECT id, uid, amount FROM public.transactions WHERE id=$1 FOR UPDATE',
+        [txId]
       );
       const txRow = txRowRes.rows[0];
-      if(txRow&&txRow.status!=='PROCESSING'){await client2.query('ROLLBACK');return res.status(409).json({success:false,msg:'Order state changed. Check history.',request_id})}
       if (!txRow) {
         await client2.query('ROLLBACK');
         return res.status(500).json({ success: false, msg: 'Transaction missing' });
@@ -356,8 +340,8 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
         await client2.query(
           `UPDATE public.transactions
               SET status='FAILED', message=$2, balance_after=$3, updated_at=now()
-            WHERE id=$1 AND uid=$4 AND request_id=$5 AND type='data'`,
-          [txId, providerMsg || 'Failed', newBal,uid,request_id]
+            WHERE id=$1`,
+          [txId, providerMsg || 'Failed', newBal]
         );
 
         await client2.query('COMMIT');
@@ -374,8 +358,8 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
         await client2.query(
           `UPDATE public.transactions
               SET status='SUCCESS', message=$2, updated_at=now()
-            WHERE id=$1 AND uid=$3 AND request_id=$4 AND type='data'`,
-          [txId, providerMsg || 'Success',uid,request_id]
+            WHERE id=$1`,
+          [txId, providerMsg || 'Success']
         );
 
         await client2.query('COMMIT');
@@ -405,14 +389,14 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       await client2.query(
         `UPDATE public.transactions
             SET status='PROCESSING', message=$2, updated_at=now()
-          WHERE id=$1 AND uid=$3 AND request_id=$4 AND type='data'`,
-        [txId, centre.active()?'Awaiting verification':providerMsg || 'Processing',uid,request_id]
+          WHERE id=$1`,
+        [txId, providerMsg || 'Processing']
       );
 
       await client2.query('COMMIT');
       return res.json({
         success   : true,
-        msg       : centre.active()?'Awaiting verification':providerMsg || 'Your order is being processed. Check status shortly.',
+        msg       : providerMsg || 'Your order is being processed. Check status shortly.',
         request_id,
         status    : 'PROCESSING'
       });
@@ -444,7 +428,144 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════
-//  Verification is handled by server/settlement/worker.
+//  WATCHDOG — checks PROCESSING orders every 60 seconds
+// ═══════════════════════════════════════════════════════
+async function runDataWatchdog() {
+  const client = await pool.connect();
+  try {
+    // Find PROCESSING transactions older than retry gap
+    const { rows } = await client.query(`
+      SELECT id, uid, request_id, amount, provider, phone, service_id
+        FROM public.transactions
+       WHERE type       = 'data'
+         AND status     = 'PROCESSING'
+         AND created_at < now() - (($1) * interval '1 millisecond')
+         AND updated_at < now() - (($1) * interval '1 millisecond')
+       LIMIT 10
+       FOR UPDATE SKIP LOCKED
+    `, [DATA_MIN_RETRY_GAP_MS]);
+
+    for (const tx of rows) {
+      try {
+        const provider = getProvider(tx.provider);
+
+        // Skip if provider has no status check method
+        if (!provider || typeof provider.queryOrder !== 'function') {
+          console.log(
+            `[Watchdog] Skipping tx=${tx.id} — ` +
+            `provider "${tx.provider}" has no queryOrder()`
+          );
+          // Touch updated_at so we don't keep hitting it
+          await client.query(
+            'UPDATE public.transactions SET updated_at=now() WHERE id=$1',
+            [tx.id]
+          );
+          continue;
+        }
+
+        // Query order status from provider
+        let result;
+        try {
+          result = await Promise.race([
+            provider.queryOrder(tx.request_id),
+            new Promise((_, reject) =>
+              setTimeout(
+                () => reject(new Error('Watchdog query timeout')),
+                15_000
+              )
+            )
+          ]);
+        } catch (queryErr) {
+          console.warn(
+            `[Watchdog] Query failed for tx=${tx.id}: ${queryErr.message}`
+          );
+          await client.query(
+            'UPDATE public.transactions SET updated_at=now() WHERE id=$1',
+            [tx.id]
+          );
+          continue;
+        }
+
+        const outcome = classifyResponse(result, 200);
+        console.log(
+          `[Watchdog] tx=${tx.id} | request_id=${tx.request_id} | outcome=${outcome}`
+        );
+
+        // ── Watchdog SUCCESS → mark complete + record referral ──
+        if (outcome === 'SUCCESS') {
+          await client.query(`
+            UPDATE public.transactions
+               SET status='SUCCESS',
+                   message='Verified successfully by watchdog',
+                   updated_at=now()
+             WHERE id=$1
+          `, [tx.id]);
+
+          // ── v5.0 NEW: Record referral transaction ──────────────
+          // Covers data purchases that were PROCESSING at first
+          // and only confirmed as SUCCESS by the watchdog later
+          try {
+            await recordReferralTransaction(tx.uid, tx.amount);
+          } catch (refErr) {
+            console.error(
+              '[Referral] Watchdog recordReferralTransaction error (non-fatal):',
+              refErr.message
+            );
+          }
+
+        // ── Watchdog FAILED → refund user ──────────────────────
+        } else if (outcome === 'FAILED') {
+          await client.query('BEGIN');
+
+          const ures = await client.query(
+            'SELECT balance FROM public.users WHERE uid=$1 FOR UPDATE',
+            [tx.uid]
+          );
+          const newBal = safeMoney(
+            safeMoney(ures.rows[0]?.balance || 0) + safeMoney(tx.amount)
+          );
+
+          await client.query(
+            'UPDATE public.users SET balance=$1 WHERE uid=$2',
+            [newBal, tx.uid]
+          );
+          await client.query(`
+            UPDATE public.transactions
+               SET status='FAILED',
+                   message='Failed — verified by watchdog. Refunded.',
+                   balance_after=$2,
+                   updated_at=now()
+             WHERE id=$1
+          `, [tx.id, newBal]);
+
+          await client.query('COMMIT');
+
+        } else {
+          // Still PROCESSING — just touch updated_at
+          await client.query(
+            'UPDATE public.transactions SET updated_at=now() WHERE id=$1',
+            [tx.id]
+          );
+        }
+
+      } catch (txErr) {
+        console.error(`[Watchdog] Error on tx=${tx.id}:`, txErr.message);
+        try { await client.query('ROLLBACK'); } catch {}
+      }
+    }
+
+  } catch (err) {
+    console.error('[Watchdog] Fatal error:', err.message);
+  } finally {
+    client.release();
+  }
+}
+
+// Start watchdog
+setInterval(runDataWatchdog, DATA_MIN_RETRY_GAP_MS);
+console.log(
+  `[Data 247] Watchdog started — checking every ${DATA_MIN_RETRY_GAP_MS / 1000}s`
+);
 
 // Share the exact provider call, mapping, timeout and classifier. No wallet work here.
 async function purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId,funded=false}){

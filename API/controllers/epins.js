@@ -1,4 +1,3 @@
-const settlementCentre=require('../../server/settlement/store');
 
 // /API/controllers/epins.js
 
@@ -340,7 +339,6 @@ exports.create = async (req, res) => {
     } catch (e) {
       console.error('[ePINs] Provider API error:', e.message);
       const pe = parseProviderError(e);
-      if(settlementCentre.active())return settlementCentre.pending(res,reqId);
       await refund(uid, reqId, 'provider_error', {
         provider: 'VTU2',
         provider_request_id: providerRequestId,
@@ -372,7 +370,6 @@ exports.create = async (req, res) => {
         provResp?.error ||
         'Provider declined';
 
-      if(settlementCentre.active())return settlementCentre.pending(res,reqId);
       await refund(uid, reqId, 'provider_failed', {
         provider: '247api',
         provider_request_id: providerRequestId,
@@ -390,10 +387,6 @@ exports.create = async (req, res) => {
       });
     }
 
-    if(settlementCentre.active()){
-      const entries=parseProviderPins(provResp);
-      if(entries.length!==Number(qtyValue)||new Set(entries.map(x=>x.pin)).size!==entries.length||entries.some(x=>!x.serial)||new Set(entries.map(x=>x.serial)).size!==entries.length||(provResp['request-id']&&provResp['request-id']!==providerRequestId))return settlementCentre.pending(res,reqId);
-    }
     // 5) Success – finalize order
     await updateStatus(uid, reqId, 'completed-api', {
       provider: '247api',

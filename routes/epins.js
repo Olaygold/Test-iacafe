@@ -622,7 +622,6 @@ router.post('/purchase', async (req, res) => {
         throw new Error(apiResponse.message || 'Provider error');
       }
     } catch (apiError) {
-      if(require('../server/settlement/store').active())return require('../server/settlement/store').pending(res,requestId);
       // Refund on failure
       client = await pool.connect();
       await client.query('BEGIN');
@@ -644,7 +643,6 @@ router.post('/purchase', async (req, res) => {
     const providerQty = Number(apiResponse.quantity) || pinsArray.length || quantity;
     const providerRef = apiResponse['request-id'] || apiResponse['request_id'] || requestId;
 
-    if(require('../server/settlement/store').active()&&(providerRef!==requestId||pinsArray.length!==Number(quantity)||serialsArray.length!==pinsArray.length||new Set(pinsArray).size!==pinsArray.length||new Set(serialsArray).size!==pinsArray.length))return require('../server/settlement/store').pending(res,requestId);
     if (pinsArray.length === 0) {
       client = await pool.connect();
       await client.query('BEGIN');
@@ -723,10 +721,6 @@ router.post('/purchase', async (req, res) => {
       if (insertResult.rows.length > 0) insertedCount++;
     }
 
-    if(require('../server/settlement/store').active() && insertedCount!==Number(quantity)){
-      await client.query('ROLLBACK');client.release();client=null;
-      return require('../server/settlement/store').pending(res,requestId);
-    }
     if (insertedCount === 0) {
       await client.query('UPDATE users SET balance = balance + $1 WHERE uid = $2', [holdAmount, uid]);
       await client.query(`

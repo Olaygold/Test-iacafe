@@ -321,9 +321,6 @@ async function handleManualAction(req, res, transactionId) {
       return res.status(404).json({ success: false, msg: 'Transaction not found' });
     }
 
-    if(txRes.rowCount!==1 || (await client.query('select 1 from public.transactions where id=$1 limit 2',[txRes.rows[0].id])).rowCount!==1){
-      await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Shared transaction ID. Review each request in Settlement.'});
-    }
     const t = txRes.rows[0];
     const currentStatus = String(t.status || '');
 
@@ -370,7 +367,7 @@ async function handleManualAction(req, res, transactionId) {
              provider_status = COALESCE(provider_status, $2),
              message = $3,
              extra = COALESCE(extra, '{}'::jsonb) || $4::jsonb
-         WHERE id = $5 AND uid=$6 AND request_id=$7 AND type IS NOT DISTINCT FROM $8`,
+         WHERE id = $5`,
         [
           'SUCCESS',
           'completed-admin',
@@ -383,7 +380,7 @@ async function handleManualAction(req, res, transactionId) {
               at: nowISO
             }
           }),
-          id,t.uid,t.request_id,t.type
+          id
         ]
       );
 
@@ -444,7 +441,7 @@ async function handleManualAction(req, res, transactionId) {
            amount_charged = 0,
            message = $3,
            extra = COALESCE(extra, '{}'::jsonb) || $4::jsonb
-       WHERE id = $5 AND uid=$6 AND request_id=$7 AND type IS NOT DISTINCT FROM $8`,
+       WHERE id = $5`,
       [
         'FAILED',
         'failed-admin',
@@ -459,7 +456,7 @@ async function handleManualAction(req, res, transactionId) {
             refund_amount: refundData.amount
           }
         }),
-        id,t.uid,t.request_id,t.type
+        id
       ]
     );
 
@@ -731,7 +728,6 @@ router.get('/id/:id', requireAdmin, async (req, res) => {
       [id]
     );
 
-    if(tx.rows.length>1)return res.status(409).json({success:false,msg:'Ambiguous record. Inspect individual requests in Settlement.'});
     if (tx.rows.length === 0) {
       return res.status(404).json({ success: false, msg: 'Transaction not found' });
     }
@@ -741,16 +737,16 @@ router.get('/id/:id', requireAdmin, async (req, res) => {
     let api = { rows: [] };
     try {
       api = await pool.query(
-        `SELECT * FROM public.api_transactions WHERE request_id = $1 AND uid=$2 LIMIT 1`,
-        [request_id,tx.rows[0].uid]
+        `SELECT * FROM public.api_transactions WHERE request_id = $1 LIMIT 1`,
+        [request_id]
       );
     } catch (_) {}
 
     let epins = { rows: [{ count: 0 }] };
     try {
       epins = await pool.query(
-        `SELECT COUNT(*)::int AS count FROM public.epin_vouchers WHERE request_id = $1 AND uid=$2`,
-        [request_id,tx.rows[0].uid]
+        `SELECT COUNT(*)::int AS count FROM public.epin_vouchers WHERE request_id = $1`,
+        [request_id]
       );
     } catch (_) {}
 
@@ -781,7 +777,6 @@ router.get('/by-request/:request_id', requireAdmin, async (req, res) => {
       [request_id]
     );
 
-    if(tx.rows.length>1)return res.status(409).json({success:false,msg:'Ambiguous record. Inspect individual requests in Settlement.'});
     if (tx.rows.length === 0) {
       return res.status(404).json({ success: false, msg: 'Transaction not found' });
     }
@@ -789,16 +784,16 @@ router.get('/by-request/:request_id', requireAdmin, async (req, res) => {
     let api = { rows: [] };
     try {
       api = await pool.query(
-        `SELECT * FROM public.api_transactions WHERE request_id = $1 AND uid=$2 LIMIT 1`,
-        [request_id,tx.rows[0].uid]
+        `SELECT * FROM public.api_transactions WHERE request_id = $1 LIMIT 1`,
+        [request_id]
       );
     } catch (_) {}
 
     let epins = { rows: [{ count: 0 }] };
     try {
       epins = await pool.query(
-        `SELECT COUNT(*)::int AS count FROM public.epin_vouchers WHERE request_id = $1 AND uid=$2`,
-        [request_id,tx.rows[0].uid]
+        `SELECT COUNT(*)::int AS count FROM public.epin_vouchers WHERE request_id = $1`,
+        [request_id]
       );
     } catch (_) {}
 
@@ -828,13 +823,12 @@ router.post('/by-request/:request_id/manual', requireAdmin, async (req, res) => 
 
   try {
     const r = await pool.query(
-      `SELECT id FROM public.transactions WHERE request_id = $1 LIMIT 2`,
+      `SELECT id FROM public.transactions WHERE request_id = $1 LIMIT 1`,
       [request_id]
     );
     if (r.rows.length === 0) {
       return res.status(404).json({ success: false, msg: 'Transaction not found' });
     }
-    if(r.rows.length!==1)return res.status(409).json({success:false,msg:'Ambiguous request.'});
     return handleManualAction(req, res, r.rows[0].id);
   } catch (e) {
     console.error('[Admin by-request manual] Error:', e);
@@ -869,9 +863,6 @@ router.post('/:request_id/auto-verify', requireAdmin, async (req, res) => {
       return res.status(404).json({ success: false, msg: 'Transaction not found' });
     }
 
-    if(txRes.rowCount!==1 || (await client.query('select 1 from public.transactions where id=$1 limit 2',[txRes.rows[0].id])).rowCount!==1){
-      await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Shared transaction ID. Review each request in Settlement.'});
-    }
     const t = txRes.rows[0];
 
     if (!isPendingStatus(t.status)) {

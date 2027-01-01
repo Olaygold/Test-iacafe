@@ -1,3 +1,4 @@
+
 // /API/utils/webhooks.js
 const crypto = require('crypto');
 const { pool } = require('../../db');
@@ -12,8 +13,7 @@ const WEBHOOK_BASE_BACKOFF_SEC = Number(process.env.WEBHOOK_BASE_BACKOFF_SEC || 
 const WEBHOOK_MAX_BACKOFF_SEC = Number(process.env.WEBHOOK_MAX_BACKOFF_SEC || 3600);
 
 // AES Key for encrypting secrets
-const AES_KEY = crypto
-  .createHash('sha256')
+const AES_KEY = crypto.createHash('sha256')
   .update(process.env.SESSION_SECRET || 'IA_CAFE_SECRET_KEY')
   .digest();
 
@@ -35,16 +35,9 @@ function decrypt(enc) {
 
 // Utils
 const randId = (prefix, bytes = 8) => `${prefix}${crypto.randomBytes(bytes).toString('hex')}`;
-const sign = (secret, ts, raw) =>
-  crypto
-    .createHmac('sha256', secret)
-    .update(ts + '.' + raw)
-    .digest('hex');
+const sign = (secret, ts, raw) => crypto.createHmac('sha256', secret).update(ts + '.' + raw).digest('hex');
 const computeNextAttempt = (attempts) => {
-  const sec = Math.min(
-    WEBHOOK_MAX_BACKOFF_SEC,
-    Math.floor(WEBHOOK_BASE_BACKOFF_SEC * Math.pow(2, attempts)),
-  );
+  const sec = Math.min(WEBHOOK_MAX_BACKOFF_SEC, Math.floor(WEBHOOK_BASE_BACKOFF_SEC * Math.pow(2, attempts)));
   return new Date(Date.now() + sec * 1000);
 };
 
@@ -66,11 +59,11 @@ async function fetchWithTimeout(url, options, timeout = WEBHOOK_TIMEOUT_MS) {
 }
 
 // Get all active webhook endpoints for a user
-async function getActiveEndpoints(uid, endpointId, eventType) {
+async function getActiveEndpoints(uid) {
   try {
     const { rows } = await pool.query(
-      `SELECT url,secret_enc FROM public.user_webhooks WHERE uid=$1 AND active=TRUE AND ($2::bigint IS NULL OR id=$2) AND (events IS NULL OR cardinality(events)=0 OR $3=ANY(events) OR '*'=ANY(events))`,
-      [uid, endpointId, eventType],
+      'SELECT url, secret_enc FROM user_webhooks WHERE uid=$1 AND active=TRUE',
+      [uid]
     );
     return rows || [];
   } catch (e) {
@@ -85,7 +78,7 @@ function buildPayload(event_type, data, fixedId) {
     id: fixedId || 'evt_' + crypto.randomBytes(6).toString('hex'),
     type: event_type,
     created_at: new Date().toISOString(),
-    data: data,
+    data: data
   };
 }
 
@@ -111,9 +104,9 @@ async function postToEndpoint(url, secret_enc, event_type, payload) {
         'X-VTU-Signature': sig,
         'X-VTU-Timestamp': ts,
         'X-VTU-Event': event_type,
-        'X-VTU-Delivery': deliveryId,
+        'X-VTU-Delivery': deliveryId
       },
-      body: raw,
+      body: raw
     });
     return res.ok;
   } catch (_) {
@@ -122,13 +115,13 @@ async function postToEndpoint(url, secret_enc, event_type, payload) {
 }
 
 // Deliver to all endpoints for a user
-async function deliverToAll(uid, event_type, payload, endpointId = null) {
+async function deliverToAll(uid, event_type, payload) {
   await ensureFetch();
-  const endpoints = await getActiveEndpoints(uid, endpointId, event_type);
-  if (!endpoints.length) return endpointId == null; // No endpoints = success (nothing to do)
+  const endpoints = await getActiveEndpoints(uid);
+  if (!endpoints.length) return true; // No endpoints = success (nothing to do)
 
   const results = await Promise.all(
-    endpoints.map((ep) => postToEndpoint(ep.url, ep.secret_enc, event_type, payload)),
+    endpoints.map(ep => postToEndpoint(ep.url, ep.secret_enc, event_type, payload))
   );
   return results.every(Boolean);
 }
@@ -139,15 +132,13 @@ async function enqueuePayload(uid, event_type, payload, firstAttemptAt = new Dat
     await pool.query(
       `INSERT INTO webhook_outbox (uid, event, payload, attempts, status, next_attempt_at, created_at, updated_at)
        VALUES ($1,$2,$3::jsonb,0,'queued',$4,NOW(),NOW())`,
-      [uid, event_type, payload, firstAttemptAt],
+      [uid, event_type, payload, firstAttemptAt]
     );
     return true;
   } catch (e) {
     if (e && e.code === '42P01') {
       // Outbox table missing, try direct fire and forget
-      try {
-        await deliverToAll(uid, event_type, payload);
-      } catch (_) {}
+      try { await deliverToAll(uid, event_type, payload); } catch (_) {}
       return false;
     }
     throw e;
@@ -161,7 +152,7 @@ async function enqueuePayload(uid, event_type, payload, firstAttemptAt = new Dat
  */
 async function deliver(uid, event_type, data) {
   const payload = buildPayload(event_type, data);
-
+  
   // Fire and forget
   (async () => {
     try {
@@ -170,9 +161,7 @@ async function deliver(uid, event_type, data) {
         await enqueuePayload(uid, event_type, payload);
       }
     } catch (_) {
-      try {
-        await enqueuePayload(uid, event_type, payload);
-      } catch (_) {}
+      try { await enqueuePayload(uid, event_type, payload); } catch (_) {}
     }
   })().catch(() => {});
 }
@@ -191,38 +180,66 @@ async function queue(uid, event_type, data) {
  * Worker function to process retries.
  * Call this periodically (e.g., every 5 seconds).
  */
-// One claim at a time. Do not take over legacy in-flight deliveries with unknown lease ownership.
 async function drain(limit = 50) {
-  let deliveredCount = 0;
-  const seconds = Math.max(90, Math.ceil(WEBHOOK_TIMEOUT_MS / 1000) + 60);
-  for (let n = 0; n < Math.min(50, Math.max(0, Number(limit) || 0)); n++) {
-    const lease = 'ia02:' + crypto.randomUUID();
-    const {
-      rows: [job],
-    } = await pool.query(
-      `with pick as (
-      select id from public.webhook_outbox where next_attempt_at<=now() and
-        ((status='queued' and delivery_lease is null) or (status='delivering' and delivery_lease like 'ia02:%'))
-      order by next_attempt_at,id limit 1 for update skip locked)
-      update public.webhook_outbox o set status='delivering',delivery_lease=$1,
-        updated_at=now(),next_attempt_at=now()+$2::integer*interval '1 second'
-      from pick where o.id=pick.id returning o.id,o.uid,o.payload,o.event,o.endpoint_id,o.attempts`,
-      [lease, seconds],
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { rows: jobs } = await client.query(
+      `SELECT id, uid, event, payload, attempts
+         FROM webhook_outbox
+        WHERE status IN ('queued','delivering')
+          AND next_attempt_at <= NOW()
+        ORDER BY next_attempt_at
+        LIMIT $1
+        FOR UPDATE SKIP LOCKED`,
+      [limit]
     );
-    if (!job) break;
-    let ok = false;
-    try {
-      ok = await deliverToAll(job.uid, job.event, job.payload, job.endpoint_id);
-    } catch {}
-    const attempts = Number(job.attempts) + Number(!ok);
-    const status = ok ? 'delivered' : attempts >= WEBHOOK_MAX_ATTEMPTS ? 'dead' : 'queued';
-    const saved = await pool.query(
-      `update public.webhook_outbox set attempts=$1,status=$2,next_attempt_at=$3,updated_at=now(),delivery_lease=null where id=$4 and delivery_lease=$5 and status='delivering'`,
-      [attempts, status, ok ? new Date() : computeNextAttempt(attempts), job.id, lease],
+
+    if (!jobs.length) {
+      await client.query('COMMIT');
+      return 0;
+    }
+
+    const ids = jobs.map(j => j.id);
+    await client.query(
+      `UPDATE webhook_outbox SET status='delivering', updated_at=NOW() WHERE id = ANY($1::bigint[])`,
+      [ids]
     );
-    if (ok && saved.rowCount === 1) deliveredCount++;
+    await client.query('COMMIT');
+
+    let deliveredCount = 0;
+    for (const job of jobs) {
+      let ok = false;
+      try {
+        ok = await deliverToAll(job.uid, job.event, job.payload);
+      } catch (_) { ok = false; }
+
+      if (ok) {
+        await pool.query(
+          `UPDATE webhook_outbox SET status='delivered', updated_at=NOW() WHERE id=$1`,
+          [job.id]
+        );
+        deliveredCount++;
+      } else {
+        const attempts = Number(job.attempts) + 1;
+        const status = attempts >= WEBHOOK_MAX_ATTEMPTS ? 'dead' : 'queued';
+        const nextAttempt = computeNextAttempt(attempts);
+        await pool.query(
+          `UPDATE webhook_outbox SET attempts=$1, status=$2, next_attempt_at=$3, updated_at=NOW() WHERE id=$4`,
+          [attempts, status, nextAttempt, job.id]
+        );
+      }
+    }
+
+    return deliveredCount;
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    if (e && e.code === '42P01') return 0;
+    throw e;
+  } finally {
+    client.release();
   }
-  return deliveredCount;
 }
 
 module.exports = { deliver, queue, drain };

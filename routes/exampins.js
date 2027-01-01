@@ -177,7 +177,7 @@ async function reserve(u, input) {
     );
     await c.query('UPDATE public.users SET balance=balance-$1 WHERE uid=$2', [total / 100, u.uid]);
     await c.query(
-      `INSERT INTO public.transactions(request_id,uid,provider,type,status,amount,amount_charged,discount,balance_before,balance_after,product,service_id,reference,message,units,created_at) VALUES($1::text,$2,'naijaresultpins','exampin','processing',$3::numeric,($3::numeric)::text,0,$4,$5,$6,$7,$1::text,'Awaiting exam card delivery',$8,now())`,
+      `INSERT INTO public.transactions(request_id,uid,provider,type,status,amount,amount_charged,discount,balance_before,balance_after,product,service_id,reference,message,units,created_at) VALUES($1::text,$2,'naijaresultpins','exampin','processing',$3,$3,0,$4,$5,$6,$7,$1::text,'Awaiting exam card delivery',$8,now())`,
       [ref, u.uid, total / 100, before / 100, (before - total) / 100, p.name, id, qty],
     );
     return { order, newOrder: true };
@@ -224,11 +224,11 @@ async function settle(o, result) {
     need(held.state === (ok ? 'review' : 'processing'), 'Already settled.', 409);
     const pay = await one(
       c,
-      `SELECT status,amount_charged,balance_before::text b0,balance_after::text b1 FROM public.transactions WHERE request_id=$1 AND uid=$2 AND type='exampin' FOR UPDATE`,
+      `SELECT status,amount_charged FROM public.transactions WHERE request_id=$1 AND uid=$2 AND type='exampin' FOR UPDATE`,
       [o.ref, o.uid],
     );
     need(
-      pay?.status === 'processing' && require('../server/settlement/providers').cents(pay.b0)!=null && require('../server/settlement/providers').cents(pay.b1)!=null && require('../server/settlement/providers').cents(pay.b0)-require('../server/settlement/providers').cents(pay.b1)===require('../server/settlement/providers').cents(pay.amount_charged) &&
+      pay?.status === 'processing' &&
         Math.round(pay.amount_charged * 100) === Math.round(o.unit * 100) * o.qty,
       'Transaction changed.',
       409,
@@ -243,8 +243,8 @@ async function settle(o, result) {
       for (const card of pins) {
         const [cipher, iv, tag] = seal(card.pin);
         const stored = await c.query(
-          `INSERT INTO public.epin_vouchers(request_id,uid,service_name,service_type,value,serial,instruction,pin_cipher,pin_iv,pin_tag,created_at,voucher_code,amount,status) VALUES($1,$2,$3,'exampin',$4,$5,NULL,$6,$7,$8,now(),$9,$10,'unused')`,
-          [o.ref, o.uid, o.product, o.cost, card.serial, cipher, iv, tag,'exam_'+crypto.randomUUID(),o.unit],
+          `INSERT INTO public.epin_vouchers(request_id,uid,service_name,service_type,value,serial,instruction,pin_cipher,pin_iv,pin_tag,created_at) VALUES($1,$2,$3,'exampin',$4,$5,NULL,$6,$7,$8,now())`,
+          [o.ref, o.uid, o.product, o.cost, card.serial, cipher, iv, tag],
         );
         need(stored.rowCount === 1, 'Storage requires review.', 409);
       }
@@ -257,7 +257,7 @@ async function settle(o, result) {
     }
     const state = ok ? 'success' : 'refunded';
     await c.query(
-      `UPDATE public.transactions SET status=$2::text,amount_charged=CASE WHEN $2='refunded' THEN '0' ELSE amount_charged END,message=$3,reference=$4, balance_after=CASE WHEN $2='refunded' THEN balance_before ELSE balance_after END WHERE request_id=$1 AND uid=$5 AND type='exampin' AND status='processing'`,
+      `UPDATE public.transactions SET status=$2::text,amount_charged=CASE WHEN $2='refunded' THEN 0 ELSE amount_charged END,message=$3,reference=$4, balance_after=CASE WHEN $2='refunded' THEN balance_before ELSE balance_after END WHERE request_id=$1 AND uid=$5`,
       [o.ref, state, ok ? 'Exam PINs issued' : 'Exam PIN declined and refunded', ref || o.ref, o.uid],
     );
     await c.query(`UPDATE ${O} SET state=$2,recovery=NULL,reason=NULL WHERE ref=$1`, [o.ref, state]);

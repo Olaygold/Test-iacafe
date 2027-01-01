@@ -407,7 +407,7 @@ async function processTransferNotification(data) {
     await c.query("BEGIN");
 
     const t = await c.query(
-      `SELECT id, uid, status AS current_status, amount, fee,balance_before,balance_after,provider
+      `SELECT id, uid, status AS current_status, amount, fee
        FROM   transactions
        WHERE  type = 'withdrawal'
          AND  (transaction_ref=$1 OR request_id=$1)
@@ -424,7 +424,6 @@ async function processTransferNotification(data) {
     const tx            = t.rows[0];
     const currentStatus = (tx.current_status || "").toLowerCase();
 
-    if(t.rowCount!==1||!require('../server/settlement/store').withdrawal(tx)||String(tx.provider||'').toLowerCase()!=='aspfiy'){await c.query('ROLLBACK');return {success:false,message:'Withdrawal requires review'}}
     // ── Successful transfer ─────────────────────
     if (status === "success" || status === "completed") {
       if (currentStatus !== "success") {

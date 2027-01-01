@@ -16,17 +16,6 @@
 'use strict';
 require('dotenv').config();
 
-// Keep the existing node server.js entrypoint. Decide worker ownership before any
-// route module gets a chance to schedule its own timers.
-require('./server/settlement/settings').boot(require('./db').pool).then(startApplication).catch(err => {
-  console.error('[IA Café] Startup blocked. Check database, settlement migration and service logs.', err?.code || err?.name);
-  process.exit(1);
-});
-function startApplication() {
-// Forward references for the routes which load this module during startup.
-module.exports.recordReferralTransaction = (...args) => recordReferralTransaction(...args);
-module.exports.qualifyCampaignReferral = (...args) => qualifyCampaignReferral(...args);
-
 /* ═══════════════════════════════════════════════════════════════════
    SECTION 1: IMPORTS & DEPENDENCIES
    ═══════════════════════════════════════════════════════════════════ */
@@ -530,7 +519,7 @@ app.use('/api/epins',         routes.epins);
 app.use('/api/requery',       routes.requery);
 app.use('/api/profile',       routes.profile);
 app.use('/api/dev',           routes.dev);
-// Retired JO website module; no timer or website routes.
+// Load legacy reconciliation worker; no website routes.
 void routes.data2;
 app.use('/api/withdrawal',    routes.withdrawal);
 app.use('/api/smm',           routes.smm);
@@ -562,12 +551,6 @@ const team = require('./server/team')(pool);
 app.use('/api/admin', adminApiLimiter);
 app.use('/api/admin/team', team.router);
 app.use('/api/admin', team.grant);
-app.use('/api/admin/settlement',requireAdmin,require('./server/settlement/admin')(pool));
-// Do not let legacy admin writes race the shared queue.
-app.use(['/api/admin/transactions','/api/admin/jossyfey/refund','/api/admin/ck/tx'],(req,res,next)=>{
- if(req.method==='GET'||!require('./server/settlement/store').active())return next();
- return res.status(409).json({msg:'Use the Settlement centre. Direct order mutations are disabled.'});
-});
 app.use('/api/admin/plan-centre', requireAdmin, adminRoutes.planCentre(pool));
 app.use(['/api/admin/247api-plans','/api/admin/pricing','/api/admin/provider-sync'],requireAdmin,(_req,res)=>res.status(410).json({message:'Use /admin/plan-centre. This editor was retired.'}));
 
@@ -719,7 +702,7 @@ app.get('/admin', (req, res) => {
 
 // ── Existing admin pages ──────────────────────────────
 [
-  'dashboard', 'analysis', 'user', 'transactions','settlement', 'airtime-cash',
+  'dashboard', 'analysis', 'user', 'transactions', 'airtime-cash',
   'smm-pannel', 'notifications', 'manual-funding', 'spin-chance',
   'price-rules', 'api-keys', 'webhooks', 'virtual-accounts',
   'referrals', 'terms', 'sessions', 'system-health',
@@ -1390,8 +1373,9 @@ app.get('/keep-alive', async (req, res) => {
    ═══════════════════════════════════════════════════════════════════ */
 
 // ── Webhook drain ─────────────────────────────────────
-if(require('./server/settlement/store').active())require('./server/settlement/lifecycle').register('Webhook delivery',5000,()=>webhooks.drain(50));
-else setInterval(()=>webhooks.drain(50).catch(()=>{}),5000);
+setInterval(() => {
+  webhooks.drain(50).catch(() => {});
+}, 5000);
 
 // ── DB keep-alive ping ────────────────────────────────
 setInterval(async () => {
@@ -1417,8 +1401,7 @@ cron.schedule('0 0 */2 * *', async () => {
 });
 
 // ── Existing automation ───────────────────────────────
-if(!require('./server/settlement/store').active()) require('./server/ck.autorequery')();
-require('./server/settlement/worker').start(pool);
+require('./server/ck.autorequery')();
 require('./server/notify.cleanup')();
 automationEngine.init();
 
@@ -1695,8 +1678,11 @@ app.listen(PORT, () => {
    can call them directly after successful purchases
    ═══════════════════════════════════════════════════════════════════ */
 
-Object.assign(module.exports, { app, recordReferralTransaction, qualifyCampaignReferral });
-}
+module.exports = {
+  app,
+  recordReferralTransaction,
+  qualifyCampaignReferral,
+};
 
 /* ═══════════════════════════════════════════════════════════════════
    END OF FILE — IA-Café Server v5.0.0

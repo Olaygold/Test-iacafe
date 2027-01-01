@@ -494,7 +494,6 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
 
     // Normalize outcome using nested status + message
     const outcome = normalizePluzzOutcome(data);
-    if(outcome.outcome==='failed'&&require('../server/settlement/store').active())outcome.outcome='pending';
     const providerRef = outcome.providerRef || trxRef;
     const providerMsg = outcome.message || "No message";
 
@@ -503,7 +502,7 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
       await pool.query(
         `UPDATE transactions
          SET status='success', transaction_ref=$1, message='Transfer initiated (provider success)'
-         WHERE request_id=$2 AND type='withdrawal' AND status IN ('processing','pending')`,
+         WHERE request_id=$2`,
         [providerRef, requestId]
       );
 
@@ -543,7 +542,7 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
          SET status='processing',
              transaction_ref=$1,
              message=$2
-         WHERE request_id=$3 AND type='withdrawal' AND status IN ('processing','pending')`,
+         WHERE request_id=$3`,
         [providerRef, providerMsg || "Provider is processing", requestId]
       );
 
@@ -581,8 +580,6 @@ router.post("/request", auth, requestLimiter, async (req, res) => {
     const c2 = await pool.connect();
     try {
       await c2.query("BEGIN");
-      const locked=await c2.query("select * from transactions where type='withdrawal' and uid=$1 and request_id=$2 for update",[uid,requestId]);
-      if(locked.rowCount!==1||!require('../server/settlement/store').withdrawal(locked.rows[0])||Math.round(total*100)!==Math.round((Number(locked.rows[0].amount)+Number(locked.rows[0].fee))*100)){await c2.query('ROLLBACK');return res.status(409).json({success:false,msg:'Verify current withdrawal status.'})}
       await c2.query(`UPDATE users SET balance = balance + $1 WHERE uid=$2`, [total, uid]);
       await c2.query(
         `UPDATE transactions

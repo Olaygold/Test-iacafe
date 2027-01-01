@@ -61,7 +61,6 @@ router.get("/status", auth, async (req, res) => {
 /* 4) Webhook (optional) */
 router.post("/webhook", express.json(), async (req, res) => {
   try {
-    if(require('../server/settlement/store').active())return res.status(202).json({ok:true});
     const ev = req.body || {};
     const request_id = ev?.data?.request_id || ev?.request_id;
     const order_id = ev?.data?.order_id || ev?.order_id;
@@ -85,10 +84,9 @@ router.post("/webhook", express.json(), async (req, res) => {
 
     const { uid, amount, fee, status: currentStatus } = rows[0];
 
-    if(!['pending','processing'].includes(currentStatus))return res.json({ok:true});
     await pool.query(
       `UPDATE transactions SET status=$1, message=$2
-       WHERE type='betting' AND ${request_id ? "request_id" : "order_id"}=$3`,
+       WHERE ${request_id ? "request_id" : "order_id"}=$3`,
       [mapped, ev?.message || mapped, request_id || order_id]
     );
 

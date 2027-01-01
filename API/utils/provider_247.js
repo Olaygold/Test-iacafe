@@ -6,8 +6,9 @@
 // ─────────────────────────────────────────────────────────────
 // HANDLING TIMEOUTS / ABORTS / NETWORK FAILURES
 // ─────────────────────────────────────────────────────────────
-// Do not infer non-delivery on a purchase timeout. Query handling
-// is separate: server/settlement/providers.js, using the original request-id.
+// 247API has no public order-status-by-request-id endpoint, so
+// we CANNOT verify whether an order went through after a
+// timeout. Therefore:
 //
 //   - Timeouts, network errors, and 5xx server errors are
 //     thrown with shouldRefund=false. The controller MUST

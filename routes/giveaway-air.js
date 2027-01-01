@@ -590,7 +590,7 @@ module.exports = function ({ pool, transaction, one, must, move }) {
       scanning = false;
     }
   }
-  if(require('../server/settlement/store').active())require('../server/settlement/lifecycle').register('Giveaway airtime',5000,sweep);else setInterval(sweep, 5000).unref();
+  setInterval(sweep, 5000).unref();
   return {
     provider,
     enqueue,

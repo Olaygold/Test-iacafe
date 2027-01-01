@@ -1,5 +1,3 @@
-const serviceEngine=require('../../server/settlement/services');
-const settlementCentre=require('../../server/settlement/store');
 
 const { badRequest, payReq, conflict } = require('../utils/errors');
 const { createOrder, updateStatus, refund } = require('./_createOrder');
@@ -52,7 +50,6 @@ function pickStatusFromVTU(resp) {
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function requeryUntilFinal(providerRequestId, tries = 3, baseDelay = 700) {
-    if(settlementCentre.active())return {status:'pending',raw:null};
     for (let i = 0; i < tries; i++) {
         await sleep(baseDelay * Math.pow(2, i));
         try {
@@ -143,7 +140,6 @@ exports.create = async (req, res) => {
 
         const providerRequestId = makeProviderRequestId(uid, reqId);
         const r = await createOrder({
-      centreService:!!serviceEngine.selected('api','cable','vtu'),
             uid, category: 'cable', product_name: 'Cable TV', service_id: sid, request_id: reqId,
             baseAmount: Number(price_value), customer_id: cleanCustomerId, variation_id: cleanVariationId,
             discountPercent: discountFactor,
@@ -175,11 +171,9 @@ exports.create = async (req, res) => {
 
         let provResp;
         try {
-            if(r.centreService)return serviceEngine.api(res,r,reqId,()=>vtu.tv(payload));
-      provResp = await vtu.tv(payload);
+            provResp = await vtu.tv(payload);
         } catch (e) {
             const pe = parseProviderError(e);
-            if(settlementCentre.active())return settlementCentre.pending(res,reqId);
             await refund(uid, reqId, 'provider_error', { provider: 'vtu', provider_request_id: providerRequestId, provider_error_code: pe.code });
             return res.status(pe.httpStatus || 422).json({ success: false, error: { code: pe.code || 'provider_error', message: pe.displayMessage } });
         }
@@ -202,7 +196,6 @@ exports.create = async (req, res) => {
         }
 
         if (outcome === 'failed') {
-            if(settlementCentre.active())return settlementCentre.pending(res,reqId);
             await refund(uid, reqId, 'provider_failed', { provider: 'vtu', provider_request_id: providerRequestId, provider_response: provResp });
             return res.status(422).json({ success: false, error: { code: 'provider_failed', message: provResp?.message || 'Failed' } });
         }

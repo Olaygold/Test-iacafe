@@ -3,8 +3,6 @@
 const { pool } = require('../../db');
 const { notFound } = require('../utils/errors');
 const { updateStatus, refund } = require('./_createOrder');
-const centre=require('../../server/settlement/store');
-const nativeVTU=row=>!centre.active()&&row.meta_data?.provider==='vtu'&&['data','cable'].includes(row.category);
 const vtu = require('../utils/provider_vtu');
 
 
@@ -339,7 +337,7 @@ exports.getByRequestId = async (req, res) => {
     if (!isFinalStatus(currentStatus)) {
       const providerRequestId = row.meta_data?.provider_request_id;
 
-      if (providerRequestId && nativeVTU(row)) {
+      if (providerRequestId) {
         try {
           const providerResponse = await vtu.requery(providerRequestId);
           const providerData = extractProviderData(providerResponse);
@@ -488,8 +486,7 @@ exports.requery = async (req, res) => {
     }
 
     // 🔥 Try to sync with provider
-    if(centre.active())requeryResult=await centre.nudge(pool,'api',row.id);
-    else if (providerRequestId && nativeVTU(row)) {
+    if (providerRequestId) {
       try {
         const providerResponse = await vtu.requery(providerRequestId);
         const providerData = extractProviderData(providerResponse);

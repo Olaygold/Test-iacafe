@@ -359,7 +359,8 @@ module.exports = function ({
       busy = false;
     }
   }
-  if(require('../server/settlement/store').active())require('../server/settlement/lifecycle').register('Giveaway reserves',60000,tick);else setInterval(tick,60000).unref();
+  const expiry = setInterval(tick, 60000);
+  expiry.unref();
   app.get('/api/giveaways/options', async (req, res) => {
     device(req, res);
     res.set('Cache-Control', 'no-store');

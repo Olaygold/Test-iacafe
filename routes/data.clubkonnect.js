@@ -40,10 +40,6 @@ function buildCKUrl(path, params) {
 }
 // 5) Callback (GET or POST); provider appends query like:
 // ?orderdate=..&orderid=..&statuscode=200&orderstatus=ORDER_COMPLETED&orderremark=...&requestid=...
-router.use((req,res,next)=>{
- if(!require('../server/settlement/store').active())return next();
- return res.status(202).json({success:true,message:'Check the ledger. CK notices cannot directly settle orders.'});
-});
 router.all("/callback", async (req, res) => {
   try {
     const q = req.method === "GET" ? req.query : (req.body || {});
@@ -57,7 +53,7 @@ router.all("/callback", async (req, res) => {
     const match = await pool.query(
       `SELECT id, uid, status, amount, fee, transaction_ref, request_id
        FROM transactions
-       WHERE type='data' AND lower(provider) in ('clubkonnect','ck') AND (transaction_ref=$1 OR request_id=$2)
+       WHERE type='data' AND (transaction_ref=$1 OR request_id=$2)
        ORDER BY created_at DESC LIMIT 1`,
       [orderId, requestId]
     );
@@ -133,7 +129,7 @@ router.get("/requery", auth, async (req, res) => {
     if (data?.orderid || requestId) {
       const tRes = await pool.query(
         `SELECT id, uid, status, amount FROM transactions
-         WHERE type='data' AND lower(provider) in ('clubkonnect','ck') AND (transaction_ref=$1 OR request_id=$2)
+         WHERE type='data' AND (transaction_ref=$1 OR request_id=$2)
          ORDER BY created_at DESC LIMIT 1`,
         [data.orderid || null, requestId || null]
       );

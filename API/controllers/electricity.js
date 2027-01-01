@@ -272,7 +272,6 @@ function findLegacyField(obj, keys, parse, depth = 0) {
 async function requeryVtu(providerRequestId) {
   try {
     const raw = await vtu.requery(providerRequestId);
-    if(raw?.data?.request_id!==providerRequestId||!raw.data.status)return {status:'processing'};
     const data = raw?.data || {}, meta = data.meta_data || {};
     return {
       status: normalizeStatus(data.status || raw?.status),
@@ -291,12 +290,7 @@ async function reconcileLegacyVtu(tx, manual = false) {
   if (!isLegacyVtu(meta) || !meta.provider_request_id || saved.status === 'failed' || saved.status === 'refunded') return saved;
   const wasCompleted = saved.status === 'success';
   if (wasCompleted && (cleanToken(saved.token) || normalizeMeterType(meta.meter_type) === 'postpaid')) return saved;
-  const native=require('../../server/settlement/native');
-  await native.note(pool,'api',uid,requestId,'power_check');
   const result = await requeryVtu(meta.provider_request_id);
-  await native.note(pool,'api',uid,requestId,'power_result',{status:result.status,tokenPresent:!!result.token});
-  if(require('../../server/settlement/store').active()&&result.status!=='success')result.status='processing';
-  if(result.status==='success'&&normalizeMeterType(meta.meter_type)!=='postpaid'&&!result.token)result.status='processing';
   if (result.status === 'success' && (!wasCompleted || result.token)) {
     const fields = buildCustomerFields(meta, result);
     await updateStatus(uid, requestId, 'completed-api', { ...meta, ...fields, ...(wasCompleted ? { recovered_token: true } : {}), ...(manual ? { requeried_manually: true } : {}), resolved_at: new Date().toISOString() });
@@ -340,7 +334,14 @@ async function runApiRequeryWorker() {
         AND COALESCE(requery_attempts, 0) < $1 ORDER BY created_at DESC LIMIT 20`, [MAX_REQUERY_ATTEMPTS]);
     await requeryLegacyRows(missing.rows);
     await syncCompletedTokensToLedger();
-    // Exhausted retries require review, not a refund.
+    const expired = await pool.query(`SELECT uid, request_id, meta_data FROM api_transactions
+      WHERE category = 'electricity' AND ${VTU_SUBMITTED_SQL}
+        AND (LOWER(status) LIKE '%processing%' OR LOWER(status) LIKE '%pending%')
+        AND COALESCE(requery_attempts, 0) >= $1`, [MAX_REQUERY_ATTEMPTS]);
+    for (const tx of expired.rows) {
+      try { await refund(tx.uid, tx.request_id, 'provider_failed', { provider_reference: asMeta(tx.meta_data).provider_reference || null, resolved_at: new Date().toISOString() }); }
+      catch (error) { console.error('[Electricity VTU expiry]', error?.code || error?.name || 'Error'); }
+    }
   } catch (error) { console.error('[Electricity worker]', error?.code || error?.name || 'Error'); }
   finally { isApiWorkerRunning = false; }
 }
@@ -453,7 +454,7 @@ exports.requery = async (req, res) => {
     const tx = rows[0];
     if (!tx) return sendError(res, 404, 'not_found', 'Transaction not found');
     const meta = asMeta(tx.meta_data);
-    const result = isLegacyVtu(meta) && !require('../../server/settlement/store').active() ? await reconcileLegacyVtu(tx, true) : readStoredOutcome(tx);
+    const result = isLegacyVtu(meta) ? await reconcileLegacyVtu(tx, true) : readStoredOutcome(tx);
     if (result.status === 'success') await syncTokenToLedger(uid, reqId, result);
     return res.json({ success: true, data: { request_id: reqId, status: result.status, token: result.token, units: result.units, customer_name: result.customerName, amount_charged: Number(tx.amount_charged), message: result.token ? 'Token delivered' : (result.status === 'processing' ? 'Still processing, check back soon' : 'No token available yet') } });
   } catch (error) {
@@ -522,4 +523,4 @@ exports.applyProviderNotice = applyProviderNotice;
 exports.startApiWorker = startApiWorker;
 exports.stopApiWorker = stopApiWorker;
 exports.runApiRequeryWorker = runApiRequeryWorker;
-if(!require('../../server/settlement/store').active())startApiWorker();
+startApiWorker();

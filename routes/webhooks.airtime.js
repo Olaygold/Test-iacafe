@@ -163,7 +163,6 @@ router.post("/", express.json({ limit: "1mb" }), express.urlencoded({ extended: 
     );
     const smsId = ins.rows[0]?.id || null;
 
-    if(!smsId||require('../server/settlement/store').active())return res.json({error_code:0});
     // Try auto-match to a pending sale (same sender, amount, network), recent (default 120 min)
     const matchWindowMin = Number(process.env.AIRCASH_MATCH_WINDOW_MIN || 120);
     const match = await pool.query(
@@ -190,8 +189,6 @@ router.post("/", express.json({ limit: "1mb" }), express.urlencoded({ extended: 
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const current=await client.query("SELECT status FROM airtime_sales WHERE id=$1 FOR UPDATE",[sale.id]);
-      if(!['awaiting_transfer','user_sent','verifying'].includes(current.rows[0]?.status)){await client.query('ROLLBACK');return res.json({error_code:0})}
       // Complete sale
       await client.query(
         `UPDATE airtime_sales
