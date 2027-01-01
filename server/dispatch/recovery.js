@@ -173,6 +173,27 @@ function issuedRef(uid, id) {
     .replace(/[^a-zA-Z0-9]/g, '')
     .slice(0, 28 - user.length)}-${tag}`.toLowerCase();
 }
+// Normalize spelling only, never discard an unknown field or supply a missing status.
+function canonicalFailure(x, r) {
+  if (
+    x.provider !== 'VTU 2' ||
+    x.kind !== 'data' ||
+    x.origin !== 'api' ||
+    r?.http !== 200 ||
+    r.b?.['request-id'] !== x.ref
+  )
+    return r;
+  const b = { ...r.b };
+  const norm = (v) => (typeof v === 'string' ? v.trim().toLowerCase() : v);
+  if (!['fail', 'failed'].includes(norm(b.status)) || norm(b.Status) !== 'failed') return r;
+  b.status = norm(b.status);
+  b.Status = norm(b.Status);
+  for (const key of ['response', 'api_response', 'message', 'msg']) {
+    if (typeof b[key] === 'string' && /^transaction\s+failed[.]?$/i.test(b[key].trim()))
+      b[key] = 'TRANSACTION FAILED';
+  }
+  return { ...r, b };
+}
 function pairedFailure(b) {
   const text = 'SERVER ERROR. This provider system returned a server error.';
   return b?.response === text && b?.api_response === text;
@@ -719,6 +740,7 @@ async function historicalFailure(c, x, r, cfg) {
   return { state: 'pending', reason: 'confirm_terminal_failure' };
 }
 module.exports = {
+  canonicalFailure,
   historicalFailure,
   issuedRef,
   terminalFailure,

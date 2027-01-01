@@ -229,6 +229,18 @@
     );
   }
   function explain(x) {
+    if (x.reason === 'failed_order_delivery_signal')
+      return 'Delivery reported on a failed order. Check the original checkout and any credit.';
+    if (x.reason === 'failed_order_failure_signal')
+      return 'Provider reports failure. Check whether checkout already returned the money.';
+    if (x.reason === 'failed_order_inconclusive')
+      return 'History inconclusive. Check the receipt timeline and original wallet movement.';
+    if (x.issue === 'linked_credit')
+      return 'A linked credit matches the wallet deduction. Do not refund again.';
+    if (x.reason === 'archive_failure_reconcile')
+      return 'Older failure — reconcile past credits before refunding.';
+    if (x.reason === 'archive_inconclusive') return 'Older receipt still inconclusive after three checks.';
+    if (x.reason === 'archive_not_found') return 'Older ID not found. Check the original provider account.';
     if (x.reason === 'not_found_review')
       return 'No receipt found after repeated checks. Confirm the provider account and request ID. No refund issued by this check.';
     if (x.reason === 'verify_supplier_price')
@@ -246,7 +258,7 @@
     )
       return 'AutoSync electricity: check the signed callback and token in the service record. Airtime history does not verify this order.';
     if (x.issue === 'check_debit')
-      return 'Failed order with a recorded charge. Check for a separate credit before any action.';
+      return 'Failed checkout. Check for an inline refund as well as a separate credit.';
     if (x.reason === 'verify_delivery_details')
       return 'The provider reported delivery, but the order details or debit did not match.';
     if (x.reason === 'verify_original_debit') return 'The source order changed. Verify its original debit.';
@@ -526,12 +538,12 @@
       if (n !== seq) return;
       const c = a.config;
       if (hub) {
-        const good = a.release === '05';
+        const good = a.release === '06';
         $('version').textContent = good
-          ? 'Settlement 05 · Connected'
+          ? 'Settlement 06 · Connected'
           : 'Version mismatch · Deploy the complete update before enabling settlement.';
         $('control').disabled = !good;
-        if (!good) throw Error('This server is not running Settlement 05.');
+        if (!good) throw Error('This server is not running Settlement 06.');
         const tasks = {
           'power-web': 'Website electricity',
           'power-api': 'API electricity',
@@ -608,14 +620,14 @@
           $('sweep').disabled = !c.verify;
         }
 
-        if (!c.verify) $('version').textContent = 'Settlement 05 · Connected · History checks paused';
+        if (!c.verify) $('version').textContent = 'Settlement 06 · Connected · History checks paused';
         if (
           !live ||
           (c.verify && (!c.engine_scan_ok || Date.now() - Date.parse(c.engine_scan_ok) > 120000))
         ) {
           $('version').textContent = !live
-            ? 'Settlement 05 · Worker heartbeat missing'
-            : 'Settlement 05 · No recent full scan';
+            ? 'Settlement 06 · Worker heartbeat missing'
+            : 'Settlement 06 · No recent full scan';
         }
         if (c.verify) $('beat').textContent += ' · Last full scan: ' + date(c.engine_scan_ok) + ' WAT';
         metrics([

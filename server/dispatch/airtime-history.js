@@ -35,6 +35,13 @@ async function lookup(x) {
     `SELECT * FROM public.transactions WHERE id=$1 AND uid=$2 AND type='airtime' AND request_id=$3`,
     [x.source_id, x.uid, x.ref],
   );
+  if (
+    t &&
+    String(t.status).toLowerCase() === 'failed' &&
+    canonical(t.provider) === x.provider &&
+    (await one(pool, `SELECT 1 FROM ${R.E} WHERE check_id=$1 AND event='failed_audit_06'`, [x.id]))
+  )
+    return R.lookup(x);
   if (!t || !open(t.status) || canonical(t.provider) !== x.provider)
     return { transport: 'order_binding_changed', http: 0 };
   const refs = references(t);

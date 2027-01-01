@@ -9,20 +9,20 @@
     <link rel="stylesheet" href="/admin/assets/centre.css" />
     <script src="/js/atlas.js"></script>
     <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/dispatch.js?v=05"></script>
+    <script defer src="/admin/assets/js/dispatch.js?v=06"></script>
   </head>
   <body>
     <div id="adminMenu"></div>
     <main class="main" id="dispatch">
       <div data-mode="hub" class="d-banner">
         <div>
-          <small>IA CAFÉ &nbsp; / &nbsp; SETTLEMENT 05</small>
+          <small>IA CAFÉ &nbsp; / &nbsp; SETTLEMENT 06</small>
           <h1>Transaction Centre</h1>
           <p>Successful orders are confirmed. Pending orders are checked again.</p>
         </div>
         <button id="refresh">Refresh</button>
       </div>
-      <div id="version" role="status">Settlement 05 · Connecting to the engine…</div>
+      <div id="version" role="status">Settlement 06 · Connecting to the engine…</div>
       <div id="rail">
         <div><strong id="pulse">Checking worker…</strong><small id="beat"></small></div>
         <button class="d-primary" id="control">Automation</button>
@@ -41,6 +41,7 @@
             <option value="7">Last 7 days</option>
             <option value="30" selected>Last 30 days</option>
             <option value="90">Last 90 days</option>
+            <option value="730">Last 2 years</option>
           </select>
         </div>
         <div id="metrics" class="d-metrics"></div>

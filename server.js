@@ -1367,7 +1367,7 @@ app.locals.qualifyCampaignReferral   = qualifyCampaignReferral;
    ═══════════════════════════════════════════════════════════════════ */
 
 // Public build marker only: no order, account, database or configuration data.
-app.get('/healthz/settlement',(_,res)=>res.set('Cache-Control','no-store').type('text/plain').send('IA Cafe • Settlement 05'));
+app.get('/healthz/settlement',(_,res)=>res.set('Cache-Control','no-store').type('text/plain').send('IA Cafe • Settlement 06'));
 app.get('/healthz', (_, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).send('OK');

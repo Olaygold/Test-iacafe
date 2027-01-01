@@ -190,6 +190,26 @@ async function record(job, r, history, decision) {
     )
       return;
     const cfg = await conf(c, 'FOR SHARE');
+    if (history && reason === 'provider_failed_verify_refund') r = R.canonicalFailure(x, r);
+    // Old checkout failures sometimes returned money inline. Record only the history result.
+    if (
+      history &&
+      x.origin === 'web' &&
+      (await one(c, `SELECT 1 FROM ${R.E} WHERE check_id=$1 AND event='failed_audit_06'`, [x.id]))
+    ) {
+      const note =
+        state === 'delivered'
+          ? 'failed_order_delivery_signal'
+          : state === 'reversed' || reason?.startsWith('provider_failed_')
+            ? 'failed_order_failure_signal'
+            : 'failed_order_inconclusive';
+      await R.event(c, x, 'history_only', reason, r);
+      await c.query(
+        `UPDATE ${Q} SET state='review',reason=$2,lease=NULL,due=NULL,checked=now(),seen_success=seen_success OR $3 WHERE id=$1`,
+        [x.id, note, state === 'delivered'],
+      );
+      return;
+    }
     // Revalidate a locked queue binding before acting on any response. Failed and
     // unfamiliar statuses never become evidence of an outstanding wallet debit.
     if (history && ['web', 'api'].includes(x.origin)) {
@@ -227,6 +247,11 @@ async function record(job, r, history, decision) {
       cfg.verify &&
       cfg.sources.includes(source) &&
       cfg.gateways.includes(x.provider);
+    // Stored archive provenance survives manual rechecks and restarts.
+    const archived =
+      history &&
+      ['web', 'api'].includes(x.origin) &&
+      !!(await one(c, `SELECT 1 FROM ${R.E} WHERE check_id=$1 AND event='archive_06'`, [x.id]));
     // A fresh positive response may resolve a legacy pricing/volume hold.
     // Do not clear blocked until the source and mirror actually commit.
     const checkAir = history && AirHistory.supports(x);
@@ -247,6 +272,23 @@ async function record(job, r, history, decision) {
     if (bound) {
       state = 'delivered';
       reason = 'verified_receipt';
+    }
+    if (archived && (state === 'reversed' || reason?.startsWith('provider_failed_'))) {
+      state = 'review';
+      reason = 'archive_failure_reconcile';
+    }
+    if (archived && state === 'delivered' && !bound && x.provider !== 'VTU 1') {
+      state = 'matched';
+      reason = 'verify_delivery_details';
+    }
+    if (
+      history &&
+      ['web', 'api'].includes(x.origin) &&
+      (state === 'delivered' || state === 'reversed' || reason?.startsWith('provider_failed_')) &&
+      (await require('./backlog').credit(c, x))
+    ) {
+      state = 'review';
+      reason = 'credit_needs_reconciliation';
     }
     // A previously parked success check cannot become new refund authority.
     if (
@@ -396,6 +438,23 @@ async function record(job, r, history, decision) {
         reason = 'verified_terminal_failure';
       }
     }
+    if (
+      history &&
+      x.origin === 'api' &&
+      x.kind === 'data' &&
+      x.provider === 'VTU 2' &&
+      reason === 'provider_failed_verify_refund' &&
+      cfg.settle &&
+      cfg.retail_refunds &&
+      allowed &&
+      cfg.engine_services.includes('policy:247-terminal') &&
+      cfg.engine_services.includes('policy:direct')
+    ) {
+      const why = !R.terminalFailure(x, r, true, x.amount == null)
+        ? 'receipt_not_terminal'
+        : 'order_proof_incomplete';
+      await R.event(c, x, 'refund_guard', why, r);
+    }
     if (state === 'reversed') {
       if (
         !x.blocked &&
@@ -519,6 +578,10 @@ async function record(job, r, history, decision) {
           [x.source_id, x.uid, x.ref, x.kind, x.provider],
         );
     }
+    if (archived && state === 'pending' && x.tries >= 3) {
+      state = 'review';
+      reason = reason === 'reference_not_found' ? 'archive_not_found' : 'archive_inconclusive';
+    }
     if (state === 'pending') {
       delay =
         reason === 'wait_for_checkout'
@@ -594,7 +657,7 @@ async function check(targetId = null, actor = 'worker') {
       );
     const job = await one(
       c,
-      `WITH selected AS (SELECT id FROM ${Q} WHERE ($6::bigint IS NULL OR id=$6) AND (due<=now() OR (state='refunded' AND watch_due<=now())) AND kind=ANY($5::text[]) AND (provider=ANY($3::text[]) OR provider IN ('Contract airtime','VTU 4')) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND state IN ('sending','pending','waiting','checking','refunded') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY coalesce(due,watch_due) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=CASE WHEN q.state<>'refunded' THEN now()+interval '90 seconds' END,watch_due=CASE WHEN q.state='refunded' THEN now()+interval '90 seconds' END,lease=$1,tries=tries+1,state=CASE WHEN q.state='refunded' THEN 'refunded' ELSE 'checking' END FROM selected WHERE q.id=selected.id RETURNING q.*`,
+      `WITH selected AS (SELECT id FROM ${Q} WHERE ($6::bigint IS NULL OR id=$6) AND (due<=now() OR (state='refunded' AND watch_due<=now())) AND kind=ANY($5::text[]) AND (provider=ANY($3::text[]) OR provider IN ('Contract airtime','VTU 4')) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND state IN ('sending','pending','waiting','checking','refunded') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY EXISTS(SELECT 1 FROM ${R.E} ev WHERE ev.check_id=${Q}.id AND ev.event IN ('archive_06','failed_audit_06')),coalesce(due,watch_due) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=CASE WHEN q.state<>'refunded' THEN now()+interval '90 seconds' END,watch_due=CASE WHEN q.state='refunded' THEN now()+interval '90 seconds' END,lease=$1,tries=tries+1,state=CASE WHEN q.state='refunded' THEN 'refunded' ELSE 'checking' END FROM selected WHERE q.id=selected.id RETURNING q.*`,
       [crypto.randomUUID(), cfg.cooldown, cfg.gateways, cfg.sources, cfg.engine_services, targetId],
     );
     if (job)
@@ -646,6 +709,7 @@ async function send() {
   return true;
 }
 // Bounded backfill. Never use the retail price as provider cost or guess a 2FAST account for contract airtime.
+let archiveAfter = 0;
 async function scan() {
   const cfg = await one(
     pool,
@@ -664,12 +728,20 @@ async function scan() {
   // First find open rows, but never replace an existing source binding or reuse a client ID.
   await Confirmation.revisit(pool, cfg);
   await AirHistory.revisit(cfg);
+  const backlog = require('./backlog');
+  await backlog.revisit(cfg);
+  const archive = Date.now() >= archiveAfter;
   let healthy = true;
-  const add = async (origin, sql) => {
+  const add = async (origin, query) => {
+    const includeArchive = typeof query === 'function';
+    const sql = includeArchive
+      ? query("BETWEEN now()-interval '30 days' AND now()-interval '2 minutes'")
+      : query;
     try {
       await pool.query(
         `INSERT INTO ${Q}(origin,source_id,uid,ref,provider,kind,phone,network,amount,product,due) SELECT '${origin}',a.*,now() FROM (${sql}) a WHERE nullif(trim(a.ref),'') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ${Q} q WHERE q.origin='${origin}' AND q.source_id=a.sid) LIMIT 200 ON CONFLICT DO NOTHING`,
       );
+      if (archive && includeArchive) await backlog.enrol(origin, query("<now()-interval '30 days'"), cfg);
     } catch (e) {
       healthy = false;
       console.warn('[Dispatch] scan', origin, require('../sql-diagnostic')(e));
@@ -677,7 +749,8 @@ async function scan() {
   };
   await add(
     'web',
-    `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) ELSE (SELECT a.network FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,CASE WHEN type='airtime' THEN amount ELSE (SELECT a.cost FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,product FROM public.transactions t WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND ${States.isOpen('status')} AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2','VTU 3')) OR (type='epin' AND provider='vmVtu 2'))`,
+    (period) =>
+      `SELECT id::text sid,uid::text,request_id ref,CASE WHEN type='epin' THEN '247 PIN' ELSE provider END,type,phone,CASE WHEN type='airtime' THEN lower(service_id) ELSE (SELECT a.network FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,CASE WHEN type='airtime' THEN amount ELSE (SELECT a.cost FROM cafe_ops.engine_attempts_v3 a WHERE a.origin='web' AND a.ref=t.request_id ORDER BY a.id DESC LIMIT 1) END,product FROM public.transactions t WHERE created_at ${period} AND ${States.isOpen('status')} AND ((type='data' AND provider IN ('VTU 2','VTU 3')) OR (type='airtime' AND provider IN ('VTU 1','VTU 2','VTU 3')) OR (type='epin' AND provider='vmVtu 2'))`,
   );
   await add(
     'web',
@@ -685,9 +758,9 @@ async function scan() {
   );
   await add(
     'api',
-    `WITH candidates AS (
+    (period) => `WITH candidates AS (
  SELECT a.*,CASE upper(regexp_replace(trim(meta_data->>'provider'),'[[:space:]_-]','','g')) WHEN 'VTU' THEN 'VTU 1' WHEN 'VTU1' THEN 'VTU 1' WHEN 'VTU2' THEN 'VTU 2' WHEN '247API' THEN 'VTU 2' WHEN 'VTU3' THEN 'VTU 3' WHEN 'AMAKSUB' THEN 'VTU 3' WHEN '2FAST' THEN 'VTU 3' END gateway
- FROM public.api_transactions a WHERE created_at BETWEEN now()-interval '30 days' AND now()-interval '2 minutes' AND ${States.isOpen('status')} AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%')
+ FROM public.api_transactions a WHERE created_at ${period} AND ${States.isOpen('status')} AND coalesce(meta_data->>'note','') NOT ILIKE '%disabled%')
  SELECT id::text sid,uid::text,meta_data->>'provider_request_id' ref,gateway,category,customer_id,lower(coalesce(meta_data->>'network',meta_data->>'betting_platform',c.service_id)),CASE WHEN category='airtime' OR gateway='VTU 1' THEN ${decimal('amount')} ELSE ${decimal("meta_data->>'dispatch_cost'")} END,CASE WHEN gateway='VTU 1' THEN variation_id::text ELSE meta_data->>'plan_name' END FROM candidates c WHERE gateway IS NOT NULL AND (category IN ('airtime','data','epins','epin') OR (category IN ('betting','cable') AND gateway='VTU 1'))`,
   );
   await add(
@@ -695,6 +768,8 @@ async function scan() {
     `SELECT j.entry_id::text sid,r.host_uid::text,j.request_id ref,j.provider,CASE WHEN q.entry_id IS NULL THEN 'data' ELSE 'airtime' END,e.phone,q.network,q.face_value,NULL::text FROM cafe_ops.gift_claims_v4 j JOIN cafe_ops.gift_reserves_v4 r ON r.code=j.code JOIN cafe_ops.entries e ON e.id=j.entry_id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id WHERE j.created_at BETWEEN now()-interval '30 days' AND now()-interval '3 minutes' AND j.stage='sending' AND j.provider IN ('VTU 2','VTU 3') AND (q.entry_id IS NULL OR (q.state='held' AND q.channel IN ('vtu2','fast','legacy')))`,
   );
   if (cfg.settle && cfg.engine_services.includes('exampin')) await require('./restore')();
+  if (archive) await backlog.failed(cfg);
+  if (archive && healthy) archiveAfter = Date.now() + 5 * 60000;
   if (healthy) await pool.query(`UPDATE ${C} SET engine_scan_ok=now()`);
 }
 async function deliver() {
@@ -747,7 +822,7 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
-  console.log('[IA Cafe] Settlement 05 active');
+  console.log('[IA Cafe] Settlement 06 active');
   let startup = 3600;
   function run(fn, delay, more = delay) {
     const loop = async () => {

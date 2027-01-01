@@ -15,7 +15,7 @@ const size = (v) =>
 const positive = (v) => ['successful', 'success', 'completed', 'delivered', 'approved'].includes(str(v));
 function eligible(x) {
   return (
-    (x.provider === 'VTU 2' && x.kind === 'data' && ['web', 'api'].includes(x.origin)) ||
+    (['VTU 2', 'VTU 3'].includes(x.provider) && x.kind === 'data' && ['web', 'api'].includes(x.origin)) ||
     (x.provider === 'VTU 3' && x.kind === 'airtime' && x.origin === 'api') ||
     require('./airtime-history').supports(x)
   );
@@ -81,6 +81,19 @@ function candidate(x, r) {
     )
       return false;
   } else {
+    if (fast) {
+      if (
+        !d.beneficiary ||
+        !d.network ||
+        !prices.length ||
+        (x.amount != null && k(d.amount ?? b.amount) !== k(x.amount))
+      )
+        return false;
+      const localNet = str(x.product).match(/\b(mtn|glo|9mobile|airtel)\b/)?.[0];
+      if (localNet && R.history({ ...x, network: localNet }, r).state !== 'delivered') return false;
+      if ([d.type, b.type].some((v) => v != null && !/data|sme|gifting|bundle|corporate/i.test(v)))
+        return false;
+    }
     for (const value of [b.volume, d.volume])
       if (size(value) && size(x.product) && size(value) !== size(x.product)) return false;
   }
@@ -219,6 +232,7 @@ async function bound(c, x, r) {
     return false;
   if (t.customer_id && P.phone(t.customer_id) !== P.phone(x.phone)) return false;
   if (t.transaction_ref && t.transaction_ref !== ref) return false;
+  if (x.provider === 'VTU 3' && (t.extra?.tried_providers?.length > 1 || !t.product)) return false;
   const prefix = `DATA-${t.uid}-`;
   if (!ref.startsWith(prefix) || !/^\d{13}-[a-f0-9]{6}$/i.test(ref.slice(prefix.length))) return false;
   // Verify the website ID's embedded checkout time (UTC or Lagos timestamp without zone).
