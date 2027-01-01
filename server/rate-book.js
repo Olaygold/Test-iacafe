@@ -133,7 +133,7 @@ const wrap = (fn) => async (req, res) => {
     const result = await fn(req, res);
     if (!res.headersSent) res.json({ success: true, ...result });
   } catch (e) {
-    if (!e.safe) console.warn('[Commerce]', req.method, req.route?.path || 'route',require('./sql-diagnostic')(e));
+    if (!e.safe) console.warn('[Commerce]', e.code || 'error');
     const msg = e.safe ? e.message : 'Cannot confirm this operation. Check order history before retrying.';
     res.status(e.safe || 503).json({ success: false, msg, error: { message: msg } });
   }

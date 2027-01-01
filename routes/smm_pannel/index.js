@@ -538,7 +538,7 @@ router.get('/status/:id', async (req, res) => {
 
     // Load the order — make sure it belongs to this user
     const { rows } = await pool.query(
-      `SELECT id, provider_order_id,status,start_count,remains
+      `SELECT id, provider_order_id
        FROM smm_orders
        WHERE id = $1 AND uid = $2
        LIMIT 1`,
@@ -559,7 +559,29 @@ router.get('/status/:id', async (req, res) => {
       });
     }
 
-    const {status,start_count,remains}=rows[0]; const stat={status,start_count,remains};
+    // Ask ExoSupplier for the current status
+    const stat = await providerCall({
+      action : 'status',
+      order  : rows[0].provider_order_id,
+    });
+
+    // Save latest status to our database
+    // So we always have a local copy of the current state
+    await pool.query(`
+      UPDATE smm_orders
+      SET
+        status      = $1,
+        start_count = $2,
+        remains     = $3,
+        updated_at  = NOW()
+      WHERE id = $4
+    `, [
+      (stat.status || 'processing').toLowerCase(),
+      stat.start_count || null,
+      stat.remains     || null,
+      localId,
+    ]);
+
     res.json({ success: true, provider: stat });
 
   } catch (err) {

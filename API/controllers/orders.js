@@ -1,24 +1,28 @@
+
 // /API/controllers/orders.js
 const { pool } = require('../../db');
 const { notFound } = require('../utils/errors');
+const { updateStatus, refund } = require('./_createOrder');
+const vtu = require('../utils/provider_vtu');
+
 
 // Status message mapping
 const STATUS_MESSAGES = {
   'completed-api': 'ORDER COMPLETED',
-  completed: 'ORDER COMPLETED',
-  success: 'ORDER COMPLETED',
+  'completed': 'ORDER COMPLETED',
+  'success': 'ORDER COMPLETED',
   'refunded-api': 'ORDER REFUNDED',
-  refunded: 'ORDER REFUNDED',
+  'refunded': 'ORDER REFUNDED',
   'queued-api': 'ORDER QUEUED',
-  queued: 'ORDER QUEUED',
+  'queued': 'ORDER QUEUED',
   'initiated-api': 'ORDER INITIATED',
-  initiated: 'ORDER INITIATED',
-  pending: 'ORDER PENDING',
-  processing: 'ORDER PROCESSING',
+  'initiated': 'ORDER INITIATED',
+  'pending': 'ORDER PENDING',
+  'processing': 'ORDER PROCESSING',
   'processing-api': 'ORDER PROCESSING',
-  failed: 'ORDER FAILED',
+  'failed': 'ORDER FAILED',
   'failed-api': 'ORDER FAILED',
-  error: 'ORDER FAILED',
+  'error': 'ORDER FAILED'
 };
 
 function getStatusMessage(status) {
@@ -29,15 +33,15 @@ function prettyService(sid = '') {
   const s = String(sid).toLowerCase();
 
   const map = {
-    mtn: 'MTN',
-    glo: 'Glo',
-    airtel: 'Airtel',
+    'mtn': 'MTN',
+    'glo': 'Glo',
+    'airtel': 'Airtel',
     '9mobile': '9mobile',
-    dstv: 'DStv',
-    gotv: 'GOtv',
-    startimes: 'Startimes',
-    showmax: 'Showmax',
-    smile: 'Smile',
+    'dstv': 'DStv',
+    'gotv': 'GOtv',
+    'startimes': 'Startimes',
+    'showmax': 'Showmax',
+    'smile': 'Smile',
     'ikeja-electric': 'Ikeja Electric (IKEDC)',
     'eko-electric': 'Eko Electric (EKEDC)',
     'kano-electric': 'Kano Electric (KEDCO)',
@@ -49,7 +53,7 @@ function prettyService(sid = '') {
     'enugu-electric': 'Enugu Electric (EEDC)',
     'benin-electric': 'Benin Electric (BEDC)',
     'aba-electric': 'Aba Electric',
-    'yola-electric': 'Yola Electric (YEDC)',
+    'yola-electric': 'Yola Electric (YEDC)'
   };
 
   if (map[s]) return map[s];
@@ -68,7 +72,7 @@ function getInput(req) {
   return {
     ...req.query,
     ...req.params,
-    ...req.body,
+    ...req.body
   };
 }
 
@@ -76,49 +80,49 @@ function getInput(req) {
  * Normalize status from provider
  */
 function normalizeStatus(rawStatus) {
-  if (!rawStatus) return 'processing';
+  if (!rawStatus) return "processing";
 
   const status = String(rawStatus).toLowerCase().trim();
 
   // SUCCESS
   if (
-    status === 'success' ||
-    status === 'successful' ||
-    status === 'completed' ||
-    status === 'delivered' ||
-    status.includes('success') ||
-    status.includes('completed') ||
-    status.includes('delivered')
+    status === "success" ||
+    status === "successful" ||
+    status === "completed" ||
+    status === "delivered" ||
+    status.includes("success") ||
+    status.includes("completed") ||
+    status.includes("delivered")
   ) {
-    return 'completed-api';
+    return "completed-api";
   }
 
   // FAILED
   if (
-    status === 'failed' ||
-    status === 'failure' ||
-    status === 'error' ||
-    status === 'rejected' ||
-    status === 'declined' ||
-    status.includes('failed') ||
-    status.includes('error') ||
-    status.includes('reject')
+    status === "failed" ||
+    status === "failure" ||
+    status === "error" ||
+    status === "rejected" ||
+    status === "declined" ||
+    status.includes("failed") ||
+    status.includes("error") ||
+    status.includes("reject")
   ) {
-    return 'failed-api';
+    return "failed-api";
   }
 
   // REFUNDED
   if (
-    status === 'refunded' ||
-    status === 'reversed' ||
-    status.includes('refund') ||
-    status.includes('reverse')
+    status === "refunded" ||
+    status === "reversed" ||
+    status.includes("refund") ||
+    status.includes("reverse")
   ) {
-    return 'refunded-api';
+    return "refunded-api";
   }
 
   // PROCESSING
-  return 'processing-api';
+  return "processing-api";
 }
 
 function isFinalStatus(status) {
@@ -156,7 +160,7 @@ function formatOrderResponse(row) {
     final_balance: Number(row.final_balance).toFixed(2),
     request_id: row.request_id,
     date_created: row.created_at,
-    date_updated: row.updated_at || row.created_at,
+    date_updated: row.updated_at || row.created_at
   };
 
   // ✅ ELECTRICITY SPECIFIC FIELDS
@@ -178,7 +182,7 @@ function formatOrderResponse(row) {
 
       // Provider info
       provider: meta.provider || null,
-      provider_request_id: meta.provider_request_id || null,
+      provider_request_id: meta.provider_request_id || null
     };
 
     // Also add to top level for easy access
@@ -195,7 +199,7 @@ function formatOrderResponse(row) {
       network: meta.network || row.service_id,
       network_name: prettyService(meta.network || row.service_id),
       provider: meta.provider || null,
-      provider_request_id: meta.provider_request_id || null,
+      provider_request_id: meta.provider_request_id || null
     };
 
     response.phone_number = meta.phone_number || meta.phone || row.customer_id;
@@ -212,7 +216,7 @@ function formatOrderResponse(row) {
       data_balance: meta.data_balance || null,
       validity: meta.validity || null,
       provider: meta.provider || null,
-      provider_request_id: meta.provider_request_id || null,
+      provider_request_id: meta.provider_request_id || null
     };
 
     response.phone_number = meta.phone_number || meta.phone || row.customer_id;
@@ -229,7 +233,7 @@ function formatOrderResponse(row) {
       customer_name: meta.customer_name || meta.name || null,
       subscription_type: meta.subscription_type || null,
       provider: meta.provider || null,
-      provider_request_id: meta.provider_request_id || null,
+      provider_request_id: meta.provider_request_id || null
     };
 
     response.smartcard_number = meta.smartcard_number || meta.smartcard || row.customer_id;
@@ -241,7 +245,7 @@ function formatOrderResponse(row) {
   if (row.status === 'refunded-api' || row.status === 'refunded') {
     response.refund = {
       reason: meta.refund_reason || 'Unknown',
-      refunded_at: meta.resolved_at || row.updated_at,
+      refunded_at: meta.resolved_at || row.updated_at
     };
   }
 
@@ -273,7 +277,7 @@ function extractProviderData(providerResponse) {
 
     // Status
     status: data.status || data.Status || null,
-    message: data.message || data.msg || data.Message || null,
+    message: data.message || data.msg || data.Message || null
   };
 }
 
@@ -283,7 +287,7 @@ function extractProviderData(providerResponse) {
  */
 exports.getByRequestId = async (req, res) => {
   try {
-    const input = { ...getInput(req), ...req.params };
+    const input = getInput(req);
 
     if (process.env.DEBUG_API === 'true') {
       console.log('[Orders] getByRequestId - Method:', req.method);
@@ -294,11 +298,13 @@ exports.getByRequestId = async (req, res) => {
     if (!uid) {
       return res.status(401).json({
         success: false,
-        error: { code: 'unauthorized', message: 'No user in request' },
+        error: { code: 'unauthorized', message: 'No user in request' }
       });
     }
 
-    const { request_id, requestId, ref, order_id, orderId, id } = input;
+    const {
+      request_id, requestId, ref, order_id, orderId, id
+    } = input;
 
     const reqId = request_id || requestId || ref || order_id || orderId || id;
 
@@ -306,39 +312,105 @@ exports.getByRequestId = async (req, res) => {
       return res.status(400).json({
         success: false,
         error: { code: 'missing_request_id', message: 'request_id is required' },
-        alternative_names: ['request_id', 'requestId', 'ref', 'order_id', 'orderId', 'id'],
+        alternative_names: ['request_id', 'requestId', 'ref', 'order_id', 'orderId', 'id']
       });
     }
 
     // Fetch order from database
-    const result = await pool.query('SELECT * FROM api_transactions WHERE uid = $1 AND request_id = $2', [
-      uid,
-      reqId,
-    ]);
+    const result = await pool.query(
+      'SELECT * FROM api_transactions WHERE uid = $1 AND request_id = $2',
+      [uid, reqId]
+    );
 
     if (!result.rows[0]) {
       return res.status(404).json({
         success: false,
         error: { code: 'not_found', message: 'Order not found' },
-        request_id: reqId,
+        request_id: reqId
       });
     }
 
     let row = result.rows[0];
     const currentStatus = row.status;
 
-    // Read only. Reconciliation no longer depends on traffic.
+    // 🔥 If still processing, try to sync with provider
+    if (!isFinalStatus(currentStatus)) {
+      const providerRequestId = row.meta_data?.provider_request_id;
+
+      if (providerRequestId) {
+        try {
+          const providerResponse = await vtu.requery(providerRequestId);
+          const providerData = extractProviderData(providerResponse);
+          const rawStatus = providerData.status || providerResponse?.status;
+          const newStatus = normalizeStatus(rawStatus);
+
+          // Only update if status actually changed to final
+          if (isFinalStatus(newStatus) && newStatus !== currentStatus) {
+            console.log(`[Orders] Status changed: ${currentStatus} -> ${newStatus}`);
+
+            if (newStatus === 'completed-api') {
+              // ✅ SUCCESS - Update with all the good stuff (token, units, etc.)
+              // 🔥 This calls updateStatus which fires the webhook!
+              await updateStatus(uid, reqId, 'completed-api', {
+                provider: 'vtu',
+                provider_request_id: providerRequestId,
+                provider_response: providerResponse,
+                token: providerData.token,
+                units: providerData.units,
+                customer_name: providerData.customer_name,
+                customer_address: providerData.customer_address,
+                band: providerData.band,
+                resolved_at: new Date().toISOString(),
+                resolved_via: 'order_query'
+              });
+
+              // Refresh row
+              const refreshed = await pool.query(
+                'SELECT * FROM api_transactions WHERE uid = $1 AND request_id = $2',
+                [uid, reqId]
+              );
+              if (refreshed.rows[0]) row = refreshed.rows[0];
+
+            } else if (newStatus === 'failed-api') {
+              // ❌ FAILED - Refund the user
+              // 🔥 This calls refund which fires the webhook!
+              await refund(uid, reqId, 'provider_failed', {
+                provider: 'vtu',
+                provider_request_id: providerRequestId,
+                provider_response: providerResponse,
+                resolved_at: new Date().toISOString(),
+                resolved_via: 'order_query'
+              });
+
+              // Refresh row
+              const refreshed = await pool.query(
+                'SELECT * FROM api_transactions WHERE uid = $1 AND request_id = $2',
+                [uid, reqId]
+              );
+              if (refreshed.rows[0]) row = refreshed.rows[0];
+            }
+          }
+        } catch (e) {
+          // Ignore upstream error; return internal state
+          if (process.env.DEBUG_API === 'true') {
+            console.log('[Orders] Requery failed (non-fatal):', e.message);
+          }
+        }
+      }
+    }
+
     res.json({
       success: true,
       code: 'success',
       message: getStatusMessage(row.status),
-      data: formatOrderResponse(row),
+      data: formatOrderResponse(row)
     });
+
   } catch (e) {
     console.error('orders.getByRequestId', e);
     res.status(500).json({
       success: false,
-      error: { code: 'server_error', message: 'Server error' },
+      error: { code: 'server_error', message: 'Server error' }
     });
   }
 };
@@ -349,7 +421,7 @@ exports.getByRequestId = async (req, res) => {
  */
 exports.requery = async (req, res) => {
   try {
-    const input = { ...getInput(req), ...req.params };
+    const input = getInput(req);
 
     if (process.env.DEBUG_API === 'true') {
       console.log('[Orders] requery - Method:', req.method);
@@ -360,11 +432,13 @@ exports.requery = async (req, res) => {
     if (!uid) {
       return res.status(401).json({
         success: false,
-        error: { code: 'unauthorized', message: 'No user in request' },
+        error: { code: 'unauthorized', message: 'No user in request' }
       });
     }
 
-    const { request_id, requestId, ref, order_id, orderId, id } = input;
+    const {
+      request_id, requestId, ref, order_id, orderId, id
+    } = input;
 
     const reqId = request_id || requestId || ref || order_id || orderId || id;
 
@@ -373,21 +447,21 @@ exports.requery = async (req, res) => {
         success: false,
         error: { code: 'missing_request_id', message: 'request_id is required' },
         example: { query: '/requery?request_id=abc123', json: '{"request_id":"abc123"}' },
-        alternative_names: ['request_id', 'requestId', 'ref', 'order_id', 'orderId', 'id'],
+        alternative_names: ['request_id', 'requestId', 'ref', 'order_id', 'orderId', 'id']
       });
     }
 
     // Fetch order from database
-    const result = await pool.query('SELECT * FROM api_transactions WHERE uid = $1 AND request_id = $2', [
-      uid,
-      reqId,
-    ]);
+    const result = await pool.query(
+      'SELECT * FROM api_transactions WHERE uid = $1 AND request_id = $2',
+      [uid, reqId]
+    );
 
     if (!result.rows[0]) {
       return res.status(404).json({
         success: false,
         error: { code: 'not_found', message: 'Order not found' },
-        request_id: reqId,
+        request_id: reqId
       });
     }
 
@@ -407,27 +481,89 @@ exports.requery = async (req, res) => {
         message: getStatusMessage(row.status),
         requery_result: 'already_final',
         note: `Order already ${currentStatus}`,
-        data: formatOrderResponse(row),
+        data: formatOrderResponse(row)
       });
     }
 
-    const queued = await require('../../server/dispatch/intake')
-      .wake(reqId, uid)
-      .catch(() => 0);
-    requeryResult = queued ? 'queued' : providerRequestId ? 'still_processing' : 'no_provider_reference';
+    // 🔥 Try to sync with provider
+    if (providerRequestId) {
+      try {
+        const providerResponse = await vtu.requery(providerRequestId);
+        const providerData = extractProviderData(providerResponse);
+        const rawStatus = providerData.status || providerResponse?.status;
+        const newStatus = normalizeStatus(rawStatus);
+
+        console.log(`[Orders] Requery ${reqId}: provider=${rawStatus}, normalized=${newStatus}`);
+
+        if (isFinalStatus(newStatus)) {
+          statusChanged = true;
+
+          if (newStatus === 'completed-api') {
+            // ✅ SUCCESS!
+            // 🔥 updateStatus fires webhook with ALL the data (token, units, etc.)
+            await updateStatus(uid, reqId, 'completed-api', {
+              provider: 'vtu',
+              provider_request_id: providerRequestId,
+              provider_response: providerResponse,
+              token: providerData.token,
+              units: providerData.units,
+              customer_name: providerData.customer_name,
+              customer_address: providerData.customer_address,
+              band: providerData.band,
+              resolved_at: new Date().toISOString(),
+              resolved_via: 'manual_requery'
+            });
+
+            requeryResult = 'completed';
+
+          } else if (newStatus === 'failed-api' || newStatus === 'refunded-api') {
+            // ❌ FAILED - Auto refund
+            // 🔥 refund fires webhook with refund info
+            await refund(uid, reqId, 'provider_failed_on_requery', {
+              provider: 'vtu',
+              provider_request_id: providerRequestId,
+              provider_response: providerResponse,
+              provider_message: providerData.message,
+              resolved_at: new Date().toISOString(),
+              resolved_via: 'manual_requery'
+            });
+
+            requeryResult = 'refunded';
+          }
+
+          // Refresh row data
+          const refreshed = await pool.query(
+            'SELECT * FROM api_transactions WHERE uid = $1 AND request_id = $2',
+            [uid, reqId]
+          );
+          if (refreshed.rows[0]) row = refreshed.rows[0];
+
+        } else {
+          requeryResult = 'still_processing';
+        }
+
+      } catch (e) {
+        console.error('[Orders] Requery failed:', e.message);
+        requeryResult = 'provider_error';
+      }
+    } else {
+      requeryResult = 'no_provider_reference';
+    }
+
     res.json({
       success: true,
       code: 'success',
       message: getStatusMessage(row.status),
       requery_result: requeryResult,
       status_changed: statusChanged,
-      data: formatOrderResponse(row),
+      data: formatOrderResponse(row)
     });
+
   } catch (e) {
     console.error('orders.requery', e);
     res.status(500).json({
       success: false,
-      error: { code: 'server_error', message: 'Server error' },
+      error: { code: 'server_error', message: 'Server error' }
     });
   }
 };
@@ -437,31 +573,21 @@ exports.requery = async (req, res) => {
  */
 exports.list = async (req, res) => {
   try {
-    const input = { ...getInput(req), ...req.params };
+    const input = getInput(req);
 
     const uid = req.api?.uid || req.user?.uid;
     if (!uid) {
       return res.status(401).json({
         success: false,
-        error: { code: 'unauthorized', message: 'No user in request' },
+        error: { code: 'unauthorized', message: 'No user in request' }
       });
     }
 
     const {
-      limit,
-      per_page,
-      perPage,
-      page_size,
-      pageSize,
-      page,
-      offset,
-      skip,
-      status,
-      category,
-      type,
-      service_id,
-      serviceId,
-      network,
+      limit, per_page, perPage, page_size, pageSize,
+      page, offset, skip,
+      status, category, type,
+      service_id, serviceId, network
     } = input;
 
     const limitValue = Math.min(Number(limit || per_page || perPage || page_size || pageSize) || 20, 100);
@@ -533,14 +659,15 @@ exports.list = async (req, res) => {
         count: result.rows.length,
         limit: limitValue,
         page: pageValue,
-        pages: Math.ceil(totalCount / limitValue),
-      },
+        pages: Math.ceil(totalCount / limitValue)
+      }
     });
+
   } catch (e) {
     console.error('orders.list', e);
     res.status(500).json({
       success: false,
-      error: { code: 'server_error', message: 'Server error' },
+      error: { code: 'server_error', message: 'Server error' }
     });
   }
 };

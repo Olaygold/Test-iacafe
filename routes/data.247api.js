@@ -17,7 +17,7 @@ const { getProvider, mapNetwork, isProviderConfigured } = require('../API/utils/
 // Updates referred user's transaction count toward the 10-transaction target
 // If they hit 10 transactions + ₦1000 total spend → referral qualifies
 // Referrer gets ₦120 credited automatically after 3 days
-// The application registers the referral hook after loading routes.
+const { recordReferralTransaction } = require('../server');
 
 types.setTypeParser(1700, (v) => (v === null ? null : parseFloat(v)));
 
@@ -74,11 +74,6 @@ function isTimeoutError(e, msg) {
 }
 
 function classifyResponse(json, httpStatus) {
-  const signals=[json?.status,json?.Status,json?.data?.status,json?.data?.Status].filter(x=>x!=null).map(x=>String(x).trim().toLowerCase());
-  const caution=[json?.message,json?.msg,json?.response,json?.api_response,json?.data?.message,json?.data?.response].join(' ');
-  if(!signals.length||/pending|timeout|timed out|processing|queue|duplicate|already|unknown|not found/i.test(caution)||signals.some(x=>/pending|processing|queued/.test(x))||signals.some(x=>/^(success|successful|delivered|approved|completed)$/.test(x))&&(signals.some(x=>!/^(success|successful|delivered|approved|completed|done|ok)$/.test(x))||/fail|reject|unsuccess|error|not delivered|refund/i.test(caution)||json?.error||json?.success===false||json?.data?.success===false||Number(json?.code)>=400))return 'PROCESSING';
-  const inner = String(json?.Status??json?.data?.status??json?.data?.Status??'').trim().toLowerCase();
-  if ([102,202,408,409,429].includes(Number(json?.code)) || [202,408,409,429].includes(Number(httpStatus)) || /pending|processing|queued|duplicate|timeout/.test(inner) || (String(json?.status).toLowerCase()==='success'&&inner&&!['successful','success','completed','delivered','approved','done','ok'].includes(inner))) return 'PROCESSING';
   const s       = (json?.status      || json?.data?.status   || '').toString().trim().toLowerCase();
   const msg     = (json?.message     || json?.msg            || json?.data?.message || '').toString().trim().toLowerCase();
   const codeNum = Number(json?.code);
@@ -99,7 +94,7 @@ function classifyResponse(json, httpStatus) {
   if (/(pending|process(ing)?|queue|in[-_\s]?progress|await|verif)/.test(msg))                  return 'PROCESSING';
   if (/\b(fail(ed|ure)?|error|declined|rejected|cancel(led)?|invalid)\b/.test(s))               return 'FAILED';
   if (/(fail|error|declin|reject|invalid|not\s*found|insufficient|expired|mismatch)/.test(msg)) return 'FAILED';
-  if (httpStatus >= 200 && httpStatus < 300) return 'PROCESSING';
+  if (httpStatus >= 200 && httpStatus < 300) return 'FAILED';
 
   return 'PROCESSING';
 }
@@ -185,7 +180,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     let productName      = '';
     let providerName     = '';
     let providerPlanCode = '';
-    let netId = 0,engineCost=null;
+    let netId            = 0;
 
     try {
       await client.query('BEGIN');
@@ -224,7 +219,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
 
       // Look up plan
       const planRes = await client.query(
-        `SELECT id, name, user_price, network_id, data_plan, provider,provider_price
+        `SELECT id, name, user_price, network_id, data_plan, provider
            FROM api247_data_plans
           WHERE id=$1 AND active=TRUE
           LIMIT 1`,
@@ -235,7 +230,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       const plan       = planRes.rows[0];
       providerName     = plan.provider;
       providerPlanCode = plan.data_plan;
-      netId=plan.network_id; engineCost=plan.provider_price;
+      netId            = plan.network_id;
       amount           = safeMoney(plan.user_price);
       productName      = plan.name;
 
@@ -311,7 +306,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
     // ══════════════════════════════════════════════════════
     //  PHASE 2: Call Provider with Timeout Protection
     // ══════════════════════════════════════════════════════
-    const {providerJson,httpStatus,providerMsg,finalStatus} = await require('../server/dispatch/attempt').run('web','data',request_id,providerName,()=>purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId}),engineCost,require('../server/dispatch/provider').nets[netId]);
+    const {providerJson,httpStatus,providerMsg,finalStatus} = await purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId});
 
     // ══════════════════════════════════════════════════════
     //  PHASE 3: Finalize Transaction
@@ -321,7 +316,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       await client2.query('BEGIN');
 
       const txRowRes = await client2.query(
-        'SELECT id, uid, amount,status FROM public.transactions WHERE id=$1 FOR UPDATE',
+        'SELECT id, uid, amount FROM public.transactions WHERE id=$1 FOR UPDATE',
         [txId]
       );
       const txRow = txRowRes.rows[0];
@@ -331,7 +326,6 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       }
 
       // ── FAILED → refund user ──────────────────────────
-      if(txRow.status!=='PROCESSING'){await client2.query('ROLLBACK');return res.status(409).json({success:false,request_id,status:txRow.status,msg:'Already resolved. Check history.'})}
       if (finalStatus === 'FAILED') {
         const ures   = await client2.query(
           'SELECT balance FROM public.users WHERE uid=$1 FOR UPDATE', [uid]
@@ -375,7 +369,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
         // even if referral recording fails for any reason
         // amount = the plan price (what was deducted from wallet)
         try {
-          await req.app.locals.recordReferralTransaction(uid, amount);
+          await recordReferralTransaction(uid, amount);
         } catch (refErr) {
           console.error(
             '[Referral] Data purchase recordReferralTransaction error (non-fatal):',
@@ -400,7 +394,7 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
       );
 
       await client2.query('COMMIT');
-      return res.status(202).json({
+      return res.json({
         success   : true,
         msg       : providerMsg || 'Your order is being processed. Check status shortly.',
         request_id,
@@ -434,7 +428,145 @@ router.post('/purchase', ensureAuth, limiter, async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════
-// Dispatch centralises history checks without holding wallet locks over HTTP.
+//  WATCHDOG — checks PROCESSING orders every 60 seconds
+// ═══════════════════════════════════════════════════════
+async function runDataWatchdog() {
+  const client = await pool.connect();
+  try {
+    // Find PROCESSING transactions older than retry gap
+    const { rows } = await client.query(`
+      SELECT id, uid, request_id, amount, provider, phone, service_id
+        FROM public.transactions
+       WHERE type       = 'data'
+         AND status     = 'PROCESSING'
+         AND created_at < now() - (($1) * interval '1 millisecond')
+         AND updated_at < now() - (($1) * interval '1 millisecond')
+       LIMIT 10
+       FOR UPDATE SKIP LOCKED
+    `, [DATA_MIN_RETRY_GAP_MS]);
+
+    for (const tx of rows) {
+      try {
+        const provider = getProvider(tx.provider);
+
+        // Skip if provider has no status check method
+        if (!provider || typeof provider.queryOrder !== 'function') {
+          console.log(
+            `[Watchdog] Skipping tx=${tx.id} — ` +
+            `provider "${tx.provider}" has no queryOrder()`
+          );
+          // Touch updated_at so we don't keep hitting it
+          await client.query(
+            'UPDATE public.transactions SET updated_at=now() WHERE id=$1',
+            [tx.id]
+          );
+          continue;
+        }
+
+        // Query order status from provider
+        let result;
+        try {
+          result = await Promise.race([
+            provider.queryOrder(tx.request_id),
+            new Promise((_, reject) =>
+              setTimeout(
+                () => reject(new Error('Watchdog query timeout')),
+                15_000
+              )
+            )
+          ]);
+        } catch (queryErr) {
+          console.warn(
+            `[Watchdog] Query failed for tx=${tx.id}: ${queryErr.message}`
+          );
+          await client.query(
+            'UPDATE public.transactions SET updated_at=now() WHERE id=$1',
+            [tx.id]
+          );
+          continue;
+        }
+
+        const outcome = classifyResponse(result, 200);
+        console.log(
+          `[Watchdog] tx=${tx.id} | request_id=${tx.request_id} | outcome=${outcome}`
+        );
+
+        // ── Watchdog SUCCESS → mark complete + record referral ──
+        if (outcome === 'SUCCESS') {
+          await client.query(`
+            UPDATE public.transactions
+               SET status='SUCCESS',
+                   message='Verified successfully by watchdog',
+                   updated_at=now()
+             WHERE id=$1
+          `, [tx.id]);
+
+          // ── v5.0 NEW: Record referral transaction ──────────────
+          // Covers data purchases that were PROCESSING at first
+          // and only confirmed as SUCCESS by the watchdog later
+          try {
+            await recordReferralTransaction(tx.uid, tx.amount);
+          } catch (refErr) {
+            console.error(
+              '[Referral] Watchdog recordReferralTransaction error (non-fatal):',
+              refErr.message
+            );
+          }
+
+        // ── Watchdog FAILED → refund user ──────────────────────
+        } else if (outcome === 'FAILED') {
+          await client.query('BEGIN');
+
+          const ures = await client.query(
+            'SELECT balance FROM public.users WHERE uid=$1 FOR UPDATE',
+            [tx.uid]
+          );
+          const newBal = safeMoney(
+            safeMoney(ures.rows[0]?.balance || 0) + safeMoney(tx.amount)
+          );
+
+          await client.query(
+            'UPDATE public.users SET balance=$1 WHERE uid=$2',
+            [newBal, tx.uid]
+          );
+          await client.query(`
+            UPDATE public.transactions
+               SET status='FAILED',
+                   message='Failed — verified by watchdog. Refunded.',
+                   balance_after=$2,
+                   updated_at=now()
+             WHERE id=$1
+          `, [tx.id, newBal]);
+
+          await client.query('COMMIT');
+
+        } else {
+          // Still PROCESSING — just touch updated_at
+          await client.query(
+            'UPDATE public.transactions SET updated_at=now() WHERE id=$1',
+            [tx.id]
+          );
+        }
+
+      } catch (txErr) {
+        console.error(`[Watchdog] Error on tx=${tx.id}:`, txErr.message);
+        try { await client.query('ROLLBACK'); } catch {}
+      }
+    }
+
+  } catch (err) {
+    console.error('[Watchdog] Fatal error:', err.message);
+  } finally {
+    client.release();
+  }
+}
+
+// Start watchdog
+setInterval(runDataWatchdog, DATA_MIN_RETRY_GAP_MS);
+console.log(
+  `[Data 247] Watchdog started — checking every ${DATA_MIN_RETRY_GAP_MS / 1000}s`
+);
+
 // Share the exact provider call, mapping, timeout and classifier. No wallet work here.
 async function purchaseDataPhase({providerName,netId,phone,providerPlanCode,request_id,bypass,txId,funded=false}){
     let timedOut=false;
@@ -493,14 +625,14 @@ async function purchaseDataPhase({providerName,netId,phone,providerPlanCode,requ
         providerJson?.msg     ||
         providerJson?.status  ||
         'OK';
-      finalStatus = providerName==='VTU 4'?classifyResponse(providerJson,httpStatus):({pending:'PROCESSING',success:'SUCCESS',failed:'FAILED'})[require('../server/dispatch/direct')(providerJson,request_id,phone)];
+      finalStatus = classifyResponse(providerJson, httpStatus);
 
     } catch (e) {
       httpStatus  = Number(e?.status || e?.statusCode || 0);
       providerMsg = e?.message || 'Provider error';
 
       // Timeout — NEVER fail or refund on timeout
-      if (isTimeoutError(e, providerMsg)||require('../server/dispatch/attempt').reason(e)==='not_found') {
+      if (isTimeoutError(e, providerMsg)) {
         timedOut=true;
         if(!funded)console.warn(
           `[Data 247] TIMEOUT | request_id=${request_id} | ` +
@@ -512,7 +644,7 @@ async function purchaseDataPhase({providerName,netId,phone,providerPlanCode,requ
           `Order will be verified manually.`;
       } else {
         // Normal error — 4xx = FAILED, everything else = PROCESSING
-        finalStatus = (e?.shouldRefund!==false&&[400,401,403,422].includes(httpStatus)) ? 'FAILED' : 'PROCESSING';
+        finalStatus = (httpStatus >= 400 && httpStatus < 500) ? 'FAILED' : 'PROCESSING';
         if(!funded)console.error(
           `[Data 247] Provider error | request_id=${request_id} | ` +
           `provider=${providerName} | http=${httpStatus} | msg="${providerMsg}"`

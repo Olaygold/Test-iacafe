@@ -1,3 +1,4 @@
+
 // /API/controllers/data.js
 const { badRequest, payReq, conflict } = require('../utils/errors');
 const { createOrder, updateStatus, refund } = require('./_createOrder');
@@ -11,26 +12,26 @@ const NETWORKS = new Set(['mtn', 'airtel', 'glo', '9mobile', 'smile']);
 
 // Network mapping for flexible matching
 const NETWORK_MAP = {
-  mtn: 'mtn',
+  'mtn': 'mtn',
   'mtn-ng': 'mtn',
   'mtn-data': 'mtn',
-  airtel: 'airtel',
+  'airtel': 'airtel',
   'airtel-ng': 'airtel',
   'airtel-data': 'airtel',
-  glo: 'glo',
+  'glo': 'glo',
   'glo-ng': 'glo',
   'glo-data': 'glo',
   '9mobile': '9mobile',
-  etisalat: '9mobile',
+  'etisalat': '9mobile',
   '9mobile-ng': '9mobile',
-  smile: 'smile',
+  'smile': 'smile',
   'smile-ng': 'smile',
   // Numeric IDs
-  1: 'mtn',
-  2: 'glo',
-  3: '9mobile',
-  4: 'airtel',
-  5: 'smile',
+  '1': 'mtn',
+  '2': 'glo',
+  '3': '9mobile',
+  '4': 'airtel',
+  '5': 'smile'
 };
 
 function normalizePhone(p) {
@@ -44,10 +45,7 @@ function normalizePhone(p) {
 const isTruthy = (v) => /^(true|1|yes|on)$/i.test(String(v ?? '').trim());
 
 function makeProviderRequestId(uid, clientReqId, maxLen = 40) {
-  const safeUid =
-    String(uid)
-      .replace(/[^a-zA-Z0-9]/g, '')
-      .slice(0, 12) || 'u';
+  const safeUid = String(uid).replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) || 'u';
   const safeClient = String(clientReqId).replace(/[^a-zA-Z0-9]/g, '');
   const hash = crypto.createHash('sha1').update(`${uid}:${clientReqId}`).digest('hex').slice(0, 10);
   let out = `${safeUid}-${safeClient}-${hash}`.toLowerCase();
@@ -60,23 +58,32 @@ function makeProviderRequestId(uid, clientReqId, maxLen = 40) {
 
 function pickStatusFromVTU(resp) {
   const parts = [
-    resp?.status,
-    resp?.message,
-    resp?.msg,
-    resp?.data?.status,
-    resp?.data?.Status,
-    resp?.data?.message,
-  ]
-    .filter(Boolean)
-    .map((s) => String(s).toLowerCase());
-  if (parts.some((s) => /delivered|success|completed|approved|successful/.test(s))) return 'success';
-  if (parts.some((s) => /fail|error|declin|reject|cancel/.test(s))) return 'failed';
-  if (parts.some((s) => /pending|process|queue|in[-_\s]?progress/.test(s))) return 'pending';
+    resp?.status, resp?.message, resp?.msg,
+    resp?.data?.status, resp?.data?.Status, resp?.data?.message
+  ].filter(Boolean).map(s => String(s).toLowerCase());
+  if (parts.some(s => /delivered|success|completed|approved|successful/.test(s))) return 'success';
+  if (parts.some(s => /fail|error|declin|reject|cancel/.test(s))) return 'failed';
+  if (parts.some(s => /pending|process|queue|in[-_\s]?progress/.test(s))) return 'pending';
   return 'pending';
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+async function requeryUntilFinal(providerRequestId, tries = 3, baseDelay = 700) {
+  for (let i = 0; i < tries; i++) {
+    await sleep(baseDelay * Math.pow(2, i));
+    try {
+      const rq = await vtu.requery(providerRequestId);
+      const status = pickStatusFromVTU(rq);
+      if (status === 'success' || status === 'failed') return { status, raw: rq };
+    } catch (_) {}
+  }
+  return { status: 'pending', raw: null };
+}
+
+/**
+ * Helper to get input from multiple sources
+ */
 function getInput(req) {
   if (req.input && Object.keys(req.input).length > 0) {
     return req.input;
@@ -84,7 +91,7 @@ function getInput(req) {
   return {
     ...req.query,
     ...req.params,
-    ...req.body,
+    ...req.body
   };
 }
 
@@ -93,12 +100,12 @@ function getInput(req) {
  */
 function normalizeNetwork(value) {
   if (!value) return null;
-
+  
   const v = String(value).toLowerCase().trim();
-
+  
   if (NETWORK_MAP[v]) return NETWORK_MAP[v];
   if (NETWORKS.has(v)) return v;
-
+  
   return null;
 }
 
@@ -106,7 +113,7 @@ exports.create = async (req, res) => {
   try {
     // ✅ Use getInput() to support all request formats
     const input = getInput(req);
-
+    
     // Debug log
     if (process.env.DEBUG_API === 'true') {
       console.log('[Data] Request Method:', req.method);
@@ -120,23 +127,23 @@ exports.create = async (req, res) => {
     // ✅ Extract parameters with fallback names
     const {
       request_id,
-      requestId, // Alternative camelCase
-      ref, // Alternative short name
+      requestId,          // Alternative camelCase
+      ref,                // Alternative short name
       phone,
-      mobile, // Alternative name
-      number, // Alternative name
-      mobile_number, // Alternative name
+      mobile,             // Alternative name
+      number,             // Alternative name
+      mobile_number,      // Alternative name
       service_id,
-      serviceId, // Alternative camelCase
-      network, // Alternative name
-      network_id, // Alternative name
+      serviceId,          // Alternative camelCase
+      network,            // Alternative name
+      network_id,         // Alternative name
       variation_id,
-      variationId, // Alternative camelCase
-      plan_id, // Alternative name
-      planId, // Alternative camelCase
-      data_plan, // Alternative name
-      dataPlan, // Alternative camelCase
-      force,
+      variationId,        // Alternative camelCase
+      plan_id,            // Alternative name
+      planId,             // Alternative camelCase
+      data_plan,          // Alternative name
+      dataPlan,           // Alternative camelCase
+      force
     } = input;
 
     // Use fallbacks for each parameter
@@ -157,24 +164,24 @@ exports.create = async (req, res) => {
         success: false,
         error: {
           code: 'missing_fields',
-          message: `Required: ${missing.join(', ')}`,
+          message: `Required: ${missing.join(', ')}`
         },
         received: {
           request_id: reqId || null,
           phone: phoneNumber || null,
           service_id: networkValue || null,
-          variation_id: varId || null,
+          variation_id: varId || null
         },
         hint: 'Send parameters via: query string (?key=value), JSON body, or form-data',
         example: {
           query: '/data?request_id=abc123&phone=08012345678&service_id=mtn&variation_id=mtn-50mb-daily',
-          json: '{"request_id":"abc123","phone":"08012345678","service_id":"mtn","variation_id":"mtn-50mb-daily"}',
+          json: '{"request_id":"abc123","phone":"08012345678","service_id":"mtn","variation_id":"mtn-50mb-daily"}'
         },
         alternative_names: {
           phone: ['mobile', 'number', 'mobile_number'],
           service_id: ['network', 'network_id'],
-          variation_id: ['plan_id', 'data_plan'],
-        },
+          variation_id: ['plan_id', 'data_plan']
+        }
       });
     }
 
@@ -184,8 +191,8 @@ exports.create = async (req, res) => {
         success: false,
         error: {
           code: 'unauthorized',
-          message: 'No user in request',
-        },
+          message: 'No user in request'
+        }
       });
     }
 
@@ -196,12 +203,12 @@ exports.create = async (req, res) => {
         success: false,
         error: {
           code: 'invalid_service',
-          message: 'Invalid service_id/network',
+          message: 'Invalid service_id/network'
         },
         received: networkValue,
         valid_values: ['mtn', 'airtel', 'glo', '9mobile', 'smile'],
-        numeric_ids: { 1: 'mtn', 2: 'glo', 3: '9mobile', 4: 'airtel', 5: 'smile' },
-        hint: 'Service ID is case-insensitive',
+        numeric_ids: { '1': 'mtn', '2': 'glo', '3': '9mobile', '4': 'airtel', '5': 'smile' },
+        hint: 'Service ID is case-insensitive'
       });
     }
 
@@ -211,11 +218,11 @@ exports.create = async (req, res) => {
         success: false,
         error: {
           code: 'invalid_field',
-          message: 'Invalid phone number format',
+          message: 'Invalid phone number format'
         },
         received_phone: phoneNumber,
         normalized_phone: ph,
-        hint: 'Use format: 08012345678 or 2348012345678',
+        hint: 'Use format: 08012345678 or 2348012345678'
       });
     }
 
@@ -226,9 +233,9 @@ exports.create = async (req, res) => {
         success: false,
         error: {
           code: 'invalid_field',
-          message: 'Variation ID cannot be empty',
+          message: 'Variation ID cannot be empty'
         },
-        hint: 'Use GET /variations?product=data&service_id=mtn to see available plans',
+        hint: 'Use GET /variations?product=data&service_id=mtn to see available plans'
       });
     }
 
@@ -238,9 +245,7 @@ exports.create = async (req, res) => {
     try {
       const j = await vtu.variationsData(sid);
       const list = j?.data || j?.variations || j || [];
-      const plan = Array.isArray(list)
-        ? list.find((v) => String(v.variation_id) === String(cleanVariationId))
-        : null;
+      const plan = Array.isArray(list) ? list.find(v => String(v.variation_id) === String(cleanVariationId)) : null;
       if (plan) {
         price = Number(plan.price ?? plan.amount ?? plan.api_price);
         planName = plan.data_plan || plan.name || planName;
@@ -252,11 +257,11 @@ exports.create = async (req, res) => {
         success: false,
         error: {
           code: 'invalid_variation_id',
-          message: 'Invalid variation_id or price not found',
+          message: 'Invalid variation_id or price not found'
         },
         received: cleanVariationId,
         network: sid,
-        hint: 'Use GET /variations?product=data&service_id=' + sid + ' to see available plans',
+        hint: 'Use GET /variations?product=data&service_id=' + sid + ' to see available plans'
       });
     }
 
@@ -268,8 +273,7 @@ exports.create = async (req, res) => {
       product_name: 'Data',
       service_id: sid,
       request_id: reqId,
-      baseAmount: Number(price),
-      discountPercent: req.rates.api_standard / 100,
+      baseAmount: Number(price), discountPercent:req.rates.api_standard/100,
       customer_id: ph,
       variation_id: cleanVariationId,
       meta_data: {
@@ -278,8 +282,8 @@ exports.create = async (req, res) => {
         phone: ph,
         variation_id: cleanVariationId,
         provider: 'vtu',
-        provider_request_id: providerRequestId,
-      },
+        provider_request_id: providerRequestId
+      }
     });
 
     if (r.duplicate) return conflict(res);
@@ -288,28 +292,28 @@ exports.create = async (req, res) => {
     // ✅ Check force from multiple sources
     const forceValue = force || input.force;
     const fulfillUpstream =
-      isTruthy(process.env.FULFILL_UPSTREAM) || isTruthy(req.query?.force) || isTruthy(forceValue);
+      isTruthy(process.env.FULFILL_UPSTREAM) ||
+      isTruthy(req.query?.force) ||
+      isTruthy(forceValue);
 
     if (!fulfillUpstream) {
       await updateStatus(uid, reqId, 'processing-api', { provider: 'vtu', note: 'upstream disabled' });
-      return res.status(202).json(
-        responders.processing('Data', sid.toUpperCase(), {
-          order_id: r.order_id,
-          phone: ph,
-          network: sid.toUpperCase(),
-          plan: planName,
-          variation_id: cleanVariationId,
-          quantity: 1,
-          amount: Number(price).toFixed(2),
-          amount_charged: r.amount_charged.toFixed(2),
-          discount: r.discount.toFixed(2),
-          initial_balance: r.balance_before.toFixed(2),
-          final_balance: r.balance_after.toFixed(2),
-          date_created: new Date(r.created_at).toISOString().replace('T', ' ').slice(0, 19),
-          date_updated: new Date().toISOString().replace('T', ' ').slice(0, 19),
-          request_id: reqId,
-        }),
-      );
+      return res.status(202).json(responders.processing('Data', sid.toUpperCase(), {
+        order_id: r.order_id,
+        phone: ph,
+        network: sid.toUpperCase(),
+        plan: planName,
+        variation_id: cleanVariationId,
+        quantity: 1,
+        amount: Number(price).toFixed(2),
+        amount_charged: r.amount_charged.toFixed(2),
+        discount: r.discount.toFixed(2),
+        initial_balance: r.balance_before.toFixed(2),
+        final_balance: r.balance_after.toFixed(2),
+        date_created: new Date(r.created_at).toISOString().replace('T', ' ').slice(0, 19),
+        date_updated: new Date().toISOString().replace('T', ' ').slice(0, 19),
+        request_id: reqId
+      }));
     }
 
     // Check provider API key
@@ -320,97 +324,62 @@ exports.create = async (req, res) => {
         error: {
           code: 'unauthorized',
           message: 'Invalid or missing provider API key',
-          provider_status: 401,
+          provider_status: 401
         },
         order_id: r.order_id,
-        request_id: reqId,
+        request_id: reqId
       });
     }
 
     // Call provider
     let provResp;
     try {
-      provResp = await require('../../server/dispatch/attempt').run(
-        'api',
-        'data',
-        providerRequestId,
-        'VTU 1',
-        () =>
-          vtu.data({
-            request_id: providerRequestId,
-            phone: ph,
-            service_id: sid,
-            variation_id: cleanVariationId,
-          }),
-        price,
-        String(sid).toLowerCase(),
-      );
+      provResp = await vtu.data({
+        request_id: providerRequestId,
+        phone: ph,
+        service_id: sid,
+        variation_id: cleanVariationId
+      });
     } catch (e) {
       console.error('[Data] Provider API error:', e.message);
-      await updateStatus(uid, reqId, 'processing-api', { note: 'Awaiting supplier history' });
-      return res
-        .status(202)
-        .json({
-          success: true,
-          status: 'processing',
-          request_id: reqId,
-          order_id: r.order_id,
-          message: 'Delivery not confirmed. Check history; do not resend.',
-        });
+      const pe = parseProviderError(e);
+      await refund(uid, reqId, 'provider_error', {
+        provider: 'vtu',
+        provider_request_id: providerRequestId,
+        provider_error_code: pe.code,
+        provider_error_message: pe.displayMessage,
+        provider_http_status: pe.httpStatus
+      });
+      return res.status(pe.httpStatus || 422).json({
+        success: false,
+        error: {
+          code: pe.code || 'provider_error',
+          message: pe.displayMessage,
+          provider_status: pe.httpStatus || 422
+        },
+        order_id: r.order_id,
+        request_id: reqId
+      });
     }
 
     // Interpret response
-    let outcome = require('../../server/dispatch/vtu-check')(provResp, providerRequestId);
+    let outcome = pickStatusFromVTU(provResp);
+    if (outcome === 'pending') {
+      const rq = await requeryUntilFinal(providerRequestId, 3, 700);
+      if (rq.status !== 'pending') {
+        outcome = rq.status;
+        if (rq.raw) provResp = rq.raw;
+      }
+    }
+
+    // Handle success
     if (outcome === 'success') {
       await updateStatus(uid, reqId, 'completed-api', {
         provider: 'vtu',
         provider_request_id: providerRequestId,
-        provider_response: provResp,
+        provider_response: provResp
       });
-      return res.json(
-        responders.completed('Data', sid.toUpperCase(), {
-          order_id: r.order_id,
-          phone: ph,
-          network: sid.toUpperCase(),
-          plan: planName,
-          variation_id: cleanVariationId,
-          amount: Number(price).toFixed(2),
-          amount_charged: r.amount_charged.toFixed(2),
-          discount: r.discount.toFixed(2),
-          initial_balance: r.balance_before.toFixed(2),
-          final_balance: r.balance_after.toFixed(2),
-          request_id: reqId,
-        }),
-      );
-    }
-
-    // Handle failure
-    if (outcome === 'failed') {
-      await refund(uid, reqId, 'provider_failed', {
-        provider: 'vtu',
-        provider_request_id: providerRequestId,
-        provider_response: provResp,
-      });
-      const msg = provResp?.message || provResp?.msg || provResp?.data?.message || 'Provider declined';
-      return res.status(422).json({
-        success: false,
-        error: {
-          code: 'provider_failed',
-          message: String(msg),
-        },
-        order_id: r.order_id,
-        request_id: reqId,
-      });
-    }
-
-    // Handle pending
-    await updateStatus(uid, reqId, 'processing-api', {
-      provider: 'vtu',
-      provider_request_id: providerRequestId,
-      provider_response: provResp,
-    });
-    return res.status(202).json(
-      responders.processing('Data', sid.toUpperCase(), {
+      return res.json(responders.completed('Data', sid.toUpperCase(), {
         order_id: r.order_id,
         phone: ph,
         network: sid.toUpperCase(),
@@ -421,17 +390,57 @@ exports.create = async (req, res) => {
         discount: r.discount.toFixed(2),
         initial_balance: r.balance_before.toFixed(2),
         final_balance: r.balance_after.toFixed(2),
-        request_id: reqId,
-      }),
-    );
+        request_id: reqId
+      }));
+    }
+
+    // Handle failure
+    if (outcome === 'failed') {
+      await refund(uid, reqId, 'provider_failed', {
+        provider: 'vtu',
+        provider_request_id: providerRequestId,
+        provider_response: provResp
+      });
+      const msg = provResp?.message || provResp?.msg || provResp?.data?.message || 'Provider declined';
+      return res.status(422).json({
+        success: false,
+        error: {
+          code: 'provider_failed',
+          message: String(msg)
+        },
+        order_id: r.order_id,
+        request_id: reqId
+      });
+    }
+
+    // Handle pending
+    await updateStatus(uid, reqId, 'processing-api', {
+      provider: 'vtu',
+      provider_request_id: providerRequestId,
+      provider_response: provResp
+    });
+    return res.status(202).json(responders.processing('Data', sid.toUpperCase(), {
+      order_id: r.order_id,
+      phone: ph,
+      network: sid.toUpperCase(),
+      plan: planName,
+      variation_id: cleanVariationId,
+      amount: Number(price).toFixed(2),
+      amount_charged: r.amount_charged.toFixed(2),
+      discount: r.discount.toFixed(2),
+      initial_balance: r.balance_before.toFixed(2),
+      final_balance: r.balance_after.toFixed(2),
+      request_id: reqId
+    }));
+
   } catch (e) {
     console.error('data.create', e);
     res.status(500).json({
       success: false,
       error: {
         code: 'server_error',
-        message: 'Server error',
-      },
+        message: 'Server error'
+      }
     });
   }
 };

@@ -1,2 +1,0 @@
-PASS Chromium 390px: activate, live state, individual verify, results, search, pause, no overflow. Mock provider and app data.
-PASS Chromium 1360px: activate, live state, individual verify, results, search, pause, no overflow. Mock provider and app data.

@@ -1,41 +1,43 @@
-// routes/withdrawal.js
-'use strict';
 
-const express = require('express');
+// routes/withdrawal.js
+"use strict";
+
+const express = require("express");
 const router = express.Router();
-const fetch = require('node-fetch');
-const { pool } = require('../db');
-const crypto = require('crypto');
-const bcrypt = require('bcrypt');
-const rateLimit = require('express-rate-limit');
+const fetch = require("node-fetch");
+const { pool } = require("../db");
+const crypto = require("crypto");
+const bcrypt = require("bcrypt");
+const rateLimit = require("express-rate-limit");
 
 // centralized email service
-const { sendEmail } = require('../email/email');
+const { sendEmail } = require("../email/email");
 
 /* =============== Config =============== */
-const APP_NAME = process.env.APP_NAME || 'IA Café';
+const APP_NAME = process.env.APP_NAME || "IA Café";
 const FROM_EMAIL = process.env.EMAIL_FROM || `${APP_NAME} <support@iacafe.com.ng>`;
 const PLUZZPAY_API_KEY = process.env.PLUZZPAY;
-const TOKEN_PEPPER = process.env.TOKEN_PEPPER || 'change_me';
+const TOKEN_PEPPER = process.env.TOKEN_PEPPER || "change_me";
 
 // 2-minute cooldown between any withdrawal attempts
 const WITHDRAW_COOLDOWN_MS = 2 * 60 * 1000;
 
 /* =============== Helpers =============== */
 const calcFee = (amount) => (amount > 1000 ? +(amount * 0.05).toFixed(2) : 55);
-const isDigits = (s, len) => typeof s === 'string' && /^\d+$/.test(s) && (!len || s.length === len);
+const isDigits = (s, len) =>
+  typeof s === "string" && /^\d+$/.test(s) && (!len || s.length === len);
 const nowPlusMin = (m) => new Date(Date.now() + m * 60 * 1000);
 const toNaira = (n) => `₦${Number(n).toLocaleString()}`;
 const gen6 = () => `${Math.floor(100000 + Math.random() * 900000)}`;
 const hashToken = (token) =>
-  crypto.createHash('sha256').update(`${TOKEN_PEPPER}:${token}`, 'utf8').digest('hex');
+  crypto.createHash("sha256").update(`${TOKEN_PEPPER}:${token}`, "utf8").digest("hex");
 
 const limiter = rateLimit({
   windowMs: 60 * 1000,
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, msg: 'Too many requests. Please wait.' },
+  message: { success: false, msg: "Too many requests. Please wait." },
 });
 
 const requestLimiter = rateLimit({
@@ -43,11 +45,11 @@ const requestLimiter = rateLimit({
   max: 6,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, msg: 'Too many withdrawal attempts. Please slow down.' },
+  message: { success: false, msg: "Too many withdrawal attempts. Please slow down." },
 });
 
 function auth(req, res, next) {
-  if (!req.session?.user) return res.status(401).json({ success: false, msg: 'Unauthorized' });
+  if (!req.session?.user) return res.status(401).json({ success: false, msg: "Unauthorized" });
   next();
 }
 
@@ -69,114 +71,125 @@ function isSuccessMessage(msg) {
   return /(success|succe|succ\b|suc\b|completed|paid|sent|done|ok\b)/.test(m);
 }
 function normalizePluzzOutcome(data) {
-  const msg = String(data?.message || '').trim();
-  const nested = String(data?.data?.status || '')
-    .trim()
-    .toLowerCase();
+  const topBool = !!data?.status; // boolean
+  const msg = String(data?.message || "").trim();
+  const nested = String(data?.data?.status || "").trim().toLowerCase();
   const providerRef = data?.data?.reference || data?.reference || null;
 
-  const outcome =
-    /^(pending|processing|queued|initiated|in[- ]?progress)$/.test(nested) || isPendingMessage(msg)
-      ? 'pending'
-      : /^(success|successful|completed)$/.test(nested) &&
-          data?.status !== false &&
-          !/fail|error|revers/i.test(msg)
-        ? 'success'
-        : /^(failed|rejected|declined|reversed)$/.test(nested) && !isSuccessMessage(msg) && !data?.uncertain
-          ? 'failed'
-          : 'pending';
-  return { outcome, providerRef, message: msg };
+  const nestedSuccess = /(success|completed)/.test(nested);
+  const nestedPending = /(pending|processing|queued|initiated|in[- ]?progress)/.test(nested);
+  const msgSuccess = isSuccessMessage(msg);
+  const msgPending = isPendingMessage(msg);
+
+  if (nestedSuccess || msgSuccess) {
+    return { outcome: "success", providerRef, message: msg, raw: data };
+  }
+  if (nestedPending || msgPending) {
+    return { outcome: "pending", providerRef, message: msg, raw: data };
+  }
+  if (topBool) {
+    // Top-level OK but unclear text → treat as pending to be money-safe
+    return { outcome: "pending", providerRef, message: msg, raw: data };
+  }
+  return { outcome: "failed", providerRef, message: msg, raw: data };
 }
 
 /* =============== Banks =============== */
-router.get('/refresh-banks', async (_req, res) => {
+router.get("/refresh-banks", async (_req, res) => {
   try {
-    const r = await fetch('https://pluzzpay.com/api/v1/bank-transfer.php?action=getBanks', {
-      headers: { 'X-API-KEY': PLUZZPAY_API_KEY },
-    });
+    const r = await fetch(
+      "https://pluzzpay.com/api/v1/bank-transfer.php?action=getBanks",
+      { headers: { "X-API-KEY": PLUZZPAY_API_KEY } }
+    );
     const data = await r.json().catch(() => ({}));
     if (!data.status || !Array.isArray(data.data?.banks) || data.data.banks.length === 0) {
-      return res.status(400).json({ success: false, msg: 'No banks received from PluzzPay' });
+      return res.status(400).json({ success: false, msg: "No banks received from PluzzPay" });
     }
     const banks = data.data.banks;
     const c = await pool.connect();
     try {
-      await c.query('BEGIN');
-      await c.query('DELETE FROM banks_cache');
+      await c.query("BEGIN");
+      await c.query("DELETE FROM banks_cache");
       for (const b of banks) {
         await c.query(
           `INSERT INTO banks_cache (bank_code, bank_name, updated_at)
            VALUES ($1,$2,NOW())
            ON CONFLICT (bank_code)
            DO UPDATE SET bank_name=EXCLUDED.bank_name, updated_at=NOW()`,
-          [b.code, b.name],
+          [b.code, b.name]
         );
       }
-      await c.query('COMMIT');
+      await c.query("COMMIT");
       res.json({ success: true, msg: `Refreshed ${banks.length} banks` });
     } catch (e) {
-      await c.query('ROLLBACK');
+      await c.query("ROLLBACK");
       throw e;
     } finally {
       c.release();
     }
   } catch (err) {
-    console.error('refresh-banks:', err);
-    res.status(500).json({ success: false, msg: 'Failed to refresh banks' });
+    console.error("refresh-banks:", err);
+    res.status(500).json({ success: false, msg: "Failed to refresh banks" });
   }
 });
 
-router.get('/banks', async (_req, res) => {
+router.get("/banks", async (_req, res) => {
   try {
-    const r = await pool.query(`SELECT bank_code, bank_name FROM banks_cache ORDER BY bank_name ASC`);
+    const r = await pool.query(
+      `SELECT bank_code, bank_name FROM banks_cache ORDER BY bank_name ASC`
+    );
     res.json({ success: true, banks: r.rows });
   } catch (err) {
-    console.error('banks:', err);
-    res.status(500).json({ success: false, msg: 'Server error' });
+    console.error("banks:", err);
+    res.status(500).json({ success: false, msg: "Server error" });
   }
 });
 
 /* =============== Lookup =============== */
-router.post('/lookup-account', auth, async (req, res) => {
+router.post("/lookup-account", auth, async (req, res) => {
   try {
     const { account_number, bank_code } = req.body || {};
     if (!isDigits(account_number, 10) || !bank_code) {
-      return res
-        .status(400)
-        .json({ success: false, msg: 'Valid 10-digit account_number and bank_code required' });
+      return res.status(400).json({ success: false, msg: "Valid 10-digit account_number and bank_code required" });
     }
-    const bank = await pool.query(`SELECT bank_name FROM banks_cache WHERE bank_code=$1`, [bank_code]);
-    if (!bank.rows.length) return res.status(400).json({ success: false, msg: 'Invalid bank code' });
+    const bank = await pool.query(
+      `SELECT bank_name FROM banks_cache WHERE bank_code=$1`,
+      [bank_code]
+    );
+    if (!bank.rows.length) return res.status(400).json({ success: false, msg: "Invalid bank code" });
 
-    const pr = await fetch('https://pluzzpay.com/api/v1/bank-transfer.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-API-KEY': PLUZZPAY_API_KEY },
-      body: JSON.stringify({ action: 'lookup', accountNumber: account_number, bankCode: bank_code }),
+    const pr = await fetch("https://pluzzpay.com/api/v1/bank-transfer.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-KEY": PLUZZPAY_API_KEY },
+      body: JSON.stringify({ action: "lookup", accountNumber: account_number, bankCode: bank_code }),
     });
     const data = await pr.json().catch(() => ({}));
 
     if (data.status && data.data?.accountName) {
       return res.json({ success: true, account_name: data.data.accountName });
     }
-    return res.status(400).json({ success: false, msg: data.message || 'Account lookup failed' });
+    return res.status(400).json({ success: false, msg: data.message || "Account lookup failed" });
   } catch (err) {
-    console.error('lookup-account:', err);
-    res.status(500).json({ success: false, msg: 'Server error during lookup' });
+    console.error("lookup-account:", err);
+    res.status(500).json({ success: false, msg: "Server error during lookup" });
   }
 });
 
 /* =============== Save account (email code) =============== */
-router.post('/save-account-init', auth, limiter, async (req, res) => {
+router.post("/save-account-init", auth, limiter, async (req, res) => {
   try {
     const { account_name, account_number, bank_code } = req.body || {};
     const uid = req.session.user.uid;
 
     if (!account_name || !isDigits(account_number, 10) || !bank_code) {
-      return res.status(400).json({ success: false, msg: 'All fields required with valid account_number' });
+      return res.status(400).json({ success: false, msg: "All fields required with valid account_number" });
     }
 
-    const b = await pool.query(`SELECT bank_name FROM banks_cache WHERE bank_code=$1`, [bank_code]);
-    if (!b.rows.length) return res.status(400).json({ success: false, msg: 'Invalid bank code' });
+    const b = await pool.query(
+      `SELECT bank_name FROM banks_cache WHERE bank_code=$1`,
+      [bank_code]
+    );
+    if (!b.rows.length) return res.status(400).json({ success: false, msg: "Invalid bank code" });
 
     const code = gen6();
     const tokenHash = hashToken(code);
@@ -184,11 +197,11 @@ router.post('/save-account-init', auth, limiter, async (req, res) => {
 
     const c = await pool.connect();
     try {
-      await c.query('BEGIN');
-      const e = await c.query(`SELECT id FROM withdrawal_accounts WHERE uid=$1 AND account_number=$2`, [
-        uid,
-        account_number,
-      ]);
+      await c.query("BEGIN");
+      const e = await c.query(
+        `SELECT id FROM withdrawal_accounts WHERE uid=$1 AND account_number=$2`,
+        [uid, account_number]
+      );
       let accountId;
       if (e.rows.length) {
         await c.query(
@@ -196,7 +209,7 @@ router.post('/save-account-init', auth, limiter, async (req, res) => {
            SET account_name=$1, bank_code=$2, email_token_hash=$3,
                email_verified=FALSE, email_token_expiry=$4, email_token_attempts=0, updated_at=NOW()
            WHERE id=$5`,
-          [account_name, bank_code, tokenHash, expiry, e.rows[0].id],
+          [account_name, bank_code, tokenHash, expiry, e.rows[0].id]
         );
         accountId = e.rows[0].id;
       } else {
@@ -205,16 +218,16 @@ router.post('/save-account-init', auth, limiter, async (req, res) => {
            (uid, account_name, account_number, bank_code, email_token_hash, email_verified, email_token_expiry, email_token_attempts)
            VALUES ($1,$2,$3,$4,$5,FALSE,$6,0)
            RETURNING id`,
-          [uid, account_name, account_number, bank_code, tokenHash, expiry],
+          [uid, account_name, account_number, bank_code, tokenHash, expiry]
         );
         accountId = ins.rows[0].id;
       }
-      await c.query('COMMIT');
+      await c.query("COMMIT");
 
       const html = `
         <div style="font-family:Poppins,Arial; max-width:600px; margin:auto; padding:20px;">
           <h3>Verify Bank Account</h3>
-          <p>Hello ${req.session.user.full_name || 'there'},</p>
+          <p>Hello ${req.session.user.full_name || "there"},</p>
           <p>Use this code within 15 minutes:</p>
           <div style="text-align:center;font-size:30px;font-weight:700;letter-spacing:4px;margin:16px 0;color:#ffd700;">
             ${code}
@@ -233,47 +246,47 @@ router.post('/save-account-init', auth, limiter, async (req, res) => {
           to: req.session.user.email,
           subject: `Verify Bank Account – ${APP_NAME}`,
           html,
-          tags: ['withdrawal', 'verify-account'],
+          tags: ['withdrawal', 'verify-account']
         });
       } catch (e) {
-        return res.status(500).json({ success: false, msg: 'Failed to send verification email' });
+        return res.status(500).json({ success: false, msg: "Failed to send verification email" });
       }
 
-      res.json({ success: true, msg: 'Verification code sent to your email!', account_id: accountId });
+      res.json({ success: true, msg: "Verification code sent to your email!", account_id: accountId });
     } catch (e) {
-      await c.query('ROLLBACK');
+      await c.query("ROLLBACK");
       throw e;
     } finally {
       c.release();
     }
   } catch (err) {
-    console.error('save-account-init:', err);
-    res.status(500).json({ success: false, msg: 'Server error' });
+    console.error("save-account-init:", err);
+    res.status(500).json({ success: false, msg: "Server error" });
   }
 });
 
-router.post('/verify-account-token', auth, limiter, async (req, res) => {
+router.post("/verify-account-token", auth, limiter, async (req, res) => {
   try {
     const { account_number, token } = req.body || {};
     const uid = req.session.user.uid;
 
     if (!isDigits(account_number, 10) || !isDigits(token, 6)) {
-      return res.status(400).json({ success: false, msg: 'Valid account_number and 6-digit token required' });
+      return res.status(400).json({ success: false, msg: "Valid account_number and 6-digit token required" });
     }
 
     const hash = hashToken(token);
     const r = await pool.query(
       `SELECT id, account_name, bank_code FROM withdrawal_accounts
        WHERE uid=$1 AND account_number=$2 AND email_verified=FALSE AND email_token_hash=$3 AND email_token_expiry>NOW()`,
-      [uid, account_number, hash],
+      [uid, account_number, hash]
     );
     if (!r.rows.length) {
       await pool.query(
         `UPDATE withdrawal_accounts SET email_token_attempts=email_token_attempts+1
          WHERE uid=$1 AND account_number=$2 AND email_verified=FALSE`,
-        [uid, account_number],
+        [uid, account_number]
       );
-      return res.status(400).json({ success: false, msg: 'Invalid or expired token' });
+      return res.status(400).json({ success: false, msg: "Invalid or expired token" });
     }
     const acc = r.rows[0];
 
@@ -281,13 +294,13 @@ router.post('/verify-account-token', auth, limiter, async (req, res) => {
       `UPDATE withdrawal_accounts
        SET email_verified=TRUE, email_token_hash=NULL, email_token_expiry=NULL, email_token_attempts=0, updated_at=NOW()
        WHERE id=$1`,
-      [acc.id],
+      [acc.id]
     );
 
     // set first verified as default
     const hasDefault = await pool.query(
       `SELECT 1 FROM withdrawal_accounts WHERE uid=$1 AND email_verified=TRUE AND is_default=TRUE LIMIT 1`,
-      [uid],
+      [uid]
     );
     if (!hasDefault.rows.length) {
       await pool.query(`UPDATE withdrawal_accounts SET is_default=TRUE WHERE id=$1`, [acc.id]);
@@ -297,11 +310,11 @@ router.post('/verify-account-token', auth, limiter, async (req, res) => {
     const html = `
       <div style="font-family:Poppins,Arial;max-width:600px;margin:auto;padding:20px;">
         <h3>Bank Account Verified</h3>
-        <p>Hello ${req.session.user.full_name || 'there'}, your bank account is verified and ready.</p>
+        <p>Hello ${req.session.user.full_name || "there"}, your bank account is verified and ready.</p>
         <ul>
           <li><b>Account Name:</b> ${acc.account_name}</li>
           <li><b>Account Number:</b> ${account_number}</li>
-          <li><b>Bank:</b> ${bank.rows[0]?.bank_name || 'Bank'}</li>
+          <li><b>Bank:</b> ${bank.rows[0]?.bank_name || "Bank"}</li>
         </ul>
         <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
       </div>
@@ -312,18 +325,18 @@ router.post('/verify-account-token', auth, limiter, async (req, res) => {
         to: req.session.user.email,
         subject: `Bank Account Verified – ${APP_NAME}`,
         html,
-        tags: ['withdrawal', 'account-verified'],
+        tags: ['withdrawal', 'account-verified']
       });
     } catch (_) {}
 
-    res.json({ success: true, msg: 'Account verified successfully!' });
+    res.json({ success: true, msg: "Account verified successfully!" });
   } catch (err) {
-    console.error('verify-account-token:', err);
-    res.status(500).json({ success: false, msg: 'Server error' });
+    console.error("verify-account-token:", err);
+    res.status(500).json({ success: false, msg: "Server error" });
   }
 });
 
-router.get('/my-accounts', auth, async (req, res) => {
+router.get("/my-accounts", auth, async (req, res) => {
   try {
     const uid = req.session.user.uid;
     const r = await pool.query(
@@ -332,26 +345,26 @@ router.get('/my-accounts', auth, async (req, res) => {
        JOIN banks_cache bc ON wa.bank_code=bc.bank_code
        WHERE wa.uid=$1 AND wa.email_verified=TRUE
        ORDER BY wa.is_default DESC, wa.created_at DESC`,
-      [uid],
+      [uid]
     );
     res.json({ success: true, accounts: r.rows });
   } catch (err) {
-    console.error('my-accounts:', err);
-    res.status(500).json({ success: false, msg: 'Server error' });
+    console.error("my-accounts:", err);
+    res.status(500).json({ success: false, msg: "Server error" });
   }
 });
 
 /* =============== Withdrawal (pending-aware + cooldown) =============== */
-router.post('/request', auth, requestLimiter, async (req, res) => {
+router.post("/request", auth, requestLimiter, async (req, res) => {
   const uid = req.session.user.uid;
   const { amount, pin, account_id } = req.body || {};
 
   const amt = Number(amount);
   if (!amt || amt < 100) {
-    return res.status(400).json({ success: false, msg: 'Minimum withdrawal: ₦100' });
+    return res.status(400).json({ success: false, msg: "Minimum withdrawal: ₦100" });
   }
   if (!pin || !account_id) {
-    return res.status(400).json({ success: false, msg: 'PIN and account_id required' });
+    return res.status(400).json({ success: false, msg: "PIN and account_id required" });
   }
 
   const client = await pool.connect();
@@ -369,14 +382,14 @@ router.post('/request', auth, requestLimiter, async (req, res) => {
        WHERE uid=$1 AND type='withdrawal'
        ORDER BY created_at DESC
        LIMIT 1`,
-      [uid],
+      [uid]
     );
     if (lastTx.rows.length) {
       const last = new Date(lastTx.rows[0].created_at).getTime();
       const waitMs = last + WITHDRAW_COOLDOWN_MS - Date.now();
       if (waitMs > 0) {
         const sec = Math.ceil(waitMs / 1000);
-        res.set('Retry-After', String(sec));
+        res.set("Retry-After", String(sec));
         return res.status(429).json({
           success: false,
           msg: `Please wait ${sec}s before another withdrawal.`,
@@ -407,38 +420,37 @@ router.post('/request', auth, requestLimiter, async (req, res) => {
        FROM withdrawal_accounts wa
        JOIN banks_cache bc ON wa.bank_code=bc.bank_code
        WHERE wa.id=$1 AND wa.uid=$2 AND wa.email_verified=TRUE`,
-      [account_id, uid],
+      [account_id, uid]
     );
     if (!accQ.rows.length) {
-      return res.status(400).json({ success: false, msg: 'Invalid or unverified account' });
+      return res.status(400).json({ success: false, msg: "Invalid or unverified account" });
     }
     const account = accQ.rows[0];
 
     // PIN + balance
     const uQ = await client.query(`SELECT balance, pin FROM users WHERE uid=$1`, [uid]);
-    if (!uQ.rows.length) return res.status(404).json({ success: false, msg: 'User not found' });
+    if (!uQ.rows.length) return res.status(404).json({ success: false, msg: "User not found" });
 
-    const pinOk = await bcrypt.compare(pin, uQ.rows[0].pin || '');
-    if (!pinOk) return res.status(400).json({ success: false, msg: 'Invalid PIN' });
+    const pinOk = await bcrypt.compare(pin, uQ.rows[0].pin || "");
+    if (!pinOk) return res.status(400).json({ success: false, msg: "Invalid PIN" });
 
-    const fee =
-      amt > req.rates.web_cutoff ? +((amt * req.rates.web_withdraw) / 100).toFixed(2) : req.rates.web_small;
+    const fee = amt>req.rates.web_cutoff?+(amt*req.rates.web_withdraw/100).toFixed(2):req.rates.web_small;
     const total = +(amt + fee).toFixed(2);
 
     // Reserve funds first (atomic)
-    const requestId = `WD_${uid}_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const requestId = `WD_${uid}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
     const trxRef = requestId;
 
-    await client.query('BEGIN');
+    await client.query("BEGIN");
     const balRow = await client.query(`SELECT balance FROM users WHERE uid=$1 FOR UPDATE`, [uid]);
     if (!balRow.rows.length) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ success: false, msg: 'User not found' });
+      await client.query("ROLLBACK");
+      return res.status(404).json({ success: false, msg: "User not found" });
     }
     const balanceBefore = Number(balRow.rows[0].balance || 0);
     if (balanceBefore < total) {
-      await client.query('ROLLBACK');
-      return res.status(402).json({ success: false, msg: 'Insufficient balance (incl. fee)' });
+      await client.query("ROLLBACK");
+      return res.status(402).json({ success: false, msg: "Insufficient balance (incl. fee)" });
     }
 
     const balanceAfter = +(balanceBefore - total).toFixed(2);
@@ -451,51 +463,49 @@ router.post('/request', auth, requestLimiter, async (req, res) => {
       `INSERT INTO transactions
        (request_id, uid, type, status, amount, fee, balance_before, balance_after, transaction_ref, message, created_at)
        VALUES ($1, $2, 'withdrawal', 'pending', $3, $4, $5, $6, $7, $8, NOW())`,
-      [requestId, uid, amt, fee, balanceBefore, balanceAfter, trxRef, 'Queued for PluzzPay'],
+      [requestId, uid, amt, fee, balanceBefore, balanceAfter, trxRef, "Queued for PluzzPay"]
     );
 
-    await client.query('COMMIT');
+    await client.query("COMMIT");
 
     // Call provider: wait for full response (no artificial timeout)
     let data;
     try {
-      const pr = await fetch('https://pluzzpay.com/api/v1/bank-transfer.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-API-KEY': PLUZZPAY_API_KEY },
+      const pr = await fetch("https://pluzzpay.com/api/v1/bank-transfer.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-KEY": PLUZZPAY_API_KEY },
         body: JSON.stringify({
-          action: 'transfer',
+          action: "transfer",
           accountNumber: account.account_number,
           bankCode: account.bank_code,
           amount: amt,
           narration: `Withdrawal from ${APP_NAME} - UID: ${uid}`.slice(0, 50),
         }),
       });
-      if (!pr.ok) throw Error('Waiting for transfer history');
+      // Even for non-200, PluzzPay returns JSON in docs; still try to parse
       data = await pr.json().catch(async () => {
-        const txt = await pr.text().catch(() => '');
-        return { status: false, message: txt || 'Provider returned non-JSON' };
+        const txt = await pr.text().catch(() => "");
+        return { status: false, message: txt || "Provider returned non-JSON" };
       });
     } catch (e) {
       // Network error: be safe → keep as processing and let your webhook finalize
-      data = { uncertain: true, status: false, message: 'Awaiting provider confirmation' };
+      data = { status: false, message: e?.message || "Network error" };
     }
 
     // Normalize outcome using nested status + message
     const outcome = normalizePluzzOutcome(data);
     const providerRef = outcome.providerRef || trxRef;
-    const providerMsg = outcome.message || 'No message';
+    const providerMsg = outcome.message || "No message";
 
-    const settled = await require('../server/dispatch/transfers').settle(
-      requestId,
-      outcome.outcome,
-      uid,
-      providerRef,
-    );
-    if (!settled.success)
-      return res
-        .status(202)
-        .json({ success: true, processing: true, msg: 'Check history before retrying', requestId });
-    if (outcome.outcome === 'success') {
+    if (outcome.outcome === "success") {
+      // Provider success -> mark SUCCESS
+      await pool.query(
+        `UPDATE transactions
+         SET status='success', transaction_ref=$1, message='Transfer initiated (provider success)'
+         WHERE request_id=$2`,
+        [providerRef, requestId]
+      );
+
       try {
         await sendEmail({
           from: FROM_EMAIL,
@@ -512,20 +522,30 @@ router.post('/request', auth, requestLimiter, async (req, res) => {
               <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
             </div>
           `,
-          tags: ['withdrawal', 'success'],
+          tags: ['withdrawal', 'success']
         });
       } catch (_) {}
 
       return res.json({
         success: true,
-        msg: 'Withdrawal successful.',
+        msg: "Withdrawal successful.",
         requestId,
         fee,
         totalDeduction: total,
       });
     }
 
-    if (outcome.outcome === 'pending') {
+    if (outcome.outcome === "pending") {
+      // Provider is processing -> DO NOT REFUND; mark as processing
+      await pool.query(
+        `UPDATE transactions
+         SET status='processing',
+             transaction_ref=$1,
+             message=$2
+         WHERE request_id=$3`,
+        [providerRef, providerMsg || "Provider is processing", requestId]
+      );
+
       // Optional mail
       try {
         await sendEmail({
@@ -541,7 +561,7 @@ router.post('/request', auth, requestLimiter, async (req, res) => {
               <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
             </div>
           `,
-          tags: ['withdrawal', 'processing'],
+          tags: ['withdrawal', 'processing']
         });
       } catch (_) {}
 
@@ -549,11 +569,33 @@ router.post('/request', auth, requestLimiter, async (req, res) => {
       return res.status(202).json({
         success: true,
         processing: true,
-        msg: 'Withdrawal is processing with provider.',
+        msg: "Withdrawal is processing with provider.",
         requestId,
         fee,
         totalDeduction: total,
       });
+    }
+
+    // Otherwise failed -> refund
+    const c2 = await pool.connect();
+    try {
+      await c2.query("BEGIN");
+      await c2.query(`UPDATE users SET balance = balance + $1 WHERE uid=$2`, [total, uid]);
+      await c2.query(
+        `UPDATE transactions
+         SET status='failed',
+             message=$1,
+             transaction_ref=$2,
+             balance_after = balance_after + $3
+         WHERE request_id=$4`,
+        [providerMsg, providerRef, total, requestId]
+      );
+      await c2.query("COMMIT");
+    } catch (e) {
+      await c2.query("ROLLBACK");
+      throw e;
+    } finally {
+      c2.release();
     }
 
     // Email: failed + refunded
@@ -572,29 +614,25 @@ router.post('/request', auth, requestLimiter, async (req, res) => {
             <hr><p style="font-size:12px;color:#888;">© ${new Date().getFullYear()} ${APP_NAME}</p>
           </div>
         `,
-        tags: ['withdrawal', 'failed', 'refunded'],
+        tags: ['withdrawal', 'failed', 'refunded']
       });
     } catch (_) {}
 
     return res.status(400).json({ success: false, msg: providerMsg });
   } catch (err) {
-    console.error('withdrawal-request error:', err);
-    try {
-      await client.query('ROLLBACK');
-    } catch {}
-    return res.status(500).json({ success: false, msg: 'Server error' });
+    console.error("withdrawal-request error:", err);
+    try { await client.query("ROLLBACK"); } catch {}
+    return res.status(500).json({ success: false, msg: "Server error" });
   } finally {
     if (locked) {
-      try {
-        await client.query(`SELECT pg_advisory_unlock(hashtext($1))`, [uid]);
-      } catch {}
+      try { await client.query(`SELECT pg_advisory_unlock(hashtext($1))`, [uid]); } catch {}
     }
     client.release();
   }
 });
 
 /* =============== Recent 5 withdrawals (for card list) =============== */
-router.get('/recent', auth, async (req, res) => {
+router.get("/recent", auth, async (req, res) => {
   try {
     const uid = req.session.user.uid;
     const r = await pool.query(
@@ -603,12 +641,12 @@ router.get('/recent', auth, async (req, res) => {
        WHERE uid=$1 AND type='withdrawal'
        ORDER BY created_at DESC
        LIMIT 5`,
-      [uid],
+      [uid]
     );
     res.json({ success: true, items: r.rows });
   } catch (err) {
-    console.error('recent:', err);
-    res.status(500).json({ success: false, msg: 'Server error' });
+    console.error("recent:", err);
+    res.status(500).json({ success: false, msg: "Server error" });
   }
 });
 

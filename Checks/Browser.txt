@@ -1,2 +1,0 @@
-PASS mocked Chromium: separate screens, bulk immediate only, list scheduling, approval, history, receipt preview + shared 247API settings, two managers at 390
-PASS mocked Chromium: separate screens, bulk immediate only, list scheduling, approval, history, receipt preview + shared 247API settings, two managers at 1360

@@ -1,2 +1,0 @@
-PASS Chromium at 390 • Settlement 07 default list, receipt preview, Automatic and Monitor dialogs
-PASS Chromium at 1360 • Settlement 07 default list, receipt preview, Automatic and Monitor dialogs

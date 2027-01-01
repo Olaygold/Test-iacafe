@@ -4,10 +4,19 @@
 'use strict';
 
 const express = require('express');
-
+const axios = require('axios');
 const { pool } = require('../db');
 const { types } = require('pg');
 const router = express.Router();
+
+// ==================== 2FAST / VTU 3 PROVIDER ====================
+let provider2Fast = null;
+try {
+  provider2Fast = require('../API/utils/provider_amaksub');
+  console.log('✅ [Admin] 2FAST provider loaded');
+} catch (e) {
+  console.warn('⚠️ [Admin] 2FAST provider not available:', e.message);
+}
 
 // ==================== IMPORTS ====================
 let updateStatus = null;
@@ -311,7 +320,6 @@ async function handleManualAction(req, res, transactionId) {
     }
 
     const t = txRes.rows[0];
-    if(['withdrawal','deposit','smm_order'].includes(t.type)||/_api_(debit|credit)$|^bulk_/.test(t.type)||['airtime','data','tv','electricity','betting','epin','exampin'].includes(t.type)&&['VTU 1','VTU 2','VTU 3','vtu','vmVtu 2'].includes(t.provider)|| (await client.query("SELECT 1 FROM cafe_ops.dispatch_checks WHERE origin='web' AND source_id=$1",[String(t.id)])).rowCount){await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Managed by Transaction Centre. Use the central history check.'});}
     const currentStatus = String(t.status || '');
 
     if (!isPendingStatus(currentStatus)) {
@@ -827,9 +835,521 @@ router.post('/by-request/:request_id/manual', requireAdmin, async (req, res) => 
 });
 
 // ================================================================
-// All delayed decisions belong to the central worker, never the admin page.
-const intake=require('./dispatch/intake');
-router.post('/:request_id/auto-verify',requireAdmin,intake.admin);
-router.post('/bulk-auto-verify',requireAdmin,intake.bulk);
-router.post('/:request_id/requery',requireAdmin,intake.admin);
-module.exports=router;
+// NEW: AUTO-VERIFY single transaction (VTU 3 / 2FAST + VTU 1)
+// POST /api/admin/transactions/:request_id/auto-verify
+// ================================================================
+router.post('/:request_id/auto-verify', requireAdmin, async (req, res) => {
+  const { request_id } = req.params;
+  const adminEmail = String(req.session?.admin?.email || 'admin');
+  const nowISO = new Date().toISOString();
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const txRes = await client.query(
+      `SELECT t.*, u.balance AS user_balance
+       FROM public.transactions t
+       JOIN public.users u ON u.uid::text = t.uid::text
+       WHERE t.request_id = $1
+       FOR UPDATE OF t, u`,
+      [request_id]
+    );
+
+    if (!txRes.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, msg: 'Transaction not found' });
+    }
+
+    const t = txRes.rows[0];
+
+    if (!isPendingStatus(t.status)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        msg: `Transaction already finalized (${t.status})`
+      });
+    }
+
+    // Rate-limit: avoid hammering provider (optional but safer)
+    let extra = {};
+    try {
+      extra = typeof t.extra === 'string' ? JSON.parse(t.extra) : (t.extra || {});
+    } catch (_) {}
+    const lastCheck = extra?.auto_verify?.at ? new Date(extra.auto_verify.at).getTime() : 0;
+    if (lastCheck && Date.now() - lastCheck < 60 * 1000) {
+      await client.query('ROLLBACK');
+      return res.status(429).json({
+        success: false,
+        msg: 'Please wait at least 60 seconds between auto-verify attempts for this transaction'
+      });
+    }
+
+    const providerRef = getProviderReference(t);
+    let remoteStatus = 'PENDING';
+    let remoteMessage = '';
+    let rawResponse = null;
+
+    if (isVtu3Provider(t.provider)) {
+      if (!provider2Fast || typeof provider2Fast.verifyTransaction !== 'function') {
+        await client.query('ROLLBACK');
+        return res.status(503).json({ success: false, msg: '2FAST verify helper not configured' });
+      }
+
+      const vRes = await provider2Fast.verifyTransaction(providerRef);
+      rawResponse = vRes;
+
+      // 2FAST may return:
+      // { status:'success', data:{ status:'Successful', ... } }
+      // or { status:'error', message:'Transaction not found...' }
+      if (String(vRes?.status).toLowerCase() === 'error') {
+        remoteStatus = 'PENDING'; // not found yet => keep pending (safer)
+        remoteMessage = vRes?.message || 'Not found at provider yet';
+      } else {
+        const data = vRes?.data || {};
+        remoteStatus = map2FastStatus(data.status || vRes.status);
+        remoteMessage = data.response || data.message || vRes.message || 'Verified via 2FAST';
+      }
+
+    } else if (isVtu1Provider(t.provider)) {
+      const vRes = await axios.post(
+        'https://vtu.ng/wp-json/api/v2/requery',
+        { request_id: providerRef },
+        {
+          headers: {
+            Authorization: `Bearer ${process.env.VTU_TOKEN}`,
+            'Content-Type': 'application/json'
+          },
+          timeout: 15000
+        }
+      );
+      rawResponse = vRes.data;
+      const code = String(vRes.data?.code || '').toLowerCase();
+      const msg = String(vRes.data?.message || '').toLowerCase();
+      if (code === 'success' || msg.includes('success') || msg.includes('completed')) {
+        remoteStatus = 'SUCCESS';
+      } else if (code === 'failed' || msg.includes('fail') || msg.includes('refund')) {
+        remoteStatus = 'FAILED';
+      } else {
+        remoteStatus = 'PENDING';
+      }
+      remoteMessage = vRes.data?.message || 'Verified via VTU 1';
+
+    } else {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        msg: `Auto-verify not supported for provider: ${t.provider || 'unknown'}`
+      });
+    }
+
+    // ===== SUCCESS =====
+    if (remoteStatus === 'SUCCESS') {
+      const note = `[ADMIN] Auto-verified SUCCESS by ${adminEmail} at ${nowISO} - ${remoteMessage}`;
+      const newMessage = t.message ? `${t.message} | ${note}` : note;
+
+      await client.query(
+        `UPDATE public.transactions
+         SET status = 'SUCCESS',
+             provider_status = COALESCE(provider_status, 'completed-api'),
+             message = $1,
+             last_requery_at = NOW(),
+             requery_attempts = COALESCE(requery_attempts, 0) + 1,
+             extra = COALESCE(extra, '{}'::jsonb) || $2::jsonb
+         WHERE request_id = $3`,
+        [
+          newMessage,
+          JSON.stringify({
+            auto_verify: {
+              result: 'SUCCESS',
+              by: adminEmail,
+              at: nowISO,
+              provider_ref: providerRef,
+              raw: rawResponse
+            }
+          }),
+          request_id
+        ]
+      );
+
+      try {
+        await client.query(
+          `UPDATE public.api_transactions
+           SET status = 'completed-api', updated_at = NOW()
+           WHERE request_id = $1`,
+          [request_id]
+        );
+      } catch (_) {}
+
+      await client.query('COMMIT');
+
+      try {
+        await fireWebhook(t.uid, 'transaction.status_changed', {
+          request_id,
+          status: 'completed-api',
+          admin_auto_verified: true,
+          verified_by: adminEmail,
+          timestamp: nowISO
+        });
+      } catch (_) {}
+
+      return res.json({
+        success: true,
+        action: 'SUCCESS',
+        refunded: false,
+        msg: 'Transaction verified as Successful',
+        provider_ref: providerRef
+      });
+    }
+
+    // ===== FAILED =====
+    if (remoteStatus === 'FAILED') {
+      const reason = `Provider reported failure: ${remoteMessage}`;
+      const refundData = await executeSafeRefund(client, t, adminEmail, reason);
+
+      const note = `[ADMIN] Auto-verified FAILED by ${adminEmail} at ${nowISO}. ${refundData.msg}. ${remoteMessage}`;
+      const newMessage = t.message ? `${t.message} | ${note}` : note;
+
+      await client.query(
+        `UPDATE public.transactions
+         SET status = 'FAILED',
+             provider_status = COALESCE(provider_status, 'failed-api'),
+             amount_charged = 0,
+             message = $1,
+             last_requery_at = NOW(),
+             requery_attempts = COALESCE(requery_attempts, 0) + 1,
+             extra = COALESCE(extra, '{}'::jsonb) || $2::jsonb
+         WHERE request_id = $3`,
+        [
+          newMessage,
+          JSON.stringify({
+            auto_verify: {
+              result: 'FAILED',
+              by: adminEmail,
+              at: nowISO,
+              provider_ref: providerRef,
+              refunded: refundData.refunded,
+              refund_amount: refundData.amount,
+              raw: rawResponse
+            }
+          }),
+          request_id
+        ]
+      );
+
+      await client.query('COMMIT');
+
+      try {
+        await fireWebhook(t.uid, 'transaction.status_changed', {
+          request_id,
+          status: 'refunded-api',
+          refund_reason: 'provider_failed_auto_verify',
+          refunded_amount: refundData.amount,
+          balance_after_refund: refundData.newBalance,
+          admin_auto_verified: true,
+          verified_by: adminEmail,
+          timestamp: nowISO
+        });
+      } catch (_) {}
+
+      return res.json({
+        success: true,
+        action: 'FAILED',
+        refunded: refundData.refunded,
+        refund_amount: refundData.amount,
+        new_balance: refundData.newBalance,
+        msg: `Transaction verified as Failed. ${refundData.msg}`,
+        provider_ref: providerRef
+      });
+    }
+
+    // ===== STILL PENDING =====
+    await client.query(
+      `UPDATE public.transactions
+       SET last_requery_at = NOW(),
+           requery_attempts = COALESCE(requery_attempts, 0) + 1,
+           extra = COALESCE(extra, '{}'::jsonb) || $1::jsonb
+       WHERE request_id = $2`,
+      [
+        JSON.stringify({
+          auto_verify: {
+            result: 'PENDING',
+            by: adminEmail,
+            at: nowISO,
+            provider_ref: providerRef,
+            raw: rawResponse,
+            message: remoteMessage
+          }
+        }),
+        request_id
+      ]
+    );
+    await client.query('COMMIT');
+
+    return res.json({
+      success: true,
+      action: 'PENDING',
+      refunded: false,
+      msg: remoteMessage || 'Still pending at provider',
+      provider_ref: providerRef
+    });
+
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    console.error('[Admin Auto-Verify] Error:', e);
+    return res.status(500).json({
+      success: false,
+      msg: e.message || 'Verification error'
+    });
+  } finally {
+    client.release();
+  }
+});
+
+// ================================================================
+// NEW: BULK AUTO-VERIFY
+// POST /api/admin/transactions/bulk-auto-verify
+// ================================================================
+router.post('/bulk-auto-verify', requireAdmin, async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.body?.limit || '20', 10), 50);
+
+    const { rows } = await pool.query(
+      `SELECT request_id, provider
+       FROM public.transactions
+       WHERE (
+         LOWER(COALESCE(status,'')) LIKE '%pend%'
+         OR LOWER(COALESCE(status,'')) LIKE '%process%'
+         OR LOWER(COALESCE(status,'')) LIKE '%hold%'
+         OR LOWER(COALESCE(status,'')) LIKE '%queue%'
+       )
+       AND (
+         UPPER(COALESCE(provider,'')) LIKE '%VTU 3%'
+         OR UPPER(COALESCE(provider,'')) LIKE '%2FAST%'
+         OR UPPER(COALESCE(provider,'')) LIKE '%AMAKSUB%'
+         OR UPPER(COALESCE(provider,'')) LIKE '%VTU 1%'
+       )
+       ORDER BY created_at ASC
+       LIMIT $1`,
+      [limit]
+    );
+
+    if (!rows.length) {
+      return res.json({
+        success: true,
+        msg: 'No pending VTU 3 / VTU 1 transactions found',
+        results: { total: 0, successful: 0, failed_and_refunded: 0, still_pending: 0, errors: 0 }
+      });
+    }
+
+    let successful = 0;
+    let failed = 0;
+    let pending = 0;
+    let errors = 0;
+    const details = [];
+
+    // Call our own auto-verify logic via internal HTTP using admin cookie
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const cookie = req.headers.cookie;
+
+    for (const row of rows) {
+      try {
+        const r = await axios.post(
+          `${baseUrl}/api/admin/transactions/${encodeURIComponent(row.request_id)}/auto-verify`,
+          {},
+          {
+            headers: { Cookie: cookie || '', 'Content-Type': 'application/json' },
+            timeout: 20000,
+            validateStatus: () => true
+          }
+        );
+
+        const action = r.data?.action;
+        if (r.data?.success && action === 'SUCCESS') successful++;
+        else if (r.data?.success && action === 'FAILED') failed++;
+        else if (r.data?.success && action === 'PENDING') pending++;
+        else errors++;
+
+        details.push({
+          request_id: row.request_id,
+          provider: row.provider,
+          ok: !!r.data?.success,
+          action: action || null,
+          msg: r.data?.msg || r.data?.message || null
+        });
+      } catch (e) {
+        errors++;
+        details.push({
+          request_id: row.request_id,
+          provider: row.provider,
+          ok: false,
+          action: null,
+          msg: e.message
+        });
+      }
+    }
+
+    return res.json({
+      success: true,
+      msg: `Processed ${rows.length} transactions`,
+      results: {
+        total: rows.length,
+        successful,
+        failed_and_refunded: failed,
+        still_pending: pending,
+        errors
+      },
+      details
+    });
+  } catch (e) {
+    console.error('[Bulk Auto-Verify] Error:', e);
+    return res.status(500).json({ success: false, msg: 'Bulk process failed' });
+  }
+});
+
+// ================================================================
+// EXISTING: PROVIDER REQUERY (VTU classic endpoint kept)
+// POST /api/admin/transactions/:request_id/requery
+// ================================================================
+router.post('/:request_id/requery', requireAdmin, async (req, res) => {
+  const { request_id } = req.params;
+
+  const client = await pool.connect();
+  let currentRow;
+
+  try {
+    await client.query('BEGIN');
+
+    const rowRes = await client.query(
+      `SELECT id, status, provider, extra, requery_attempts
+       FROM public.transactions
+       WHERE request_id = $1
+       FOR UPDATE`,
+      [request_id]
+    );
+
+    if (rowRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, msg: 'Transaction not found' });
+    }
+
+    currentRow = rowRes.rows[0];
+
+    await client.query(
+      `UPDATE public.transactions SET requerying = true WHERE request_id = $1`,
+      [request_id]
+    );
+
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    client.release();
+    console.error('[Admin Requery] Lock error:', e);
+    return res.status(500).json({ success: false, msg: 'Failed to start requery' });
+  } finally {
+    client.release();
+  }
+
+  // If this is VTU 3 / 2FAST, prefer auto-verify path
+  if (isVtu3Provider(currentRow.provider)) {
+    try {
+      // Redirect logic to auto-verify by reusing same route internally is complex;
+      // just tell admin to use auto-verify endpoint (or call provider here similarly)
+      return res.status(200).json({
+        success: false,
+        msg: 'This provider is VTU 3/2FAST. Use /auto-verify instead of /requery',
+        suggest: `/api/admin/transactions/${request_id}/auto-verify`
+      });
+    } catch (_) {}
+  }
+
+  // Call VTU provider (classic)
+  let providerResp;
+  try {
+    console.log(`[Admin Requery] Calling VTU for ${request_id}...`);
+
+    const vtuRes = await axios.post(
+      'https://vtu.ng/wp-json/api/v2/requery',
+      { request_id },
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.VTU_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: 15000
+      }
+    );
+
+    providerResp = vtuRes.data;
+  } catch (e) {
+    await pool.query(
+      `UPDATE public.transactions
+       SET requerying = false,
+           last_requery_at = NOW(),
+           requery_attempts = COALESCE(requery_attempts, 0) + 1
+       WHERE request_id = $1`,
+      [request_id]
+    );
+
+    console.error('[Admin Requery] Provider error:', e.response?.data || e.message);
+    return res.status(502).json({
+      success: false,
+      msg: 'Provider error',
+      provider: e.response?.data || null
+    });
+  }
+
+  try {
+    const data = providerResp?.data || {};
+    const providerStatus = data.status || '';
+    const localStatus = providerResp?.code === 'success' && providerStatus
+      ? mapProviderToLocal(providerStatus)
+      : currentRow.status;
+
+    await pool.query(
+      `UPDATE public.transactions
+       SET status = $1,
+           last_requery_at = NOW(),
+           requery_attempts = COALESCE(requery_attempts, 0) + 1,
+           requerying = false,
+           message = COALESCE($2, message),
+           order_id = COALESCE($3, order_id),
+           product = COALESCE($4, product),
+           amount = COALESCE($5, amount),
+           amount_charged = COALESCE($6, amount_charged),
+           extra = COALESCE(extra, '{}'::jsonb) || $7::jsonb
+       WHERE request_id = $8`,
+      [
+        localStatus,
+        providerResp?.message || null,
+        data.order_id || null,
+        data.product_name || null,
+        data.amount != null ? Number(data.amount) : null,
+        data.amount_charged != null ? Number(data.amount_charged) : null,
+        JSON.stringify({ last_requery: providerResp }),
+        request_id
+      ]
+    );
+
+    const updated = await pool.query(
+      `SELECT * FROM public.transactions WHERE request_id = $1`,
+      [request_id]
+    );
+
+    return res.json({
+      success: true,
+      provider: providerResp,
+      mapped_status: localStatus,
+      tx: updated.rows[0] || null
+    });
+  } catch (e) {
+    console.error('[Admin Requery] Update error:', e);
+    return res.status(500).json({
+      success: false,
+      msg: 'Failed to update transaction',
+      provider: providerResp || null
+    });
+  }
+});
+
+module.exports = router;
