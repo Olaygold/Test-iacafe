@@ -450,9 +450,11 @@ async function record(job, r, history, decision) {
       cfg.engine_services.includes('policy:247-terminal') &&
       cfg.engine_services.includes('policy:direct')
     ) {
-      const why = !R.terminalFailure(x, r, true, x.amount == null)
-        ? 'receipt_not_terminal'
-        : 'order_proof_incomplete';
+      const why =
+        x.guard ||
+        (!R.terminalFailure(x, r, true, x.amount == null)
+          ? 'receipt_not_terminal'
+          : 'order_proof_incomplete');
       await R.event(c, x, 'refund_guard', why, r);
     }
     if (state === 'reversed') {
@@ -582,6 +584,16 @@ async function record(job, r, history, decision) {
       state = 'review';
       reason = reason === 'reference_not_found' ? 'archive_not_found' : 'archive_inconclusive';
     }
+    if (
+      history &&
+      x.provider === 'VTU 2' &&
+      x.origin === 'api' &&
+      reason === 'provider_uncertain' &&
+      x.tries >= 16
+    ) {
+      state = 'review';
+      reason = 'mixed_failure';
+    }
     if (state === 'pending') {
       delay =
         reason === 'wait_for_checkout'
@@ -623,6 +635,8 @@ async function record(job, r, history, decision) {
         [r.b?.Status, r.b?.data?.status].some((t) => /success|deliver|complet/i.test(t)))
     )
       await c.query(`UPDATE ${Q} SET blocked=true WHERE id=$1`, [x.id]);
+    if (history && x.provider === 'VTU 2' && reason === 'provider_uncertain')
+      await R.event(c, { ...x, tries: 0 }, 'receipt_note', require('./receipt').label(r, reason), r);
     await R.event(c, x, state, reason, r);
     if (state === 'refunded')
       await c.query(`UPDATE ${Q} SET watched=0,watch_due=now()+interval '15 minutes' WHERE id=$1`, [x.id]);
@@ -822,7 +836,7 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
-  console.log('[IA Cafe] Settlement 06 active');
+  console.log('[IA Cafe] Settlement 07 active');
   let startup = 3600;
   function run(fn, delay, more = delay) {
     const loop = async () => {

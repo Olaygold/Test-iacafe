@@ -28,6 +28,7 @@ function describe(x, r) {
   const result = R.history(x, r);
   return {
     http: Number(r.http) || null,
+    ...(result.reason === 'provider_uncertain' ? { caution: require('./receipt').caution(b) } : {}),
     envelope: safe(b.status),
     order: safe(d.status ?? d.Status ?? b.Status),
     reference: !refs.length ? 'absent' : refs.every((v) => v === x.ref) ? 'matched' : 'mismatch',

@@ -9,20 +9,24 @@
     <link rel="stylesheet" href="/admin/assets/centre.css" />
     <script src="/js/atlas.js"></script>
     <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/dispatch.js?v=06"></script>
-  </head>
+    <script defer src="/admin/assets/js/dispatch.js?v=07"></script>
+  <style>
+#dispatch #receiptFilters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px}#dispatch #receiptFilters button{font-size:13px;padding:7px 10px;border-radius:20px;min-height:34px;background:var(--dsoft);color:var(--dink)}
+#dispatch #rows .order07,#dispatch #rows .order07[open]{padding:14px 2px;border-radius:0;border-bottom:1px solid var(--dline);background:transparent}#dispatch #rows .order07 summary{gap:7px;padding:0}#dispatch .head07,#dispatch .ref07,#dispatch .field07{display:flex;justify-content:space-between;align-items:center;gap:9px}#dispatch .head07 strong{font-size:16px;text-transform:capitalize}#dispatch .order07 small{line-height:1.45;font-size:13px;color:var(--dsub)}#dispatch .ref07{flex-wrap:wrap;gap:3px 10px}#dispatch .ref07 span{font-size:12px}#dispatch .order07 .badge07{font-size:12px;line-height:1.3;border-radius:8px;font-weight:700;padding:5px 8px;text-align:center;background:#fff0cc;color:#734600}#dispatch .order07.danger .badge07{background:#ffe7e3;color:#922c1b}#dispatch .order07.ok .badge07{background:#d7f6e6;color:#075641}#dispatch .order07 .note07{font-size:14px;line-height:1.5;color:var(--dink);overflow-wrap:anywhere}#dispatch #rows .order07 .d-item{padding:14px;background:var(--dsoft);border-radius:12px;gap:10px}#dispatch .field07{align-items:baseline}#dispatch .field07 strong{font-size:13px;text-align:right;max-width:68%;overflow-wrap:anywhere}#dispatch .order07 .d-line{flex-wrap:wrap;gap:8px}#dispatch .order07 .d-line button{flex:1;font-size:13px;padding:8px;min-height:42px}#dispatch .order07 .d-line button:nth-child(2){background:#075b4b;color:white}#dispatch .order07 .d-line a{font-size:13px}#dispatch .order07 summary:focus-visible{outline:2px solid #21a57b;outline-offset:3px}
+#dispatch #overview07{margin:0 0 10px}#dispatch #overview07 summary{font-size:13px;font-weight:650;color:var(--dsub);cursor:pointer;padding:6px 0}#dispatch #receiptFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#dispatch #receiptFilters button{display:grid;align-content:start;justify-items:start;gap:6px;text-align:left;line-height:1.3;background:var(--dsurface);border-radius:12px;border:1px solid var(--dline);padding:11px 9px}#dispatch #receiptFilters button strong{font-size:22px}#dispatch #receiptFilters button[aria-pressed=true]{background:#075b4b;color:white}#dispatch #receiptFilters button[aria-pressed=false]:first-child strong{color:#bd483c}#dispatch #rows .order07 .d-stack:empty{display:none}#dispatch #rows .order07 .d-stack{gap:6px}#dispatch #rows .order07 summary{cursor:pointer}#dispatch #rows .order07 .head07>strong:first-child::before{content:'›';display:inline-block;margin-right:8px;color:var(--dsub)}#dispatch #rows .order07[open] .head07>strong:first-child::before{transform:rotate(90deg)}
+</style></head>
   <body>
     <div id="adminMenu"></div>
     <main class="main" id="dispatch">
       <div data-mode="hub" class="d-banner">
         <div>
-          <small>IA CAFÉ &nbsp; / &nbsp; SETTLEMENT 06</small>
-          <h1>Transaction Centre</h1>
+          <small>IA CAFÉ &nbsp; / &nbsp; SETTLEMENT 07</small>
+          <h1>Transactions</h1>
           <p>Successful orders are confirmed. Pending orders are checked again.</p>
         </div>
         <button id="refresh">Refresh</button>
       </div>
-      <div id="version" role="status">Settlement 06 · Connecting to the engine…</div>
+      <div id="version" role="status">Settlement 07 · Connecting to the engine…</div>
       <div id="rail">
         <div><strong id="pulse">Checking worker…</strong><small id="beat"></small></div>
         <button class="d-primary" id="control">Automation</button>
@@ -35,7 +39,7 @@
       </div>
       <div id="orders">
         <div class="d-line">
-          <h2>Settlement overview</h2>
+          <h2>Provider replies</h2>
           <select id="days" aria-label="Time window">
             <option value="1">Last 24 hours</option>
             <option value="7">Last 7 days</option>
@@ -44,8 +48,8 @@
             <option value="730">Last 2 years</option>
           </select>
         </div>
-        <div id="metrics" class="d-metrics"></div>
-        <div id="outcomes"></div>
+        <details id="overview07"><summary>Order totals and refunds</summary><div id="metrics" class="d-metrics"></div>
+        <div id="outcomes"></div></details><div id="receiptFilters" aria-label="Filter by latest provider reply"></div>
         <section id="reviewDesk" hidden>
           <div class="d-line"><h2>Review breakdown</h2><button id="sweep" class="d-primary">Verify backlog</button></div>
           <small>Across all pages in this period and search. A missing receipt is not a failed order.</small>

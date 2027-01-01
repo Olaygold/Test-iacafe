@@ -139,7 +139,7 @@ async function retry(c, x, cfg, reason) {
     x.kind === 'data' &&
     Date.now() - new Date(x.created).getTime() < 7 * 86400000
   )
-    return Math.max(300, cfg.delays[x.tries] || 3600);
+    return Math.min(3600, Math.max(300, cfg.delays[x.tries] || 3600));
   if (reason === 'provider_processing' && Date.now() - new Date(x.created).getTime() < 7 * 86400000)
     return cfg.delays[x.tries] || 3600;
   if (reason !== 'reference_not_found') return cfg.delays[x.tries] || null;
@@ -160,6 +160,19 @@ const cents = (v) => {
     .match(/^(\d{1,12})(?:\.(\d{1,2})0*)?$/);
   return m ? Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0')) : NaN;
 };
+// Compare the exact difference, not two individually rounded balances. Reject sub-kobo movement.
+function delta(before, after) {
+  const parse = (v) => {
+    const m = String(v ?? '')
+      .trim()
+      .match(/^(\d{1,12})(?:\.(\d{1,18}))?$/);
+    return m ? BigInt(m[1] + (m[2] || '').padEnd(18, '0')) : null;
+  };
+  const a = parse(before),
+    b = parse(after),
+    unit = 10n ** 16n;
+  return a != null && b != null && a > b && (a - b) % unit === 0n ? Number((a - b) / unit) : NaN;
+}
 // Only one journalled invocation, one verified reversal, one unchanged matching debit.
 // Some 247API responses omit the target. Only bind these to an API order
 // using the exact reference generator from budget_data/airtime, never a client-chosen web ID.
@@ -497,8 +510,8 @@ async function postReturn(c, x, t, order, ref, terminal) {
   const paid = cents(api ? order.amount_charged : x.kind === 'data' ? t.amount : t.amount_charged);
   if (
     !(paid > 0) ||
-    paid !== cents(t.balance_before) - cents(t.balance_after) ||
-    (api && (paid !== cents(t.amount) || paid !== cents(order.initial_balance) - cents(order.final_balance)))
+    paid !== delta(t.balance_before, t.balance_after) ||
+    (api && (paid !== cents(t.amount) || paid !== delta(order.initial_balance, order.final_balance)))
   )
     return false;
   if (await one(c, `SELECT 1 FROM cafe_ops.gift_claims_v4 WHERE request_id=$1`, [ref])) return false;
@@ -562,6 +575,20 @@ async function postReturn(c, x, t, order, ref, terminal) {
 // infer failure from a missing record. Two independent authenticated lookups must
 // agree on the exact order, terminal message and supplier price, five minutes apart.
 async function historicalFailure(c, x, r, cfg) {
+  const journalled = x.amount != null;
+  const strict = terminalFailure(x, r, true, !journalled);
+  // Once a two-read check has begun, changing the response cannot skip the second proof.
+  if (journalled && strict) {
+    if (
+      x.provider === 'VTU 2' &&
+      x.origin === 'api' &&
+      x.kind === 'data' &&
+      (await one(c, `SELECT 1 FROM ${E} WHERE check_id=$1 AND event='failure_observation'`, [x.id]))
+    )
+      return { state: 'review', reason: 'conflicting_history' };
+    return null;
+  }
+
   if (
     !cfg.verify ||
     !cfg.settle ||
@@ -572,16 +599,39 @@ async function historicalFailure(c, x, r, cfg) {
     x.origin !== 'api' ||
     x.provider !== 'VTU 2' ||
     x.kind !== 'data' ||
-    x.amount != null ||
     x.blocked ||
     x.seen_success ||
     x.late_success ||
-    x.refund_value != null ||
-    !terminalFailure(x, r, true, true)
+    x.refund_value != null
   )
     return null;
   const hold = { state: 'review', reason: 'legacy_order_needs_reconciliation' };
-  if (await one(c, `SELECT 1 FROM ${A} WHERE ref=$1`, [x.ref])) return hold;
+  if (!strict) {
+    const issue = require('./receipt').paired(x, r, cents);
+    if (issue) {
+      x.guard = issue;
+      return null;
+    }
+  }
+  const attempts = (
+    await c.query(`SELECT *,finished<=now()-interval '2 minutes' AS mature FROM ${A} WHERE ref=$1 LIMIT 2`, [
+      x.ref,
+    ])
+  ).rows;
+  if (journalled) {
+    const t = attempts[0];
+    if (
+      attempts.length !== 1 ||
+      t.origin !== 'api' ||
+      t.kind !== 'data' ||
+      require('./gateways').canonical(t.provider) !== x.provider ||
+      !t.mature ||
+      !['pending', 'timeout', 'connection_reset'].includes(t.outcome) ||
+      cents(t.cost) !== cents(x.amount) ||
+      String(t.network).toLowerCase() !== x.network
+    )
+      return { state: 'review', reason: 'purchase_log_conflict' };
+  } else if (attempts.length) return hold;
   if ((await one(c, `SELECT count(*)::int n FROM ${Q} WHERE ref=$1`, [x.ref])).n !== 1) return hold;
   const events = (
     await c.query(
@@ -592,7 +642,7 @@ async function historicalFailure(c, x, r, cfg) {
   if (
     events.some(
       (e) =>
-        ['matched', 'delivered', 'refunded', 'closed'].includes(e.event) ||
+        ['matched', 'delivered', 'refunded', 'closed', 'archive_06', 'failed_audit_06'].includes(e.event) ||
         [
           'verified_receipt',
           'success_only_recheck',
@@ -624,7 +674,7 @@ async function historicalFailure(c, x, r, cfg) {
     ref = a?.request_id;
   if (
     rows.length !== 1 ||
-    !a.old ||
+    (!journalled && !a.old) ||
     !ref ||
     a.uid !== x.uid ||
     String(a.id) !== x.source_id ||
@@ -632,7 +682,12 @@ async function historicalFailure(c, x, r, cfg) {
     !require('./states').open(a.status) ||
     issuedRef(a.uid, ref) !== x.ref ||
     require('./gateways').canonical(m.provider) !== x.provider ||
-    (m.dispatch_cost != null && m.dispatch_cost !== '') ||
+    (journalled
+      ? cents(m.dispatch_cost) !== cents(x.amount)
+      : m.dispatch_cost != null && m.dispatch_cost !== '') ||
+    (m.provider_response?.['request-id'] != null && m.provider_response['request-id'] !== x.ref) ||
+    m.provider_response?.token ||
+    m.provider_response?.data?.token ||
     P.phone(a.customer_id) !== P.phone(x.phone) ||
     P.phone(m.phone) !== P.phone(x.phone) ||
     String(m.network).toLowerCase() !== x.network ||
@@ -694,12 +749,12 @@ async function historicalFailure(c, x, r, cfg) {
     (t.extra?.provider_request_id && t.extra.provider_request_id !== x.ref)
   )
     return hold;
-  const value = cents(t.balance_before) - cents(t.balance_after);
+  const value = delta(t.balance_before, t.balance_after);
   if (
     !(value > 0) ||
     value !== cents(t.amount) ||
     value !== cents(a.amount_charged) ||
-    value !== cents(a.initial_balance) - cents(a.final_balance)
+    value !== delta(a.initial_balance, a.final_balance)
   )
     return { state: 'review', reason: 'debit_amount_not_verified' };
   // Only a digest is stored, never a provider response or wallet balance.
@@ -714,7 +769,21 @@ async function historicalFailure(c, x, r, cfg) {
           t.id,
           value,
           cents(r.b.amount),
-          r.b.response,
+          ...(!strict
+            ? [
+                r.b.status,
+                r.b.Status,
+                r.b.response,
+                r.b.api_response,
+                r.b.msg,
+                r.b.message,
+                r.b.detail,
+                r.b.volume,
+                r.b.network,
+                r.b.phone,
+                attempts[0]?.id,
+              ]
+            : [r.b.response]),
           x.phone,
           x.product,
           x.network,
@@ -741,6 +810,7 @@ async function historicalFailure(c, x, r, cfg) {
 }
 module.exports = {
   canonicalFailure,
+  delta,
   historicalFailure,
   issuedRef,
   terminalFailure,

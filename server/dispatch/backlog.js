@@ -45,12 +45,12 @@ async function revisit(cfg) {
   if (!cfg.verify || !cfg.settle) return;
   await pool.query(
     `WITH picked AS (SELECT q.id FROM ${Q} q WHERE q.origin=ANY($1::text[]) AND q.provider=ANY($2::text[]) AND q.kind=ANY($3::text[])
- AND q.lease IS NULL AND q.state IN ('matched','review') AND NOT q.blocked AND q.late_success IS NULL AND q.refund_value IS NULL AND q.checked<now()-interval '2 minutes'
- AND ((q.origin='api' AND q.provider='VTU 2' AND q.kind='data' AND NOT q.seen_success AND q.reason IN ('check_credentials','provider_failed_verify_refund','provider_failed_server_error_verify_refund') AND EXISTS(SELECT FROM public.api_transactions a WHERE a.id::text=q.source_id AND a.uid=q.uid AND a.meta_data->>'provider_request_id'=q.ref AND ${isOpen('a.status')}))
+ AND q.lease IS NULL AND (q.state IN ('matched','review') OR (q.state='pending' AND q.reason='provider_uncertain' AND q.due>now()+interval '10 minutes')) AND NOT q.blocked AND q.late_success IS NULL AND q.refund_value IS NULL AND q.checked<now()-interval '2 minutes'
+ AND ((q.origin='api' AND q.provider='VTU 2' AND q.kind='data' AND NOT q.seen_success AND q.reason IN ('provider_uncertain','check_credentials','provider_failed_verify_refund','provider_failed_server_error_verify_refund') AND EXISTS(SELECT FROM public.api_transactions a WHERE a.id::text=q.source_id AND a.uid=q.uid AND a.meta_data->>'provider_request_id'=q.ref AND ${isOpen('a.status')}))
  OR (q.origin IN ('web','api') AND q.kind='data' AND q.provider='VTU 3' AND q.state='matched' AND q.reason IN ('verify_delivery_details','verification_only','verified_receipt')))
- AND NOT EXISTS(SELECT FROM ${E} e WHERE e.check_id=q.id AND e.event IN ('archive_06','revisit_06','failure_observation'))
+ AND NOT EXISTS(SELECT FROM ${E} e WHERE e.check_id=q.id AND e.event IN ('archive_06','revisit_07','failure_observation','receipt_recheck_041'))
  ORDER BY q.id LIMIT 50 FOR UPDATE SKIP LOCKED), changed AS (UPDATE ${Q} q SET state='waiting',due=now() FROM picked p WHERE q.id=p.id RETURNING q.id)
- INSERT INTO ${E}(check_id,event,reason,attempt) SELECT id,'revisit_06','fresh_history_requested',0 FROM changed`,
+ INSERT INTO ${E}(check_id,event,reason,attempt) SELECT id,'revisit_07','fresh_history_requested',0 FROM changed`,
     [cfg.sources, cfg.gateways, cfg.engine_services],
   );
 }

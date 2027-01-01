@@ -87,7 +87,7 @@
       news(
         r.current
           ? r.ran
-            ? `Verification: ${clean(r.current.state)} · ${clean(r.current.reason)}${r.current.refund_value ? ' · ' + money(r.current.refund_value) : ''}`
+            ? `Verification: ${clean(r.current.state)} · ${meaning(r.current.reason)}${r.current.refund_value ? ' · ' + money(r.current.refund_value) : ''}`
             : `No new check. Current status: ${clean(r.current.state)}. Check the schedule, provider cooldown and enabled services.`
           : r.queued != null
             ? `${r.queued} queued. Only enabled sources and providers are eligible. Allow 15 seconds after a recent check.`
@@ -150,12 +150,15 @@
       terminalFast: 'Refund verified 2FAST failures',
     },
     statuses = {
-      work: 'Unsettled orders',
+      work: 'Unsettled',
+      receiptfailed: 'Provider reported failure',
+      unavailable: 'Missing receipts',
+      mixed: 'Conflicting replies',
       success: 'Successful',
       pending: 'Pending',
       outstanding: 'All pending',
       processing: 'Processing',
-      failed: 'Failed',
+      failed: 'Failed locally',
       refunded: 'Refunded',
       recovered: 'Recovered',
       attention: 'Needs review',
@@ -193,7 +196,7 @@
     $('settings').hidden = area !== 'settings';
     $('activity').hidden = area !== 'activity';
     $('status').value = area === 'exceptions' ? 'attention' : statuses[area] ? area : '';
-    if (!['orders', 'settings', 'activity'].includes(area)) $('days').value = '30';
+
     page = 0;
     news('');
     load(true);
@@ -304,53 +307,163 @@
     if (['review', 'matched'].includes(x.verification)) return 'Needs review · ' + clean(x.reason);
     return statuses[x.state] || 'Check order';
   }
+  const plain = {
+    provider_failed_verify_refund: 'Provider reported failure. Refund not confirmed.',
+    provider_failed_server_error_verify_refund:
+      'Provider reported a server error. Check the refund evidence.',
+    reference_not_found: 'Reference not found. Waiting for another lookup.',
+    not_found_review: 'No receipt after repeated checks. Confirm the provider account.',
+    archive_not_found: 'Older order: no receipt found.',
+    archive_inconclusive: 'Older order: no final answer.',
+    archive_failure_reconcile: 'Older failure. Check past refunds before taking action.',
+    provider_processing: 'The provider is processing this order.',
+    provider_uncertain: 'Failed status with an unclear provider message.',
+    mixed_failure: 'The failed status conflicts with the message. Confirm delivery with the supplier.',
+    confirm_terminal_failure: 'Waiting for a second matching failure receipt.',
+    verified_terminal_failure: 'Failure confirmed. Wallet credited.',
+    provider_reversal: 'Supplier reversal confirmed.',
+    verified_receipt: 'Delivery confirmed.',
+    verification_only: 'Receipt matched in Monitor mode.',
+    verify_delivery_details: 'Delivery reported. The local order still needs confirmation.',
+    check_credentials: 'Check access to the provider account.',
+    credit_needs_reconciliation: 'Check the linked wallet credit before taking action.',
+    credit_already_recorded: 'A credit is already recorded.',
+    check_debit: 'Check the original debit and any inline refund.',
+    failed_order_failure_signal: 'Failed checkout. Check whether the wallet was already credited.',
+    duplicate: 'The message mentions a duplicate order.',
+    processing: 'The message mentions ongoing processing.',
+    timeout: 'The message mentions a timeout or network issue.',
+    uncertain: 'The message does not confirm a final result.',
+    cost_conflict: 'The receipt price differs from the recorded supplier cost.',
+    cost_absent: 'The provider did not return a valid price.',
+    other_evidence: 'The receipt contains extra or conflicting evidence.',
+    network_conflict: 'The network does not match.',
+    phone_conflict: 'The phone number does not match.',
+    product_conflict: 'The product does not match.',
+    reference_conflict: 'The receipt contains another reference.',
+    failure_text_unconfirmed: 'The accompanying message does not confirm a final failure.',
+    order_details: 'The saved network or recipient is incomplete.',
+    receipt_not_terminal: 'The receipt does not prove final failure.',
+    order_proof_incomplete: 'The sale, original debit or route could not be verified.',
+    purchase_log_conflict: 'Check the original purchase attempt and any fallback supplier.',
+    fresh_history_requested: 'A new receipt check was queued.',
+    historical_lookup: 'Checking an older purchase.',
+    history_only: 'History check only.',
+    order_binding_changed: 'The original order has changed.',
+    verify_original_debit: 'Reconcile the original wallet deduction.',
+    conflicting_history: 'Conflicting provider results. Check delivery before taking action.',
+    debit_amount_not_verified: 'The original wallet deduction does not match.',
+    checks_exhausted: 'No final answer after the scheduled checks.',
+    queued: 'Waiting for the worker.',
+    no_eligible_history_check: 'No supported history lookup for this order.',
+    specialist_verification: 'Check the delivery record in the service dashboard.',
+  };
+  const meaning = (k) =>
+    plain[k] || (/^legacy_proof_/.test(k) ? 'First failure receipt recorded.' : clean(k));
+  function result(x) {
+    const r = x.reason || '',
+      due = x.due && ['waiting', 'pending', 'checking'].includes(x.verification);
+    if (x.hold) return ['Paused', 'wait', x.hold];
+    if (x.late_success)
+      return ['Delivery after refund', 'danger', 'Reconcile the credit and delivery. Do not charge again.'];
+    if (x.state === 'refunded' || x.verification === 'refunded')
+      return [
+        'Refunded',
+        'ok',
+        x.refund_value ? 'Wallet credited ' + money(x.refund_value) + '.' : 'Refund recorded.',
+      ];
+    if (x.state === 'success' && !x.attention) return ['Delivered', 'ok', 'Order complete.'];
+    if (x.issue === 'linked_credit')
+      return ['Credit found', 'ok', 'The wallet credit matches the deduction. Do not refund again.'];
+    if (r === 'confirm_terminal_failure')
+      return ['Confirming failure', 'wait', 'Refund held until a second matching check.'];
+    if (['provider_uncertain', 'mixed_failure'].includes(r))
+      return [
+        'Conflicting reply',
+        'wait',
+        'The status says failed. ' +
+          (plain[x.guard] || 'The message suggests a timeout, duplicate or processing.') +
+          ' Refund held.',
+      ];
+    if (['reference_not_found', 'not_found_review', 'archive_not_found'].includes(r))
+      return [
+        'No receipt',
+        'wait',
+        due
+          ? 'No proof of delivery or failure. The worker will check again.'
+          : 'No proof of failure. Check the original provider account before refunding.',
+      ];
+    if (
+      r.startsWith('provider_failed_') ||
+      [
+        'legacy_order_needs_reconciliation',
+        'purchase_log_conflict',
+        'debit_amount_not_verified',
+        'archive_failure_reconcile',
+      ].includes(r)
+    )
+      return [
+        'Provider failed',
+        'danger',
+        'Refund held. ' +
+          (plain[x.guard] ||
+            (plain[r] && !r.startsWith('provider_failed_') && plain[r]) ||
+            'Check the receipt and linked debit before issuing a credit.'),
+      ];
+    if (r === 'provider_processing' && due)
+      return ['Processing', 'wait', 'The provider has not finished. No action needed.'];
+    if (r === 'check_credentials' || r === 'credentials_unavailable')
+      return ['Access issue', 'danger', meaning('check_credentials')];
+    if (x.verification === 'matched') return ['Check delivery', 'wait', meaning(r)];
+    return [
+      x.state === 'failed'
+        ? 'Failed locally'
+        : x.attention || x.verification === 'review'
+          ? 'Needs review'
+          : due
+            ? 'Checking'
+            : 'Open',
+      x.attention ? 'danger' : 'wait',
+      explain(x),
+    ];
+  }
   function record(x) {
     const d = el('details'),
       s = el('summary'),
-      body = box('d-item');
+      body = box('d-item'),
+      [label, tone, note] = result(x);
+    d.className = 'order07 ' + tone;
+    const name = gates[x.gateway || x.provider] || x.provider || 'Provider unknown';
+    const head = box('head07', strong(clean(x.kind)), strong(x.amount == null ? '—' : money(x.amount)));
     s.append(
-      box(
-        'mainline',
-        box(
-          'pair',
-          strong(clean(x.kind)),
-          sm(names[x.source] + ' · ' + (gates[x.gateway || x.provider] || x.provider || 'Internal')),
-        ),
-        box('pair', el('span', x.ref, 'd-id'), sm(date(x.created))),
-        strong(x.amount == null ? '—' : money(x.amount)),
-        pill(x.state === 'processing' ? 'Pending' : statuses[x.state] || 'Review', x.state !== 'success'),
-        el('span', '⌄'),
-      ),
+      head,
+      box('head07', sm((names[x.source] || clean(x.source)) + ' · ' + name), el('span', label, 'badge07')),
+      box('ref07', el('span', x.ref, 'd-id'), sm(date(x.created))),
     );
-    if (['pending', 'processing', 'review'].includes(x.state) || x.attention)
-      s.append(el('small', explain(x), 'reason04'));
+    if (tone !== 'ok' || x.issue || x.refund_value) s.append(el('div', note, 'note07'));
+    if (!x.hold && x.due && ['waiting', 'pending'].includes(x.verification))
+      s.append(sm('Next check: ' + date(x.due) + ' WAT'));
+    const field = (key, value) => box('field07', sm(key), strong(value));
     body.append(
-      strong(explain(x)),
-      sm('Source status: ' + clean(x.raw_state || x.state)),
-      sm(`Account ${x.uid}${x.suffix ? ' · …' + x.suffix : ''}`),
+      field('Account', `${x.uid}${x.suffix ? ' · …' + x.suffix : ''}`),
+      field('Local order', clean(x.raw_state || x.state)),
+      field('Last check', x.checked ? date(x.checked) + ' WAT' : 'No check recorded'),
     );
-    if (x.checked) body.append(sm('Last checked ' + date(x.checked) + ' WAT'));
-    if (x.due) body.append(sm('Next check ' + date(x.due) + ' WAT'));
-    if (x.upstream)
+    if (x.http) body.append(field('History response', 'HTTP ' + x.http));
+    if (x.debit != null || x.credit_count != null) {
       body.append(
-        sm(
-          (x.origin === 'web' && x.kind === 'airtime' ? 'Original request ID: ' : 'Provider reference: ') +
-            x.upstream,
+        field('Recorded debit', x.debit != null ? money(x.debit) : 'Not verified'),
+        field(
+          'Linked credits',
+          x.credit_count ? String(x.credit_count) + ' found · check wallet history' : 'None found',
         ),
       );
-    if (x.issue) body.append(sm(clean(x.issue)));
-    if (x.route_history?.length) body.append(sm('Providers: ' + x.route_history.join(' → ')));
-    if (x.misses) body.append(sm(`${x.misses} missing reference replies since ${date(x.missing_since)} WAT`));
-    if (x.transport) body.append(sm('Connection incident: ' + clean(x.transport)));
-    if (x.watch_due) body.append(sm('Post-refund check: ' + date(x.watch_due) + ' WAT'));
-    if (x.late_success)
-      body.append(
-        el(
-          'div',
-          'Delivery reported after refund. Compare the wallet and supplier ledger. No second debit was made.',
-          'd-note',
-        ),
-      );
+    }
+    if (x.upstream) body.append(field('Provider ID', x.upstream === x.ref ? 'Same as order ID' : x.upstream));
+    if (x.route_history?.length)
+      body.append(field('Purchase route', x.route_history.map((k) => gates[k] || k).join(' → ')));
+    if (x.misses) body.append(field('Missing replies', String(x.misses)));
+    if (x.watch_due) body.append(field('Refund follow-up', date(x.watch_due) + ' WAT'));
     if (x.check_id) {
       const timeline = box('d-stack');
       const loadEvents = btn('View timeline', async () => {
@@ -373,7 +486,7 @@
               .reverse()
               .map((t) =>
                 sm(
-                  `${date(t.created)} · ${clean(t.event)} · ${clean(t.reason)}${t.http ? ' · HTTP ' + t.http : ''}`,
+                  `${date(t.created)} · ${clean(t.event)} · ${meaning(t.reason)}${t.http ? ' · HTTP ' + t.http : ''}`,
                 ),
               ),
           );
@@ -403,11 +516,20 @@
           const t = v.receipt,
             l = v.ledger;
           note.replaceChildren(
-            strong('Preview only · no settlement'),
+            strong(
+              t.http === 404
+                ? 'No receipt found'
+                : t.reference === 'mismatch'
+                  ? 'Wrong reference'
+                  : t.order === 'failed'
+                    ? 'Provider status: failed'
+                    : 'Provider status: ' + clean(t.order),
+            ),
+            sm('Preview only · no settlement'),
             sm(
               `HTTP ${t.http || '—'} · Reference ${t.reference} · Envelope ${t.envelope} · Order ${t.order}`,
             ),
-            sm(clean(t.decision)),
+            sm(t.caution ? 'Conflicting reply: ' + meaning(t.caution) : meaning(t.decision)),
             sm(t.lookup ? 'Lookup: ' + t.lookup : 'History only'),
           );
           if (l)
@@ -423,9 +545,13 @@
         }
       });
       cmds.append(preview);
-      body.append(note);
+      body.prepend(note);
     }
-    if (['review', 'matched', 'pending', 'waiting'].includes(x.verification) && gates[x.gateway])
+    if (
+      !['failed', 'success', 'refunded'].includes(x.state) &&
+      ['review', 'matched', 'pending', 'waiting'].includes(x.verification) &&
+      gates[x.gateway]
+    )
       cmds.append(
         btn(config?.settle ? 'Verify & apply' : 'Verify now', () =>
           ask(
@@ -474,7 +600,7 @@
       a.href = x.source === 'gift' ? '/admin/giveaways' : '/admin/transactions';
       cmds.append(a);
     }
-    body.append(cmds);
+    body.prepend(cmds);
     d.append(s, body);
     return d;
   }
@@ -538,12 +664,12 @@
       if (n !== seq) return;
       const c = a.config;
       if (hub) {
-        const good = a.release === '06';
+        const good = a.release === '07';
         $('version').textContent = good
-          ? 'Settlement 06 · Connected'
+          ? 'Settlement 07 · Connected'
           : 'Version mismatch · Deploy the complete update before enabling settlement.';
         $('control').disabled = !good;
-        if (!good) throw Error('This server is not running Settlement 06.');
+        if (!good) throw Error('This server is not running Settlement 07.');
         const tasks = {
           'power-web': 'Website electricity',
           'power-api': 'API electricity',
@@ -610,7 +736,7 @@
             ...(a.breakdown || []).map((g) => {
               const row = box(
                 'd-line',
-                sm(`${gates[g.via] || g.via} · ${clean(g.kind)} · ${clean(g.note)}`),
+                sm(`${gates[g.via] || g.via} · ${clean(g.kind)} · ${meaning(g.note)}`),
                 strong(String(g.n)),
               );
               row.style.cssText = 'padding:9px 0;border-top:1px solid #dce9e6;overflow-wrap:anywhere';
@@ -620,24 +746,36 @@
           $('sweep').disabled = !c.verify;
         }
 
-        if (!c.verify) $('version').textContent = 'Settlement 06 · Connected · History checks paused';
+        if (!c.verify) $('version').textContent = 'Settlement 07 · Connected · History checks paused';
         if (
           !live ||
           (c.verify && (!c.engine_scan_ok || Date.now() - Date.parse(c.engine_scan_ok) > 120000))
         ) {
           $('version').textContent = !live
-            ? 'Settlement 06 · Worker heartbeat missing'
-            : 'Settlement 06 · No recent full scan';
+            ? 'Settlement 07 · Worker heartbeat missing'
+            : 'Settlement 07 · No recent full scan';
         }
         if (c.verify) $('beat').textContent += ' · Last full scan: ' + date(c.engine_scan_ok) + ' WAT';
         metrics([
           ['Unsettled', m.work ?? 0, null, 'work'],
           ['Successful', m.success, null, 'success'],
-          ['Pending', Number(m.pending || 0) + Number(m.processing || 0), null, 'outstanding'],
-          ['Failed', m.failed, null, 'failed'],
+          ['Open locally', Number(m.pending || 0) + Number(m.processing || 0), null, 'outstanding'],
+          ['Failed locally', m.failed, null, 'failed'],
           ['Refunded', m.refunded, null, 'refunded'],
           ['Needs review', m.attention, null, 'attention'],
         ]);
+        $('receiptFilters').replaceChildren(
+          ...['receiptfailed', 'mixed', 'unavailable'].map((k, i) => {
+            const active = $('status').value === k;
+            const b = btn('', () => {
+              $('status').value = active ? 'work' : k;
+              go();
+            });
+            b.setAttribute('aria-pressed', String(active));
+            b.append(strong(String(m[k] || 0)), el('span', ['Failed', 'Conflicting', 'Not found'][i]));
+            return b;
+          }),
+        );
         $('outcomes').replaceChildren(
           btn(`${m.total} total orders`, () => {
             $('status').value = '';
@@ -680,7 +818,7 @@
                 ),
                 sm(`${h?.open || 0} open · ${h?.review || 0} review · ${h?.missing || 0} not found`),
                 sm(
-                  `Last check ${date(h?.checked)} · ${clean(h?.last_reason)}${k?.source ? ' · ' + k.source : ''}`,
+                  `Last check ${date(h?.checked)} · ${meaning(h?.last_reason)}${k?.source ? ' · ' + k.source : ''}`,
                 ),
               );
             }
@@ -692,9 +830,9 @@
           ...a.logbook.map((x) =>
             box(
               'd-item',
-              strong(clean(x.event)),
+              strong(plain[x.detail] || clean(x.event)),
               sm(`${x.ref} · ${date(x.created)} WAT · ${x.actor}`),
-              el('div', x.detail),
+              sm(plain[x.detail] ? 'Worker result: ' + clean(x.event) : meaning(x.detail)),
             ),
           ),
         );
