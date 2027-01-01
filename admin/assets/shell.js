@@ -44,6 +44,7 @@ const Studio = (() => {
         'transactions',
         'Transactions',
         'arrow-right-left',
+        ['settlement', 'Settlement centre'],
         ['pending-transactions', 'Pending orders'],
         ['ck-transactions', 'CK lookup'],
         ['josseyfey-refund', 'Josseyfey refunds'],
@@ -138,6 +139,7 @@ const Studio = (() => {
       cache: 'no-store',
       headers: {
         Accept: 'application/json',
+        ...(page==='settlement'?{'X-IA-Settlement':'1'}:{}),
         ...((page==='staff'||page==='work')?{'X-IA-Team':'1'}:{}),
         ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       },

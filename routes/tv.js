@@ -148,6 +148,16 @@ router.post("/purchase", async (req, res) => {
         const payload = { request_id: requestId, customer_id, service_id, variation_id, subscription_type };
         if (subscription_type === "renew" && amount) payload.amount = amount;
 
+        const central=require('../server/settlement/services');
+        if(central.selected('web','tv',PROVIDER)){
+          const after=toMoney(user.balance-amountToDeduct);
+          await client.query(`INSERT INTO transactions (request_id,uid,provider,type,status,amount,amount_charged,discount,balance_before,balance_after,product,service_id,reference,variation_id,customer_id,created_at) VALUES($1::text,$2,$3,'tv','processing',$4,$5,$6,$7,$8,$9,$10,$1::text,$11,$12,now())`,[requestId,uid,PROVIDER,basePrice,amountToDeduct,discountAmount,user.balance,after,`TV - ${service_id}`,service_id,variation_id,customer_id]);
+          await client.query('UPDATE users SET balance=$1 WHERE uid=$2',[after,uid]);
+          const job=await central.reserve(client,{source:'web',service:'tv',vendor:PROVIDER,uid,client:requestId,ref:requestId,customer:customer_id,serviceId:service_id,variation:variation_id,gross:basePrice,debit:amountToDeduct});
+          await client.query('COMMIT');
+          await central.send('web',job.origin_id,()=>require('../API/utils/provider_vtu').tv(payload));
+          return res.status(202).json({success:true,msg:'Delivery is being verified.',request_id:requestId,trx:{status:'processing',amount_charged:amountToDeduct,discount:discountAmount}});
+        }
         let apiJson = {};
         try {
             const pRes = await fetch(`${VTU_BASE}/tv`, {

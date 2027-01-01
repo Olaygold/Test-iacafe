@@ -178,12 +178,12 @@
     async function update() {
       try {
         const res = await api('transactions/id/' + enc(id)),
-          x = res.tx,
+          central = (await api('settlement/mode')).active, x = res.tx,
           ref = x.request_id,
-          open = /pend|process|queue|hold|initiat/i.test(x.status),
+          open = !central && /pend|process|queue|hold|initiat/i.test(x.status),
           vt1 = /VTU 1|^VTU1$/i.test(x.provider),
           vt3 = /VTU 3|2fast|amaksub/i.test(x.provider);
-        box.innerHTML = `<div class="spread"><div><small>${val(x.product || cap(x.type))}</small><h1>${money(x.amount_charged ?? x.amount)}</h1></div>${status(x)}</div><div class="spread">${customer(x.uid)}<b>${val(x.full_name)}</b></div>${facts({ 'Request ID': ref, 'Date (WAT)': dates(x), Provider: x.provider, Service: x.service_id, Phone: x.phone || x.customer_id, Reference: x.reference || x.transaction_ref, 'Order ID': x.order_id, 'Face amount': money(x.amount), 'Amount charged': money(x.amount_charged), Discount: x.discount, 'Balance before': money(x.balance_before), 'Balance after': money(x.balance_after), Message: x.message, 'PIN records': res.epins_count })}${res.api && res.api.uid === x.uid ? facts({ 'API status': res.api.status, 'API provider ID': res.api.meta_data?.provider_request_id }) : ''}<div class="flex">${ref ? '<button id="copyRef">Copy request ID</button>' : ''}${open ? `${ref && (vt1 || vt3) ? '<button class="primary" id="verifyTx">Verify provider</button>' : ''}${ref && vt1 ? '<button id="requery">Requery</button>' : ''}<button id="approve">Approve manually</button><button class="danger" id="reject">Reject & refund</button>` : ''}</div>${open ? '<p class="hint">Verify the provider receipt, debit and any existing credits before acting. Provider checks can update the order and move funds.</p>' : ''}`;
+        box.innerHTML = `<div class="spread"><div><small>${val(x.product || cap(x.type))}</small><h1>${money(x.amount_charged ?? x.amount)}</h1></div>${status(x)}</div><div class="spread">${customer(x.uid)}<b>${val(x.full_name)}</b></div>${facts({ 'Request ID': ref, 'Date (WAT)': dates(x), Provider: x.provider, Service: x.service_id, Phone: x.phone || x.customer_id, Reference: x.reference || x.transaction_ref, 'Order ID': x.order_id, 'Face amount': money(x.amount), 'Amount charged': money(x.amount_charged), Discount: x.discount, 'Balance before': money(x.balance_before), 'Balance after': money(x.balance_after), Message: x.message, 'PIN records': res.epins_count })}${res.api && res.api.uid === x.uid ? facts({ 'API status': res.api.status, 'API provider ID': res.api.meta_data?.provider_request_id }) : ''}<div class="flex">${ref ? '<button id="copyRef">Copy request ID</button>' : ''}${central?`<a class="action" href="/admin/settlement?q=${enc(ref||x.uid)}">Settlement centre</a>`:''}${open ? `${ref && (vt1 || vt3) ? '<button class="primary" id="verifyTx">Verify provider</button>' : ''}${ref && vt1 ? '<button id="requery">Requery</button>' : ''}<button id="approve">Approve manually</button><button class="danger" id="reject">Reject & refund</button>` : ''}</div>${open ? '<p class="hint">Verify the provider receipt, debit and any existing credits before acting. Provider checks can update the order and move funds.</p>' : ''}`;
         const run = async (route, body) => {
           const r = await api('transactions/' + route, body);
           update();
@@ -509,6 +509,7 @@
           );
           return;
         }
+        if((await api('settlement/mode')).active){location.assign('/admin/settlement?q='+enc(ref));return}
         const a = ck
             ? await api('ck/tx/inspect', { request_id: ref })
             : await api('transactions?request_id=' + enc(ref)),
@@ -855,6 +856,7 @@
         toast(e.message, true);
       }
     };
+    api('settlement/mode').then(m=>{if(m.active){$('batchCheck').textContent='Settlement centre';$('batchCheck').onclick=()=>location.assign('/admin/settlement')}}).catch(()=>{});
     $('batchCheck').onclick = () =>
       form(
         'Verify pending orders',

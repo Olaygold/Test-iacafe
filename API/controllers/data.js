@@ -1,3 +1,5 @@
+const serviceEngine=require('../../server/settlement/services');
+const settlementCentre=require('../../server/settlement/store');
 
 // /API/controllers/data.js
 const { badRequest, payReq, conflict } = require('../utils/errors');
@@ -70,6 +72,7 @@ function pickStatusFromVTU(resp) {
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function requeryUntilFinal(providerRequestId, tries = 3, baseDelay = 700) {
+    if(settlementCentre.active())return {status:'pending',raw:null};
   for (let i = 0; i < tries; i++) {
     await sleep(baseDelay * Math.pow(2, i));
     try {
@@ -268,6 +271,7 @@ exports.create = async (req, res) => {
     const providerRequestId = makeProviderRequestId(uid, reqId);
 
     const r = await createOrder({
+      centreService:!!serviceEngine.selected('api','data','vtu'),
       uid,
       category: 'data',
       product_name: 'Data',
@@ -334,6 +338,12 @@ exports.create = async (req, res) => {
     // Call provider
     let provResp;
     try {
+      if(r.centreService)return serviceEngine.api(res,r,reqId,()=>vtu.data({
+        request_id: providerRequestId,
+        phone: ph,
+        service_id: sid,
+        variation_id: cleanVariationId
+      }));
       provResp = await vtu.data({
         request_id: providerRequestId,
         phone: ph,
@@ -343,6 +353,7 @@ exports.create = async (req, res) => {
     } catch (e) {
       console.error('[Data] Provider API error:', e.message);
       const pe = parseProviderError(e);
+      if(settlementCentre.active())return settlementCentre.pending(res,reqId);
       await refund(uid, reqId, 'provider_error', {
         provider: 'vtu',
         provider_request_id: providerRequestId,
@@ -396,6 +407,7 @@ exports.create = async (req, res) => {
 
     // Handle failure
     if (outcome === 'failed') {
+      if(settlementCentre.active())return settlementCentre.pending(res,reqId);
       await refund(uid, reqId, 'provider_failed', {
         provider: 'vtu',
         provider_request_id: providerRequestId,

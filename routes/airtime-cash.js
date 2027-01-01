@@ -20,13 +20,13 @@ router.post("/i-sent", auth, async (req, res) => {
        SET status = CASE WHEN status='awaiting_transfer' THEN 'user_sent' ELSE status END,
            user_sent_at = CASE WHEN status='awaiting_transfer' THEN NOW() ELSE user_sent_at END,
            updated_at = NOW()
-       WHERE request_id=$1 AND uid=$2
+       WHERE request_id=$1 AND uid=$2 AND status IN ('awaiting_transfer','user_sent','verifying')
        RETURNING request_id, status, network, expected_amount, payout_amount, recipient_number, expected_sender`,
       [request_id, uid]
     );
     if (!rows.length) return res.status(404).json({ success: false, msg: "Sale not found" });
 
-    res.json({ success: true, sale: rows[0], msg: "Marked as sent. We’ll verify automatically via SMS." });
+    res.json({ success: true, sale: rows[0], msg:require('../server/settlement/store').active()?'Marked as sent. Awaiting review.':'Marked as sent. We’ll verify automatically via SMS.' });
   } catch (e) {
     console.error("aircash i-sent:", e.message);
     res.status(500).json({ success: false, msg: "Server error" });
@@ -143,6 +143,8 @@ router.post("/admin/approve", adminAuth, async (req, res) => {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      const current=await client.query('select status,payout_amount,uid from airtime_sales where id=$1 for update',[id]);
+      if(!['awaiting_transfer','user_sent','verifying'].includes(current.rows[0]?.status)||current.rows[0].uid!==sale.uid||Number(current.rows[0].payout_amount)!==Number(sale.payout_amount)){await client.query('ROLLBACK');return res.status(409).json({success:false,msg:'Sale changed. Refresh.'})}
       // lock user row
       const u = await client.query(`SELECT balance FROM users WHERE uid=$1 FOR UPDATE`, [sale.uid]);
       if (!u.rows.length) { await client.query("ROLLBACK"); return res.status(404).json({ success: false, msg: "User not found" }); }
@@ -198,7 +200,7 @@ router.post("/admin/reject", adminAuth, async (req, res) => {
     const { id, reason } = req.body || {};
     if (!id) return res.status(400).json({ success: false, msg: "id required" });
     await pool.query(
-      `UPDATE airtime_sales SET status='rejected', message=$1, updated_at=NOW() WHERE id=$2`,
+      `UPDATE airtime_sales SET status='rejected', message=$1, updated_at=NOW() WHERE id=$2 AND status<>'completed'`,
       [reason || "Rejected by admin", id]
     );
     res.json({ success: true, msg: "Rejected" });

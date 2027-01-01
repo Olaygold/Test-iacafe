@@ -330,6 +330,7 @@ async function purchaseAirtimePhase(request_id, phone, service_id, amount, journ
     }
     let result,error;
     try{result=await call();}catch(e){error=e;}
+    if(!journal && require('../server/settlement/store').active() && result && /server error|timeout|timed out|network error|try again|unavailable|maintenance|laplace|processing|pending/i.test([result.raw?.status,result.raw?.Status,result.raw?.data?.status,result.raw?.response,result.raw?.api_response,result.raw?.message,result.raw?.data?.response].join(' ')))return reply({...result,status:'pending',ambiguous:true},'uncertain');
     if(!journal && single){if(error)throw error;return reply(result,result.status);}
     if(!journal)await logProviderAttempt(request_id,name,error?'error':result.status,error?error.message:result.message,error?error.body||null:result.raw);
     // A failure to persist a result must never be mistaken for a failed purchase.
@@ -338,7 +339,7 @@ async function purchaseAirtimePhase(request_id, phone, service_id, amount, journ
     if(error){
       const safe=error.isSafe===true||SAFE_FALLBACK_HTTP_CODES.has(error.httpStatus)||['ENOTFOUND','EAI_AGAIN','ECONNREFUSED'].includes(error.code)&&!!journal;
       errors.push({provider:name,reason:error.message,httpStatus:error.httpStatus,safe,ambiguous:!safe});
-      if(safe&&(!journal||disposition.again))continue;
+      if(safe&&(journal?disposition.again:!require('../server/settlement/store').active()))continue;
       return reply({status:'pending',provider:name,message:'Provider did not confirm delivery',order_id:request_id,data:{},ambiguous:true},'ambiguous');
     }
     if(result.status==='success'||result.status==='pending')return reply(result,result.status);
@@ -425,7 +426,10 @@ router.post('/', auth, async (req, res) => {
     }
 
     // ── Pricing ───────────────────────────────────────────────────────────
+    const central=require('../server/settlement/services');
     const primaryProvider = selectProvider(amount);
+    const managed=DEFAULT_PROVIDER!=='amaksub'&&!res.locals.authorizeGiftV2&&central.selected('web','airtime',primaryProvider);
+    let intent;
     const {discount,amount_charged}=purchasePrice(amount,req.rates.web_airtime);
     if(req.body.quoted_rate!=null && Number(req.body.quoted_rate)!==req.rates.web_airtime)return res.status(409).json({message:'Airtime rate changed. Refresh first.'});
 
@@ -482,6 +486,10 @@ router.post('/', auth, async (req, res) => {
       );
 
       await client.query('UPDATE users SET balance=$1 WHERE uid=$2', [balance_after, uid]);
+      if(managed){
+        await client.query(`update transactions set extra=jsonb_build_object('tried_providers',jsonb_build_array(provider)) where uid=$1 and request_id=$2 and type='airtime'`,[uid,request_id]);
+        intent=await central.reserve(client,{source:'web',service:'airtime',vendor:primaryProvider,uid,client:request_id,ref:request_id,customer:phone,serviceId:service_id,gross:amount,debit:amount_charged});
+      }
       await client.query('COMMIT');
     } catch (e) {
       await client.query('ROLLBACK');
@@ -490,37 +498,21 @@ router.post('/', auth, async (req, res) => {
     }
     client.release();
 
+    if(intent){
+      await central.send('web',intent.origin_id,async()=> (await purchaseAirtimePhase(request_id,phone,service_id,amount)).result?.raw);
+      return res.status(202).json({success:true,code:'pending',message:'Delivery is being verified.',data:{request_id,amount,amount_charged,status:'pending',provider:primaryProvider}});
+    }
     // ── Safe refund helper ────────────────────────────────────────────────
     async function safeRefund(reason, extra = {}) {
-      try {
-        const { rows } = await pool.query(
-          'SELECT status FROM transactions WHERE request_id=$1 LIMIT 1',
-          [request_id]
-        );
-        if (rows[0]?.status === 'success') {
-          console.log(`[safeRefund] Skipping — tx already succeeded: ${request_id}`);
-          return false;
-        }
-        await pool.query(
-          'UPDATE users SET balance = balance + $1 WHERE uid=$2',
-          [amount_charged, uid]
-        );
-        await pool.query(
-          `UPDATE transactions
-             SET status        = 'failed',
-                 message       = $1,
-                 extra         = $2,
-                 balance_after = balance_before,
-                 provider      = COALESCE(provider, $3)
-           WHERE request_id = $4`,
-          [reason, JSON.stringify(extra), primaryProvider, request_id]
-        );
-        return true;
-      } catch (e) {
-        console.error('[safeRefund] Error:', e.message);
-        return false;
-      }
+      const c=require('../server/settlement/store');
+      return c.tx(pool,async db=>{
+        const result=await db.query("select * from transactions where uid=$1 and request_id=$2 and type='airtime' for update",[uid,request_id]);const row=result.rows[0];
+        if(result.rowCount!==1||!c.open(row.status)||!(amount_charged>0)||Math.round(Number(row.amount_charged)*100)!==Math.round(amount_charged*100)||Math.round((Number(row.balance_before)-Number(row.balance_after))*100)!==Math.round(amount_charged*100))return false;
+        const paid=await db.query('update users set balance=balance+$1 where uid=$2',[amount_charged,uid]);if(paid.rowCount!==1)throw Error('Missing wallet');
+        await db.query("update transactions set status='failed',message=$1,extra=$2,balance_after=balance_before where id=$3 and uid=$4 and request_id=$5 and type='airtime'",[reason,JSON.stringify(extra),row.id,uid,request_id]);return true;
+      });
     }
+    const waitForReview=()=>res.status(202).json({code:'processing',message:'Awaiting verification',data:{request_id,status:'pending'}});
 
     // ══════════════════════════════════════════════════════════════════════
     // PATH A: Amaksub fallback chain
@@ -536,10 +528,13 @@ router.post('/', auth, async (req, res) => {
 
       // ── All clearly failed → safe to refund ───────────────────────────
       if (!result) {
-        await safeRefund(
+        if(require('../server/settlement/store').active()){
+          await pool.query(`update transactions set provider=$1,extra=$2 where uid=$3 and request_id=$4 and type='airtime' and status='pending'`,[actualProvider,{tried_providers:triedProviders},uid,request_id]);return waitForReview();
+        }
+        if(!await safeRefund(
           'All providers failed — auto refunded',
           { tried_providers: triedProviders, errors }
-        );
+        ))return waitForReview();
 
         return res.status(422).json({
           code   : 'provider_failed',
@@ -568,7 +563,7 @@ router.post('/', auth, async (req, res) => {
                reference = COALESCE(reference, $4),
                extra     = $5,
                provider  = $6
-         WHERE request_id = $7`,
+         WHERE request_id = $7 AND uid=$8 AND type='airtime' AND status IN ('pending','processing')`,
         [
           finalStatus,
           order_id,
@@ -584,7 +579,7 @@ router.post('/', auth, async (req, res) => {
             ambiguous      : result.ambiguous || false
           }),
           actualProvider,
-          request_id
+          request_id,uid
         ]
       );
 
@@ -647,22 +642,11 @@ router.post('/', auth, async (req, res) => {
       apiResult=(await purchaseAirtimePhase(request_id,phone,service_id,amount)).result;
     } catch (err) {
       console.error(`[${primaryProvider}] Failed:`, err.message);
-      await safeRefund(`Provider error: ${err.message}`, { error: err.message });
-      return res.status(502).json({
-        code   : 'provider_error',
-        message: `${primaryProvider} unavailable. Wallet refunded.`,
-        data   : {
-          phone, amount,
-          discount      : discount.toFixed(2),
-          amount_charged: amount_charged.toFixed(2),
-          provider      : primaryProvider,
-          request_id,
-          refunded      : true
-        }
-      });
+      return waitForReview();
     }
-
-    const finalStatus = apiResult.status || 'failed';
+    if(!apiResult)return waitForReview();
+    const finalStatus = apiResult.status || 'pending';
+    if(finalStatus==='failed'){if(require('../server/settlement/store').active()||!await safeRefund('Provider failed',{raw:apiResult.raw}))return waitForReview();return res.status(422).json({code:'failed',message:'Provider failed. Wallet refunded.',data:{request_id}})}
     const order_id    = apiResult.order_id;
 
     await pool.query(
@@ -673,17 +657,15 @@ router.post('/', auth, async (req, res) => {
              reference = COALESCE(reference,$4),
              extra     = $5,
              provider  = $6
-       WHERE request_id = $7`,
+       WHERE request_id = $7 AND uid=$8 AND type='airtime' AND status IN ('pending','processing')`,
       [
         finalStatus, order_id, apiResult.message,
         request_id, JSON.stringify(apiResult.raw),
-        primaryProvider, request_id
+        primaryProvider, request_id,uid
       ]
     );
 
-    if (finalStatus === 'failed') {
-      await safeRefund('Provider failed', { raw: apiResult.raw });
-    }
+
 
     // ── v5.0 NEW: Record referral transaction on SUCCESS (Path B) ─────────
     // Same as Path A — only on confirmed success
@@ -757,6 +739,8 @@ router.get('/recent', auth, async (req, res) => {
 // webhook confirms a previously pending purchase as success
 router.post('/webhook', express.json(), async (req, res) => {
   try {
+    // This legacy notice has no receipt authentication. It must not move money in the centre.
+    if(require('../server/settlement/store').active())return res.status(202).json({success:true,message:'Reconcile using verified receipt'});
     const event = req.body || {};
 
     const request_id = event?.data?.request_id || event?.['request-id'] || event?.request_id || event?.reference;
@@ -767,8 +751,8 @@ router.post('/webhook', express.json(), async (req, res) => {
     }
 
     const q = request_id
-      ? 'SELECT uid, status, amount_charged, provider FROM transactions WHERE request_id=$1 LIMIT 1'
-      : 'SELECT uid, status, amount_charged, provider FROM transactions WHERE order_id=$1 LIMIT 1';
+      ? 'SELECT uid, status, amount_charged, provider FROM transactions WHERE type=\'airtime\' AND request_id=$1 LIMIT 1'
+      : 'SELECT uid, status, amount_charged, provider FROM transactions WHERE type=\'airtime\' AND order_id=$1 LIMIT 1';
 
     const { rows } = await pool.query(q, [request_id || order_id]);
     if (!rows.length) return res.json({ ok: true });
@@ -787,7 +771,7 @@ router.post('/webhook', express.json(), async (req, res) => {
     await pool.query(
       `UPDATE transactions
          SET status=$1, message=$2, extra=$3
-       WHERE ${request_id ? 'request_id' : 'order_id'}=$4`,
+       WHERE type='airtime' AND ${request_id ? 'request_id' : 'order_id'}=$4`,
       [
         mapped,
         event?.message || event?.response || mapped,

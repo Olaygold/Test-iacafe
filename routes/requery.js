@@ -1,5 +1,6 @@
 
 // routes/requery.js  (polls airtime/betting/electricity/tv/data/epins for provider=vtu)
+const centre=require('../server/settlement/store');
 const express = require('express');
 const router = express.Router();
 const { pool } = require('../db');
@@ -150,7 +151,7 @@ async function requeryAndSettleOne(uid, request_id) {
     }
     else if (isEPins(product, type))   shouldPoll = true;
 
-    if (!shouldPoll) {
+    if (!shouldPoll||!['vtu','vtu 1','vtu1'].includes(String(tx.provider||'').toLowerCase())||!['tv','airtime','data','betting'].includes(type)) {
       await client.query('COMMIT');
       return { ok: true, msg: 'Product not configured for auto-requery', tx };
     }
@@ -174,6 +175,11 @@ async function requeryAndSettleOne(uid, request_id) {
     // Re-open txn to settle
     await client.query('BEGIN');
 
+    const fresh=await client.query('select * from transactions where id=$1 for update',[tx.id]);
+    const now=fresh.rows[0];
+    if(!now||!centre.open(now.status)||now.status!==tx.status||now.provider!==tx.provider||now.request_id!==request_id||data.request_id!==request_id||['failed','refunded'].includes(newStatus)){
+      await client.query('update transactions set requerying=false,last_requery_at=now() where id=$1',[tx.id]);await client.query('COMMIT');return {ok:true,msg:'No verified status change',tx:now};
+    }
     const uRes = await client.query(
       `SELECT balance FROM users WHERE uid=$1 FOR UPDATE`,
       [uid]
@@ -190,21 +196,7 @@ async function requeryAndSettleOne(uid, request_id) {
 
     const prevFinal = ['refunded','failed'].includes(prevStatus);
 
-    // Refund on first transition to failed/refunded
-    if ((newStatus === 'refunded' || newStatus === 'failed') && !prevFinal) {
-      // Refund exactly what user was charged (handles discounts)
-      const refundAmt = toMoney(tx.amount_charged ?? tx.amount ?? 0);
-      if (refundAmt > 0) {
-        userBalance = toMoney(userBalance + refundAmt);
-        await client.query(
-          `UPDATE users SET balance=$1 WHERE uid=$2`,
-          [userBalance, uid]
-        );
-        didChangeWallet = true;
-        setAmountChargedZero = true; // match VTU: amount_charged = 0 on refunded
-      }
-    }
-
+    // Never credit a generic lookup failure.
     // Electricity: require token for "success"; otherwise stay "processing"
     if (isElectricity(providerProd, type) && newStatus === 'success' && !data.token) {
       newStatus = 'processing';
@@ -374,6 +366,11 @@ router.post('/manual', async (req, res) => {
     if (!uid) return res.status(401).json({ success: false, message: 'Unauthorized' });
     if (!request_id) return res.status(400).json({ success: false, message: 'request_id required' });
 
+    if(centre.active()){
+      const x=await pool.query('select id,ia_settle_id,request_id,status from transactions where uid=$1 and request_id=$2',[uid,request_id]);
+      if(x.rowCount!==1)return res.status(404).json({success:false,message:'No unique order'});
+      const {ia_settle_id,...tx}=x.rows[0];return res.json({success:true,message:await centre.nudge(pool,'web',ia_settle_id),tx});
+    }
     const result = await requeryAndSettleOne(uid, request_id);
     if (!result?.ok) {
       return res.status(400).json({ success: false, message: result?.msg || 'Failed' });
@@ -405,7 +402,7 @@ async function autoRequeryBatch() {
           'processing','pending','processing-api','queued-api',
           'initiated-api','on-hold','pending-api'
         )
-          AND (requerying IS FALSE OR requerying IS NULL)
+          AND lower(provider) IN ('vtu','vtu 1','vtu1') AND lower(type) IN ('tv','airtime','data','betting') AND (requerying IS FALSE OR requerying IS NULL)
           AND created_at > NOW() - INTERVAL '14 days'
         ORDER BY last_requery_at NULLS FIRST, created_at ASC
         LIMIT 100
@@ -477,6 +474,6 @@ async function autoRequeryBatch() {
   }
 }
 
-setInterval(autoRequeryBatch, 30 * 1000);
+if(!centre.active())setInterval(autoRequeryBatch, 30 * 1000);
 
 module.exports = router;

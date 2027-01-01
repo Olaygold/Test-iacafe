@@ -1,3 +1,5 @@
+const serviceEngine=require('../../server/settlement/services');
+const settlementCentre=require('../../server/settlement/store');
 
 'use strict';
 const { badRequest, payReq, conflict } = require('../utils/errors');
@@ -265,6 +267,7 @@ async function callAmaksubProvider(providerRequestId, phone, serviceId, amount) 
 // VTU 1 REQUERY (only VTU1 has requery endpoint)
 // ─────────────────────────────────────────────────────────────────────────────
 async function requeryVTU1(providerRequestId, tries = 3, baseDelay = 700) {
+    if(settlementCentre.active())return {status:'pending',raw:null};
   for (let i = 0; i < tries; i++) {
     await sleep(baseDelay * Math.pow(2, i));
     try {
@@ -339,6 +342,7 @@ async function callWithFallback(providerRequestId, phone, sid, amt) {
 
     try {
       let result = await call();
+      if(settlementCentre.active()&&/server error|timeout|timed out|network error|try again|unavailable|maintenance|laplace|processing|pending/i.test([result.raw?.status,result.raw?.Status,result.raw?.data?.status,result.raw?.response,result.raw?.api_response,result.raw?.message,result.raw?.data?.response].join(' ')))return {result:{...result,status:'pending',ambiguous:true},triedProviders,errors,stoppedReason:'uncertain'};
 
       // Log every attempt
       await logProviderAttempt(providerRequestId, name, result.status, result.message, result.raw);
@@ -377,7 +381,7 @@ async function callWithFallback(providerRequestId, phone, sid, amt) {
       );
 
       // ── Safe HTTP error (4xx) → try next ─────────────────────────────
-      if (SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
+      if (!settlementCentre.active()&&SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
         console.warn(`[Fallback] ❌ Safe error: ${name} HTTP ${e.httpStatus || pe.httpStatus} — trying next`);
         errors.push({
           provider  : name,
@@ -533,6 +537,7 @@ exports.create = async (req, res) => {
 
     // ── Create order (deduct wallet) ───────────────────────────────────────
     const r = await createOrder({
+      centreService:DEFAULT_PROVIDER!=='amaksub' && !!serviceEngine.selected('api','airtime',selectedProvider),
       uid,
       request_id  : reqId,
       category    : 'airtime',
@@ -595,6 +600,7 @@ exports.create = async (req, res) => {
 
       // ── All clearly failed → safe to refund ───────────────────────────
       if (!result) {
+        if(settlementCentre.active()){await updateStatus(uid,reqId,'processing-api',{provider:actualProvider,provider_request_id:providerRequestId,fallback_chain_tried:triedProviders});return settlementCentre.pending(res,reqId);}
         await refund(uid, reqId, 'provider_failed', {
           note           : 'All providers failed',
           tried_providers: triedProviders,
@@ -677,6 +683,7 @@ exports.create = async (req, res) => {
     }
 
     // ── Call single provider ───────────────────────────────────────────────
+    if(r.centreService)return serviceEngine.api(res,r,reqId,async()=> (selectedProvider===PROVIDERS.VTU1?await callVTU1(providerRequestId,ph,sid,amt):await callVTU2(providerRequestId,ph,sid,amt)).raw);
     let provResult;
     try {
       provResult = selectedProvider === PROVIDERS.VTU1
@@ -693,7 +700,8 @@ exports.create = async (req, res) => {
       const pe = parseProviderError(e);
 
       // ── Safe 4xx error → refund ────────────────────────────────────────
-      if (SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
+      if (!settlementCentre.active()&&SAFE_FALLBACK_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
+        if(settlementCentre.active())return settlementCentre.pending(res,reqId);
         await refund(uid, reqId, 'provider_error', {
           provider            : selectedProvider,
           provider_request_id : providerRequestId,
@@ -745,6 +753,7 @@ exports.create = async (req, res) => {
 
     // ── Clear fail → refund ────────────────────────────────────────────────
     if (outcome === 'failed') {
+      if(settlementCentre.active())return settlementCentre.pending(res,reqId);
       await refund(uid, reqId, 'provider_failed', {
         provider            : selectedProvider,
         provider_request_id : providerRequestId,

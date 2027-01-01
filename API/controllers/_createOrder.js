@@ -204,7 +204,7 @@ async function getTransactionsColumns(client) {
   return txTableColsCache;
 }
 
-async function syncLedgerStatus(client, { uid, request_id, status }) {
+async function syncLedgerStatus(client, { uid, request_id, status, category }) {
   if (!request_id) return;
   const cols = await getTransactionsColumns(client);
   if (!cols.includes('status')) return;
@@ -212,14 +212,14 @@ async function syncLedgerStatus(client, { uid, request_id, status }) {
   if (cols.includes('request_id')) {
     await client.query(
       `UPDATE transactions SET status = $1
-       WHERE uid = $2 AND request_id = $3`,
-      [status, uid, request_id]
+       WHERE uid = $2 AND request_id = $3 AND type IN ($4,$5)`,
+      [status, uid, request_id,category+'_api_debit',category+'_api_credit']
     );
   } else if (cols.includes('transaction_ref')) {
     await client.query(
       `UPDATE transactions SET status = $1
-       WHERE uid = $2 AND transaction_ref = $3`,
-      [status, uid, request_id]
+       WHERE uid = $2 AND transaction_ref = $3 AND type IN ($4,$5)`,
+      [status, uid, request_id,category+'_api_debit',category+'_api_credit']
     );
   }
 }
@@ -258,7 +258,7 @@ async function insertLedger(client, {
 async function createOrder({
   uid, category, product_name, service_id,
   request_id, baseAmount, customer_id, meta_data,
-  variation_id, discountPercent, simulateOnly
+  variation_id, discountPercent, simulateOnly, centrePlan, centreService=false
 }) {
   const client = await pool.connect();
   try {
@@ -318,6 +318,7 @@ async function createOrder({
       [balance_after, uid]
     );
 
+    if(centreService&&category==='airtime')meta_data={...meta_data,fallback_chain_tried:[meta_data.provider]};
     const ins = await client.query(
       `INSERT INTO api_transactions
        (uid, request_id, category, service_id, product_name, status,
@@ -341,6 +342,8 @@ async function createOrder({
       status: 'processing-api'
     });
 
+    if(centreService)await require('../../server/settlement/services').reserve(client,{source:'api',service:category,vendor:meta_data.provider,uid,ref:meta_data.provider_request_id,client:request_id,id:ins.rows[0].id,customer:customer_id,serviceId:service_id,variation:variation_id,gross:amount,debit:amount_charged});
+    if(centrePlan)await require('../../server/settlement/store').bind(client,{source:'api',plan:centrePlan,id:ins.rows[0].id,uid,client:request_id,ref:meta_data.provider_request_id,phone:customer_id,before:balance_before,after:balance_after,amount:amount_charged});
     await client.query('COMMIT');
 
     const order_id   = ins.rows[0].id;
@@ -368,7 +371,7 @@ async function createOrder({
     });
 
     return {
-      ok: true, order_id, created_at,
+      ok: true, order_id, created_at, centreService,
       amount, amount_charged, discount,
       balance_before, balance_after
     };
@@ -390,12 +393,13 @@ async function updateStatus(uid, request_id, status, fields = {}) {
   try {
     await client.query('BEGIN');
 
+    if(require('../../server/settlement/store').active()&&(await client.query(`select 1 from ia_settle.jobs where source='api' and uid=$1 and client_ref=$2 and bound is not null`,[uid,request_id])).rowCount){await client.query('ROLLBACK');return null;}
     const { rows } = await client.query(
       `UPDATE api_transactions
        SET status = $1,
            meta_data = COALESCE(meta_data,'{}'::jsonb) || $2::jsonb,
            updated_at = NOW()
-       WHERE uid = $3 AND request_id = $4
+       WHERE uid = $3 AND request_id = $4 AND (lower(status) NOT IN ('completed-api','refunded-api','success','completed','refunded','successful') OR (category='electricity' AND lower(status) IN ('completed-api','completed','success','successful') AND $1='completed-api' AND coalesce(meta_data->>'token','')='' AND coalesce($2::jsonb->>'token','')<>''))
        RETURNING id, category, service_id, product_name,
                  amount, amount_charged, discount,
                  customer_id, variation_id,
@@ -408,7 +412,7 @@ async function updateStatus(uid, request_id, status, fields = {}) {
       return null;
     }
 
-    await syncLedgerStatus(client, { uid, request_id, status });
+    await syncLedgerStatus(client, { uid, request_id, status,category:rows[0].category });
     await client.query('COMMIT');
 
     const txData = rows[0];
@@ -536,6 +540,7 @@ async function refund(uid, request_id, reason = 'refund', extraMeta = {}) {
       return { ok: false, invalid_state: true, order_id: tx.id, status: tx.status };
     }
 
+    await require('../../server/settlement/store').checkDebit(client,uid,request_id,tx);
     const u = await client.query(
       'SELECT balance FROM users WHERE uid=$1 FOR UPDATE',
       [uid]
@@ -556,8 +561,8 @@ async function refund(uid, request_id, reason = 'refund', extraMeta = {}) {
        SET status = 'refunded-api',
            meta_data = COALESCE(meta_data,'{}'::jsonb) || $1::jsonb,
            updated_at = NOW()
-       WHERE id = $2`,
-      [JSON.stringify({ refund_reason: reason, ...extraMeta }), tx.id]
+       WHERE id = $2 AND uid=$3 AND request_id=$4`,
+      [JSON.stringify({ refund_reason: reason, ...extraMeta }), tx.id,uid,request_id]
     );
 
     await insertLedger(client, {
@@ -569,7 +574,7 @@ async function refund(uid, request_id, reason = 'refund', extraMeta = {}) {
       status: 'refunded-api'
     });
 
-    await syncLedgerStatus(client, { uid, request_id, status: 'refunded-api' });
+    await syncLedgerStatus(client, { uid, request_id, category:tx.category,status: 'refunded-api' });
 
     await client.query('COMMIT');
 
@@ -679,6 +684,7 @@ async function partialRefund(uid, request_id, refund_amount, reason = 'partial_d
       return { ok: false, invalid_amount: true, reason: 'refund exceeds amount_charged' };
     }
 
+    await require('../../server/settlement/store').checkDebit(client,uid,request_id,tx);
     const u = await client.query(
       'SELECT balance FROM users WHERE uid=$1 FOR UPDATE',
       [uid]
@@ -709,8 +715,8 @@ async function partialRefund(uid, request_id, refund_amount, reason = 'partial_d
        SET status = 'completed-api',
            meta_data = COALESCE(meta_data,'{}'::jsonb) || $1::jsonb,
            updated_at = NOW()
-       WHERE id = $2`,
-      [JSON.stringify(partialMeta), tx.id]
+       WHERE id = $2 AND uid=$3 AND request_id=$4`,
+      [JSON.stringify(partialMeta), tx.id,uid,request_id]
     );
 
     await insertLedger(client, {
@@ -724,7 +730,7 @@ async function partialRefund(uid, request_id, refund_amount, reason = 'partial_d
       status        : 'completed-api'
     });
 
-    await syncLedgerStatus(client, { uid, request_id, status: 'completed-api' });
+    await syncLedgerStatus(client, { uid, request_id, category:tx.category,status: 'completed-api' });
 
     await client.query('COMMIT');
 

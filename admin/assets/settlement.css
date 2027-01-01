@@ -1,0 +1,192 @@
+.recon {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#signal {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 18px;
+  background: #211c45;
+  color: white;
+  padding: 24px;
+  gap: 14px;
+}
+#signal small {
+  font-size: 10px;
+  color: #c9c1fb;
+  letter-spacing: 1.3px;
+}
+#signal strong {
+  display: block;
+  font-size: clamp(16px, 2vw, 22px);
+  margin-top: 6px;
+}
+#query {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1.2fr 1fr 1fr auto;
+  gap: 8px;
+}
+#query > * {
+  min-width: 0;
+}
+.recon .scroll {
+  overflow: auto;
+  background: white;
+  border: 1px solid #e5e6ef;
+  border-radius: 15px;
+}
+.recon table {
+  width: 100%;
+  min-width: 865px;
+}
+.recon td {
+  max-width: 220px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 16px;
+}
+.recon td small,
+.step small {
+  display: block;
+  margin-top: 6px;
+  color: #64657f;
+}
+.phase {
+  display: inline-block;
+  background: #eeecff;
+  color: #50449c;
+  padding: 4px 9px;
+  border-radius: 12px;
+  font-weight: bold;
+  font-size: 12px;
+}
+.phase.amber {
+  background: #fff1d9;
+  color: #885000;
+}
+.detail,
+.step {
+  overflow-wrap: anywhere;
+}
+.step {
+  border-left: 2px solid #dfd9fa;
+  margin: 12px 0;
+  padding: 6px 12px;
+}
+.step strong {
+  display: block;
+  margin-top: 4px;
+}
+.detail pre,
+.step pre {
+  white-space: pre-wrap;
+  padding: 12px;
+  border-radius: 10px;
+  font: 12px/1.6 monospace;
+  background: #f6f6fb;
+  color: #383653;
+}
+@media (max-width: 1150px) {
+  #query {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  #signal {
+    padding: 16px;
+    grid-template-columns: 1fr;
+  }
+  #signal > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #signal strong {
+    font-size: 14px;
+    margin: 0;
+  }
+  #query {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recon table,
+  .recon tbody {
+    display: block;
+    min-width: 0;
+  }
+  .recon thead {
+    display: none;
+  }
+  .recon tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 12px;
+    border-bottom: 2px solid #eee;
+  }
+  .recon td {
+    padding: 8px;
+    min-width: 0;
+    border: 0;
+    max-width: 100%;
+  }
+}
+#totals {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+#totals button {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 96px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e0e2ea;
+  color: #20203a;
+  border-radius: 16px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#totals strong {
+  font-size: 25px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+#totals small {
+  font-size: 12px;
+  color: #545975;
+}
+#totals [data-stat='settled'] strong {
+  color: #137457;
+}
+#totals [data-stat='review'] strong {
+  color: #a34c10;
+}
+#totals button:hover {
+  border-color: #6353d6;
+  background: #f7f6ff;
+}
+@media (max-width: 760px) {
+  #totals {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #totals button {
+    grid-column: span 2;
+    min-height: 70px;
+    padding: 10px;
+  }
+  #totals button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  #totals strong {
+    font-size: 20px;
+  }
+}

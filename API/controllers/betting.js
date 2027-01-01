@@ -1,3 +1,5 @@
+const serviceEngine=require('../../server/settlement/services');
+const settlementCentre=require('../../server/settlement/store');
 
 
 'use strict';
@@ -134,6 +136,7 @@ async function requeryOnce(providerRequestId) {
 // REQUERY VTU — Keep retrying until final (used during API call)
 // ─────────────────────────────────────────────────────────────────────────────
 async function requeryUntilFinal(providerRequestId, maxTries = 10, baseDelay = 1000) {
+  if(require('../../server/settlement/store').active())return {status:'pending',attempts:0,raw:null};
   for (let i = 0; i < maxTries; i++) {
     const delay = Math.min(baseDelay * Math.pow(2, i), 10000);
     await sleep(delay);
@@ -257,6 +260,7 @@ async function resolvePendingBettingOrders({
   delayBetween = 500
 } = {}) {
 
+  if (settlementCentre.active())return {skipped:true,reason:'central_worker'};
   if (cronRunning) {
     console.log('[Betting:Cron] Already running — skipping this cycle');
     return { skipped: true, reason: 'already_running' };
@@ -286,7 +290,7 @@ async function resolvePendingBettingOrders({
          amount, amount_charged, customer_id,
          meta_data, created_at, status
        FROM api_transactions
-       WHERE category = 'betting'
+       WHERE category = 'betting' AND meta_data->>'provider'='vtu'
          AND status IN ('processing-api', 'pending')
          AND created_at >= NOW() - INTERVAL '${Math.floor(maxAge)} hours'
        ORDER BY created_at ASC
@@ -481,7 +485,7 @@ function stopBettingCron() {
 }
 
 // ── Auto-start when file loads ────────────────────────────────────────────────
-startBettingCron();
+if(!require('../../server/settlement/store').active())startBettingCron();
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -647,6 +651,7 @@ exports.create = async (req, res) => {
 
     // ── Create order (deduct wallet) ───────────────────────────────────────
     const r = await createOrder({
+      centreService:!!serviceEngine.selected('api','betting','vtu'),
       uid,
       category       : 'betting',
       product_name   : 'Betting',
@@ -724,6 +729,12 @@ exports.create = async (req, res) => {
     let outcome;
 
     try {
+      if(r.centreService)return serviceEngine.api(res,r,reqId,()=>vtu.betting({
+        request_id : providerRequestId,
+        customer_id: cleanCustomerId,
+        service_id : sid,
+        amount     : amt
+      }));
       provResp = await vtu.betting({
         request_id : providerRequestId,
         customer_id: cleanCustomerId,
@@ -739,6 +750,7 @@ exports.create = async (req, res) => {
 
       // ── Safe 4xx → refund immediately ──────────────────────────────────
       if (SAFE_HTTP_CODES.has(e.httpStatus || pe.httpStatus)) {
+        if(settlementCentre.active())return settlementCentre.pending(res,reqId);
         await refund(uid, reqId, 'provider_error',
           buildWebhookFields({
             sid, cleanCustomerId, verifiedCustomerName,
@@ -775,6 +787,7 @@ exports.create = async (req, res) => {
       }
 
       if (rqAfterError.status === 'failed') {
+        if(settlementCentre.active())return settlementCentre.pending(res,reqId);
         await refund(uid, reqId, 'provider_failed',
           buildWebhookFields({
             sid, cleanCustomerId, verifiedCustomerName,
@@ -843,6 +856,7 @@ exports.create = async (req, res) => {
 
     // ── Failed → refund ────────────────────────────────────────────────────
     if (outcome === 'failed') {
+      if(settlementCentre.active())return settlementCentre.pending(res,reqId);
       await refund(uid, reqId, 'provider_failed',
         buildWebhookFields({
           sid, cleanCustomerId, verifiedCustomerName,

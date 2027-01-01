@@ -119,6 +119,7 @@ function listProviders() {
 function isProviderConfigured(providerName) {
   const p = getProvider(providerName);
   if (!p) return false;
+  if(providerName==='VTU 3')return !!String(process.env.TWOFAST_API_KEY||process.env.AMAKSUB_API_KEY||process.env.AMAKSUB_CONTRACT_ID||'').trim();
   return !!(process.env[p.envKey] || (p.envKeyAlt && process.env[p.envKeyAlt]));
 }
 

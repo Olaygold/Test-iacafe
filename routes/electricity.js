@@ -316,6 +316,11 @@ async function saveOutcome(
       throw new Error("Electricity order not found");
     }
 
+    const centre=require('../server/settlement/store');
+    if(centre.active()){
+      const collision=await db.query(`select ${centre.heldSQL} held from public.transactions where ia_settle_id=$1`,[tx.ia_settle_id]);
+      if(collision.rows[0]?.held!==false)return verifyLockedOrder?null:tx;
+    }
     const autoOrder = isAutoSyncOrder(tx);
     if (legacy && tx.provider !== VTU_PROVIDER) return tx;
 
@@ -517,7 +522,7 @@ async function requeryLegacyVtu(order) {
     const response = await vtu.requery(order.request_id);
     const data = response?.data || {};
 
-    if (data.request_id != null && String(data.request_id) !== String(order.request_id)) {
+    if (data.request_id !== order.request_id) {
       return { status: "processing" };
     }
 
@@ -592,7 +597,17 @@ async function runRequeryWorker() {
 
     for (const order of [...pending, ...missingTokens]) {
       try {
-        await saveOutcome(order, await requeryLegacyVtu(order), { legacy: true });
+        const centre=require('../server/settlement/store');
+        if(centre.active()){
+          const eligible=await pool.query(`select ${centre.heldSQL} held from public.transactions where id=$1 and uid=$2 and request_id=$3 and type='electricity'`,[order.id,order.uid,order.request_id]);
+          if(eligible.rowCount!==1||eligible.rows[0].held!==false)continue;
+        }
+        const native=require('../server/settlement/native');
+        await native.note(pool,'web',order.uid,order.request_id,'power_check');
+        const outcome=await requeryLegacyVtu(order);
+        await native.note(pool,'web',order.uid,order.request_id,'power_result',{status:outcome.status,tokenPresent:!!outcome.token});
+        if(require('../server/settlement/store').active()&&outcome.status==='failed')outcome.status='processing';
+        await saveOutcome(order,outcome,{legacy:true});
       } catch (error) {
         logError("legacy requery", error);
       }
@@ -861,5 +876,5 @@ router.startWorker = startWorker;
 router.stopWorker = stopWorker;
 router.runRequeryWorker = runRequeryWorker;
 
-startWorker();
+if(!require('../server/settlement/store').active())startWorker();
 module.exports = router;

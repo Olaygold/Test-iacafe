@@ -1,3 +1,4 @@
+const settlementCentre=require('../../server/settlement/store');
 
 // /API/controllers/smm.js
 //
@@ -185,6 +186,10 @@ async function reconcileTransaction(orderRow, providerStat) {
     const providerStatus = providerStat.status || '';
     const { action }     = mapProviderStatus(providerStatus);
 
+    if(require('../../server/settlement/store').active()){
+      await require('../../server/settlement/native').note(pool,'api',uid,reqId,'social_result',{action});
+      if(action==='refund'||action==='partial')return; // credit decisions require specialty review
+    }
     if (action === 'none') return;
 
     const startCount = providerStat.start_count ?? null;
@@ -668,6 +673,7 @@ exports.order = async (req, res) => {
       pResp = await providerCall(providerPayload);
     } catch (err) {
       // Provider crashed — refund + mark smm_orders failed
+      if(settlementCentre.active())return settlementCentre.pending(res,reqId);
       await refund(uid, reqId, 'provider_error', {
         provider       : 'smm',
         smm_order_id   : smmOrderId,
@@ -688,6 +694,7 @@ exports.order = async (req, res) => {
 
     const providerOrderId = Number(pResp?.order || 0);
     if (!providerOrderId) {
+      if(settlementCentre.active())return settlementCentre.pending(res,reqId);
       await refund(uid, reqId, 'provider_failed', {
         provider          : 'smm',
         smm_order_id      : smmOrderId,
@@ -1395,6 +1402,7 @@ async function runSmmSyncTick() {
 
       let resp;
       try {
+        if(require('../../server/settlement/store').active())for(const row of chunk)await require('../../server/settlement/native').note(pool,'api',row.uid,row.request_id,'social_check');
         resp = await providerCall({
           action : 'status',
           orders : chunk.map(o => o.provider_order_id).join(','),
@@ -1541,4 +1549,4 @@ exports.runSmmSyncTick     = runSmmSyncTick;
 
 // ── 🚀 AUTO-START ──────────────────────────────────────────────
 // Runs automatically as soon as this file is first loaded.
-startSmmStatusSync();
+if(!require('../../server/settlement/store').active())startSmmStatusSync();

@@ -253,7 +253,7 @@ async function processEvent(event) {
       await c.query("BEGIN");
 
       const t = await c.query(
-        `SELECT id, uid, status, amount, fee
+        `SELECT id, uid, status, amount, fee,balance_before,balance_after
          FROM transactions
          WHERE type='withdrawal' AND (transaction_ref=$1 OR request_id=$1)
          FOR UPDATE`,
@@ -265,6 +265,7 @@ async function processEvent(event) {
       const tx = t.rows[0];
       const cur = (tx.status || "").toLowerCase();
 
+      if(t.rowCount!==1||!require('../server/settlement/store').withdrawal(tx)){await c.query('ROLLBACK');return}
       if (et === "bank_transfer.completed") {
         if (cur !== "success") {
           await c.query(

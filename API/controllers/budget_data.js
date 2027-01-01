@@ -448,6 +448,7 @@ exports.create = async (req, res) => {
       });
     }
 
+    if(typeof request_id!=='string'||!request_id.trim()||request_id.length>50)return badRequest(res,'invalid_field','request_id must be a string of 1–50 characters');
     const ph = normalizePhone(phone);
     if (!isPhoneValid(ph)) {
       return res.status(400).json({
@@ -461,7 +462,7 @@ exports.create = async (req, res) => {
     }
 
     const planRes = await pool.query(
-      `SELECT id, network_id, data_plan, name, api_user_price, provider
+      `SELECT id, network_id, data_plan, name, api_user_price, provider,to_jsonb(api247_data_plans)->>'volume' volume,to_jsonb(api247_data_plans)->>'provider_price' provider_price
          FROM api247_data_plans
         WHERE active = TRUE AND id = $1
         LIMIT 1`,
@@ -505,7 +506,12 @@ exports.create = async (req, res) => {
     const providerNetworkId = mapNetwork(providerName, netId);
     const providerRequestId = makeProviderRequestId(uid, request_id);
 
+    const centre=require('../../server/settlement/store');
+    const managed=centre.owns(providerName);
+    if(managed&&!centre.eligiblePlan(plan))return res.status(409).json({success:false,message:'Plan awaiting provider verification. No debit made.'});
+    if(managed&&(!(isTruthy(process.env.FULFILL_UPSTREAM)||isTruthy(force))||!isProviderConfigured(providerName)))return res.status(503).json({success:false,message:'Service unavailable. No debit made.'});
     const r = await createOrder({
+      centrePlan:managed?plan:null,
       uid,
       category     : 'data',
       product_name : `Budget Data (${service_name})`,
@@ -561,6 +567,12 @@ exports.create = async (req, res) => {
       });
     }
 
+    if(managed){
+      let response;
+      try{response=await provider.buyData({network:providerNetworkId,phone:ph,data_plan:providerPlanCode,request_id:providerRequestId,bypass:Boolean(bypassFlag)})}catch(err){response=err?.body}
+      await centre.sent(pool,'api',r.order_id,centre.hint(response)).catch(()=>console.error('[Settlement] pending dispatch journal'));
+      return res.status(202).json({success:true,status:'processing',message:'Delivery is being verified.',data:successData,next_action:'check_status',request_id});
+    }
     let upstream;
     let upstreamHttpStatus = 200;
 
@@ -620,7 +632,7 @@ exports.create = async (req, res) => {
       const providerSaysNoRefund = upstreamErr?.isUpstream === true &&
                                    upstreamErr?.shouldRefund === false;
 
-      if (providerSaysNoRefund) {
+      if (providerSaysNoRefund||centre.active()) {
         await updateStatus(uid, request_id, 'processing-api', {
           ...internalMeta,
           note: upstreamErr?.isTimeout
@@ -678,7 +690,7 @@ exports.create = async (req, res) => {
       });
     }
 
-    const { decision, reason, message: providerMsg } = decideUpstream(upstream, upstreamHttpStatus);
+    let { decision, reason, message: providerMsg } = decideUpstream(upstream, upstreamHttpStatus);
 
     console.log(
       `[Budget Data] Decision | request_id=${request_id} | decision=${decision} | ` +
@@ -693,6 +705,7 @@ exports.create = async (req, res) => {
       provider_message    : providerMsg,
     };
 
+    if(centre.active()&&(decision!=='SUCCESS'||/pending|processing|timeout|server error|laplace/i.test([upstream?.status,upstream?.Status,upstream?.response,upstream?.api_response,upstream?.data?.status].join(' '))))decision='PROCESSING';
     if (decision === 'SUCCESS') {
       await updateStatus(uid, request_id, 'completed-api', internalMeta);
       return res.status(200).json({

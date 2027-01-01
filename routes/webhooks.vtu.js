@@ -113,24 +113,38 @@ async function settleWebhook(rawBody, signature) {
       [request_id]
     );
     const tx = txRes.rows[0];
-    if (!tx) {
+    if (!tx || txRes.rowCount!==1 || !['vtu','vtu 1','vtu1'].includes(String(tx.provider||'').toLowerCase()) || /_api_/.test(tx.type)) {
       await client.query('ROLLBACK');
       return { code: 202, msg: 'No matching transaction (queued by provider)' };
     }
 
+    if(require('../server/settlement/store').active()){
+      const s=require('../server/settlement/store');
+      const check=await client.query(`select ${s.heldSQL} held,exists(select 1 from ia_settle.jobs where source='web' and origin_id=$1 and bound is not null) managed from public.transactions where ia_settle_id=$1`,[tx.ia_settle_id]);
+      if(check.rows[0]?.held!==false||check.rows[0]?.managed){
+        // Callback may accelerate verification but must never become a second writer.
+        await client.query('ROLLBACK');
+        if(check.rows[0]?.managed)await client.query(`update ia_settle.jobs set positive=positive or $2,due=case when state='queued' then least(due,now()) else due end where source='web' and origin_id=$1`,[tx.ia_settle_id,statusFromProvider==='success']);
+        return {code:202,msg:'Receipt queued for verification'};
+      }
+    }
+    if((await client.query('select id from public.transactions where id=$1 limit 2',[tx.id])).rowCount!==1){await client.query('ROLLBACK');return {code:202,msg:'Ambiguous transaction'};}
     // If we already finalized, just update message and exit
     if (['success','failed','refunded'].includes((tx.status || '').toLowerCase())) {
       await client.query(
         `UPDATE transactions
            SET message = COALESCE($1,message),
                last_requery_at = NOW()
-         WHERE id=$2`,
-        [payload.message || payload?.data?.message || tx.message, tx.id]
+         WHERE id=$2 and uid=$3 and request_id=$4 and type=$5`,
+        [payload.message || payload?.data?.message || tx.message, tx.id,tx.uid,request_id,tx.type]
       );
       await client.query('COMMIT');
       return { code: 200, msg: 'Already final' };
     }
 
+    if(require('../server/settlement/store').active() && (tx.type==='electricity'||statusFromProvider!=='success'||!approxDeducted(tx))){
+      await client.query('ROLLBACK');return {code:202,msg:'Requires independent reconciliation'};
+    }
     // Lock user
     const userRes = await client.query(`SELECT balance FROM users WHERE uid=$1 FOR UPDATE`, [tx.uid]);
     const user = userRes.rows[0];
@@ -244,10 +258,11 @@ async function settleWebhook(rawBody, signature) {
     }
     set.push(`updated_at = NOW()`);
 
-    await client.query(
-      `UPDATE transactions SET ${set.join(', ')} WHERE id=$${idx}`,
-      [...vals, tx.id]
+    const saved=await client.query(
+      `UPDATE transactions SET ${set.join(', ')} WHERE id=$${idx} AND uid=$${idx+1} AND request_id=$${idx+2} AND type=$${idx+3} and status=$${idx+4}`,
+      [...vals,tx.id,tx.uid,request_id,tx.type,tx.status]
     );
+    if(saved.rowCount!==1)throw Error('Stale transaction');
 
     await client.query('COMMIT');
     return { code: 200, msg: `Webhook settled -> ${finalStatus}` };
@@ -255,7 +270,7 @@ async function settleWebhook(rawBody, signature) {
     try { await client.query('ROLLBACK'); } catch {}
     console.error('Webhook settle error:', e.message);
     return { code: 500, msg: e.message };
-  }
+  } finally { client.release(); }
 }
 
 /* =========
