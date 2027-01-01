@@ -20,11 +20,12 @@ function caution(b) {
 }
 // Fallback for a structured failed order without the two identical English strings
 // required by the original single-read rule. This NEVER authorises money on its own.
-function paired(x, r, cents) {
+function paired(x, r, cents, instant = false) {
   const b = r?.b;
   if (
-    x.origin !== 'api' ||
-    x.kind !== 'data' ||
+    (instant
+      ? !['web', 'api'].includes(x.origin) || !['data', 'airtime'].includes(x.kind)
+      : x.origin !== 'api' || x.kind !== 'data') ||
     x.provider !== 'VTU 2' ||
     r?.http !== 200 ||
     !x.ref ||
@@ -35,7 +36,17 @@ function paired(x, r, cents) {
     return 'receipt_unverified';
   if (caution(b)) return 'mixed_failure';
   if (!(cents(b.amount) > 0)) return 'cost_absent';
-  if (x.amount != null && cents(b.amount) !== cents(x.amount)) return 'cost_conflict';
+  if (x.kind === 'airtime') {
+    const face = cents(x.amount),
+      price = cents(b.amount);
+    if (!(face > 0 && price <= face && price * 100 >= face * 80)) return 'cost_conflict';
+    if (
+      b.volume ||
+      (b.type != null && !/^(airtime|vtu|share & sell)$/i.test(b.type)) ||
+      [b.response, b.api_response, b.message, b.msg, b.detail].some((s) => /data|bundle/i.test(s))
+    )
+      return 'product_conflict';
+  } else if (x.amount != null && cents(b.amount) !== cents(x.amount)) return 'cost_conflict';
   if (!P.phone(x.phone) || !x.network || !P.nets.includes(x.network)) return 'order_details';
   const fields = new Set([
     'status',
@@ -89,7 +100,11 @@ function paired(x, r, cents) {
     ![x.network, String(P.nets.indexOf(x.network))].includes(String(b.network).trim().toLowerCase())
   )
     return 'network_conflict';
-  if (b.type != null && !/^(data|sme|data bundle|gifting|corporate gifting)$/i.test(b.type))
+  if (
+    x.kind === 'data' &&
+    b.type != null &&
+    !/^(data|sme|data bundle|gifting|corporate gifting)$/i.test(b.type)
+  )
     return 'product_conflict';
   // Support missing copy and ordinary variations; no free-form error, authentication
   // failure, positive delivery, partial or contradictory evidence becomes a credit.

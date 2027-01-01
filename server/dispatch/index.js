@@ -158,6 +158,23 @@ admin.post(
       const b = req.body,
         a = req.session.admin.email || 'admin',
         cfg = await conf(c, 'FOR UPDATE');
+      if (b.action === 'instant' || b.action === 'observe') {
+        need(cfg.revision === b.revision, 'Refresh before saving.', 409);
+        if (b.action === 'instant') {
+          need(b.confirm === 'CREDIT_MISSING', 'Confirm the late delivery risk first.');
+          need(
+            cfg.sources.some((s) => ['web', 'api'].includes(s)) &&
+              cfg.gateways.some((g) => ['VTU 2', 'VTU 3'].includes(g)),
+            'No eligible provider or source configured.',
+          );
+          return require('./instant').enable(c, cfg, a);
+        }
+        await c.query(
+          `UPDATE ${C} SET settle=false,retail_refunds=false,engine_services=array_remove(engine_services,'policy:instant'),revision=revision+1 WHERE singleton`,
+        );
+        await log(c, 'settlement', 'monitor', 'Automatic settlement paused', a);
+        return { saved: true };
+      }
       if (b.action === 'switch') {
         need(cfg.revision === b.revision, 'Refresh before saving.', 409);
         need(['bulk', 'schedule'].includes(b.feature) && typeof b.on === 'boolean', 'Select a feature.');

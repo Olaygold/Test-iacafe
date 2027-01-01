@@ -1,0 +1,2 @@
+PASS offline explicit 404 response preserved by both history clients.
+PASS offline history HTTP contract: auth, URL, method, request ID and response parsing for both providers; no real API calls.

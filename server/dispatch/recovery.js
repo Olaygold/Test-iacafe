@@ -505,7 +505,7 @@ async function refund(c, x, r, terminal = false, automatic = false) {
   return postReturn(c, x, t, order, ref, terminal);
 }
 // All recovery paths share this one locked wallet posting and unique return record.
-async function postReturn(c, x, t, order, ref, terminal) {
+async function postReturn(c, x, t, order, ref, terminal, missing = false) {
   const api = x.origin === 'api';
   const paid = cents(api ? order.amount_charged : x.kind === 'data' ? t.amount : t.amount_charged);
   if (
@@ -532,15 +532,23 @@ async function postReturn(c, x, t, order, ref, terminal) {
   await c.query(`UPDATE public.transactions SET status=$1,message=$3,updated_at=now() WHERE id=$2`, [
     status,
     t.id,
-    terminal ? 'Verified supplier failure' : 'Verified supplier reversal',
+    missing
+      ? 'Customer protection: provider could not locate the order'
+      : terminal
+        ? 'Verified supplier failure'
+        : 'Verified supplier reversal',
   ]);
   if (api)
     await c.query(
       `UPDATE public.api_transactions SET status='refunded-api',meta_data=meta_data||$1::jsonb,updated_at=now() WHERE id=$2`,
       [
         {
-          engine_provider_status: terminal ? 'failed' : 'refunded',
-          refund_reason: terminal ? 'verified_terminal_failure' : 'verified_provider_reversal',
+          engine_provider_status: missing ? 'not_found' : terminal ? 'failed' : 'refunded',
+          refund_reason: missing
+            ? 'customer_missing_refund'
+            : terminal
+              ? 'verified_terminal_failure'
+              : 'verified_provider_reversal',
           refunded_amount: value,
           resolved_via: 'engine',
           resolved_at: new Date().toISOString(),
@@ -558,7 +566,11 @@ async function postReturn(c, x, t, order, ref, terminal) {
       value,
       u.prior,
       u.balance,
-      (terminal ? 'Provider failure • debit ' : 'Provider reversal • debit ') + t.id,
+      (missing
+        ? 'Missing order credit • debit '
+        : terminal
+          ? 'Provider failure • debit '
+          : 'Provider reversal • debit ') + t.id,
     ],
   );
   await c.query(`UPDATE ${Q} SET refund_value=$2 WHERE id=$1`, [x.id, value]);
@@ -809,6 +821,8 @@ async function historicalFailure(c, x, r, cfg) {
   return { state: 'pending', reason: 'confirm_terminal_failure' };
 }
 module.exports = {
+  postReturn,
+  cents,
   canonicalFailure,
   delta,
   historicalFailure,

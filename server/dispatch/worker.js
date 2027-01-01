@@ -3,6 +3,7 @@ const AirHistory = require('./airtime-history');
 const Confirmation = require('./confirmation');
 const States = require('./states');
 const R = require('./recovery');
+const Instant = require('./instant');
 const decimal = require('./amount-sql');
 const { P, pool, tx, one, need, C, S, I, Q, L, N, conf, joined, take, notice, log } = require('./core'),
   crypto = require('node:crypto');
@@ -317,6 +318,10 @@ async function record(job, r, history, decision) {
       state = 'review';
       reason = x.bindingIssue || 'verify_airtime_order_link';
     }
+    if (history && allowed && !archived) {
+      const outcome = await Instant.decide(c, x, r, cfg, reason);
+      if (outcome) ({ state, reason } = outcome);
+    }
     let delay = null;
     // A history response can land just before the journal becomes eligible.
     // Delay rather than turning this small timing difference into permanent review.
@@ -603,6 +608,8 @@ async function record(job, r, history, decision) {
             : history
               ? await R.retry(c, x, cfg, reason)
               : cfg.delays[0];
+      if (history && Instant.active(cfg) && !archived && reason === 'provider_processing')
+        delay = [15, 30, 60, 120, 300, 600][Math.min(5, x.tries - 1)] || 600;
       if (!delay && reason === 'reference_not_found' && r.refCount > 1 && x.tries < r.refCount) delay = 30;
       if (!delay || x.provider === 'VTU 4') {
         state = 'review';
@@ -674,6 +681,20 @@ async function check(targetId = null, actor = 'worker') {
       `WITH selected AS (SELECT id FROM ${Q} WHERE ($6::bigint IS NULL OR id=$6) AND (due<=now() OR (state='refunded' AND watch_due<=now())) AND kind=ANY($5::text[]) AND (provider=ANY($3::text[]) OR provider IN ('Contract airtime','VTU 4')) AND (CASE WHEN origin='batch' THEN (SELECT s.feature FROM cafe_ops.dispatch_items i JOIN cafe_ops.dispatch_series s ON s.id=i.series WHERE i.ref=source_id) ELSE origin END)=ANY($4::text[]) AND state IN ('sending','pending','waiting','checking','refunded') AND coalesce(($2::jsonb->>provider)::timestamptz,'-infinity')<=now() ORDER BY EXISTS(SELECT 1 FROM ${R.E} ev WHERE ev.check_id=${Q}.id AND ev.event IN ('archive_06','failed_audit_06')),coalesce(due,watch_due) LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE ${Q} q SET due=CASE WHEN q.state<>'refunded' THEN now()+interval '90 seconds' END,watch_due=CASE WHEN q.state='refunded' THEN now()+interval '90 seconds' END,lease=$1,tries=tries+1,state=CASE WHEN q.state='refunded' THEN 'refunded' ELSE 'checking' END FROM selected WHERE q.id=selected.id RETURNING q.*`,
       [crypto.randomUUID(), cfg.cooldown, cfg.gateways, cfg.sources, cfg.engine_services, targetId],
     );
+    if (
+      job &&
+      Instant.active(cfg) &&
+      job.state !== 'refunded' &&
+      ['web', 'api'].includes(job.origin) &&
+      ['airtime', 'data'].includes(job.kind) &&
+      !(await Instant.stillOpen(c, job))
+    ) {
+      await c.query(
+        `UPDATE ${Q} SET state='review',reason='order_binding_changed',lease=NULL,due=NULL WHERE id=$1`,
+        [job.id],
+      );
+      return;
+    }
     if (job)
       await c.query(
         `UPDATE ${C} SET cooldown=cooldown||jsonb_build_object($1::text,now()+pace*interval '1 second')`,
@@ -727,7 +748,7 @@ let archiveAfter = 0;
 async function scan() {
   const cfg = await one(
     pool,
-    `UPDATE ${C} SET scan_at=now() WHERE singleton AND verify AND (scan_at IS NULL OR scan_at<now()-interval '15 seconds') RETURNING *`,
+    `UPDATE ${C} SET scan_at=now() WHERE singleton AND verify AND (scan_at IS NULL OR scan_at<now()-CASE WHEN 'policy:instant'=ANY(engine_services) THEN interval '5 seconds' ELSE interval '15 seconds' END) RETURNING *`,
   );
   if (!cfg) return;
   // Close stale pending/review rows only when BOTH the API order and the linked
@@ -740,17 +761,21 @@ async function scan() {
     LIMIT 100 FOR UPDATE OF q SKIP LOCKED), closed AS (UPDATE ${Q} q SET state='closed',reason='already_refunded_in_ledger',due=NULL FROM done WHERE done.id=q.id RETURNING q.id)
     INSERT INTO cafe_ops.engine_events_v3(check_id,event,reason,attempt) SELECT id,'closed','already_refunded_in_ledger',0 FROM closed`);
   // First find open rows, but never replace an existing source binding or reuse a client ID.
-  await Confirmation.revisit(pool, cfg);
-  await AirHistory.revisit(cfg);
+  if (!Instant.active(cfg)) {
+    await Confirmation.revisit(pool, cfg);
+    await AirHistory.revisit(cfg);
+  }
   const backlog = require('./backlog');
-  await backlog.revisit(cfg);
+  if (!Instant.active(cfg)) await backlog.revisit(cfg);
   const archive = Date.now() >= archiveAfter;
   let healthy = true;
   const add = async (origin, query) => {
     const includeArchive = typeof query === 'function';
-    const sql = includeArchive
-      ? query("BETWEEN now()-interval '30 days' AND now()-interval '2 minutes'")
-      : query;
+    const key = origin === 'web' ? 't.request_id' : "a.meta_data->>'provider_request_id'";
+    const window = Instant.active(cfg)
+      ? `BETWEEN now()-interval '30 days' AND now()-interval '5 seconds' AND (created_at<now()-interval '2 minutes' OR EXISTS(SELECT FROM ${R.A} atp WHERE atp.origin='${origin}' AND atp.ref=${key} AND atp.finished<=now()-interval '5 seconds'))`
+      : "BETWEEN now()-interval '30 days' AND now()-interval '2 minutes'";
+    const sql = includeArchive ? query(window) : query;
     try {
       await pool.query(
         `INSERT INTO ${Q}(origin,source_id,uid,ref,provider,kind,phone,network,amount,product,due) SELECT '${origin}',a.*,now() FROM (${sql}) a WHERE nullif(trim(a.ref),'') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ${Q} q WHERE q.origin='${origin}' AND q.source_id=a.sid) LIMIT 200 ON CONFLICT DO NOTHING`,
@@ -782,7 +807,7 @@ async function scan() {
     `SELECT j.entry_id::text sid,r.host_uid::text,j.request_id ref,j.provider,CASE WHEN q.entry_id IS NULL THEN 'data' ELSE 'airtime' END,e.phone,q.network,q.face_value,NULL::text FROM cafe_ops.gift_claims_v4 j JOIN cafe_ops.gift_reserves_v4 r ON r.code=j.code JOIN cafe_ops.entries e ON e.id=j.entry_id LEFT JOIN cafe_ops.gift_air_queue_v5 q ON q.entry_id=j.entry_id WHERE j.created_at BETWEEN now()-interval '30 days' AND now()-interval '3 minutes' AND j.stage='sending' AND j.provider IN ('VTU 2','VTU 3') AND (q.entry_id IS NULL OR (q.state='held' AND q.channel IN ('vtu2','fast','legacy')))`,
   );
   if (cfg.settle && cfg.engine_services.includes('exampin')) await require('./restore')();
-  if (archive) await backlog.failed(cfg);
+  if (archive && !Instant.active(cfg)) await backlog.failed(cfg);
   if (archive && healthy) archiveAfter = Date.now() + 5 * 60000;
   if (healthy) await pool.query(`UPDATE ${C} SET engine_scan_ok=now()`);
 }
@@ -836,7 +861,7 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
-  console.log('[IA Cafe] Settlement 07 active');
+  console.log('[IA Cafe] Settlement 08 active');
   let startup = 3600;
   function run(fn, delay, more = delay) {
     const loop = async () => {
@@ -855,7 +880,7 @@ function start() {
   run(async function heartbeat() {
     await pool.query(`UPDATE ${C} SET heartbeat=now()`);
     await scan();
-  }, 15000);
+  }, 5000);
   run(async function reviewFlags() {
     const picked = await one(
       pool,
