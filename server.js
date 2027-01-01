@@ -547,7 +547,10 @@ routes.tickets.initCleanup();
    ═══════════════════════════════════════════════════════════════════ */
 
 // Apply admin rate limiter to all /api/admin routes
+const team = require('./server/team')(pool);
 app.use('/api/admin', adminApiLimiter);
+app.use('/api/admin/team', team.router);
+app.use('/api/admin', team.grant);
 app.use('/api/admin/plan-centre', requireAdmin, adminRoutes.planCentre(pool));
 app.use(['/api/admin/247api-plans','/api/admin/pricing','/api/admin/provider-sync'],requireAdmin,(_req,res)=>res.status(410).json({message:'Use /admin/plan-centre. This editor was retired.'}));
 
@@ -689,7 +692,10 @@ app.use('/docs/js',         express.static(path.join(docsDir, 'js')));
    SECTION 17: ADMIN PAGES
    ═══════════════════════════════════════════════════════════════════ */
 
+app.get('/admin/staff', requireAdmin, (_req,res)=>sendAdminPage(res,path.join(adminDir,'staff.html')));
+app.get('/admin/work', team.work, (_req,res)=>sendAdminPage(res,path.join(adminDir,'work.html')));
 app.get('/admin', (req, res) => {
+  if (req.session?.staff) return res.redirect('/admin/work');
   if (req.session?.admin?.role === 'admin') return res.redirect('/admin/dashboard');
   sendAdminPage(res, path.join(adminDir, 'login.html'));
 });
@@ -1056,29 +1062,9 @@ app.get('/logout', (req, res) => {
 });
 
 // ── ADMIN LOGIN ───────────────────────────────────────
-app.post('/admin/login', authLimiter, (req, res) => {
-  const { email, password } = req.body;
+app.post('/admin/login', authLimiter, team.login);
+app.get('/admin/logout', team.logout);
 
-  if (!email || !password) {
-    return res.redirect('/admin?error=' + encodeURIComponent('All fields required'));
-  }
-
-  if (
-    email    === process.env.ADMIN_EMAIL &&
-    password === process.env.ADMIN_PASS
-  ) {
-    req.session.admin = { email, role: 'admin', loginTime: Date.now() };
-    return req.session.save(() => res.redirect('/admin/dashboard'));
-  }
-
-  res.redirect('/admin?error=' + encodeURIComponent('Invalid credentials'));
-});
-
-// ── ADMIN LOGOUT ──────────────────────────────────────
-app.get('/admin/logout', (req, res) => {
-  req.session.admin = null;
-  req.session.save(() => res.redirect('/admin'));
-});
 
 /* ═══════════════════════════════════════════════════════════════════
    SECTION 19: CORE API ENDPOINTS

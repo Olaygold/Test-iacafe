@@ -9,6 +9,8 @@ const crypto = require('crypto');
 
 // Middleware: require admin session
 function requireAdmin(req, res, next) {
+  if (['customers','edit'].includes(req.staffGrant)) return next();
+
   if (!req.session?.admin || req.session.admin.role !== 'admin') {
     return res.status(401).json({ success: false, msg: 'Unauthorized' });
   }

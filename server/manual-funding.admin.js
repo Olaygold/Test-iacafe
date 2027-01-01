@@ -6,6 +6,8 @@ const { pool } = require('../db');
 const router = express.Router();
 
 function requireAdmin(req, res, next) {
+  if (req.staffGrant==='fund') return next();
+
   if (!req.session?.admin || req.session.admin.role !== 'admin') {
     return res.status(401).json({ success: false, msg: 'Unauthorized' });
   }

@@ -105,6 +105,8 @@ types.setTypeParser(20, v => (v === null ? null : parseInt(v, 10)));
 
 // ==================== MIDDLEWARE ====================
 function requireAdmin(req, res, next) {
+  if (req.staffGrant==='orders') return next();
+
   if (!req.session?.admin || req.session.admin.role !== 'admin') {
     return res.status(401).json({ success: false, msg: 'Unauthorized' });
   }

@@ -78,6 +78,7 @@ const Studio = (() => {
     ],
     [
       'Administration',
+      ['staff', 'Staff & access', 'users'],
       ['api-keys', 'Developer tools', 'code', ['webhooks', 'Webhooks']],
       ['maintenance', 'Settings', 'settings'],
       ['system-health', 'System health', 'activity'],
@@ -137,6 +138,7 @@ const Studio = (() => {
       cache: 'no-store',
       headers: {
         Accept: 'application/json',
+        ...((page==='staff'||page==='work')?{'X-IA-Team':'1'}:{}),
         ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
@@ -254,7 +256,7 @@ const Studio = (() => {
     me,
     brand,
   };
-  if (page === 'login') return out;
+  if (page === 'login' || page === 'work') return out;
   document.body.insertAdjacentHTML(
     'afterbegin',
     `<a class="skip" href="#workspace">Skip to content</a><div id="veil" hidden></div><aside id="rail"><div class="railhead">${brand}<span class="adminchip">Admin</span><button class="bare mobile" id="shut" aria-label="Close navigation">${i('x')}</button></div><nav id="navtools">${nav}</nav><div class="railfoot"><a href="/admin/logout">${i('log-out')}Sign out</a></div></aside><header id="mast"><button class="bare" aria-label="Toggle navigation" id="toggleNav">${i('panel-left', 20)}</button><span class="divider"></span><span class="crumb">${me.g} ${i('chevron-right', 14)}</span><strong>${me.name}</strong><button id="findTool" aria-label="Search dashboard">${i('search', 17)}<span>Search pages or records…</span><kbd>${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button><button class="bare" aria-label="Alerts" id="alerts">${i('bell', 20)}</button><span class="divider"></span><button id="accountMenu" class="bare" aria-label="Admin menu"><span class="avatar">AD</span><span>Admin</span>${i('chevron-down', 14)}</button></header>`,

@@ -36,7 +36,7 @@
     card = (title, html) => `<section class="panel stack"><h2>${title}</h2>${html}</section>`;
   if (page === 'login') {
     document.title = 'Sign in · IA Café';
-    root.innerHTML = `<div class="login"><form class="panel stack" method="post" action="/admin/login">${brand}<div><h1>Admin sign in</h1><p>Use your administrator credentials to continue.</p></div><p class="warn" role="alert">${e(params.get('error'))}</p>${f('email', 'Email address', 'email', '', 'required autocomplete="username"')}<label>Password<input type="password" name="password" required autocomplete="current-password"><button type="button" id="reveal" class="bare" aria-label="Show password">${i('eye')}</button></label><button class="primary">Sign in ${i('arrow-right')}</button><a href="/" class="textlink">${i('arrow-left')} Back to IA Café</a></form></div>`;
+    root.innerHTML = `<div class="login"><form class="panel stack" method="post" action="/admin/login">${brand}<div><h1>Admin sign in</h1><p>Sign in with your owner or staff account.</p></div><p class="warn" role="alert">${e(params.get('error'))}</p>${f('email', 'Email address', 'email', '', 'required autocomplete="username"')}<label>Password<input type="password" name="password" required autocomplete="current-password"><button type="button" id="reveal" class="bare" aria-label="Show password">${i('eye')}</button></label><button class="primary">Sign in ${i('arrow-right')}</button><a href="/" class="textlink">${i('arrow-left')} Back to IA Café</a></form></div>`;
     $('reveal').onclick = () => {
       const a = document.querySelector('input[name=password]'),
         x = a.type === 'password';

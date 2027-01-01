@@ -1862,3 +1862,10 @@ body[data-page='login'] #workspace {
     max-width: 100%;
   }
 }
+body[data-page=work] #workspace {margin:0 auto;padding:clamp(16px,4vw,54px);max-width:1160px}
+.teamText {min-width:0;overflow-wrap:anywhere;flex:1 1 210px}
+.teamCheck {display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.4}
+.teamCheck input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#grantRows{gap:10px}#events .item,#roster .item,#workList .item{flex-wrap:wrap;padding-block:16px}
+#work .filters label,#roster .filters label{flex:1 1 150px}
+#work .filters label{max-width:520px}#work .panel{overflow-wrap:anywhere}

@@ -6,7 +6,9 @@ const { types } = require('pg');
 const router = express.Router();
 types.setTypeParser(1700, v => (v===null?null:parseFloat(v)));
 
-function requireAdmin(req,_res,next){ if(!req.session?.admin||req.session.admin.role!=='admin') return next({code:401}); next(); }
+function requireAdmin(req,_res,next){
+  if (req.staffGrant==='referrals') return next();
+ if(!req.session?.admin||req.session.admin.role!=='admin') return next({code:401}); next(); }
 function paged(q){ const page=Math.max(1,parseInt(q.page||'1',10)); const pageSize=Math.min(200,Math.max(1,parseInt(q.pageSize||'20',10))); const offset=(page-1)*pageSize; return {page,pageSize,offset}; }
 function allowSort(sort,allowed){ const [c,d]=String(sort||'').split(':'); const column=allowed.includes(c)?c:allowed[0]; const dir=(d||'desc').toLowerCase()==='asc'?'asc':'desc'; return {column,dir}; }
 
