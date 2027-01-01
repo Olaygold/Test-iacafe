@@ -1,4 +1,5 @@
 'use strict';
+const settings = require('./settings');
 const s = require('./store'),
   p = require('./providers'),
   express = require('express');
@@ -99,6 +100,7 @@ module.exports = (pool) => {
       const controls = (await pool.query('select * from ia_settle.controls')).rows;
       await s.audit(pool, null, 'list', { page, status: status.slice(0, 25) }, actor);
       return {
+        configuration: settings.state(controls),
         active: s.active(),
         pilot: s.pilot(),
         stats,
@@ -131,9 +133,18 @@ module.exports = (pool) => {
     }),
   );
   r.post(
+    '/settings',
+    wrap((req, actor) => {
+      const { action, confirmed } = req.body || {};
+      check(confirmed === true && ['enable', 'pause'].includes(action) && Object.keys(req.body).length === 2);
+      return s.tx(pool, c => settings.configure(c, action, check, s.audit, actor));
+    }),
+  );
+  r.post(
     '/worker',
     wrap((req, actor) =>
       s.tx(pool, async (c) => {
+        await settings.lock(c);
         const { id, enabled } = req.body;
         check(
           s.active() &&

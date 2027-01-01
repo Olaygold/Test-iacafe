@@ -190,3 +190,38 @@
     font-size: 20px;
   }
 }
+#setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  background: #f2f1ff;
+  border: 1px solid #dedbf9;
+  border-radius: 16px;
+  color: #28214f;
+}
+#setup:empty {
+  display: none;
+}
+#setup strong {
+  font-size: 15px;
+}
+#setup small {
+  display: block;
+  line-height: 1.55;
+  color: #545477;
+  margin-top: 5px;
+  font-size: 13px;
+}
+#setup button {
+  flex-shrink: 0;
+}
+@media (max-width: 740px) {
+  #setup {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 14px;
+    gap: 10px;
+  }
+}

@@ -38,7 +38,7 @@
   );
   root.insertAdjacentHTML(
     'beforeend',
-    `<section class="recon"><div id="signal"></div><div id="totals" aria-label="All indexed engine jobs"></div><form id="query"><input aria-label="Reference or user" name="q" placeholder="ID or reference" maxlength="150"><select name="status" aria-label="Status">${Object.entries(
+    `<section class="recon"><div id="signal"></div><div id="setup" aria-live="polite"></div><div id="totals" aria-label="All indexed engine jobs"></div><form id="query"><input aria-label="Reference or user" name="q" placeholder="ID or reference" maxlength="150"><select name="status" aria-label="Status">${Object.entries(
       statuses,
     )
       .map(([k, v]) => `<option value="${k}">${v}</option>`)
@@ -53,6 +53,7 @@
   async function load() {
     const n = ++serial;
     $('orders').textContent = 'Reading ledger…';
+    $('setup').replaceChildren();
     $('workers').disabled = $('back').disabled = $('more').disabled = true;
     try {
       const d = await api(
@@ -60,9 +61,45 @@
       );
       if (serial !== n) return;
       data = d;
-      const ctr = d.controls.filter((c) => c.enabled);
+      const workers = d.providers.filter((x) => x.method || x.native);
+      const ctr = d.controls.filter((c) => c.enabled && workers.some((x) => x.id === c.name));
+      const pending = d.configuration === 'restart';
+      const setup = $('setup');
+      const action =
+        d.configuration === 'off' ? 'enable' : d.active && !d.pilot && ctr.length ? 'pause' : '';
+      const title = pending
+        ? 'Saved · restart required'
+        : !d.active
+          ? 'Start automatic verification'
+          : ctr.length
+            ? 'Provider checks enabled'
+            : 'Choose your providers';
+      const note = pending
+        ? 'Restart the backend service, then refresh this page. All six workers will start paused.'
+        : !d.active
+          ? 'Save the setting here, then restart the backend once. This does not enable engine refunds.'
+          : ctr.length
+            ? 'Manage each worker under Providers. Pausing does not cancel checks already in progress.'
+            : 'The centre scans orders. Open Providers to enable checks for a verified account.';
+      setup.innerHTML = `<div><strong>${title}</strong><small>${note}</small></div>${action ? `<button id="engineAction" class="${action === 'enable' ? 'primary' : ''}">${action === 'enable' ? 'Enable verification' : 'Pause all workers'}</button>` : d.active ? '<button id="chooseWorkers">Choose providers</button>' : ''}`;
+      if ($('chooseWorkers')) $('chooseWorkers').onclick = () => $('workers').click();
+      if (action)
+        $('engineAction').onclick = () => {
+          const enable = action === 'enable';
+          form(
+            enable ? 'Enable verification?' : 'Pause all six workers?',
+            enable
+              ? '<p>On the next backend restart, the centre takes over scheduled checks from legacy workers. Use an isolated test database. Confirm old processes are stopped before restarting.</p><p>Providers start paused. This does not enable automatic refunds or stop other payment activity.</p>'
+              : '<p>This pauses new provider and specialist checks. Ledger scans, payments, callbacks and in-flight work can continue. Resume individual workers in Providers.</p>',
+            enable ? 'Save setting' : 'Pause workers',
+            async () => {
+              await api('settlement/settings', { action, confirmed: true });
+              await load();
+            },
+          );
+        };
       $('signal').innerHTML =
-        `<div><small>SETTLEMENT MODE</small><strong>${d.pilot ? 'Managed routes' : d.active ? 'Verification' : 'Worker off'}</strong></div><div><small>WORKERS ENABLED</small><strong>${ctr.length} / ${d.providers.filter((x) => x.method || x.native).length}</strong></div><div><small>ENGINE REFUNDS</small><strong>${d.refunds ? 'Selected routes' : 'Disabled'}</strong></div>`;
+        `<div><small>SETTLEMENT MODE</small><strong>${d.pilot ? 'Managed routes' : d.active ? 'Verification' : pending ? 'Restart needed' : 'Worker off'}</strong></div><div><small>WORKERS ENABLED</small><strong>${ctr.length} / ${d.providers.filter((x) => x.method || x.native).length}</strong></div><div><small>ENGINE REFUNDS</small><strong>${d.refunds ? 'Selected routes' : 'Disabled'}</strong></div>`;
       $('totals').innerHTML = [
         ['awaiting', 'In queue', d.stats.queued],
         ['attempted', 'Attempts', d.stats.attempts],

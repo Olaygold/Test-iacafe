@@ -16,6 +16,17 @@
 'use strict';
 require('dotenv').config();
 
+// Keep the existing node server.js entrypoint. Decide worker ownership before any
+// route module gets a chance to schedule its own timers.
+require('./server/settlement/settings').boot(require('./db').pool).then(startApplication).catch(err => {
+  console.error('[IA Café] Startup blocked. Check database, settlement migration and service logs.', err?.code || err?.name);
+  process.exit(1);
+});
+function startApplication() {
+// Forward references for the routes which load this module during startup.
+module.exports.recordReferralTransaction = (...args) => recordReferralTransaction(...args);
+module.exports.qualifyCampaignReferral = (...args) => qualifyCampaignReferral(...args);
+
 /* ═══════════════════════════════════════════════════════════════════
    SECTION 1: IMPORTS & DEPENDENCIES
    ═══════════════════════════════════════════════════════════════════ */
@@ -1684,11 +1695,8 @@ app.listen(PORT, () => {
    can call them directly after successful purchases
    ═══════════════════════════════════════════════════════════════════ */
 
-module.exports = {
-  app,
-  recordReferralTransaction,
-  qualifyCampaignReferral,
-};
+Object.assign(module.exports, { app, recordReferralTransaction, qualifyCampaignReferral });
+}
 
 /* ═══════════════════════════════════════════════════════════════════
    END OF FILE — IA-Café Server v5.0.0

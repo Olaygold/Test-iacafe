@@ -1,6 +1,6 @@
 'use strict';
 const p = require('./providers');
-const active = () => ['observe', 'pilot'].includes(process.env.IA_SETTLEMENT);
+const active = () => require('./settings').enabled() || ['observe', 'pilot'].includes(process.env.IA_SETTLEMENT);
 const pilot = () => process.env.IA_SETTLEMENT === 'pilot' && process.env.IA_SINGLE_WRITER === 'verified';
 const owns = (name) => require('./policy').enabled({ 'VTU 2': '247', 'VTU 3': 'fast' }[name], 'budget');
 const open = (s) =>
