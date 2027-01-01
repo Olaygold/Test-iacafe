@@ -130,10 +130,14 @@
         $('adjust').onclick = () =>
           form(
             'Adjust wallet',
-            `<p>${val(u.full_name)} · ${val(u.uid)} · ${money(u.balance)}</p>${f('direction', 'Operation', [
-              ['credit', 'Credit wallet'],
-              ['debit', 'Debit wallet'],
-            ])}${f('amount', 'Amount (₦)', 'number', '', 'step="0.01" min="0.01" required')}${reason}`,
+            `<p>${val(u.full_name)} · ${val(u.uid)} · ${money(u.balance)}</p>${f(
+              'direction',
+              'Operation',
+              [
+                ['credit', 'Credit wallet'],
+                ['debit', 'Debit wallet'],
+              ],
+            )}${f('amount', 'Amount (₦)', 'number', '', 'step="0.01" min="0.01" required')}${reason}`,
             'Review adjustment',
             (v, _, edit) => {
               confirm(
@@ -172,6 +176,66 @@
     }
     update();
   }
+  const apiOrders = isTx && !pending && tab === 'api';
+  const apiMoney = (v) =>
+    v != null && /^\d+(?:\.\d+)?$/.test(String(v).trim()) && Number.isFinite(Number(v)) ? money(v) : '—';
+  const apiStatus = (t) => status(t) + (t.partial_amount != null ? '<small>Partial refund</small>' : '');
+  function renderApiOrder(x, embedded) {
+    const info = (obj) => {
+      const pairs = Object.entries(obj).filter(([, v]) => v != null && v !== '');
+      return pairs.length ? facts(Object.fromEntries(pairs)) : '';
+    };
+    const cash = x.category === 'airtime_cash';
+    const entries = x.wallet_entries
+      .map(
+        (t) =>
+          `<section class="panel"><div class="spread"><b>${t.type.endsWith('_credit') ? 'Credit entry' : 'Debit entry'} · ${apiMoney(t.amount)}</b>${status(t)}</div>${facts({ Before: money(t.balance_before), After: money(t.balance_after), 'Date (WAT)': dates(t) })}</section>`,
+      )
+      .join('');
+    const details = {
+      Phone: x.phone,
+      Network: x.network,
+      'Variation ID': x.variation_id,
+      Plan: x.plan_name,
+      'Plan code': x.data_plan,
+      'SMM order ID': x.smm_order_id,
+      ...x.service_details,
+    };
+    return `<section class="stack" data-api-order><div class="spread"><div><small>API order #${val(x.id)} · ${val(x.product_name)}</small><h1>${apiMoney(cash ? x.amount : x.amount_charged)}</h1><small>${cash ? 'Payout amount' : 'Amount charged'}</small></div><div>${apiStatus(x)}</div></div>
+      ${embedded ? '' : '<div class="flex"><button data-copy>Copy request ID</button><button data-read>Refresh details</button></div>'}
+      ${facts({ 'Request ID': x.request_id, 'API status': x.status, 'Date (WAT)': dates(x), Category: x.category, 'Service ID': x.service_id, 'Customer ID': x.customer_id })}
+      <h2>Provider</h2>${facts({ 'Recorded provider': x.provider, 'Provider request ID': x.provider_request_id })}${info({ 'Receipt request ID': x.receipt_request_id, 'Provider reference': x.provider_reference, 'Provider order ID': x.provider_order_id, 'Provider status': x.provider_status, 'Settlement method': x.settlement })}
+      ${info(details) ? '<h2>Service details</h2>' + info(details) : ''}
+      <h2>Developer account</h2><div class="spread">${customer(x.uid)}<b>${val(x.full_name)}</b></div>${facts({ Email: x.email, [cash ? 'Payout' : 'Face amount']: apiMoney(x.amount), Discount: money(x.discount), [cash ? 'Conversion fee' : 'Amount charged']: apiMoney(x.amount_charged), 'Initial balance': money(x.initial_balance), 'Final balance': money(x.final_balance) })}
+      ${x.refund_reason || x.partial_amount != null ? '<h2>Refund information</h2>' + info({ Reason: x.refund_reason, 'Partial amount': x.partial_amount != null ? apiMoney(x.partial_amount) : null, 'Partial refund (WAT)': x.partial_at ? date(x.partial_at) : null }) : ''}
+      <h2>Matching wallet entries</h2>${entries || '<p class="hint">No matching API debit or credit found for this account, category and request ID.</p>'}
+      <p class="hint">Stored API details · No live provider check.</p></section>`;
+  }
+  async function apiDrawer(row) {
+    const d = dialog('API transaction details', '<div class="stack">Loading API order…</div>', 'drawer');
+    const box = d.querySelector('.stack');
+    async function read() {
+      try {
+        const { order: x } = await api(
+          'transactions/developer/detail?' +
+            new URLSearchParams({ uid: row.uid, request_id: row.request_id }),
+        );
+        box.innerHTML = renderApiOrder(x, false);
+        box.querySelector('[data-read]').onclick = read;
+        box.querySelector('[data-copy]').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(x.request_id);
+            toast('Request ID copied');
+          } catch {
+            toast('Select the request ID to copy it.');
+          }
+        };
+      } catch (err) {
+        error(box, err, read);
+      }
+    }
+    await read();
+  }
   async function txDrawer(id) {
     const d = dialog('Transaction details', '<div class="stack">Loading transaction…</div>', 'drawer'),
       box = d.querySelector('.stack');
@@ -183,7 +247,29 @@
           open = /pend|process|queue|hold|initiat/i.test(x.status),
           vt1 = /VTU 1|^VTU1$/i.test(x.provider),
           vt3 = /VTU 3|2fast|amaksub/i.test(x.provider);
-        box.innerHTML = `<div class="spread"><div><small>${val(x.product || cap(x.type))}</small><h1>${money(x.amount_charged ?? x.amount)}</h1></div>${status(x)}</div><div class="spread">${customer(x.uid)}<b>${val(x.full_name)}</b></div>${facts({ 'Request ID': ref, 'Date (WAT)': dates(x), Provider: x.provider, Service: x.service_id, Phone: x.phone || x.customer_id, Reference: x.reference || x.transaction_ref, 'Order ID': x.order_id, 'Face amount': money(x.amount), 'Amount charged': money(x.amount_charged), Discount: x.discount, 'Balance before': money(x.balance_before), 'Balance after': money(x.balance_after), Message: x.message, 'PIN records': res.epins_count })}${res.api && res.api.uid === x.uid ? facts({ 'API status': res.api.status, 'API provider ID': res.api.meta_data?.provider_request_id }) : ''}<div class="flex">${ref ? '<button id="copyRef">Copy request ID</button>' : ''}${open ? `${ref && (vt1 || vt3) ? '<button class="primary" id="verifyTx">Verify provider</button>' : ''}${ref && vt1 ? '<button id="requery">Requery</button>' : ''}<button id="approve">Approve manually</button><button class="danger" id="reject">Reject & refund</button>` : ''}</div>${open ? '<p class="hint">Verify the provider receipt, debit and any existing credits before acting. Provider checks can update the order and move funds.</p>' : ''}`;
+        const linked = res.api && res.api.uid === x.uid && res.api.request_id === ref;
+        const apiSection = linked
+          ? renderApiOrder(res.api, true) + '<h2>Selected wallet entry</h2>'
+          : /_api_(debit|credit)$/i.test(x.type || '')
+            ? `<p class="hint">${res.api_unavailable ? 'Could not load the API order. Retry in API transactions.' : 'No API order matches this account, request ID and category.'}</p>`
+            : '';
+        const walletSection = linked
+          ? facts({
+              'Entry type': x.type,
+              'Entry status': x.status,
+              Amount: money(x.amount),
+              'Date (WAT)': dates(x),
+              'Balance before': money(x.balance_before),
+              'Balance after': money(x.balance_after),
+              ...(x.reference || x.transaction_ref
+                ? { Reference: x.reference || x.transaction_ref }
+                : {}),
+              ...(x.order_id ? { 'Order ID': x.order_id } : {}),
+              ...(res.api.category === 'epins' ? { 'PIN records': res.epins_count } : {}),
+            })
+          : `<div class="spread"><div><small>${val(x.product || cap(x.type))}</small><h1>${money(x.amount_charged ?? x.amount)}</h1></div>${status(x)}</div><div class="spread">${customer(x.uid)}<b>${val(x.full_name)}</b></div>${facts({ 'Request ID': ref, 'Date (WAT)': dates(x), Provider: x.provider, Service: x.service_id, Phone: x.phone || x.customer_id, Reference: x.reference || x.transaction_ref, 'Order ID': x.order_id, 'Face amount': money(x.amount), 'Amount charged': money(x.amount_charged), Discount: x.discount, 'Balance before': money(x.balance_before), 'Balance after': money(x.balance_after), Message: x.message, 'PIN records': res.epins_count })}`;
+        box.innerHTML = `${apiSection}${walletSection}<div class="flex">${ref ? '<button id="copyRef">Copy request ID</button>' : ''}${open ? `${ref && (vt1 || vt3) ? '<button class="primary" id="verifyTx">Verify provider</button>' : ''}${ref && vt1 ? '<button id="requery">Requery</button>' : ''}<button id="approve">Approve manually</button><button class="danger" id="reject">Reject & refund</button>` : ''}</div>${open ? '<p class="hint">Verify the provider receipt, debit and any existing credits before acting. Provider checks can update the order and move funds.</p>' : ''}`;
+
         const run = async (route, body) => {
           const r = await api('transactions/' + route, body);
           update();
@@ -327,7 +413,12 @@
           f('sale_id', 'Sale ID', 'number', '', 'required min="1"'),
           'Link receipt',
           (v) =>
-            doAction('/api/airtime-cash/admin/link', { sale_id: +v.sale_id, sms_id: +x.id }, 'POST', finish),
+            doAction(
+              '/api/airtime-cash/admin/link',
+              { sale_id: +v.sale_id, sms_id: +x.id },
+              'POST',
+              finish,
+            ),
         );
   }
   function table() {
@@ -387,11 +478,26 @@
     }
   }
   function listing() {
-    heading(title, desc, buttons + `<button id="export" disabled>${i('download', 16)}Export page</button>`);
+    heading(
+      title,
+      desc,
+      buttons + `<button id="export" disabled>${i('download', 16)}Export page</button>`,
+    );
     show(
       `${extra}<section class="panel flush"><form id="searchRecords" class="filters pad"><label class="find">${i('search', 17)}<input name="q" type="search" aria-label="Search records" value="${e(params.get('q'))}" placeholder="${e(search)}"></label><button type="button" id="filters">${i('list-filter', 17)}Filters</button><button class="primary">Search</button></form><div class="flex" id="used"></div><div id="dataarea"></div></section>`,
     );
     const apply = () => {
+      if (apiOrders)
+        all('[data-api-group]').forEach((b) => {
+          const on = (filters.group || '') === b.dataset.apiGroup;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', String(on));
+          b.onclick = () => {
+            filters.group = b.dataset.apiGroup;
+            delete filters.status;
+            apply();
+          };
+        });
       current = 1;
       filters.q = $('searchRecords').elements.q.value.trim();
       filters = Object.fromEntries(Object.entries(filters).filter(([k, v]) => v !== '' && v != null));
@@ -450,7 +556,9 @@
           mode === 'sessions'
             ? { uid: x.user?.uid, email: x.user?.email || x.raw?.admin?.email, expires: x.expire }
             : Object.fromEntries(
-                Object.entries(x).filter(([k]) => !/password|secret|token|hash|^sid$|^raw$|^pin$/i.test(k)),
+                Object.entries(x).filter(
+                  ([k]) => !/password|secret|token|hash|^sid$|^raw$|^pin$/i.test(k),
+                ),
               ),
         ),
         mode,
@@ -600,7 +708,11 @@
                     'Confirm deposit',
                     `Credit ${money(v.amount)} to ${u.full_name} (${u.uid}) using ${v.ref}? Confirm receipt at the bank before crediting.`,
                     async () => {
-                      const r = await api('manual-funding/credit', { uid: u.uid, ...v, amount: +v.amount });
+                      const r = await api('manual-funding/credit', {
+                        uid: u.uid,
+                        ...v,
+                        amount: +v.amount,
+                      });
                       d.close();
                       box.innerHTML = '';
                       dialog('Deposit recorded', facts(r.data));
@@ -686,12 +798,79 @@
       sorts.push('status', 'type', 'request_id', 'discount', 'phone');
     }
     extra = tabs([
-      ['/admin/transactions', 'All transactions'],
+      ['/admin/transactions', 'Wallet ledger'],
+      ['/admin/transactions?tab=api', 'API transactions'],
       ['/admin/transactions/pending', 'Pending orders'],
       ['/admin/ck-transactions', 'CK lookup'],
       ['/admin/josseyfey-refund', 'Josseyfey refunds'],
     ]);
     buttons = '<button id="summaryBtn">Summary</button><button id="batchCheck">Verify pending</button>';
+  }
+  if (apiOrders) {
+    title = 'API transactions';
+    desc = 'Developer orders · One row per API request, including orders without a wallet entry.';
+    mode = 'api-orders';
+    path = 'transactions/developer';
+    buttons = '<button id="reloadApi">Refresh</button>';
+    search = 'Request, provider reference, phone or developer';
+    openItem = apiDrawer;
+    cols = {
+      Service: (x) => sub(x.product_name || cap(x.category), x.provider || x.service_id),
+      Developer: person,
+      'Request ID': (x) =>
+        sub(
+          x.request_id,
+          x.provider_request_id || x.provider_reference || x.provider_order_id || 'API #' + x.id,
+        ),
+      Amount: (x) =>
+        x.category === 'airtime_cash'
+          ? apiMoney(x.amount) + '<small>Payout</small>'
+          : apiMoney(x.amount_charged) + '<small>Charged</small>',
+      Status: apiStatus,
+      'Date (WAT)': dates,
+    };
+    fields = [
+      [
+        'group',
+        'Order group',
+        [
+          ['', 'All API orders'],
+          ['pending', 'Pending / processing'],
+          ['completed', 'Completed'],
+          ['failed', 'Failed / cancelled'],
+          ['refunded', 'Refunds including partial'],
+        ],
+      ],
+      ['status', 'Exact status'],
+      ['category', 'Category'],
+      ['provider', 'Provider'],
+      ['service_id', 'Service ID'],
+      ['request_id', 'Request ID'],
+      ['provider_request_id', 'Provider request ID'],
+      ['uid', 'Developer UID'],
+      ['email', 'Developer email'],
+      ['date_from', 'From (WAT)', 'date'],
+      ['date_to', 'To (WAT)', 'date'],
+    ];
+    sorts = [
+      'created_at',
+      'amount',
+      'amount_charged',
+      'uid',
+      'provider',
+      'status',
+      'category',
+      'request_id',
+    ];
+    extra += `<nav class="seg" aria-label="API order status">${[
+      ['', 'All API orders'],
+      ['pending', 'Pending'],
+      ['completed', 'Completed'],
+      ['failed', 'Failed'],
+      ['refunded', 'Refunds'],
+    ]
+      .map(([v, label]) => `<button type="button" data-api-group="${v}">${label}</button>`)
+      .join('')}</nav>`;
   }
   if (page === 'user') {
     path = 'users';
@@ -834,7 +1013,9 @@
       };
     } else {
       mode = 'cash';
-      fields = [['s', 'Status', [['', 'All'], 'awaiting_transfer', 'user_sent', 'completed', 'rejected']]];
+      fields = [
+        ['s', 'Status', [['', 'All'], 'awaiting_transfer', 'user_sent', 'completed', 'rejected']],
+      ];
       cols = {
         Sale: 'id',
         Request: 'request_id',
@@ -846,6 +1027,11 @@
     }
   }
   listing();
+  if (apiOrders) {
+    $('reloadApi').onclick = load;
+    document.querySelector('.seg a[href="/admin/transactions?tab=api"]').classList.add('on');
+    return;
+  }
   if (isTx) {
     $('summaryBtn').onclick = async () => {
       try {

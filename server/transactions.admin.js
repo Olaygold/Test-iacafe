@@ -503,6 +503,8 @@ async function handleManualAction(req, res, transactionId) {
 // ==================== ROUTES ====================
 
 // GET /api/admin/transactions/summary
+require('./api-orders.read')(router, pool, requireAdmin);
+
 router.get('/summary', requireAdmin, async (_req, res) => {
   try {
     const sql = `
@@ -734,26 +736,24 @@ router.get('/id/:id', requireAdmin, async (req, res) => {
 
     const request_id = tx.rows[0].request_id;
 
-    let api = { rows: [] };
-    try {
-      api = await pool.query(
-        `SELECT * FROM public.api_transactions WHERE request_id = $1 LIMIT 1`,
-        [request_id]
-      );
-    } catch (_) {}
+    if(tx.rows.length!==1)return res.status(409).json({success:false,msg:'Several ledger entries match. Open the exact entry or use the API transactions tab.'});
+    res.set('Cache-Control','private, no-store');
+    let api=null, api_unavailable=false;
+    try { api=await require('./api-orders.read').linked(pool,tx.rows[0]); }
+    catch (err) { api_unavailable=true; console.error('[Admin API link]',err.code||'query failed'); }
 
     let epins = { rows: [{ count: 0 }] };
     try {
       epins = await pool.query(
-        `SELECT COUNT(*)::int AS count FROM public.epin_vouchers WHERE request_id = $1`,
-        [request_id]
+        `SELECT COUNT(*)::int AS count FROM public.epin_vouchers WHERE request_id = $1 AND uid = $2`,
+        [request_id, tx.rows[0].uid]
       );
     } catch (_) {}
 
     res.json({
       success: true,
       tx: tx.rows[0],
-      api: api.rows[0] || null,
+      api, api_unavailable,
       epins_count: epins.rows[0]?.count || 0
     });
   } catch (e) {
@@ -781,26 +781,24 @@ router.get('/by-request/:request_id', requireAdmin, async (req, res) => {
       return res.status(404).json({ success: false, msg: 'Transaction not found' });
     }
 
-    let api = { rows: [] };
-    try {
-      api = await pool.query(
-        `SELECT * FROM public.api_transactions WHERE request_id = $1 LIMIT 1`,
-        [request_id]
-      );
-    } catch (_) {}
+    if(tx.rows.length!==1)return res.status(409).json({success:false,msg:'Several ledger entries match. Open the exact entry or use the API transactions tab.'});
+    res.set('Cache-Control','private, no-store');
+    let api=null, api_unavailable=false;
+    try { api=await require('./api-orders.read').linked(pool,tx.rows[0]); }
+    catch (err) { api_unavailable=true; console.error('[Admin API link]',err.code||'query failed'); }
 
     let epins = { rows: [{ count: 0 }] };
     try {
       epins = await pool.query(
-        `SELECT COUNT(*)::int AS count FROM public.epin_vouchers WHERE request_id = $1`,
-        [request_id]
+        `SELECT COUNT(*)::int AS count FROM public.epin_vouchers WHERE request_id = $1 AND uid = $2`,
+        [request_id, tx.rows[0].uid]
       );
     } catch (_) {}
 
     res.json({
       success: true,
       tx: tx.rows[0],
-      api: api.rows[0] || null,
+      api, api_unavailable,
       epins_count: epins.rows[0]?.count || 0
     });
   } catch (e) {

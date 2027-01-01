@@ -1,0 +1,7 @@
+PASS 1 owner access and parameter checks
+PASS 2 search, West Africa date boundary, refunds, status, sorting and pagination
+PASS 3 same request and numeric API id on different users stay isolated; unrelated wallet records excluded
+PASS 4 SMM partial refund, electricity token presence, stored provider IDs, API-only orders and sensitive metadata exclusion
+PASS 5 wallet View automatically shows the linked API order in the same drawer
+PASS 6 API tab, pending and refund filters, mobile details and existing pending page
+PASS 7 only SELECT statements were issued by all tested view paths
