@@ -92,9 +92,7 @@
       ),
       small(settings.heartbeat ? 'Last check: ' + date(settings.heartbeat) : 'Waiting for first check'),
       div('pc-row', ...platforms.map((x) => tag(x.platform + ' · ' + x.total))),
-      small(
-        'Installed apps are counted under PWA. Display and tap counts include customer device tests.',
-      ),
+      small('Installed apps are counted under PWA. Display and tap counts include customer device tests.'),
     );
     show(tab);
   }
@@ -134,12 +132,7 @@
         };
         return div(
           'pc-row',
-          el(
-            'label',
-            '',
-            i,
-            div('', b(x.full_name || x.uid), small(`${x.email} · ${x.devices} devices`)),
-          ),
+          el('label', '', i, div('', b(x.full_name || x.uid), small(`${x.email} · ${x.devices} devices`))),
         );
       }),
     );
@@ -175,7 +168,7 @@
         buttons.append(
           btn('Stop remaining', async () => {
             if (
-              !window.confirm('Stop waiting deliveries? Already submitted messages cannot be recalled.')
+              !(await Studio.ask('Stop waiting deliveries? Already submitted messages cannot be recalled.'))
             )
               return;
             await api('cancel', { id: x.id });
@@ -231,7 +224,7 @@
           line(
             btn('Use template', () => reuse(x)),
             btn('Remove', async () => {
-              if (window.confirm('Remove template?')) {
+              if (await Studio.ask('Remove template?')) {
                 await api('remove-template', { id: x.id });
                 await refresh();
               }
@@ -259,11 +252,9 @@
           : null,
         btn(active ? 'Turn off' : 'Turn on', async () => {
           if (
-            !window.confirm(
-              active
-                ? 'Stop new inbox reminders?'
-                : 'Enable automatic reminders for subscribed customers?',
-            )
+            !(await Studio.ask(
+              active ? 'Stop new inbox reminders?' : 'Enable automatic reminders for subscribed customers?',
+            ))
           )
             return;
           await api('inbox', { active: !active });

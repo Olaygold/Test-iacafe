@@ -1,40 +1,42 @@
 <!doctype html>
-<html lang="en-NG" class="atlas workspace staff" data-theme="light">
+<html lang="en-NG">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Data plan manager · IA Café</title>
-    <link rel="stylesheet" href="/style.css?plans=1" />
-    <script src="/js/atlas.js"></script>
-    <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/plan-centre.js?v=2"></script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>IA Café · Administration</title>
+    <link rel="icon" href="/admin/assets/brand.svg" />
+    <link rel="stylesheet" href="/admin/assets/studio.css" />
+    <script defer src="/admin/assets/icons.js"></script>
+    <script defer src="/admin/assets/shell.js"></script>
+    <script defer src="/admin/assets/plan-centre.js"></script>
   </head>
-  <body>
-    <div id="adminMenu"></div>
-    <main id="pc" class="main">
-      <header class="pc-head">
-        <div>
-          <div class="pc-over">SERVICES &nbsp; / &nbsp; BUDGET DATA</div>
-          <h1>Data plan manager</h1>
-          <p>Manage the bundles you sell and what you earn on each one.</p>
-        </div>
-        <div class="pc-flex">
-          <button id="pcReload">Refresh</button
-          ><button id="pcAdd" class="pc-primary" disabled>＋ Add plan</button>
-        </div>
-      </header>
-      <div id="pcAlert" role="status" aria-live="polite"></div>
-      <div id="pcStats" class="pc-stats"></div>
-      <nav id="pcNav" aria-label="Plan manager"></nav>
-      <section id="pcView" aria-label="Plan workspace">Loading your catalogue…</section>
-      <dialog id="pcModal" aria-labelledby="pcTitle">
-        <div class="pc-line">
-          <h2 id="pcTitle"></h2>
-          <button id="pcClose" aria-label="Close dialog">Close</button>
-        </div>
-        <div id="pcForm"></div>
-        <p id="pcError" role="alert"></p>
-      </dialog>
-    </main>
+  <body data-page="plan-centre">
+    <div id="workspace">
+      <main class="main" id="pc">
+        <header class="pc-head">
+          <div>
+            <p>Manage the bundles you sell and what you earn on each one.</p>
+          </div>
+          <div class="pc-flex">
+            <button id="pcReload">Refresh</button
+            ><button class="pc-primary" disabled="" id="pcAdd">＋ Add plan</button>
+          </div>
+        </header>
+        <div aria-live="polite" id="pcAlert" role="status"></div>
+        <div class="pc-stats" id="pcStats"></div>
+        <nav aria-label="Plan manager" id="pcNav"></nav>
+        <section aria-label="Plan workspace" id="pcView">Loading your catalogue…</section>
+        <dialog aria-labelledby="pcTitle" id="pcModal">
+          <div class="pc-line">
+            <h2 id="pcTitle"></h2>
+            <button aria-label="Close dialog" id="pcClose">Close</button>
+          </div>
+          <div id="pcForm"></div>
+          <p id="pcError" role="alert"></p>
+        </dialog>
+      </main>
+    </div>
+    <noscript>Enable JavaScript to use IA Café.</noscript>
   </body>
 </html>

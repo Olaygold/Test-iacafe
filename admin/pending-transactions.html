@@ -1,119 +1,18 @@
 <!doctype html>
-<html class="atlas workspace admin-pending-transactions admin-kit staff" lang="en" data-theme="light">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>IA-Café • Admin • Pending Transactions</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head>
-<body>
-  <!-- Universal menu will be injected here -->
-  <div id="adminMenu"></div>
-
-  <main class="main">
-    <div class="topbar">
-      <div class="top-left">
-        <div class="title">Pending Transactions</div>
-        <span class="live"><span class="dot"></span>Live</span>
-      </div>
-      <div class="top-actions row">
-        <input id="searchInput" class="input" placeholder="Search uid, email, phone, request id..." />
-        <select id="providerSelect" class="select" title="Provider">
-          <option value="">All Providers</option>
-        </select>
-        <select id="typeSelect" class="select" title="Type">
-          <option value="">All Types</option>
-        </select>
-        <select id="pageSizeSelect" class="select" title="Page size">
-          <option>20</option>
-          <option>50</option>
-          <option>100</option>
-          <option>200</option>
-        </select>
-        <label class="btn ghost" title="Auto refresh">
-          <input id="autoRefreshChk" type="checkbox" data-ui="s539fa9a0"> Auto
-        </label>
-        <button id="refreshBtn" class="btn">Refresh</button>
-
-      </div>
-    </div>
-
-    <!-- Content -->
-    <div class="card">
-      <div class="hd">
-        <div><b>Pending queue</b> <span class="small muted" id="summaryText">Loading…</span></div>
-        <div class="row"></div>
-      </div>
-      <div class="bd">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Created</th>
-                <th>Request ID</th>
-                <th>User</th>
-                <th>Type</th>
-                <th>Provider</th>
-                <th>Phone</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="tbody">
-              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
-              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
-              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
-              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
-              <tr class="skeleton"><td colspan="9" data-ui="s608c306c"></td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div class="row" data-ui="s50c8241c">
-          <div class="small muted" id="pageInfo">Showing 0–0 of 0</div>
-          <div class="row">
-            <button id="prevBtn" class="btn ghost" type="button">Prev</button>
-            <button id="nextBtn" class="btn ghost" type="button">Next</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="footer">
-      <div class="muted small">IA-Café Admin</div>
-      <div>© IA-Café</div>
-    </div>
-  </main>
-
-  <!-- Modal -->
-  <div id="modal" class="modalMask">
-    <div class="modalCard">
-      <div class="modalHead">
-        <div id="modalTitle"><b>Confirm action</b></div>
-        <button id="modalClose" class="btn ghost" type="button">Close</button>
-      </div>
-      <div class="modalBody" id="modalBody">
-        <!-- Filled by JS -->
-      </div>
-      <div class="modalFoot">
-        <div></div>
-        <div class="row">
-          <button id="modalCancel" class="btn ghost" type="button">Cancel</button>
-          <button id="modalConfirm" class="btn primary" type="button">Confirm</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast -->
-  <div id="toast" class="toast" data-ui="s6b99de8b"></div>
-
-  <!-- Scripts -->
-  <script src="/admin/assets/js/admin.js" defer></script>
-  <script src="/admin/assets/js/pages/pending-transactions.js" defer></script>
-</body>
+<html lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>IA Café · Administration</title>
+    <link rel="icon" href="/admin/assets/brand.svg" />
+    <link rel="stylesheet" href="/admin/assets/studio.css" />
+    <script defer src="/admin/assets/icons.js"></script>
+    <script defer src="/admin/assets/shell.js"></script>
+    <script defer src="/admin/assets/records.js"></script>
+  </head>
+  <body data-page="pending-transactions">
+    <div id="workspace"></div>
+    <noscript>Enable JavaScript to use IA Café.</noscript>
+  </body>
 </html>

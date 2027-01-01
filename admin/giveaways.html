@@ -1,78 +1,73 @@
 <!doctype html>
-<html lang="en-NG" class="atlas workspace bs ui-kit staff">
+<html lang="en-NG">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Giveaway settings · IA Café</title>
-    <link rel="stylesheet" href="/style.css" />
-    <script src="/js/atlas.js"></script>
-    <script defer src="/admin/assets/js/admin.js"></script>
-    <script defer src="/admin/assets/js/pages/giveaway-settings.js"></script>
+    <meta name="robots" content="noindex,nofollow" />
+    <title>IA Café · Administration</title>
+    <link rel="icon" href="/admin/assets/brand.svg" />
+    <link rel="stylesheet" href="/admin/assets/studio.css" />
+    <script defer src="/admin/assets/icons.js"></script>
+    <script defer src="/admin/assets/shell.js"></script>
+    <script defer src="/admin/assets/giveaway-settings.js"></script>
   </head>
-  <body>
-    <div id="adminMenu"></div>
-    <main class="admin-container a-stack">
-      <header class="page-header">
-        <h1>Giveaway settings</h1>
-        <p>
-          Set spending and entry rules. Each host must authorise their own
-          reserve.
-        </p>
-      </header>
-      <section class="a-card a-stack">
-        <h2>Participation & delivery</h2>
-        <form id="rules" class="a-stack">
-          <label class="a-field"
-            >One entry per browser per giveaway<select id="forceDevice">
-              <option value="1">Required for everyone</option>
-              <option value="0">Host decides for manual giveaways</option>
-            </select></label
-          >
-          <small
-            >Automatic giveaways always require the browser limit. This is a
-            cookie check, not proof of identity. Changing browsers or clearing
-            cookies defeats this check. Phone and account checks still
-            apply.</small
-          >
-          <label class="a-field"
-            >Automatic delivery<select id="allowAuto">
-              <option value="0">Off · block new automatic claims</option>
-              <option value="1">
-                Allow prepaid automatic delivery for members and guests
-              </option>
-            </select></label
-          >
-          <small
-            >Guest phones are not SMS verified. Disabling automatic delivery
-            blocks new automatic claims and publishing and pauses queued airtime sends. In-flight payments, checks and returns continue.</small
-          >
-          <label class="a-field"
-            >Maximum reserve per new automatic giveaway (₦)<input
-              id="cap"
-              type="number"
-              min="1"
-              max="1000000"
-              step="0.01"
-              required
-          /></label>
-          <button class="a-btn" id="save" disabled>
-            Save giveaway settings
-          </button>
-        </form>
-        <div role="status" id="result"></div>
-      </section>
-      <section class="a-card a-stack">
-        <div class="a-row">
-          <h2>Delivery tracking</h2>
-          <button id="reload" class="a-btn line">Refresh</button>
-        </div>
-        <p id="airConfig"></p>
-        <p>
-          Only unresolved automatic purchases appear here. Never resend. Verify
-          the exact request ID with the provider before resolving. Active airtime jobs run automatically and cannot be manually released. Only resolve an exception after verifying the exact order. Waiting ten minutes alone is not proof of failure.
-        </p>
-        <div class="a-stack" id="jobs"></div>
-      </section>
-    </main>
+  <body data-page="giveaways">
+    <div id="workspace">
+      <main class="admin-container two">
+        <section class="a-card a-stack">
+          <h2>Participation &amp; delivery</h2>
+          <form class="a-stack" id="rules">
+            <label class="a-field"
+              >One entry per browser per giveaway<select id="forceDevice">
+                <option value="1">Required for everyone</option>
+                <option value="0">Host decides for manual giveaways</option>
+              </select></label
+            >
+            <small
+              >Automatic giveaways always require the browser limit. This is a cookie check, not proof of
+              identity. Changing browsers or clearing cookies defeats this check. Phone and account checks
+              still apply.</small
+            >
+            <label class="a-field"
+              >Automatic delivery<select id="allowAuto">
+                <option value="0">Off · block new automatic claims</option>
+                <option value="1">Allow prepaid automatic delivery for members and guests</option>
+              </select></label
+            >
+            <small
+              >Guest phones are not SMS verified. Disabling automatic delivery blocks new automatic claims and
+              publishing and pauses queued airtime sends. In-flight payments, checks and returns
+              continue.</small
+            >
+            <label class="a-field"
+              >Maximum reserve per new automatic giveaway (₦)<input
+                id="cap"
+                max="1000000"
+                min="1"
+                required=""
+                step="0.01"
+                type="number"
+            /></label>
+            <button class="primary" disabled="" id="save">Save giveaway settings</button>
+          </form>
+          <div id="result" role="status"></div>
+        </section>
+        <section class="a-card a-stack">
+          <div class="a-row">
+            <h2>Delivery tracking</h2>
+            <button class="a-btn line" id="reload">Refresh</button>
+          </div>
+          <p id="airConfig"></p>
+          <p>
+            Only unresolved automatic purchases appear here. Never resend. Verify the exact request ID with
+            the provider before resolving. Active airtime jobs run automatically and cannot be manually
+            released. Only resolve an exception after verifying the exact order. Waiting ten minutes alone is
+            not proof of failure.
+          </p>
+          <div class="a-stack" id="jobs"></div>
+        </section>
+      </main>
+    </div>
+    <noscript>Enable JavaScript to use IA Café.</noscript>
   </body>
 </html>

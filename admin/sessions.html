@@ -1,154 +1,18 @@
 <!doctype html>
-<html class="atlas workspace admin-sessions staff" lang="en" data-theme="light">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>IA-Café • Sessions</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-<script defer src="/admin/assets/js/admin.js"></script></head>
-<body>
-  <div id="adminMenu"></div>
-  <!-- Top navigation -->
-  <main class="main">
-    <div class="topbar">
-      <div class="title">Sessions</div>
-      <div class="filters">
-        <input id="q" class="input" placeholder="Search reference / UID / email"/>
-      </div>
-    </div>
-
-    <section class="card">
-      <div class="hd">
-        <div>Sessions</div>
-        <div class="muted" id="count"></div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th data-sort="expire" class="sortable">Expire</th>
-              <th>Reference</th>
-              <th>UID</th>
-              <th>Email</th>
-              <th>Full Name</th>
-              <th data-ui="s54c2afb7">Action</th>
-            </tr>
-          </thead>
-          <tbody id="rows">
-            <tr><td colspan="6" class="muted">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    // Mobile menu
-
-    // Helpers
-    const $ = id => document.getElementById(id);
-    function h(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-    async function api(url, opts = {}) {
-      const r = await fetch(url, opts);
-      if (r.status === 401) { location.href = '/admin?error=' + encodeURIComponent('Please login first'); throw new Error('unauthorized'); }
-      const j = await r.json().catch(()=>({}));
-      if (!r.ok || j.success === false) throw new Error(j.error || 'Request failed');
-      return j;
-    }
-
-    // State
-    const S = { page: 1, pageSize: 50, sort: 'expire:desc', rows: [] };
-    let ctrl;
-
-    async function load() {
-      try {
-        if (ctrl) ctrl.abort();
-        ctrl = new AbortController();
-
-        const p = new URLSearchParams();
-        p.set('page', S.page);
-        p.set('pageSize', S.pageSize);
-        p.set('sort', S.sort);
-        if ($('q').value) p.set('q', $('q').value);
-
-        $('rows').innerHTML = '<tr><td colspan="6" class="muted">Loading…</td></tr>';
-        const j = await api('/api/admin/sessions-admin?' + p.toString(), { signal: ctrl.signal });
-        S.rows = j.data || [];
-
-        render();
-      } catch (e) {
-        if (e.name === 'AbortError') return;
-        console.error(e);
-        $('rows').innerHTML = '<tr><td colspan="6" class="muted">Error loading sessions</td></tr>';
-        $('count').textContent = '';
-      }
-    }
-
-    function render() {
-      if (!S.rows.length) {
-        $('rows').innerHTML = '<tr><td colspan="6" class="muted">No sessions</td></tr>';
-      } else {
-        $('rows').innerHTML = S.rows.map(s => `
-          <tr>
-            <td>${s.expire ? new Date(s.expire).toLocaleString() : '—'}</td>
-            <td class="mono">${h(s.handle.slice(0,12))}</td>
-            <td>${h(s.user?.uid || '—')}</td>
-            <td>${h(s.user?.email || '—')}</td>
-            <td>${h(s.user?.fullName || '—')}</td>
-            <td data-ui="s54c2afb7">
-              ${s.current?'Current session':`<button class="btn" data-del="${h(s.handle)}">Revoke</button>`}
-            </td>
-          </tr>
-        `).join('');
-      }
-      $('count').textContent = `${S.rows.length} shown`;
-    }
-
-    // Actions
-    document.getElementById('rows').addEventListener('click', async e => {
-      const btn = e.target.closest('button[data-del]');
-      if (!btn) return;
-      const sid = btn.dataset.del;
-      if (!sid) return;
-      const reason=await Atlas.prompt('Reason for revoking this session (6–300 characters)');if(!reason||reason.trim().length<6)return;
-      btn.disabled = true;
-      try {
-        await api('/api/admin/sessions-admin/' + encodeURIComponent(sid), {method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason})});
-        await load();
-      } catch (err) {
-        console.error(err);
-        Atlas.toast('Failed to delete session');
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    // Sorting
-    document.querySelectorAll('th.sortable').forEach(th => {
-      th.addEventListener('click', () => {
-        const k = th.dataset.sort;
-        const [ck, d] = S.sort.split(':');
-        S.sort = k + ':' + (ck === k && d === 'asc' ? 'desc' : 'asc');
-        load();
-      });
-    });
-
-    // Filters + debounce + Enter
-    let t;
-    ['q'].forEach(id => {
-      $(id).addEventListener('input', () => {
-        clearTimeout(t);
-        t = setTimeout(load, 300);
-      });
-      $(id).addEventListener('keyup', (e) => {
-        if (e.key === 'Enter') load();
-      });
-    });
-
-    // Initial load
-    load();
-  </script>
-</body>
+<html lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>IA Café · Administration</title>
+    <link rel="icon" href="/admin/assets/brand.svg" />
+    <link rel="stylesheet" href="/admin/assets/studio.css" />
+    <script defer src="/admin/assets/icons.js"></script>
+    <script defer src="/admin/assets/shell.js"></script>
+    <script defer src="/admin/assets/records.js"></script>
+  </head>
+  <body data-page="sessions">
+    <div id="workspace"></div>
+    <noscript>Enable JavaScript to use IA Café.</noscript>
+  </body>
 </html>

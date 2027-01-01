@@ -1,219 +1,119 @@
 <!doctype html>
-<html lang="en-NG" class="atlas workspace staff" data-theme="light">
+<html lang="en-NG">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Push notifications · IA Café</title>
-    <link rel="stylesheet" href="/style.css" />
-    <script src="/js/atlas.js"></script>
-    <script defer src="/admin/assets/js/admin.js"></script>
+    <meta name="robots" content="noindex,nofollow" />
+    <title>IA Café · Administration</title>
+    <link rel="icon" href="/admin/assets/brand.svg" />
+    <link rel="stylesheet" href="/admin/assets/studio.css" />
+    <script defer src="/admin/assets/icons.js"></script>
+    <script defer src="/admin/assets/shell.js"></script>
     <script defer src="/js/push-notifications.js"></script>
-    <script defer src="/admin/assets/js/push-centre.js"></script>
-    <style>
-      #pc .compose {
-        display: grid;
-        grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr);
-        gap: 16px;
-        align-items: start;
-      }
-      #pc .preview {
-        background: linear-gradient(125deg, #073e36, #0a6f5c);
-        padding: 22px;
-        border-radius: 18px;
-        margin-bottom: 14px;
-        color: #fff;
-      }
-      #pc .preview small {
-        color: #d2f2df;
-      }
-      #pc .phone {
-        background: #f9fcfa;
-        padding: 17px;
-        border-radius: 17px;
-        margin: 22px 0;
-        color: #143c36;
-        overflow-wrap: anywhere;
-      }
-      #pc .phone small {
-        color: #477266;
-        display: flex;
-        gap: 9px;
-        align-items: center;
-        margin-bottom: 9px;
-      }
-      #pc .phone img {
-        width: 24px;
-        height: 24px;
-        border-radius: 7px;
-      }
-      #pc .phone p {
-        white-space: pre-wrap;
-        color: #34584f;
-      }
-      #pc .pc-panel > label {
-        margin: 14px 0;
-        display: block;
-      }
-      #pc textarea {
-        resize: vertical;
-        min-height: 110px;
-        line-height: 1.5;
-      }
-      #pc .pc-line input[type='search'] {
-        flex: 1;
-      }
-      #pc nav {
-        gap: 16px;
-        flex-wrap: wrap;
-      }
-      #pc .pc-panel > h2 {
-        margin-bottom: 12px;
-      }
-      #pc .pc-dot {
-        margin-right: 4px;
-      }
-      #pc #pcAlert:empty {
-        display: none;
-      }
-      #pc .pc-foot {
-        position: static;
-      }
-      #pc .pc-change {
-        line-height: 1.6;
-      }
-      #pc .pc-row input[type='checkbox'] {
-        width: 19px;
-        height: 19px;
-        min-height: 0;
-        margin: 0 10px 0 0;
-      }
-      #pc .pc-row label {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-      }
-      #pc button:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-      }
-      @media (max-width: 880px) {
-        #pc .compose {
-          grid-template-columns: 1fr;
-        }
-        #pc nav {
-          gap: 10px;
-        }
-        #pc nav button {
-          font-size: 13px;
-          padding: 10px 1px;
-        }
-      }
-    </style>
+    <script defer src="/admin/assets/push-centre.js"></script>
   </head>
-  <body data-push-admin="yes">
-    <div id="adminMenu"></div>
-    <main class="main" id="pc">
-      <header class="pc-head">
-        <div>
-          <div class="pc-over">ENGAGEMENT &nbsp; / &nbsp; WEB PUSH</div>
-          <h1>Push notifications</h1>
-          <p>Reach customers on the devices they’ve enabled.</p>
-        </div>
-        <div class="pc-flex">
-          <button id="refresh">Refresh</button
-          ><button id="new" class="pc-primary">＋ New message</button>
-        </div>
-      </header>
-      <div id="pcAlert" role="status" aria-live="polite"></div>
-      <div id="stats" class="pc-stats"></div>
-      <nav id="nav" aria-label="Push tools"></nav>
-      <section id="compose" class="compose">
-        <div class="pc-panel">
-          <div class="pc-line">
-            <h2>Compose message</h2>
-            <span class="pc-dot" id="size">Draft</span>
+  <body data-page="push-notifications">
+    <div id="workspace">
+      <main class="main" id="pc">
+        <header class="pc-head">
+          <div>
+            <p>Reach customers on the devices they’ve enabled.</p>
           </div>
-          <label
-            >Audience<select id="audience">
-              <option value="">Choose recipients</option>
-              <option value="Selected">Selected customers</option>
-              <option value="Everyone">All registered devices</option>
-              <option>Android</option>
-              <option>iOS</option>
-              <option>Desktop</option>
-              <option value="PWA">Installed app (PWA)</option>
-            </select></label
-          >
-          <div id="people" hidden>
+          <div class="pc-flex">
+            <button id="refresh">Refresh</button><button class="pc-primary" id="new">＋ New message</button>
+          </div>
+        </header>
+        <div aria-live="polite" id="pcAlert" role="status"></div>
+        <div class="pc-stats" id="stats"></div>
+        <nav aria-label="Push tools" id="nav"></nav>
+        <section class="compose" id="compose">
+          <div class="pc-panel">
             <div class="pc-line">
-              <input id="term" type="search" placeholder="Name, email or UID" /><button id="search">
-                Search
-              </button>
+              <h2>Compose message</h2>
+              <span class="pc-dot" id="size">Draft</span>
             </div>
-            <small id="picked"></small>
-            <div id="users"></div>
-          </div>
-          <label
-            >Title<input id="title" maxlength="70" placeholder="A little extra for your weekend"
-          /></label>
-          <label
-            >Message<textarea
-              id="body"
-              maxlength="240"
-              placeholder="Write a short update for your customers…"
-            ></textarea></label
-          ><small id="counter"></small>
-          <div class="pc-pair">
             <label
-              >Open on tap<select id="url">
-                <option value="/dashboard">Dashboard</option>
-                <option value="/dashboard#notifications">Inbox</option>
-                <option value="/fund">Fund wallet</option>
-                <option value="/transactions">Transactions</option>
-                <option value="/data">Buy data</option>
-                <option value="/airtime">Buy airtime</option>
-                <option value="/support">Support</option>
-                <option value="/refer">Referrals</option>
-                <option value="/profile">Profile</option>
-              </select></label
-            ><label
-              >Delivery<select id="when">
-                <option value="now">Send now</option>
-                <option value="later">Schedule</option>
+              >Audience<select id="audience">
+                <option value="">Choose recipients</option>
+                <option value="Selected">Selected customers</option>
+                <option value="Everyone">All registered devices</option>
+                <option>Android</option>
+                <option>iOS</option>
+                <option>Desktop</option>
+                <option value="PWA">Installed app (PWA)</option>
               </select></label
             >
-          </div>
-          <label id="timing" hidden
-            >Date & time · Lagos (WAT)<input type="datetime-local" id="due"
-          /></label>
-          <div class="pc-foot">
-            <button id="save">Save template</button
-            ><button class="pc-primary" id="review">Review message →</button>
-          </div>
-        </div>
-        <aside>
-          <div class="preview">
-            <div class="pc-line"><b>Device preview</b><small>WEB PUSH</small></div>
-            <div class="phone">
-              <small><img src="/icons/icon-192x192.png" alt="" />IA Café &nbsp; · &nbsp; now</small
-              ><b id="pt"></b>
-              <p id="pb"></p>
+            <div hidden="" id="people">
+              <div class="pc-line">
+                <input id="term" placeholder="Name, email or UID" type="search" /><button id="search">
+                  Search
+                </button>
+              </div>
+              <small id="picked"></small>
+              <div id="users"></div>
             </div>
-            <button id="test" style="color: #094f42">Test on this device</button
-            ><small id="testNote" role="status">Only this browser. No customer broadcast.</small>
+            <label
+              >Title<input id="title" maxlength="70" placeholder="A little extra for your weekend"
+            /></label>
+            <label
+              >Message<textarea
+                id="body"
+                maxlength="240"
+                placeholder="Write a short update for your customers…"
+              ></textarea></label
+            ><small id="counter"></small>
+            <div class="pc-pair">
+              <label
+                >Open on tap<select id="url">
+                  <option value="/dashboard">Dashboard</option>
+                  <option value="/dashboard#notifications">Inbox</option>
+                  <option value="/fund">Fund wallet</option>
+                  <option value="/transactions">Transactions</option>
+                  <option value="/data">Buy data</option>
+                  <option value="/airtime">Buy airtime</option>
+                  <option value="/support">Support</option>
+                  <option value="/refer">Referrals</option>
+                  <option value="/profile">Profile</option>
+                </select></label
+              ><label
+                >Delivery<select id="when">
+                  <option value="now">Send now</option>
+                  <option value="later">Schedule</option>
+                </select></label
+              >
+            </div>
+            <label hidden="" id="timing"
+              >Date &amp; time · Lagos (WAT)<input id="due" type="datetime-local"
+            /></label>
+            <div class="pc-foot">
+              <button id="save">Save template</button
+              ><button class="pc-primary" id="review">Review message →</button>
+            </div>
           </div>
-          <div id="health" class="pc-panel"></div>
-        </aside>
-      </section>
-      <section id="other" hidden></section>
-      <dialog id="confirmPush">
-        <h2>Review delivery</h2>
-        <div id="summary"></div>
-        <p id="pcError" role="alert"></p>
-        <div class="pc-foot">
-          <button id="back">Back</button><button id="send" class="pc-primary">Confirm send</button>
-        </div>
-      </dialog>
-    </main>
+          <aside>
+            <div class="preview">
+              <div class="pc-line"><b>Device preview</b><small>WEB PUSH</small></div>
+              <div class="phone">
+                <small><img alt="" src="/admin/assets/brand.svg" />IA Café   ·   now</small><b id="pt"></b>
+                <p id="pb"></p>
+              </div>
+              <button id="test" style="color: #094f42">Test on this device</button
+              ><small id="testNote" role="status">Only this browser. No customer broadcast.</small>
+            </div>
+            <div class="pc-panel" id="health"></div>
+          </aside>
+        </section>
+        <section hidden="" id="other"></section>
+        <dialog id="confirmPush">
+          <h2>Review delivery</h2>
+          <div id="summary"></div>
+          <p id="pcError" role="alert"></p>
+          <div class="pc-foot">
+            <button id="back">Back</button><button class="pc-primary" id="send">Confirm send</button>
+          </div>
+        </dialog>
+      </main>
+    </div>
+    <noscript>Enable JavaScript to use IA Café.</noscript>
   </body>
 </html>

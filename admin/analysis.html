@@ -1,120 +1,18 @@
-
 <!doctype html>
-<html class="atlas workspace admin-analysis staff" lang="en" data-theme="light">
-<head>
-  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>IA-Café • Admin Analytics</title>
-
-  <script src="/vendor/tools/chart.js"></script>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-<script defer src="/admin/assets/js/admin.js"></script></head>
-<body>
-  <div id="adminMenu"></div>
-  <!-- Top navigation (same as Admin Users), with Analytics active -->
-  <main class="main">
-    <section class="kpis">
-      <div class="kpi"><div class="label">Confirmed NGN funds</div><div class="value">NGN <span id="totalProviderFunds">—</span></div></div>
-      <div class="kpi"><div class="label">Users Wallet Total</div><div class="value">NGN <span id="totalUserBalance">—</span></div></div>
-      <div class="kpi"><div class="label">Today Deposits</div><div class="value"><span id="todayCount">—</span> txns</div></div>
-    </section>
-
-    <section class="grid cards-2">
-      <div class="card">
-        <div class="hd"><div>Status</div></div>
-        <div class="bd" data-ui="s98141f55">
-          <canvas id="statusChart" height="220"></canvas>
-        </div>
-      </div>
-      <div class="card">
-        <div class="hd"><div>Top users</div></div>
-        <div class="bd table-wrap">
-          <table>
-            <thead><tr><th>Name</th><th>Balance</th></tr></thead>
-            <tbody id="topUsers"><tr><td colspan="2" class="muted">Loading…</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-
-    // Chart.js defaults to match theme
-    const getVar = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
-    Chart.defaults.color = getVar('--muted');
-    Chart.defaults.font.family = 'DM Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial';
-
-    let statusChart = null;
-    function restyleChart() {
-      if (!statusChart) return;
-      const color = getVar('--muted');
-      statusChart.options.plugins.legend.labels.color = color || '#94a3b8';
-      statusChart.update();
-    }
-
-    // Helpers
-    const fmt = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-
-    // Load analytics
-    async function load() {
-      try {
-        const r = await fetch('/api/admin/analysis');
-        if (r.status === 401) return location.href = '/admin?error=' + encodeURIComponent('Please login first');
-        const j = await r.json();
-        if (!j.success) return;
-
-        document.getElementById('totalProviderFunds').textContent = fmt(j.totalProviderFunds);
-        document.getElementById('totalUserBalance').textContent = fmt(j.totalUserBalance);
-        document.getElementById('todayCount').textContent = j.todayDeposits?.count || 0;
-
-        const succ = j.transactions?.SUCCESS || 0;
-        const pend = j.transactions?.PENDING || 0;
-        const fail = j.transactions?.FAILED || 0;
-
-        const ctx = document.getElementById('statusChart');
-        if (statusChart) statusChart.destroy();
-        statusChart = new Chart(ctx, {
-          type: 'doughnut',
-          data: {
-            labels: ['Success','Pending','Failed'],
-            datasets: [{
-              data: [succ, pend, fail],
-              backgroundColor: ['#22c55e','#f59e0b','#ef4444'],
-              borderWidth: 0,
-              hoverOffset: 6
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                display: true,
-                position: 'bottom',
-                labels: { color: getVar('--muted') || '#94a3b8', usePointStyle: true, pointStyle: 'circle' }
-              },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => `${ctx.label}: ${fmt(ctx.parsed)}`
-                }
-              }
-            },
-            layout: { padding: 0 }
-          }
-        });
-
-        const tu = document.getElementById('topUsers');
-        const rows = (j.topUsers || []).map(u =>
-          `<tr><td>${u.full_name || '—'}</td><td>NGN ${fmt(u.balance)}</td></tr>`
-        ).join('');
-        tu.innerHTML = rows || '<tr><td colspan="2" class="muted">No users</td></tr>';
-      } catch (e) {
-        console.error('Failed to load analytics', e);
-      }
-    }
-    load();
-  </script>
-</body>
+<html lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>IA Café · Administration</title>
+    <link rel="icon" href="/admin/assets/brand.svg" />
+    <link rel="stylesheet" href="/admin/assets/studio.css" />
+    <script defer src="/admin/assets/icons.js"></script>
+    <script defer src="/admin/assets/shell.js"></script>
+    <script defer src="/admin/assets/home.js"></script>
+  </head>
+  <body data-page="analysis">
+    <div id="workspace"></div>
+    <noscript>Enable JavaScript to use IA Café.</noscript>
+  </body>
 </html>

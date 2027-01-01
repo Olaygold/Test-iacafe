@@ -1,122 +1,18 @@
 <!doctype html>
-<html class="atlas workspace admin-airtime-cash admin-kit staff" lang="en" data-theme="light">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>IA-Café • Airtime-to-Cash Admin</title>
-
-  <link rel="stylesheet" href="/style.css">
-<script src="/js/payment-state.js"></script><script src="/js/atlas.js"></script>
-</head>
-<body>
-  <!-- Universal menu will be injected here -->
-  <div id="adminMenu"></div>
-
-  <main class="main">
-    <div class="topbar">
-      <div class="top-left">
-        <div class="title">Airtime-to-Cash</div>
-        <span class="live"><span class="dot"></span>Live</span>
-      </div>
-      <div class="top-actions">
-        <select id="s" class="select" title="Status filter">
-          <option value="">Any</option>
-          <option value="awaiting_transfer">awaiting_transfer</option>
-          <option value="user_sent">user_sent</option>
-          <option value="verifying">verifying</option>
-          <option value="completed">completed</option>
-          <option value="rejected">rejected</option>
-        </select>
-        <input id="q" class="input" placeholder="Search request_id / sender / uid"/>
-        <button id="loadSales" class="btn primary">Load Sales</button>
-
-      </div>
-    </div>
-
-    <!-- Sales list -->
-    <div class="card">
-      <div class="hd">
-        <div><b>Airtime-to-Cash Sales</b></div>
-      </div>
-      <div class="bd table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Req ID</th>
-              <th>UID</th>
-              <th>Net</th>
-              <th>Amount</th>
-              <th>Payout</th>
-              <th>Sender</th>
-              <th>Recipient</th>
-              <th>Status</th>
-              <th>Message</th>
-              <th data-ui="s54c2afb7">Action</th>
-            </tr>
-          </thead>
-          <tbody id="salesBody">
-            <tr><td colspan="11" class="muted">Use the filters above and click “Load Sales”</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Unmatched SMS -->
-    <div class="card">
-      <div class="hd">
-        <div><b>Unmatched SMS</b> <span class="small">(auto-credit didn’t find a matching request)</span></div>
-        <div class="row">
-          <input id="smsQ" class="input" placeholder="Search sender/text"/>
-          <button id="loadSMS" class="btn">Load SMS</button>
-        </div>
-      </div>
-      <div class="bd table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Sender</th>
-              <th>Amount</th>
-              <th>Network</th>
-              <th>Body</th>
-              <th>Matched</th>
-              <th data-ui="s54c2afb7">Link</th>
-            </tr>
-          </thead>
-          <tbody id="smsBody">
-            <tr><td colspan="7" class="muted">Click “Load SMS”</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="footer">
-      <div class="muted small">Manage airtime-to-cash sales and unmatched SMS</div>
-      <div>© IA-Café Admin</div>
-    </div>
-  </main>
-
-  <!-- Link Modal -->
-  <div id="linkMask" class="modalMask" aria-hidden="true">
-    <div class="modalCard">
-      <div class="modalHead">
-        <div><b>Link SMS → Sale</b></div>
-        <button class="btn" id="closeLink">Close</button>
-      </div>
-      <div class="modalBody">
-        <div class="muted small">SMS ID: <span id="linkSmsId">—</span></div>
-        <div class="muted small" data-ui="s8a77e5a3">Paste Sale ID:</div>
-        <input id="linkSaleId" class="input" placeholder="airtime_sales.id"/>
-      </div>
-      <div class="modalFoot">
-        <button id="doLink" class="btn primary">Link</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Scripts -->
-  <script src="/admin/assets/js/admin.js" defer></script>
-  <script src="/admin/assets/js/pages/airtime-cash.js" defer></script>
-</body>
+<html lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>IA Café · Administration</title>
+    <link rel="icon" href="/admin/assets/brand.svg" />
+    <link rel="stylesheet" href="/admin/assets/studio.css" />
+    <script defer src="/admin/assets/icons.js"></script>
+    <script defer src="/admin/assets/shell.js"></script>
+    <script defer src="/admin/assets/records.js"></script>
+  </head>
+  <body data-page="airtime-cash">
+    <div id="workspace"></div>
+    <noscript>Enable JavaScript to use IA Café.</noscript>
+  </body>
 </html>
